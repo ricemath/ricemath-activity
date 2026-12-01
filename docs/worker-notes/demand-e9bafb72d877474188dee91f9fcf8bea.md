@@ -7,3 +7,4 @@ Added guide acceptance checks first; focused test fails because the four guide f
 - 2026-12-01T15:41:28Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-e9bafb72d877474188dee91f9fcf8bea.md, tests/doc_examples.rs.
 All four public-API example tests run; the documentation parity check caught rustfmt differences. Synchronizing the displayed blocks before rerunning the gate.
 Four examples compile and run; parity and page-length checks caught formatting drift and pages over 70 lines. Corrected both. Gate also exposes an existing validation-report lint-baseline mismatch outside this task.
+Focused suite passes: 9 tests, including four runnable blocks, exact guide/test parity, section checks, and report-value checks. Running the complete declared gate.
