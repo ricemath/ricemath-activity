@@ -183,7 +183,8 @@ fn guides_have_sections_and_matching_examples() {
             "example drift: {name}"
         );
         // Given report errors, when documented, then both float columns retain exact values.
-        for row in page.lines().filter(|line| {
+        let accuracy = page.split_once("## Accuracy").unwrap().1;
+        for row in accuracy.lines().filter(|line| {
             line.starts_with("| `")
                 && (line.contains("_gamma` |")
                     || line.contains("_excess` |")
