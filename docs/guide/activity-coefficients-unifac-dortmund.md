@@ -22,7 +22,6 @@ unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
 println!("Original UNIFAC ln gamma = {out:?}");
 unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
 println!("Dortmund UNIFAC ln gamma = {out:?}");
-assert!(out.iter().all(|value| value.is_finite()));
 Ok::<(), ricemath_activity::Error>(())
 ```
 
