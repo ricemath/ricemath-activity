@@ -28,26 +28,50 @@ fn van_laar_gibbs<T: Float>(c: &Case, _: T, x: &[T]) -> Result<Vec<T>, Error> {
 
 #[test]
 fn replay_margules_ln_gamma() {
-    assert_eq!(common::replay::<f64, _>("margules_ln_gamma", margules_gamma).counts(), (93, 5));
-    assert_eq!(common::replay::<f32, _>("margules_ln_gamma", margules_gamma).counts(), (93, 5));
+    assert_eq!(
+        common::replay::<f64, _>("margules_ln_gamma", margules_gamma).counts(),
+        (93, 5)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("margules_ln_gamma", margules_gamma).counts(),
+        (93, 5)
+    );
 }
 
 #[test]
 fn replay_margules_gibbs_excess() {
-    assert_eq!(common::replay::<f64, _>("margules_gibbs_excess", margules_gibbs).counts(), (49, 5));
-    assert_eq!(common::replay::<f32, _>("margules_gibbs_excess", margules_gibbs).counts(), (49, 5));
+    assert_eq!(
+        common::replay::<f64, _>("margules_gibbs_excess", margules_gibbs).counts(),
+        (49, 5)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("margules_gibbs_excess", margules_gibbs).counts(),
+        (49, 5)
+    );
 }
 
 #[test]
 fn replay_van_laar_ln_gamma() {
-    assert_eq!(common::replay::<f64, _>("van_laar_ln_gamma", van_laar_gamma).counts(), (88, 8));
-    assert_eq!(common::replay::<f32, _>("van_laar_ln_gamma", van_laar_gamma).counts(), (88, 8));
+    assert_eq!(
+        common::replay::<f64, _>("van_laar_ln_gamma", van_laar_gamma).counts(),
+        (88, 8)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("van_laar_ln_gamma", van_laar_gamma).counts(),
+        (88, 8)
+    );
 }
 
 #[test]
 fn replay_van_laar_gibbs_excess() {
-    assert_eq!(common::replay::<f64, _>("van_laar_gibbs_excess", van_laar_gibbs).counts(), (48, 8));
-    assert_eq!(common::replay::<f32, _>("van_laar_gibbs_excess", van_laar_gibbs).counts(), (48, 8));
+    assert_eq!(
+        common::replay::<f64, _>("van_laar_gibbs_excess", van_laar_gibbs).counts(),
+        (48, 8)
+    );
+    assert_eq!(
+        common::replay::<f32, _>("van_laar_gibbs_excess", van_laar_gibbs).counts(),
+        (48, 8)
+    );
 }
 
 /// Given valid parameters, endpoint dilution and the Gibbs weighted mean hold.
@@ -86,16 +110,28 @@ fn f32_is_rounded_f64() {
         for x in [0.0_f32, 1e-30, 0.1, 0.5, 0.9, 1.0] {
             let (aa, bb, xx) = (f64::from(a), f64::from(b), f64::from(x));
             for (small, wide) in [
-                (margules_ln_gamma(a, b, x).unwrap(), margules_ln_gamma(aa, bb, xx).unwrap()),
-                (van_laar_ln_gamma(a, b, x).unwrap(), van_laar_ln_gamma(aa, bb, xx).unwrap()),
+                (
+                    margules_ln_gamma(a, b, x).unwrap(),
+                    margules_ln_gamma(aa, bb, xx).unwrap(),
+                ),
+                (
+                    van_laar_ln_gamma(a, b, x).unwrap(),
+                    van_laar_ln_gamma(aa, bb, xx).unwrap(),
+                ),
             ] {
                 for (s, w) in small.into_iter().zip(wide) {
                     assert_eq!(s.to_bits(), <f32 as Float>::from_f64(w).to_bits());
                 }
             }
             for (s, w) in [
-                (margules_gibbs_excess(a, b, x).unwrap(), margules_gibbs_excess(aa, bb, xx).unwrap()),
-                (van_laar_gibbs_excess(a, b, x).unwrap(), van_laar_gibbs_excess(aa, bb, xx).unwrap()),
+                (
+                    margules_gibbs_excess(a, b, x).unwrap(),
+                    margules_gibbs_excess(aa, bb, xx).unwrap(),
+                ),
+                (
+                    van_laar_gibbs_excess(a, b, x).unwrap(),
+                    van_laar_gibbs_excess(aa, bb, xx).unwrap(),
+                ),
             ] {
                 assert_eq!(s.to_bits(), <f32 as Float>::from_f64(w).to_bits());
             }
