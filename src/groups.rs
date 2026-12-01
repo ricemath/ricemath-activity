@@ -40,10 +40,11 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] for zero `n` or `m`, empty or invalid `r`, wrong-length
-    /// or invalid `q`, wrong-length or out-of-range `main`, or wrong-length `nu`,
-    /// nonfinite, negative or fractional counts, or a component with no group.
-    /// Checks follow this argument order.
+    /// [`Error::InvalidInput`], in argument order: zero `n` or `m`; empty `r` or
+    /// nonfinite or nonpositive entries in `r`; wrong-length `q` or nonfinite or
+    /// nonpositive entries in `q`; wrong-length `main` or indices at least `m`;
+    /// wrong-length `nu`, nonfinite, negative or fractional counts, or a component
+    /// with no group.
     ///
     /// # Examples
     ///
@@ -164,9 +165,9 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # Usage
     ///
-    /// Use to borrow the subgroup-to-main-group mapping; [`Self::main_groups`] gives its index bound.
-    /// The slice has `subgroups()` dimensionless indices, each below `main_groups()`.
-    /// Several subgroups may share one main group; do not assume a one-to-one mapping.
+    /// Use to size the square main-group interaction table; [`Self::subgroups`] counts subgroups.
+    /// The returned positive count is dimensionless. Main-group indices are below this count;
+    /// unused main groups can still be included.
     ///
     /// # Examples
     ///
@@ -174,12 +175,12 @@ impl<'a, T: Float> Groups<'a, T> {
     /// use ricemath_activity::Groups;
     /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
     ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
-    /// assert_eq!(groups.main(), &[0, 0]);
+    /// assert_eq!(groups.main_groups(), 1);
     /// ```
     ///
     /// # See also
     ///
-    /// [`Self::subgroups`] counts mapping entries; [`Self::nu`] gives component counts.
+    /// [`Self::main`] maps subgroups to main groups; [`crate::Interaction::new`] builds their table.
     #[must_use]
     pub fn main_groups(&self) -> usize {
         self.m
@@ -236,6 +237,25 @@ impl<'a, T: Float> Groups<'a, T> {
     }
 
     /// The main group of each subgroup.
+    ///
+    /// # Usage
+    ///
+    /// Use to borrow the subgroup-to-main-group mapping; [`Self::main_groups`] gives its index bound.
+    /// The slice has `subgroups()` dimensionless indices, each below `main_groups()`.
+    /// Several subgroups may share one main group; do not assume a one-to-one mapping.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.main(), &[0, 0]);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::subgroups`] counts mapping entries; [`Self::nu`] gives component counts.
     #[must_use]
     pub fn main(&self) -> &'a [usize] {
         self.main
