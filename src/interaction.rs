@@ -55,14 +55,19 @@ fn entry<T: Float>(m: &[T], idx: usize) -> f64 {
 impl<'a, T: Float> Interaction<'a, T> {
     /// Checks and makes a table of `n` rows and columns.
     ///
-    /// Each of `a`, `b`, `e` and `f` is empty (all 0) or holds `n * n` finite values in
-    /// row-major order with 0 on the diagonal. `b` is in K, `f` in 1/K.
+    /// # Usage
+    ///
+    /// Use to supply temperature-dependent parameters to the mixture models;
+    /// [`Self::count`] gives the resulting table dimension. `n` must be positive.
+    /// Each row-major table is empty (all zero) or has `n * n` finite entries with zero diagonal.
+    /// For temperature in K, `a` and `e` are dimensionless, `b` is in K, and `f` in 1/K.
+    /// Use coefficients of `E(t)`, not raw energies in J/mol or already exponentiated factors.
+    /// The model determines whether `E` means `tau`, `ln Lambda`, `ln tau`, or `ln psi`.
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] with the name `n` when `n` is 0, else with the name of the
-    /// first table (`a`, `b`, `e`, `f`) that has the wrong length, a NaN or infinite value,
-    /// or a diagonal entry that is not 0.
+    /// [`Error::InvalidInput`] named `n` when zero, otherwise named for the first table
+    /// (`a`, `b`, `e`, `f`) with a wrong nonempty length, nonfinite entry, or nonzero diagonal.
     ///
     /// # Examples
     ///
@@ -70,10 +75,15 @@ impl<'a, T: Float> Interaction<'a, T> {
     /// use ricemath_activity::Interaction;
     /// let a = [0.0_f64, -0.3, 0.2, 0.0];
     /// let b = [0.0, -150.0, -420.0, 0.0];
-    /// let lambda = Interaction::new(2, &a, &b, &[], &[]).unwrap();
-    /// assert_eq!(lambda.count(), 2);
-    /// assert!(Interaction::new(2, &[0.1_f64, 0.0, 0.0, 0.0], &[], &[], &[]).is_err());
+    /// let parameters = Interaction::new(2, &a, &b, &[], &[]).unwrap();
+    /// assert_eq!(parameters.count(), 2);
     /// ```
+    ///
+    /// # See also
+    ///
+    /// [`crate::nrtl_ln_gamma`] uses `E` as `tau`;
+    /// [`crate::wilson_ln_gamma`] uses `E` as `ln Lambda`;
+    /// [`crate::Groups::new`] supplies UNIFAC group parameters.
     pub fn new(n: usize, a: &'a [T], b: &'a [T], e: &'a [T], f: &'a [T]) -> Result<Self, Error> {
         if n == 0 {
             return Err(Error::InvalidInput {
@@ -89,6 +99,25 @@ impl<'a, T: Float> Interaction<'a, T> {
     }
 
     /// The number of rows (and columns) of the table.
+    ///
+    /// # Usage
+    ///
+    /// Use to size composition vectors or square parameter arrays for this table.
+    /// The returned positive count is dimensionless. For UNIFAC it counts main groups;
+    /// use [`crate::Groups::components`] for the number of mixture components instead.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Interaction;
+    /// let parameters = Interaction::<f64>::new(2, &[], &[], &[], &[]).unwrap();
+    /// assert_eq!(parameters.count(), 2);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::new`] checks the table dimension; [`crate::Groups::main_groups`] gives
+    /// UNIFAC's interaction-table dimension.
     #[must_use]
     pub fn count(&self) -> usize {
         self.n

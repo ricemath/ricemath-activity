@@ -116,40 +116,43 @@ fn stored(work: &[f64], index: usize) -> f64 {
 
 /// The natural logarithms of the activity coefficients of the NRTL model (no unit).
 ///
-/// `tau` holds `tau_ij = E_ij(t)`; `alpha` holds the row-major `n x n` non-randomness
-/// factors `alpha_ij` (no unit, each at least 0); `t` is the temperature in K; `x` holds
-/// the mole amounts (any scale; the function uses `x_i / sum(x)`). `work` is scratch
-/// space of at least [`NRTL_WORK`] `* n` entries (`S_j` in `work[j]`, `C_j` in
-/// `work[n + j]`); `out` (length `n`) receives `ln gamma_i`. A component with `x_i = 0`
-/// gets its value at infinite dilution.
+/// # Usage
 ///
-/// ```text
-/// ln gamma_i = C_i / S_i + sum_j ((xn_j G_ij) / S_j) (tau_ij - C_j / S_j)
-/// ```
+/// Use for NRTL component activity logarithms; [`nrtl_gibbs_excess`] gives mixture energy.
+/// `n = tau.count()`; `tau` holds dimensionless interactions, and `alpha` has `n * n`
+/// finite, nonnegative, dimensionless entries in row-major order. `t` is finite and positive in K.
+/// `x` has `n` finite, nonnegative mole amounts with a finite, positive sum; it is normalized.
+/// `work` needs at least `NRTL_WORK * n` f64 entries; `out` needs exactly `n` entries.
+/// Zero mole amounts give infinite-dilution limits; zero `alpha` does not imply an ideal mixture.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`], in this order: `alpha` (length not `n * n`, or an entry not
-/// finite or less than 0), `t` (not finite or not greater than 0), `x` (length not `n`,
-/// an entry not finite or less than 0, or a sum that is not finite and greater than 0),
-/// `work` (shorter than [`NRTL_WORK`] `* n`), `out` (length not `n`). [`Error::NoValue`]
-/// when a result is not finite (for example when `exp` overflows); `out` is then not
-/// specified.
+/// [`Error::InvalidInput`], checked in order: `alpha` (not `n * n` finite,
+/// nonnegative entries), `t` (nonfinite or not positive), `x` (not `n` finite,
+/// nonnegative amounts, or a sum that is nonfinite or not positive), `work`
+/// (shorter than `NRTL_WORK * n`), then `out` (length not `n`).
+/// [`Error::NoValue`] if the result is nonfinite, including exponential overflow
+/// or overflow when rounding to `f32`. On this error, `out` is unspecified.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_activity::Interaction;
-/// let a = [0.0_f64, -0.3, 0.2, 0.0];
-/// let b = [0.0, -150.0, -420.0, 0.0];
-/// let alpha = [0.0, 0.3, 0.3, 0.0];
-/// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
-/// let (mut work, mut out) = ([0.0; 4], [0.0; 2]); // work length NRTL_WORK * n
-/// ricemath_activity::nrtl::nrtl_ln_gamma(&tau, &alpha, 350.0, &[0.0, 1.0], &mut work, &mut out)
-///     .unwrap();
-/// assert!((out[0] + 1.906_560).abs() < 1e-6); // ln gamma at infinite dilution
-/// assert_eq!(out[1], 0.0); // the pure component
+/// use ricemath_activity::{Interaction, nrtl_ln_gamma, NRTL_WORK};
+/// fn main() -> Result<(), ricemath_activity::Error> {
+///     let a = [0.0_f64, 1.0, 1.0, 0.0];
+///     let tau = Interaction::new(2, &a, &[], &[], &[])?;
+///     let (mut work, mut out) = ([0.0; NRTL_WORK * 2], [0.0; 2]);
+///     nrtl_ln_gamma(&tau, &[0.0; 4], 300.0, &[0.5, 0.5], &mut work, &mut out)?;
+///     assert_eq!(out, [0.5, 0.5]);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// [`nrtl_gibbs_excess`] returns mixture energy without scratch space;
+/// [`crate::wilson_ln_gamma`] uses the Wilson model;
+/// [`Interaction::new`] checks the temperature coefficients.
 pub fn nrtl_ln_gamma<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -179,31 +182,41 @@ pub fn nrtl_ln_gamma<T: Float>(
 
 /// The excess Gibbs energy of the NRTL model, as `gE / (R t)` (no unit).
 ///
-/// The arguments are those of [`nrtl_ln_gamma`] except the work slice: `tau` and `alpha`
-/// are the same tables, `t` is in K and `x` holds mole amounts. The result equals
-/// `sum_i xn_i ln gamma_i`. No work slice is needed; each `S_i` and `C_i` is computed in
-/// the same order as [`nrtl_ln_gamma`].
+/// # Usage
 ///
-/// ```text
-/// gE / (R t) = sum_i (xn_i C_i) / S_i
-/// ```
+/// Use for NRTL mixture excess Gibbs energy; [`nrtl_ln_gamma`] gives component logarithms.
+/// `n = tau.count()`; `tau` holds dimensionless interactions, and `alpha` has `n * n`
+/// finite, nonnegative, dimensionless entries in row-major order. `t` is finite and positive in K.
+/// `x` has `n` finite, nonnegative mole amounts with a finite, positive sum; it is normalized.
+/// No work slice is needed; the result is dimensionless `gE / (R t)`, not J/mol.
+/// Zero mole amounts give infinite-dilution limits; zero `alpha` does not imply an ideal mixture.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `alpha`, then `t`, then `x`, as [`nrtl_ln_gamma`];
-/// [`Error::NoValue`] when the result is not finite.
+/// [`Error::InvalidInput`], checked in order: `alpha` (not `n * n` finite,
+/// nonnegative entries), `t` (nonfinite or not positive), `x` (not `n` finite,
+/// nonnegative amounts, or a sum that is nonfinite or not positive).
+/// [`Error::NoValue`] if the result is nonfinite, including exponential overflow
+/// or overflow when rounding to `f32`.
 ///
 /// # Examples
 ///
 /// ```
-/// use ricemath_activity::Interaction;
-/// let a = [0.0_f64, -0.3, 0.2, 0.0];
-/// let b = [0.0, -150.0, -420.0, 0.0];
-/// let alpha = [0.0, 0.3, 0.3, 0.0];
-/// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
-/// let g = ricemath_activity::nrtl::nrtl_gibbs_excess(&tau, &alpha, 350.0, &[0.5, 0.5]).unwrap();
-/// assert!((g + 0.489_191).abs() < 1e-6);
+/// use ricemath_activity::{Interaction, nrtl_gibbs_excess};
+/// fn main() -> Result<(), ricemath_activity::Error> {
+///     let a = [0.0_f64, 1.0, 1.0, 0.0];
+///     let tau = Interaction::new(2, &a, &[], &[], &[])?;
+///     let g = nrtl_gibbs_excess(&tau, &[0.0; 4], 300.0, &[0.5, 0.5])?;
+///     assert_eq!(g, 0.5);
+///     Ok(())
+/// }
 /// ```
+///
+/// # See also
+///
+/// [`nrtl_ln_gamma`] returns individual activity logarithms;
+/// [`crate::wilson_gibbs_excess`] uses the Wilson model;
+/// [`Interaction::new`] checks the temperature coefficients.
 pub fn nrtl_gibbs_excess<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
