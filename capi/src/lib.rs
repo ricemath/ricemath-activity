@@ -303,6 +303,9 @@ mod tests {
         // SAFETY: the null table field is rejected before slice creation.
         let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
         assert_eq!(code, 260);
+        // SAFETY: both nulls are rejected, with the table parameter first.
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        assert_eq!(code, 260);
         table.b_len = 0;
         // SAFETY: null x is rejected even with zero length and invalid t.
         let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, -1.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
@@ -310,6 +313,11 @@ mod tests {
         // SAFETY: null output is rejected before the NaN input is checked.
         let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, ptr::null_mut()) };
         assert_eq!(code, 1028);
+        let mut out = 42.0;
+        // SAFETY: scalar out is valid; overflow is reported without a write.
+        let code = unsafe { rm_activity_van_laar_gibbs_excess(f64::MAX, f64::MAX, 0.3, &raw mut out) };
+        assert_eq!(code, 2);
+        assert_eq!(out.to_bits(), 42.0_f64.to_bits());
     }
     #[test]
     fn error_mapping() {
