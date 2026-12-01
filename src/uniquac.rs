@@ -223,12 +223,13 @@ fn ln_gamma_at<T: Float>(
 /// `work` needs at least [`UNIQUAC_WORK`]` * n` f64 entries; `out` has length `n`.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for `r` or `q` with the wrong length or nonpositive/nonfinite
 /// entries, nonpositive/nonfinite `t`, or `x` with the wrong length, negative/nonfinite
 /// entries or a nonpositive/nonfinite sum. Also for short `work` or wrong `out` length.
 /// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
 /// outside the output type's range. `out` is unspecified on error.
+///
 /// # Examples
 ///
 /// ```
@@ -290,12 +291,13 @@ pub fn uniquac_ln_gamma<T: Float>(
 /// No scratch space is needed; the result is `gE/(R t)`, not J/mol.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for `r` or `q` with the wrong length or nonpositive/nonfinite
 /// entries, nonpositive/nonfinite `t`, or `x` with the wrong length, negative/nonfinite
 /// entries or a nonpositive/nonfinite sum.
 /// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
 /// outside the output type's range.
+///
 /// # Examples
 ///
 /// ```

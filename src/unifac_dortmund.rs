@@ -101,12 +101,13 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f
 /// `out` has exactly `n` entries and receives infinite-dilution values for zero amounts.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for `psi` with the wrong main-group count, nonpositive or
 /// nonfinite `t`, `x` with the wrong length, negative/nonfinite entries or a
 /// nonpositive/nonfinite sum, or a short `work` slice. Also for a wrong `out` length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
+///
 /// # Examples
 /// ```
 /// use ricemath_activity::{unifac_dortmund_ln_gamma, Groups, Interaction};
@@ -157,11 +158,12 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 /// `work` needs at least [`crate::unifac_work_len`]`(n, groups.subgroups())` f64 entries.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for `psi` with the wrong main-group count, nonpositive or
 /// nonfinite `t`, `x` with the wrong length, negative/nonfinite entries or a
 /// nonpositive/nonfinite sum, or a short `work` slice.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+///
 /// # Examples
 /// ```
 /// use ricemath_activity::{unifac_dortmund_gibbs_excess, Groups, Interaction};
