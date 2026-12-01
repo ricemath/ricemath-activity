@@ -6,7 +6,7 @@ using Wilson, NRTL, UNIQUAC, UNIFAC, regular solution, Margules, van Laar and mo
 
 ## What you can compute
 
-These guide links reserve the paths for the planned guide pages; the pages are not yet present.
+Use the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a method.
 The function index below covers the implemented API.
 
 - [Compute Wilson, NRTL and UNIQUAC activity coefficients](docs/guide/activity-coefficients-wilson-nrtl-uniquac.md).
