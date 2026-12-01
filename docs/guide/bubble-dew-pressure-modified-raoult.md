@@ -16,9 +16,8 @@ let t = 350.0; // K
 let psat = [20.0, 80.0]; // one common pressure unit
 let liquid = [0.25, 0.75]; // mole amounts
 let mut model_work = [0.0; WILSON_WORK * 2];
-let mut activity = |x: &[f64], out: &mut [f64]| {
-    wilson_ln_gamma(&lambda, t, x, &mut model_work, out)
-};
+let mut activity =
+    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
 let mut vapor = [0.0; 2];
 let bubble = bubble_pressure(&psat, &liquid, &mut activity, &mut vapor)?;
 let (mut dew_work, mut recovered) = ([0.0; 2], [0.0; 2]);
