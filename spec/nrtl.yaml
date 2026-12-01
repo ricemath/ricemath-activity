@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: nrtl
+module: nrtl
+status: planned
+row: NRTL
+functions: [nrtl_ln_gamma, nrtl_gibbs_excess]
+signatures: |
+  pub fn nrtl_ln_gamma<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+  pub fn nrtl_gibbs_excess<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the NRTL model, tau_ij = E_ij(t), G_ij = exp(-alpha_ij tau_ij)"
+fixture: values.tsv nrtl_ln_gamma
+formula: "S_j = sum_k xn_k G_kj; C_j = sum_k xn_k tau_kj G_kj; ln gamma_i = C_i/S_i + sum_j (xn_j G_ij / S_j)(tau_ij - C_j/S_j); gE/(R t) = sum_i xn_i C_i / S_i (module doc of src/nrtl.rs)"
+range_note: "t > 0 K; alpha >= 0; x >= 0 with a sum > 0; hard cases: tau 4 and 6 (two liquid phases), alpha = 0, exp overflow (NoValue)"
+citations:
+  - source: "Renon, H. and Prausnitz, J. M. (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE J. 14; the model equations as recalled by the seed author; paper not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/nrtl.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/nrtl.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; x and 2 x give the same bits; tau = 0 gives 0; f32 is the rounded f64"
+    test: tests/nrtl.rs
+types: [f32, f64]

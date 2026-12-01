@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: unifac_dortmund
+module: unifac_dortmund
+status: planned
+row: UNIFAC-DORTMUND
+functions: [unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess]
+signatures: |
+  pub fn unifac_dortmund_ln_gamma<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+  pub fn unifac_dortmund_gibbs_excess<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the modified UNIFAC model (Dortmund) from caller groups"
+fixture: values.tsv unifac_dortmund_ln_gamma
+formula: "combinatorial ((1 - W_i) + ln W_i) - 5 q_i ((1 - V_i/F_i) + ln(V_i/F_i)), W_i from r_i^(3/4), plus the residual of src/unifac.rs (module doc of src/unifac_dortmund.rs)"
+range_note: "t > 0 K; caller groups; x >= 0 with a sum > 0; temperature terms a, b and f of psi"
+citations:
+  - source: "Weidlich, U. and Gmehling, J. (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Ind. Eng. Chem. Res. 26; the model equations as recalled by the seed author; paper not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/unifac_dortmund.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/unifac_dortmund.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; the residual part equals the one of unifac_ln_gamma; f32 is the rounded f64"
+    test: tests/unifac_dortmund.rs
+types: [f32, f64]

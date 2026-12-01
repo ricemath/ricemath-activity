@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: wilson
+module: wilson
+status: implemented
+row: seed
+functions: [wilson_ln_gamma, wilson_gibbs_excess]
+signatures: |
+  pub fn wilson_ln_gamma<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+  pub fn wilson_gibbs_excess<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the Wilson model, ln Lambda_ij = E_ij(t)"
+fixture: values.tsv wilson_ln_gamma
+formula: "S_i = sum_j xn_j Lambda_ij; ln gamma_i = (1 - ln S_i) - sum_k (xn_k Lambda_ki) / S_k; gE/(R t) = -(sum_i xn_i ln S_i)"
+range_note: "t > 0 K; x >= 0 with a sum > 0; any n >= 1; exp(E) overflow gives NoValue"
+citations:
+  - source: "Wilson, G. M. (1964), Vapor-liquid equilibrium. XI. A new expression for the excess free energy of mixing, J. Am. Chem. Soc. 86; the model equations as recalled by the seed author; paper not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/wilson.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/wilson.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; x and 2 x give the same bits; a permutation of the components permutes the results; Lambda = 1 gives 0; f32 is the rounded f64"
+    test: tests/wilson.rs
+types: [f32, f64]

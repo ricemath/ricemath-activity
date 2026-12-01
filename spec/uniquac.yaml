@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: uniquac
+module: uniquac
+status: planned
+row: UNIQUAC
+functions: [uniquac_ln_gamma, uniquac_gibbs_excess]
+signatures: |
+  pub fn uniquac_ln_gamma<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+  pub fn uniquac_gibbs_excess<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the UNIQUAC model (z = 10), ln tau_ij = E_ij(t)"
+fixture: values.tsv uniquac_ln_gamma
+formula: "combinatorial ln(phi_i) + 5 q_i ln(th_i/phi_i) + l_i - phi_i L and residual q_i (1 - ln T_i - sum_j theta_j tau_ij / T_j) (module doc of src/uniquac.rs)"
+range_note: "t > 0 K; r, q > 0; x >= 0 with a sum > 0; hard cases: r = 20 against 1, exp overflow (NoValue)"
+citations:
+  - source: "Abrams, D. S. and Prausnitz, J. M. (1975), Statistical thermodynamics of liquid mixtures: a new expression for the excess Gibbs energy of partly or completely miscible systems, AIChE J. 21; the model equations as recalled by the seed author; paper not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/uniquac.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/uniquac.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; x and 2 x give the same bits; equal r, equal q and tau = 1 give 0; f32 is the rounded f64"
+    test: tests/uniquac.rs
+types: [f32, f64]
