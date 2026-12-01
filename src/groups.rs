@@ -29,29 +29,36 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
 impl<'a, T: Float> Groups<'a, T> {
     /// Checks and makes the groups of a mixture of `n` components with `m` main groups.
     ///
-    /// `r` and `q` hold `R_k` and `Q_k` of the `g = r.len()` subgroups (finite, greater
-    /// than 0), `main` the main group of each subgroup (below `m`), and `nu` the `n * g`
-    /// counts (finite, at least 0, whole numbers; each component has at least one group).
+    /// # Usage
+    ///
+    /// Use to supply caller-owned UNIFAC parameters; [`Interaction::new`](crate::Interaction::new)
+    /// supplies the separate main-group interaction table. `n`, `m`, and `g = r.len()`
+    /// must be positive. Dimensionless `r` and `q` have `g` finite, positive entries.
+    /// `main` has `g` indices below `m`; dimensionless `nu` has `n * g` finite,
+    /// nonnegative whole counts in component-major order, with a positive sum per row.
+    /// Do not use fractional counts or confuse subgroup indices with main-group indices.
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`], in this order: `n` or `m` when it is 0; `r` when it is empty
-    /// or a value is not valid; `q` when its length differs from `r` or a value is not
-    /// valid; `main` when its length differs from `r` or an index is not below `m`; `nu`
-    /// when its length is not `n * g`, a count is not valid, or a component has no group.
+    /// [`Error::InvalidInput`], in argument order: zero `n` or `m`; empty `r` or
+    /// nonfinite or nonpositive entries in `r`; wrong-length `q` or nonfinite or
+    /// nonpositive entries in `q`; wrong-length `main` or indices at least `m`;
+    /// wrong-length `nu`, nonfinite, negative or fractional counts, or a component
+    /// with no group.
     ///
     /// # Examples
     ///
     /// ```
     /// use ricemath_activity::Groups;
-    /// let r = [0.9_f64, 0.67, 1.0];
-    /// let q = [0.85, 0.54, 1.2];
-    /// let main = [0, 0, 1];
-    /// let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0];
-    /// let groups = Groups::new(2, 2, &r, &q, &main, &nu).unwrap();
-    /// assert_eq!((groups.components(), groups.subgroups(), groups.main_groups()), (2, 3, 2));
-    /// assert!(Groups::new(2, 1, &r, &q, &main, &nu).is_err());
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!((groups.components(), groups.subgroups(), groups.main_groups()), (2, 2, 1));
     /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::nu`] returns the counts; [`crate::unifac_ln_gamma`] uses original UNIFAC;
+    /// [`crate::unifac_dortmund_ln_gamma`] uses the Dortmund model.
     pub fn new(
         n: usize,
         m: usize,
@@ -106,42 +113,175 @@ impl<'a, T: Float> Groups<'a, T> {
     }
 
     /// The number of components `n`.
+    ///
+    /// # Usage
+    ///
+    /// Use to size component compositions and outputs; [`Self::subgroups`] sizes subgroup data.
+    /// The returned positive count is dimensionless. Do not use it for the interaction table size.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.components(), 2);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::main_groups`] sizes the main-group interaction table.
     #[must_use]
     pub fn components(&self) -> usize {
         self.n
     }
 
     /// The number of subgroups `g`.
+    ///
+    /// # Usage
+    ///
+    /// Use to size subgroup arrays; [`Self::components`] counts mixture components instead.
+    /// The returned positive count is dimensionless and equals `r.len()`.
+    /// Do not confuse it with the number of main groups.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.subgroups(), 2);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::main_groups`] counts main groups; [`Self::r`] returns subgroup volumes.
     #[must_use]
     pub fn subgroups(&self) -> usize {
         self.r.len()
     }
 
     /// The number of main groups `m`.
+    ///
+    /// # Usage
+    ///
+    /// Use to size the square main-group interaction table; [`Self::subgroups`] counts subgroups.
+    /// The returned positive count is dimensionless. Main-group indices are below this count;
+    /// unused main groups can still be included.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.main_groups(), 1);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::main`] maps subgroups to main groups; [`crate::Interaction::new`] builds their table.
     #[must_use]
     pub fn main_groups(&self) -> usize {
         self.m
     }
 
     /// `R_k` of each subgroup.
+    ///
+    /// # Usage
+    ///
+    /// Use to borrow dimensionless subgroup volume parameters; [`Self::q`] gives areas instead.
+    /// The slice has `subgroups()` finite, positive entries in subgroup order.
+    /// These are UNIFAC parameters, not molar volumes in m^3/mol.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.r(), &[0.9, 0.67]);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::q`] returns area parameters; [`Self::subgroups`] gives the slice length.
     #[must_use]
     pub fn r(&self) -> &'a [T] {
         self.r
     }
 
     /// `Q_k` of each subgroup.
+    ///
+    /// # Usage
+    ///
+    /// Use to borrow dimensionless subgroup area parameters; [`Self::r`] gives volumes instead.
+    /// The slice has `subgroups()` finite, positive entries in subgroup order.
+    /// Do not supply dimensional surface areas.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.q(), &[0.85, 0.54]);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::r`] returns volume parameters; [`Self::subgroups`] gives the slice length.
     #[must_use]
     pub fn q(&self) -> &'a [T] {
         self.q
     }
 
     /// The main group of each subgroup.
+    ///
+    /// # Usage
+    ///
+    /// Use to borrow the subgroup-to-main-group mapping; [`Self::main_groups`] gives its index bound.
+    /// The slice has `subgroups()` dimensionless indices, each below `main_groups()`.
+    /// Several subgroups may share one main group; do not assume a one-to-one mapping.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.main(), &[0, 0]);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::subgroups`] counts mapping entries; [`Self::nu`] gives component counts.
     #[must_use]
     pub fn main(&self) -> &'a [usize] {
         self.main
     }
 
     /// The row-major `n x g` counts `nu_ik`.
+    ///
+    /// # Usage
+    ///
+    /// Use to borrow subgroup counts for each component; [`Self::main`] gives main-group indices.
+    /// The dimensionless slice has `components() * subgroups()` finite, nonnegative whole counts.
+    /// Each component row has a positive sum. Index it as `i * subgroups() + k`,
+    /// not by main-group index.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::Groups;
+    /// let groups = Groups::new(2, 1, &[0.9_f64, 0.67], &[0.85, 0.54],
+    ///     &[0, 0], &[2.0, 4.0, 1.0, 1.0]).unwrap();
+    /// assert_eq!(groups.nu(), &[2.0, 4.0, 1.0, 1.0]);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Self::components`] counts rows; [`Self::subgroups`] gives the row width.
     #[must_use]
     pub fn nu(&self) -> &'a [T] {
         self.nu
