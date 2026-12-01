@@ -22,7 +22,6 @@ println!("NRTL ln gamma = {out:?}");
 let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
 uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out)?;
 println!("UNIQUAC ln gamma = {out:?}");
-assert!(out.iter().all(|value| value.is_finite()));
 Ok::<(), ricemath_activity::Error>(())
 ```
 

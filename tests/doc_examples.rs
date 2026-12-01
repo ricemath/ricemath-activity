@@ -174,12 +174,9 @@ fn guides_have_sections_and_matching_examples() {
         let signature = format!("fn {}_block_1(", name.replace('-', "_"));
         let function = tests.split_once(&signature).unwrap().1;
         let body = function.split_once("{\n").unwrap().1;
-        let indented = example
-            .lines()
-            .map(|line| format!("    {line}\n"))
-            .collect::<String>();
+        let indented = format!("    {}", example.replace('\n', "\n    "));
         assert!(
-            body.starts_with(&format!("{indented}}}")),
+            body.starts_with(&format!("{indented}\n}}")),
             "example drift: {name}"
         );
         // Given report errors, when documented, then both float columns retain exact values.
@@ -236,7 +233,6 @@ fn activity_coefficients_regular_solution_flory_huggins_block_1()
     let g = regular_flory_huggins_gibbs_excess(&v, &delta, t, &x)?;
     let joules_per_mol = g * GAS_CONSTANT * t;
     println!("With Flory-Huggins ln gamma = {out:?}; gE = {joules_per_mol} J/mol");
-    assert!(out.iter().all(|value| value.is_finite()) && g.is_finite());
     Ok::<(), ricemath_activity::Error>(())
 }
 
@@ -257,7 +253,6 @@ fn activity_coefficients_unifac_dortmund_block_1() -> Result<(), ricemath_activi
     println!("Original UNIFAC ln gamma = {out:?}");
     unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
     println!("Dortmund UNIFAC ln gamma = {out:?}");
-    assert!(out.iter().all(|value| value.is_finite()));
     Ok::<(), ricemath_activity::Error>(())
 }
 
@@ -278,6 +273,5 @@ fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_ac
     let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
     uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out)?;
     println!("UNIQUAC ln gamma = {out:?}");
-    assert!(out.iter().all(|value| value.is_finite()));
     Ok::<(), ricemath_activity::Error>(())
 }

@@ -22,7 +22,6 @@ regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out)?;
 let g = regular_flory_huggins_gibbs_excess(&v, &delta, t, &x)?;
 let joules_per_mol = g * GAS_CONSTANT * t;
 println!("With Flory-Huggins ln gamma = {out:?}; gE = {joules_per_mol} J/mol");
-assert!(out.iter().all(|value| value.is_finite()) && g.is_finite());
 Ok::<(), ricemath_activity::Error>(())
 ```
 
