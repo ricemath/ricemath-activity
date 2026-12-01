@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: uniquac
 module: uniquac
-status: planned
+status: implemented
 row: UNIQUAC
 functions: [uniquac_ln_gamma, uniquac_gibbs_excess]
 signatures: |

@@ -1641,10 +1641,10 @@ unifac_ln_gamma	323	300.0	1.0,1.0	-	InvalidInput:nu	-	-	-
 unifac_gibbs_excess	323	300.0	1.0,1.0	-	InvalidInput:nu	-	-	-
 unifac_dortmund_ln_gamma	323	300.0	1.0,1.0	-	InvalidInput:nu	-	-	-
 unifac_dortmund_gibbs_excess	323	300.0	1.0,1.0	-	InvalidInput:nu	-	-	-
-unifac_ln_gamma	324	300.0	1.0,1.0	-	InvalidInput:r	-	-	-
-unifac_gibbs_excess	324	300.0	1.0,1.0	-	InvalidInput:r	-	-	-
-unifac_dortmund_ln_gamma	324	300.0	1.0,1.0	-	InvalidInput:r	-	-	-
-unifac_dortmund_gibbs_excess	324	300.0	1.0,1.0	-	InvalidInput:r	-	-	-
+unifac_ln_gamma	324	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
+unifac_gibbs_excess	324	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
+unifac_dortmund_ln_gamma	324	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
+unifac_dortmund_gibbs_excess	324	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
 unifac_ln_gamma	325	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
 unifac_gibbs_excess	325	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
 unifac_dortmund_ln_gamma	325	300.0	1.0,1.0	-	InvalidInput:q	-	-	-
