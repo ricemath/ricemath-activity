@@ -65,7 +65,7 @@ fn given_documented_functions_when_checked_then_accepts_attributes_and_const() {
 }
 
 #[test]
-fn given_result_return_when_errors_missing_then_rejects_only_errors() {
+fn given_result_types_when_checked_then_errors_required_only_for_result_return() {
     for signature in [
         "pub fn fallible() -> Result<(), ()> { Ok(()) }",
         "pub fn fallible()\n -> std::result::Result<(), ()> { Ok(()) }",
@@ -79,10 +79,6 @@ fn given_result_return_when_errors_missing_then_rejects_only_errors() {
                 .contains("missing # Errors")
         );
     }
-}
-
-#[test]
-fn given_result_argument_when_return_is_infallible_then_errors_not_required() {
     let result = check(&format!(
         "{DOCS}pub fn use_result<F: Fn() -> Result<(), ()>>(f: F) -> usize {{ 0 }}"
     ));
