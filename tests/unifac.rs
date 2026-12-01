@@ -30,35 +30,32 @@ fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>,
     Ok(out)
 }
 
+fn check_replay<T: Float>(gibbs: bool) {
+    let (key, counts) = if gibbs {
+        ("unifac_gibbs_excess", (83, 18))
+    } else {
+        ("unifac_ln_gamma", (180, 20))
+    };
+    assert_eq!(
+        common::replay::<T, _>(key, |c, t, x| replay_case(c, t, x, gibbs)).counts(),
+        counts
+    );
+}
 #[test]
 fn replay_ln_gamma_f64() {
-    assert_eq!(
-        common::replay::<f64, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts(),
-        (180, 20)
-    );
+    check_replay::<f64>(false);
 }
 #[test]
 fn replay_ln_gamma_f32() {
-    assert_eq!(
-        common::replay::<f32, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts(),
-        (180, 20)
-    );
+    check_replay::<f32>(false);
 }
 #[test]
 fn replay_gibbs_excess_f64() {
-    assert_eq!(
-        common::replay::<f64, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true))
-            .counts(),
-        (83, 18)
-    );
+    check_replay::<f64>(true);
 }
 #[test]
 fn replay_gibbs_excess_f32() {
-    assert_eq!(
-        common::replay::<f32, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true))
-            .counts(),
-        (83, 18)
-    );
+    check_replay::<f32>(true);
 }
 
 const R: [f64; 3] = [0.9, 0.67, 1.0];
