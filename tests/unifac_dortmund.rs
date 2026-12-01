@@ -23,7 +23,9 @@ fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>,
             .unwrap_or(unifac_work_len(n, r.len()))
     ];
     if gibbs {
-        return Ok(vec![unifac_dortmund_gibbs_excess(&groups, &psi, t, x, &mut work)?]);
+        return Ok(vec![unifac_dortmund_gibbs_excess(
+            &groups, &psi, t, x, &mut work,
+        )?]);
     }
     let mut out = vec![T::from_f64(0.0); c.get::<usize>("out").first().copied().unwrap_or(n)];
     unifac_dortmund_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?;
@@ -99,10 +101,14 @@ fn residual_matches_original() {
     let groups = Groups::new(3, 2, &R, &Q, &[0, 0, 1], &NU).unwrap();
     let b = [0.0, -200.0, 100.0, 0.0];
     let psi = Interaction::new(2, &[], &b, &[], &[]).unwrap();
-    let r: Vec<f64> = NU.chunks(3)
-        .map(|row| row.iter().zip(R).map(|(n, v)| n * v).sum()).collect();
-    let q: Vec<f64> = NU.chunks(3)
-        .map(|row| row.iter().zip(Q).map(|(n, v)| n * v).sum()).collect();
+    let r: Vec<f64> = NU
+        .chunks(3)
+        .map(|row| row.iter().zip(R).map(|(n, v)| n * v).sum())
+        .collect();
+    let q: Vec<f64> = NU
+        .chunks(3)
+        .map(|row| row.iter().zip(Q).map(|(n, v)| n * v).sum())
+        .collect();
     for x in [[0.2, 0.3, 0.5], [0.0, 0.0, 1.0], [0.01, 0.98, 0.01]] {
         let (modified, _) = mixture(&x, &[0, 0, 1], 2);
         let (mut work, mut original) = ([0.0; 12], [0.0; 3]);
