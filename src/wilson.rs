@@ -50,12 +50,13 @@ fn sums<T: Float>(lambda: &Interaction<'_, T>, t: f64, x: &[T], s: f64, work: &m
 /// `work` needs at least [`WILSON_WORK`]` * n` f64 entries; `out` has length `n`.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for nonpositive/nonfinite `t`, or `x` with the wrong
 /// length, negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// Also returned for short `work` or a wrong `out` length.
 /// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
 /// outside the output type's range. `out` is unspecified on error.
+///
 /// # Examples
 ///
 /// ```
@@ -110,11 +111,12 @@ pub fn wilson_ln_gamma<T: Float>(
 /// No scratch space is needed.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for nonpositive/nonfinite `t`, or `x` with the wrong
 /// length, negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
 /// outside the output type's range.
+///
 /// # Examples
 ///
 /// ```
