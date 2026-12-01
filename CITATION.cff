@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-activity"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Liquid-phase activity coefficient models (Wilson, NRTL, UNIQUAC, UNIFAC original and Dortmund, regular solution, Margules, van Laar) and modified-Raoult bubble and dew pressure, for f32 and f64."

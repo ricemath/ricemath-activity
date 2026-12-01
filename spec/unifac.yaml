@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: unifac
+module: unifac
+status: planned
+row: UNIFAC-ORIGINAL
+functions: [unifac_ln_gamma, unifac_gibbs_excess]
+signatures: |
+  pub fn unifac_ln_gamma<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+  pub fn unifac_gibbs_excess<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the original UNIFAC model from caller groups, ln psi_mn = E_mn(t)"
+fixture: values.tsv unifac_ln_gamma
+formula: "Staverman-Guggenheim combinatorial part with V_i and F_i plus the group residual sum_k nu_ik (ln Gamma_k - ln Gamma_k^(i)) (module doc of src/unifac.rs)"
+range_note: "t > 0 K; caller groups (no parameter table in the crate); x >= 0 with a sum > 0; hard cases: groups of one main group only (residual 0), a subgroup absent from the mixture, four components"
+citations:
+  - source: "Fredenslund, A., Jones, R. L. and Prausnitz, J. M. (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE J. 21; the model equations as recalled by the seed author; paper not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/unifac.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/unifac.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; one main group only gives a residual of 0; f32 is the rounded f64"
+    test: tests/unifac.rs
+types: [f32, f64]

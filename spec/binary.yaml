@@ -1,0 +1,30 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: binary
+module: binary
+status: planned
+row: BINARY-MARGULES-VAN-LAAR
+functions: [margules_ln_gamma, margules_gibbs_excess, van_laar_ln_gamma, van_laar_gibbs_excess]
+signatures: |
+  pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+  pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+  pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+  pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+summary: "ln gamma_1, ln gamma_2 and gE/(R t) of the two-parameter Margules and the van Laar models of a binary mixture"
+fixture: values.tsv margules_ln_gamma
+formula: "Margules ln gamma_1 = x2^2 (a12 + 2 (a21 - a12) x1); van Laar ln gamma_1 = a12 (a21 x2 / (a12 x1 + a21 x2))^2 (module doc of src/binary.rs)"
+range_note: "0 <= x1 <= 1; a12, a21 finite; van Laar: a12 and a21 both 0 or of the same sign"
+citations:
+  - source: "Margules, M. (1895) and van Laar, J. J. (1910), the two-parameter forms as recalled by the seed author; not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/binary.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/binary.rs
+  - route: P
+    what: "ln gamma_1 = a12 at x1 = 0 and ln gamma_2 = a21 at x1 = 1; x1 ln gamma_1 + x2 ln gamma_2 = gE/(R t); a12 = a21 makes Margules symmetric; f32 is the rounded f64"
+    test: tests/binary.rs
+types: [f32, f64]

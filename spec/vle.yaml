@@ -1,0 +1,28 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: vle
+module: vle
+status: planned
+row: VLE-BUBBLE-DEW-MODIFIED-RAOULT
+functions: [bubble_pressure, dew_pressure]
+signatures: |
+  pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(psat: &[T], x: &[T], ln_gamma: F, y: &mut [T]) -> Result<T, Error>
+  pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(psat: &[T], y: &[T], ln_gamma: F, work: &mut [T], x: &mut [T]) -> Result<T, Error>
+summary: "bubble and dew pressure by the modified Raoult law with the ln gamma of a caller closure"
+fixture: values.tsv bubble_pressure
+formula: "p = sum_i x_i gamma_i psat_i, y_i = x_i gamma_i psat_i / p; dew: successive substitution on 1/p = sum_i y_i / (gamma_i psat_i) (module doc of src/vle.rs)"
+range_note: "psat > 0; compositions >= 0 with a sum > 0; fixtures use the Wilson model; hard cases: an azeotrope, a zero fraction, a pressure above the f32 range (NoValue in f32)"
+citations:
+  - source: "The modified Raoult law (ideal vapor, activity coefficients in the liquid), a textbook relation as recalled by the seed author; no source read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/vle.rs
+  - route: S
+    what: "bubble then dew (and dew then bubble) at 250 digits gives back the composition and p within 1e-30 scale in the generator; the test replays the agreed values"
+    test: tests/vle.rs
+  - route: P
+    what: "bubble then dew gives back x; dew then bubble gives back y; ideal liquid gives the Raoult pressure; the vapor fractions sum to 1"
+    test: tests/vle.rs
+types: [f32, f64]

@@ -1,0 +1,30 @@
+# Spec of public functions; checked by tools/check_specs.py.
+name: regular
+module: regular
+status: planned
+row: REGULAR-SOLUTION
+functions: [regular_ln_gamma, regular_gibbs_excess, regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess]
+signatures: |
+  pub fn regular_ln_gamma<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error>
+  pub fn regular_flory_huggins_ln_gamma<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn regular_flory_huggins_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error>
+summary: "ln gamma_i and gE/(R t) of the regular solution model (Scatchard-Hildebrand), alone and with the Flory-Huggins term"
+fixture: values.tsv regular_ln_gamma
+formula: "ln gamma_i = v_i (delta_i - dbar)^2 / (R t), dbar the volume-fraction mean of delta; Flory-Huggins adds ln(v_i/vbar) + 1 - v_i/vbar (module doc of src/regular.rs)"
+range_note: "t > 0 K; v > 0 m^3/mol; delta >= 0 Pa^(1/2); x >= 0 with a sum > 0; hard case: equal delta (0 for the regular part)"
+citations:
+  - source: "Hildebrand, J. H. and Scott, R. L., The Solubility of Nonelectrolytes (book), and Flory, P. J. (1942) and Huggins, M. L. (1942); the model equations as recalled by the seed author; not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits of tools/oracle/formulas.py, values.tsv and its _f32 twin; the bound k eps scale of the fixture header; the error rows (InvalidInput with the argument name, or NoValue)"
+    test: tests/regular.rs
+  - route: S
+    what: "ln gamma: the numerical derivative of N gE/(R t) by N_i from the closed form of gE at 250 digits; gE: sum x_i ln gamma_i of the closed forms; agree with route O within 1e-40 scale in the generator; the test replays the agreed values"
+    test: tests/regular.rs
+  - route: P
+    what: "sum_i x_i ln gamma_i = gE/(R t); Gibbs-Duhem by central differences; equal delta gives 0 (regular) and the pure Flory-Huggins term; f32 is the rounded f64"
+    test: tests/regular.rs
+types: [f32, f64]
