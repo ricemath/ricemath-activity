@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: nrtl
 module: nrtl
-status: planned
+status: implemented
 row: NRTL
 functions: [nrtl_ln_gamma, nrtl_gibbs_excess]
 signatures: |
