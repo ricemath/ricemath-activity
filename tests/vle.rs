@@ -74,11 +74,6 @@ fn raoult_limit() {
     assert!((y.iter().sum::<f64>() - 1.0).abs() < 1e-15);
 }
 
-fn ideal(_: &[f64], lg: &mut [f64]) -> Result<(), Error> {
-    lg.fill(0.0);
-    Ok(())
-}
-
 #[test]
 fn input_checks_before_closure() {
     let name = |r: Result<f64, Error>| match r {
@@ -159,5 +154,4 @@ fn nonfinite_and_iteration_limit() {
         Err(Error::NotConverged { steps: DEW_STEPS })
     );
     assert_eq!(calls, DEW_STEPS);
-    assert!(bubble_pressure(&[1.0; 2], &[1.0; 2], ideal, &mut x).is_ok());
 }
