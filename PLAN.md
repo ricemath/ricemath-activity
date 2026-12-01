@@ -1,8 +1,7 @@
 # PLAN: ricemath-activity
 
-Status: seeded. The seed holds the shared API, the Wilson model, the oracle fixtures of every planned
-function, the specs, the stubs and the gate. The SkyBuild factory writes the other modules row by row
-(section "Rows"). Nothing is published; the crate has `publish = false`.
+Status: all rows of release 0.1 are done. The owner publishes; nothing is published yet.
+The crate keeps `publish = false`; see `docs/release-checklist-0.1.md` for the owner steps.
 
 Plan row: THERMO-7 (`ricemathplan/domains/thermo-thermo-chem.md`), crate `ricemath-activity`. Its scope:
 "NRTL, UNIQUAC, UNIFAC (incl. Dortmund), Wilson, regular solution; parameter tables where license allows".
@@ -120,7 +119,37 @@ the f32 file only). The error rows test each argument name of each function.
 
 ## Accuracy table
 
-ACCURACY: the release row fills this table from `docs/validation-report.json`. The fixture tolerance factors
+Errors below are the largest route O `|y - o| / (eps * scale)` from
+`docs/validation-report.json`, measured over successful fixture values, not error cases.
+`eps` is the result type's machine epsilon. For ln gamma and gE/(R T),
+`scale = max(|o|, 1)`; for pressure and phase fractions, `scale = |o|`
+(zero must be exact). Pressure rows include both pressure and composition outputs.
+These are measured fixture errors, not a bound over all valid inputs.
+
+| Function | f64 error | f32 error |
+|---|---|---|
+| `wilson_ln_gamma` | 2.000e0 | 3.576e-1 |
+| `wilson_gibbs_excess` | 5.000e-1 | 2.497e-1 |
+| `nrtl_ln_gamma` | 1.747e0 | 4.645e-1 |
+| `nrtl_gibbs_excess` | 8.368e-1 | 3.810e-1 |
+| `uniquac_ln_gamma` | 4.650e1 | 4.469e-1 |
+| `uniquac_gibbs_excess` | 2.983e1 | 3.986e-1 |
+| `unifac_ln_gamma` | 1.131e1 | 4.882e-1 |
+| `unifac_gibbs_excess` | 4.250e0 | 1.946e-1 |
+| `unifac_dortmund_ln_gamma` | 1.107e1 | 4.623e-1 |
+| `unifac_dortmund_gibbs_excess` | 4.000e0 | 2.453e-1 |
+| `regular_ln_gamma` | 7.403e0 | 3.760e-1 |
+| `regular_gibbs_excess` | 2.500e-1 | 1.089e-1 |
+| `regular_flory_huggins_ln_gamma` | 8.528e0 | 3.835e-1 |
+| `regular_flory_huggins_gibbs_excess` | 7.500e-1 | 1.203e-1 |
+| `margules_ln_gamma` | 8.356e-1 | 1.888e-1 |
+| `margules_gibbs_excess` | 1.953e-3 | 6.250e-2 |
+| `van_laar_ln_gamma` | 8.358e-1 | 2.322e-1 |
+| `van_laar_gibbs_excess` | 1.953e-3 | 3.926e-2 |
+| `bubble_pressure` | 1.768e0 | 6.781e-1 |
+| `dew_pressure` | 1.681e2 | 1.824e2 |
+
+The fixture tolerance factors
 (f64): Wilson 16, NRTL 16, UNIQUAC 256 and 128, UNIFAC 64 and 32, Dortmund 64 and 16, regular 32 and 16,
 Flory-Huggins 64 and 16, Margules 16, van Laar 16, bubble 16, dew 1024 (f32: 16, dew 1024).
 
