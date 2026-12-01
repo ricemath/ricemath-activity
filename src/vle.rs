@@ -73,9 +73,16 @@ fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
 
 /// Bubble pressure `p = sum_i (x_i / sum(x)) gamma_i psat_i` and vapor fractions.
 ///
-/// `psat` and the returned pressure share any one pressure unit. `x` contains liquid
-/// mole amounts; `ln_gamma(x, y)` supplies dimensionless logarithms of activity
-/// coefficients. `y` must have exactly `psat.len()` entries. No work slice is needed.
+/// # Usage
+///
+/// Use a liquid composition to find bubble pressure and vapor fractions;
+/// use [`dew_pressure`] when the vapor composition is known instead.
+/// `psat` is nonempty, finite and positive, all in one pressure unit; the result
+/// shares that unit. `x` has the same length: finite nonnegative mole amounts with
+/// a finite positive sum, normalized internally. Zero amounts are allowed.
+/// `ln_gamma` must write liquid activity logarithms, not gamma, at the same
+/// temperature as `psat`. `y` has length `psat.len()`.
+/// Use f64 if pressure exceeds the f32 range; f32 then returns [`Error::NoValue`].
 ///
 /// # Errors
 ///
@@ -88,13 +95,19 @@ fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
 /// # Examples
 ///
 /// ```
+/// use ricemath_activity::bubble_pressure;
 /// let mut y = [0.0_f64; 2];
-/// let p = ricemath_activity::vle::bubble_pressure(
+/// let p = bubble_pressure(
 ///     &[20.0, 80.0], &[0.25, 0.75],
 ///     |_, lg| { lg.fill(0.0); Ok(()) }, &mut y).unwrap();
 /// assert!((p - 65.0).abs() < 1e-12);
 /// assert!((y[0] - 5.0 / 65.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// [`dew_pressure`] starts from the vapor composition.
+/// [`crate::wilson_ln_gamma`] supplies liquid activity logarithms through a closure.
 pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     psat: &[T],
     x: &[T],
@@ -118,11 +131,16 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 
 /// Dew pressure from `1 / p = sum_i (y_i / sum(y)) / (gamma_i psat_i)`.
 ///
-/// `psat` and the returned pressure share any one pressure unit. `y` contains vapor
-/// mole amounts. `ln_gamma(x, work)` supplies dimensionless liquid activity
-/// logarithms. `work` needs at least `psat.len()` entries; `x` needs exactly that
-/// many and receives liquid fractions. Only the first `psat.len()` work entries
-/// are used. Successive substitution stops on both pressure and composition.
+/// # Usage
+///
+/// Use a vapor composition to find dew pressure and liquid fractions;
+/// use [`bubble_pressure`] when the liquid composition is known instead.
+/// `psat` is nonempty, finite and positive, all in one pressure unit; the result
+/// shares that unit. `y` has the same length: finite nonnegative mole amounts with
+/// a finite positive sum, normalized internally. Zero amounts are allowed.
+/// `ln_gamma` must write liquid activity logarithms, not gamma, at the same
+/// temperature as `psat`. `work` has at least `psat.len()` entries; `x` has exactly that length.
+/// Use f64 if pressure exceeds the f32 range; f32 then returns [`Error::NoValue`].
 ///
 /// # Errors
 ///
@@ -136,13 +154,19 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 /// # Examples
 ///
 /// ```
+/// use ricemath_activity::dew_pressure;
 /// let (mut work, mut x) = ([0.0_f64; 2], [0.0; 2]);
-/// let p = ricemath_activity::vle::dew_pressure(
+/// let p = dew_pressure(
 ///     &[20.0, 80.0], &[0.5, 0.5],
 ///     |_, lg| { lg.fill(0.0); Ok(()) }, &mut work, &mut x).unwrap();
 /// assert!((p - 32.0).abs() < 1e-12);
 /// assert!((x[0] - 0.8).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// [`bubble_pressure`] starts from the liquid composition.
+/// [`crate::wilson_ln_gamma`] supplies liquid activity logarithms through a closure.
 pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     psat: &[T],
     y: &[T],
