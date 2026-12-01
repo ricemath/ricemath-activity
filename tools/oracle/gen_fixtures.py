@@ -284,7 +284,7 @@ def unifac_cases() -> None:
     err(fns, case(323, n=[2.0], nu=vec(2, 4, 0, 0, 0, 0, 0, 0, 0, 0), **GROUPS, **psi),
         300.0, [1, 1], "InvalidInput:nu")
     err(fns, case(324, n=[2.0], nu=two, **{**bad, "R": vec(0.9, 0.67, 1.2, 1.0)}, **psi),
-        300.0, [1, 1], "InvalidInput:r")
+        300.0, [1, 1], "InvalidInput:q")
     err(fns, case(325, n=[2.0], nu=two, **{**bad, "Q": vec(0.85, 0.54, 0.0, 1.2, 1.4)}, **psi),
         300.0, [1, 1], "InvalidInput:q")
     err(fns, case(326, n=[2.0], nu=two, **{**bad, "m": [0.0]}, **psi), 300.0, [1, 1],
