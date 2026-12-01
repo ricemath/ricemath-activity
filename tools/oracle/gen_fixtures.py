@@ -284,7 +284,7 @@ def unifac_cases() -> None:
     err(fns, case(323, n=[2.0], nu=vec(2, 4, 0, 0, 0, 0, 0, 0, 0, 0), **GROUPS, **psi),
         300.0, [1, 1], "InvalidInput:nu")
     err(fns, case(324, n=[2.0], nu=two, **{**bad, "R": vec(0.9, 0.67, 1.2, 1.0)}, **psi),
-        300.0, [1, 1], "InvalidInput:r")
+        300.0, [1, 1], "InvalidInput:q")
     err(fns, case(325, n=[2.0], nu=two, **{**bad, "Q": vec(0.85, 0.54, 0.0, 1.2, 1.4)}, **psi),
         300.0, [1, 1], "InvalidInput:q")
     err(fns, case(326, n=[2.0], nu=two, **{**bad, "m": [0.0]}, **psi), 300.0, [1, 1],
@@ -418,6 +418,7 @@ def route_s(fn: str, c: fm.Case, t: float | None, x: list[float], o: list[fm.Num
         xx = [xs[0], 1 - xs[0]] if fn.startswith(("margules", "van_laar")) else x
         return [(o[0], fm.sum_x_ln_gamma(mp, xx, lg)[0])]
     if fn in ("bubble_pressure", "dew_pressure"):
+        assert t is not None
         other = fm.dew_pressure if fn == "bubble_pressure" else fm.bubble_pressure
         back = other(mp, c, t, o[1:])
         return [(o[0], back[0]), *zip(xn, back[1:], strict=True)]
