@@ -5,3 +5,4 @@ Implement `nrtl_ln_gamma` and `nrtl_gibbs_excess` in `src/nrtl.rs` from the modu
 Operation order is the module doc (compute in f64, recompute tau and G, store S_j and C_j in work). No other files except this note.
 
 Next: count fixture rows, write the failing tests, then the functions.
+- 2026-12-01T08:44:49Z launcher: no commit for 60 s; 631 s elapsed. Files changed so far: docs/worker-notes/demand-c02c5f4eddbd4ffdae9cc8f8404357a4.md.
