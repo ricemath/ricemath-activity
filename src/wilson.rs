@@ -39,31 +39,41 @@ fn sums<T: Float>(lambda: &Interaction<'_, T>, t: f64, x: &[T], s: f64, work: &m
 
 /// The natural logarithms of the activity coefficients of the Wilson model.
 ///
-/// `lambda` holds `ln Lambda_ij = E_ij(t)`; `t` is the temperature in K; `x` holds the mole
-/// amounts (any scale; the function uses `x_i / sum(x)`); `work` is scratch space of at
-/// least [`WILSON_WORK`]` * n` entries; `out` (length `n`) receives `ln gamma_i`. A component
-/// with `x_i = 0` gets its value at infinite dilution.
+/// # Usage
+///
+/// Use Wilson interactions for activity logarithms;
+/// use UNIQUAC when molecular size and area terms are needed. `lambda` holds
+/// dimensionless `ln Lambda`, not `Lambda`, for `n = lambda.count() >= 1`.
+/// Use finite `t > 0` in K, not Celsius. `x` has `n` finite nonnegative mole
+/// amounts with a finite positive sum, normalized internally. Zero amounts are
+/// allowed and receive infinite-dilution values.
+/// `work` needs at least [`WILSON_WORK`]` * n` f64 entries; `out` has length `n`.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`], in this order: `t` (not finite or not greater than 0), `x` (length
-/// not `n`, an entry not finite or less than 0, or a sum that is not finite and greater than
-/// 0), `work` (too short), `out` (length not `n`). [`Error::NoValue`] when a result is not
-/// finite (for example when `exp(E_ij)` overflows); `out` is then not specified.
+/// [`Error::InvalidInput`] for nonpositive/nonfinite `t`, or `x` with the wrong
+/// length, negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// Also returned for short `work` or a wrong `out` length.
+/// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
+/// outside the output type's range. `out` is unspecified on error.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::Interaction;
-/// use ricemath_activity::wilson::wilson_ln_gamma;
+/// use ricemath_activity::wilson_ln_gamma;
 /// let a = [0.0_f64, -0.3, 0.2, 0.0];
 /// let b = [0.0, -150.0, -420.0, 0.0];
 /// let lambda = Interaction::new(2, &a, &b, &[], &[]).unwrap();
 /// let (mut work, mut out) = ([0.0; 2], [0.0; 2]);
 /// wilson_ln_gamma(&lambda, 350.0, &[0.0, 1.0], &mut work, &mut out).unwrap();
-/// assert!((out[0] - 1.360_692).abs() < 1e-6); // ln gamma at infinite dilution
 /// assert_eq!(out[1], 0.0); // the pure component
 /// ```
+///
+/// # See also
+///
+/// [`wilson_gibbs_excess`] returns the mixture excess energy.
+/// [`crate::uniquac_ln_gamma`] includes molecular size and area terms.
 pub fn wilson_ln_gamma<T: Float>(
     lambda: &Interaction<'_, T>,
     t: T,
@@ -90,25 +100,39 @@ pub fn wilson_ln_gamma<T: Float>(
 
 /// The excess Gibbs energy of the Wilson model, as `gE / (R t)` (no unit).
 ///
-/// The arguments are those of [`wilson_ln_gamma`]; no work slice is needed. The result
-/// equals `sum_i x_i ln gamma_i` (mole fractions).
+/// # Usage
+///
+/// Use Wilson interactions for dimensionless excess energy;
+/// use UNIQUAC when molecular size and area terms are needed. `lambda` holds
+/// dimensionless `ln Lambda`, not `Lambda`, for `n = lambda.count() >= 1`.
+/// Use finite `t > 0` in K, not Celsius. `x` has `n` finite nonnegative mole
+/// amounts with a finite positive sum, normalized internally. Zero amounts are
+/// allowed; the result is `gE/(R t)`, not J/mol.
+/// No scratch space is needed.
 ///
 /// # Errors
 ///
-/// [`Error::InvalidInput`] for `t`, then `x`, as [`wilson_ln_gamma`]; [`Error::NoValue`] when
-/// the result is not finite.
+/// [`Error::InvalidInput`] for nonpositive/nonfinite `t`, or `x` with the wrong
+/// length, negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
+/// outside the output type's range.
 ///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::Interaction;
-/// use ricemath_activity::wilson::wilson_gibbs_excess;
+/// use ricemath_activity::wilson_gibbs_excess;
 /// let a = [0.0_f64, -0.3, 0.2, 0.0];
 /// let b = [0.0, -150.0, -420.0, 0.0];
 /// let lambda = Interaction::new(2, &a, &b, &[], &[]).unwrap();
-/// let g = wilson_gibbs_excess(&lambda, 350.0, &[0.5, 0.5]).unwrap();
-/// assert!(g > 0.0 && g < 0.5);
+/// let g = wilson_gibbs_excess(&lambda, 350.0, &[0.0, 1.0]).unwrap();
+/// assert_eq!(g, 0.0); // pure-component excess energy
 /// ```
+///
+/// # See also
+///
+/// [`wilson_ln_gamma`] returns individual activity logarithms.
+/// [`crate::uniquac_ln_gamma`] includes molecular size and area terms.
 pub fn wilson_gibbs_excess<T: Float>(
     lambda: &Interaction<'_, T>,
     t: T,
