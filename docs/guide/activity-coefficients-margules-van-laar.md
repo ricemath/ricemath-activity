@@ -19,7 +19,12 @@ let gm = margules_gibbs_excess(a12, a21, x1)?;
 let gv = van_laar_gibbs_excess(a12, a21, x1)?;
 println!("Margules ln gamma = {margules:?}; gE/(R T) = {gm}");
 println!("van Laar ln gamma = {van_laar:?}; gE/(R T) = {gv}");
-assert!(margules.iter().chain(&van_laar).all(|value| value.abs() <= f64::EPSILON));
+assert!(
+    margules
+        .iter()
+        .chain(&van_laar)
+        .all(|value| value.abs() <= f64::EPSILON)
+);
 Ok::<(), ricemath_activity::Error>(())
 ```
 
