@@ -230,6 +230,7 @@ macro_rules! export {
         /// scalar output: one). Inputs must remain readable during the call. Mutable
         /// buffers must be exclusive and disjoint from inputs, tables, and each other.
         /// All slice sizes in bytes must fit `isize::MAX` within a single allocation.
+        // SAFETY: each exported symbol has a unique name and the documented C ABI.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($a: abi!($kind, $t)),*) -> i32 {
             run(&[$(null!($kind, $a)),*], &[$(names!($kind, $a)),*], || {
@@ -254,236 +255,100 @@ export!("Wilson activity logarithms (no unit), t in K.", rm_activity_wilson_ln_g
 export!("Wilson excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_wilson_gibbs_excess, rm_activity_wilson_gibbs_excess_f32, (lambda: table, t: val, x: arr, x_len: len, out: out), wilson_g(lambda, t, x, x_len, out));
 
 #[cfg(test)]
+#[rustfmt::skip]
 mod tests {
     use super::*;
-    use core::{
-        mem::{offset_of, size_of},
-        ptr,
-    };
+    use core::{mem::{offset_of, size_of}, ptr};
 
     macro_rules! parity {
         ($test:ident, $t:ty, $ml:ident, $mg:ident, $vl:ident, $vg:ident, $wl:ident, $wg:ident) => {
             #[test]
             fn $test() {
-                let (a12, a21, x1) = (
-                    <$t>::from_f64(1.2),
-                    <$t>::from_f64(0.7),
-                    <$t>::from_f64(0.3),
-                );
-                let mut pair = [<$t>::from_f64(0.0); 2];
-                let pair_abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$ml, $vl];
-                let pair_cores: [fn($t, $t, $t) -> Result<[$t; 2], Error>; 2] =
-                    [binary::margules_ln_gamma, binary::van_laar_ln_gamma];
-                for (abi, core) in pair_abis.into_iter().zip(pair_cores) {
+                let (a12, a21, x1): ($t, $t, $t) = (1.2, 0.7, 0.3);
+                let mut pair: [$t; 2] = [0.0; 2];
+                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$ml, $vl];
+                let cores: [fn($t, $t, $t) -> Result<[$t; 2], Error>; 2] = [binary::margules_ln_gamma, binary::van_laar_ln_gamma];
+                for (abi, core) in abis.into_iter().zip(cores) {
                     // SAFETY: pair is writable for two values.
-                    assert_eq!(unsafe { abi(a12, a21, x1, pair.as_mut_ptr()) }, 0);
-                    assert_eq!(
-                        pair.map(<$t>::to_bits),
-                        core(a12, a21, x1).unwrap().map(<$t>::to_bits)
-                    );
+                    let code = unsafe { abi(a12, a21, x1, pair.as_mut_ptr()) };
+                    assert_eq!(code, 0);
+                    assert_eq!(pair.map(<$t>::to_bits), core(a12, a21, x1).unwrap().map(<$t>::to_bits));
                 }
-                let mut out = <$t>::from_f64(0.0);
-                let scalar_abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$mg, $vg];
-                let scalar_cores: [fn($t, $t, $t) -> Result<$t, Error>; 2] =
-                    [binary::margules_gibbs_excess, binary::van_laar_gibbs_excess];
-                for (abi, core) in scalar_abis.into_iter().zip(scalar_cores) {
+                let mut out: $t = 0.0;
+                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$mg, $vg];
+                let cores: [fn($t, $t, $t) -> Result<$t, Error>; 2] = [binary::margules_gibbs_excess, binary::van_laar_gibbs_excess];
+                for (abi, core) in abis.into_iter().zip(cores) {
                     // SAFETY: out is writable for one value.
-                    assert_eq!(unsafe { abi(a12, a21, x1, &raw mut out) }, 0);
+                    let code = unsafe { abi(a12, a21, x1, &raw mut out) };
+                    assert_eq!(code, 0);
                     assert_eq!(out.to_bits(), core(a12, a21, x1).unwrap().to_bits());
                 }
-                let a = [
-                    <$t>::from_f64(0.0),
-                    <$t>::from_f64(-0.3),
-                    <$t>::from_f64(0.2),
-                    <$t>::from_f64(0.0),
-                ];
-                let x = [<$t>::from_f64(0.3), <$t>::from_f64(0.7)];
-                let table = RmActivityInteraction {
-                    n: 2,
-                    a: a.as_ptr(),
-                    a_len: 4,
-                    b: ptr::null(),
-                    b_len: 0,
-                    e: ptr::null(),
-                    e_len: 0,
-                    f: ptr::null(),
-                    f_len: 0,
-                };
+                let a: [$t; 4] = [0.0, -0.3, 0.2, 0.0];
+                let x: [$t; 2] = [0.3, 0.7];
+                let table = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 4, b: ptr::null(), b_len: 0, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
                 let core = Interaction::new(2, &a, &[], &[], &[]).unwrap();
-                let (mut work, mut expected) = ([0.0; 2], [<$t>::from_f64(0.0); 2]);
-                ricemath_activity::wilson::wilson_ln_gamma(
-                    &core,
-                    <$t>::from_f64(350.0),
-                    &x,
-                    &mut work,
-                    &mut expected,
-                )
-                .unwrap();
+                let (mut work, mut expected) = ([0.0; 2], [0.0; 2]);
+                wilson::wilson_ln_gamma(&core, 350.0, &x, &mut work, &mut expected).unwrap();
                 // SAFETY: arrays are live, correctly sized, and disjoint.
-                assert_eq!(
-                    unsafe {
-                        $wl(
-                            &raw const table,
-                            <$t>::from_f64(350.0),
-                            x.as_ptr(),
-                            2,
-                            work.as_mut_ptr(),
-                            2,
-                            pair.as_mut_ptr(),
-                            2,
-                        )
-                    },
-                    0
-                );
+                let code = unsafe { $wl(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+                assert_eq!(code, 0);
                 assert_eq!(pair.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                 // SAFETY: table and x are readable; out is disjoint and writable.
-                assert_eq!(
-                    unsafe {
-                        $wg(
-                            &raw const table,
-                            <$t>::from_f64(350.0),
-                            x.as_ptr(),
-                            2,
-                            &raw mut out,
-                        )
-                    },
-                    0
-                );
-                assert_eq!(
-                    out.to_bits(),
-                    ricemath_activity::wilson::wilson_gibbs_excess(
-                        &core,
-                        <$t>::from_f64(350.0),
-                        &x
-                    )
-                    .unwrap()
-                    .to_bits()
-                );
+                let code = unsafe { $wg(&raw const table, 350.0, x.as_ptr(), 2, &raw mut out) };
+                assert_eq!(code, 0);
+                assert_eq!(out.to_bits(), wilson::wilson_gibbs_excess(&core, 350.0, &x).unwrap().to_bits());
             }
         };
     }
-    parity!(
-        bits_f64,
-        f64,
-        rm_activity_margules_ln_gamma,
-        rm_activity_margules_gibbs_excess,
-        rm_activity_van_laar_ln_gamma,
-        rm_activity_van_laar_gibbs_excess,
-        rm_activity_wilson_ln_gamma,
-        rm_activity_wilson_gibbs_excess
-    );
-    parity!(
-        bits_f32,
-        f32,
-        rm_activity_margules_ln_gamma_f32,
-        rm_activity_margules_gibbs_excess_f32,
-        rm_activity_van_laar_ln_gamma_f32,
-        rm_activity_van_laar_gibbs_excess_f32,
-        rm_activity_wilson_ln_gamma_f32,
-        rm_activity_wilson_gibbs_excess_f32
-    );
+    parity!(bits_f64, f64, rm_activity_margules_ln_gamma, rm_activity_margules_gibbs_excess, rm_activity_van_laar_ln_gamma, rm_activity_van_laar_gibbs_excess, rm_activity_wilson_ln_gamma, rm_activity_wilson_gibbs_excess);
+    parity!(bits_f32, f32, rm_activity_margules_ln_gamma_f32, rm_activity_margules_gibbs_excess_f32, rm_activity_van_laar_ln_gamma_f32, rm_activity_van_laar_gibbs_excess_f32, rm_activity_wilson_ln_gamma_f32, rm_activity_wilson_gibbs_excess_f32);
 
     #[test]
     fn errors_and_null_precedence() {
         let (mut pair, mut work) = ([42.0; 2], [0.0; 2]);
         let x = [0.3, 0.7];
         let a = [0.0; 4];
-        let mut table = RmActivityInteraction {
-            n: 2,
-            a: a.as_ptr(),
-            a_len: 3,
-            b: ptr::null(),
-            b_len: 0,
-            e: ptr::null(),
-            e_len: 0,
-            f: ptr::null(),
-            f_len: 0,
-        };
+        let mut table = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 3, b: ptr::null(), b_len: 0, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
         // SAFETY: pair holds two writable values; NaN is checked by the core.
-        assert_eq!(
-            unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, pair.as_mut_ptr()) },
-            257
-        );
+        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, pair.as_mut_ptr()) };
+        assert_eq!(code, 257);
         assert_eq!(pair.map(f64::to_bits), [42.0_f64.to_bits(); 2]);
-        // SAFETY: all nonnull pointers refer to live disjoint arrays of the stated lengths.
-        assert_eq!(
-            unsafe {
-                rm_activity_wilson_ln_gamma(
-                    &raw const table,
-                    350.0,
-                    x.as_ptr(),
-                    2,
-                    work.as_mut_ptr(),
-                    2,
-                    pair.as_mut_ptr(),
-                    2,
-                )
-            },
-            257
-        );
+        // SAFETY: all pointers refer to live disjoint arrays of the stated lengths.
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        assert_eq!(code, 257);
         table.a_len = 4;
         // SAFETY: work holds at least the one stated element.
-        assert_eq!(
-            unsafe {
-                rm_activity_wilson_ln_gamma(
-                    &raw const table,
-                    350.0,
-                    x.as_ptr(),
-                    2,
-                    work.as_mut_ptr(),
-                    1,
-                    pair.as_mut_ptr(),
-                    2,
-                )
-            },
-            1281
-        );
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 1, pair.as_mut_ptr(), 2) };
+        assert_eq!(code, 1281);
         table.b_len = 4;
         // SAFETY: the null table field is rejected before slice creation.
-        assert_eq!(
-            unsafe {
-                rm_activity_wilson_ln_gamma(
-                    &raw const table,
-                    350.0,
-                    x.as_ptr(),
-                    2,
-                    work.as_mut_ptr(),
-                    2,
-                    pair.as_mut_ptr(),
-                    2,
-                )
-            },
-            260
-        );
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        assert_eq!(code, 260);
         table.b_len = 0;
-        // SAFETY: null x is rejected even with zero length.
-        assert_eq!(
-            unsafe {
-                rm_activity_wilson_ln_gamma(
-                    &raw const table,
-                    350.0,
-                    ptr::null(),
-                    0,
-                    work.as_mut_ptr(),
-                    2,
-                    pair.as_mut_ptr(),
-                    2,
-                )
-            },
-            772
-        );
+        // SAFETY: null x is rejected even with zero length and invalid t.
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, -1.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        assert_eq!(code, 772);
+        // SAFETY: null output is rejected before the NaN input is checked.
+        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, ptr::null_mut()) };
+        assert_eq!(code, 1028);
+    }
+
+    #[test]
+    fn error_mapping() {
         assert_eq!(error_code(&Error::NoValue { reason: "test" }, &[]), 2);
         assert_eq!(error_code(&Error::NotConverged { steps: 7 }, &[]), 3);
-        assert_eq!(
-            error_code(
-                &Error::InvalidInput {
-                    name: "missing",
-                    reason: "test"
-                },
-                &[&["x"]]
-            ),
-            1
-        );
+        let e = Error::InvalidInput { name: "a", reason: "test" };
+        assert_eq!(error_code(&e, &[&["a"], &["a"]]), 257);
+        assert_eq!(error_code(&e, &[&["x"]]), 1);
+        assert_eq!(at(1, Some(usize::MAX)), 1);
+        assert_eq!(run(&[], &[], || Ok(())), 0);
+        assert_eq!(run(&[], &[], || Err(e)), 1);
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn panic_is_caught() {
+        assert_eq!(run(&[], &[], || std::panic::panic_any("boundary test")), 5);
     }
 
     #[cfg(target_pointer_width = "64")]
@@ -492,20 +357,7 @@ mod tests {
         macro_rules! check {
             ($t:ty) => {
                 assert_eq!(size_of::<RmActivityInteraction<$t>>(), 72);
-                assert_eq!(
-                    [
-                        offset_of!(RmActivityInteraction<$t>, n),
-                        offset_of!(RmActivityInteraction<$t>, a),
-                        offset_of!(RmActivityInteraction<$t>, a_len),
-                        offset_of!(RmActivityInteraction<$t>, b),
-                        offset_of!(RmActivityInteraction<$t>, b_len),
-                        offset_of!(RmActivityInteraction<$t>, e),
-                        offset_of!(RmActivityInteraction<$t>, e_len),
-                        offset_of!(RmActivityInteraction<$t>, f),
-                        offset_of!(RmActivityInteraction<$t>, f_len)
-                    ],
-                    [0, 8, 16, 24, 32, 40, 48, 56, 64]
-                );
+                assert_eq!([offset_of!(RmActivityInteraction<$t>, n), offset_of!(RmActivityInteraction<$t>, a), offset_of!(RmActivityInteraction<$t>, a_len), offset_of!(RmActivityInteraction<$t>, b), offset_of!(RmActivityInteraction<$t>, b_len), offset_of!(RmActivityInteraction<$t>, e), offset_of!(RmActivityInteraction<$t>, e_len), offset_of!(RmActivityInteraction<$t>, f), offset_of!(RmActivityInteraction<$t>, f_len)], [0, 8, 16, 24, 32, 40, 48, 56, 64]);
             };
         }
         check!(f64);
