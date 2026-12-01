@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: unifac_dortmund
 module: unifac_dortmund
-status: planned
+status: implemented
 row: UNIFAC-DORTMUND
 functions: [unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess]
 signatures: |
