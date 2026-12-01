@@ -34,7 +34,12 @@ fn readme_indexes_every_root_function() {
                 assert!(row.is_some(), "missing function: {name}");
                 if let Some(row) = row {
                     assert_eq!(row.split('|').count(), 6, "index columns: {name}");
-                    assert!(row.split('|').skip(1).take(4).all(|cell| !cell.trim().is_empty()));
+                    assert!(
+                        row.split('|')
+                            .skip(1)
+                            .take(4)
+                            .all(|cell| !cell.trim().is_empty())
+                    );
                 }
             }
         }
@@ -56,7 +61,10 @@ fn readme_sections_and_example_match() {
         "## Citations and licence",
     ] {
         let found = remainder.split_once(heading);
-        assert!(found.is_some(), "missing or out-of-order heading: {heading}");
+        assert!(
+            found.is_some(),
+            "missing or out-of-order heading: {heading}"
+        );
         if let Some((_, rest)) = found {
             remainder = rest;
         }
@@ -67,8 +75,11 @@ fn readme_sections_and_example_match() {
         .and_then(|(_, rest)| rest.split_once("\n}"));
     assert!(body.is_some());
     if let Some((body, _)) = body {
-        let example = body.lines().map(|line| line.strip_prefix("    ").unwrap_or(line))
-            .collect::<Vec<_>>().join("\n");
+        let example = body
+            .lines()
+            .map(|line| line.strip_prefix("    ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n");
         assert!(readme.contains(&format!("```rust\n{example}\n```")));
     }
     assert_eq!(readme.matches("```rust\n").count(), 1);
@@ -84,10 +95,16 @@ fn metadata_meets_discovery_limits() {
     let cargo = include_str!("../Cargo.toml");
     let metadata = include_str!("../docs/metadata.toml");
     for (document, maximum) in [(cargo, 200), (metadata, 350)] {
-        let description = document.lines().find(|line| line.starts_with("description = "));
+        let description = document
+            .lines()
+            .find(|line| line.starts_with("description = "));
         assert!(description.is_some());
         if let Some(line) = description {
-            assert!(quoted_values(line).iter().all(|value| !value.is_empty() && value.len() <= maximum));
+            assert!(
+                quoted_values(line)
+                    .iter()
+                    .all(|value| !value.is_empty() && value.len() <= maximum)
+            );
         }
     }
     for (document, key, minimum, maximum) in [
@@ -95,7 +112,9 @@ fn metadata_meets_discovery_limits() {
         (metadata, "topics", 1, 20),
         (metadata, "search_phrases", 10, 20),
     ] {
-        let entry = document.lines().find(|line| line.starts_with(&format!("{key} = ")));
+        let entry = document
+            .lines()
+            .find(|line| line.starts_with(&format!("{key} = ")));
         assert!(entry.is_some(), "missing {key}");
         if let Some(line) = entry {
             let values = quoted_values(line);
