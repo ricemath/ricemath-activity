@@ -145,8 +145,14 @@ fn input_checks() {
     };
     assert_eq!(name(call(&alpha, 300.0, &[1.0, 1.0], 4, 2)), "ok");
     assert_eq!(name(call(&[0.0, 0.3, 0.2], 0.0, &[-1.0], 0, 0)), "alpha");
-    assert_eq!(name(call(&[0.0, -0.1, 0.2, 0.0], 0.0, &[-1.0, 1.0], 0, 0)), "alpha");
-    assert_eq!(name(call(&[0.0, f64::NAN, 0.2, 0.0], 300.0, &[1.0, 1.0], 4, 2)), "alpha");
+    assert_eq!(
+        name(call(&[0.0, -0.1, 0.2, 0.0], 0.0, &[-1.0, 1.0], 0, 0)),
+        "alpha"
+    );
+    assert_eq!(
+        name(call(&[0.0, f64::NAN, 0.2, 0.0], 300.0, &[1.0, 1.0], 4, 2)),
+        "alpha"
+    );
     assert_eq!(name(call(&alpha, 0.0, &[-1.0, 1.0], 0, 0)), "t");
     assert_eq!(name(call(&alpha, 300.0, &[-1.0, 1.0], 0, 0)), "x");
     assert_eq!(name(call(&alpha, 300.0, &[1.0, 1.0], 3, 2)), "work");
