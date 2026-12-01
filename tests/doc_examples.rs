@@ -297,15 +297,8 @@ fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_ac
     let alpha = [0.0, 0.3, 0.3, 0.0]; // dimensionless, row-major
     nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out)?;
     println!("NRTL ln gamma = {out:?}");
-    uniquac_ln_gamma(
-        &[2.1, 0.92],
-        &[1.97, 1.4],
-        &interaction,
-        t,
-        &x,
-        &mut work,
-        &mut out,
-    )?;
+    let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
+    uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out)?;
     println!("UNIQUAC ln gamma = {out:?}");
     assert!(out.iter().all(|value| value.is_finite()));
     Ok::<(), ricemath_activity::Error>(())
