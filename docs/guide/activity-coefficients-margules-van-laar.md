@@ -1,7 +1,6 @@
 # Compute binary Margules and van Laar activity coefficients
 
-Compute dimensionless activity logarithms `ln gamma_1` and `ln gamma_2`, and dimensionless excess Gibbs energy `gE/(R T)`, for binary liquid mixtures with two-parameter Margules or van Laar models.
-Supply fitted dimensionless parameters and the mole fraction of component 1; these functions take no temperature argument.
+Compute dimensionless activity logarithms `ln gamma_1` and `ln gamma_2`, and dimensionless excess Gibbs energy `gE/(R T)`, for binary liquid mixtures with two-parameter Margules or van Laar models. Supply fitted dimensionless parameters and the mole fraction of component 1; these functions take no temperature argument.
 
 ## Compute from binary parameters
 
@@ -39,14 +38,11 @@ All numeric inputs must be finite. Output order is component 1, then component 2
 
 ## Handle errors
 
-Use `?`, or match `Error::InvalidInput { name, reason }` and correct the parameter or mole fraction.
-`Error::NoValue` means arithmetic or the result is nonfinite; reduce numerical range after checking parameter units.
-Match a wildcard arm for other cases of the non-exhaustive `Error`.
+Use `?`, or match `Error::InvalidInput { name, reason }` and correct the parameter or mole fraction. `Error::NoValue` means arithmetic or the result is nonfinite; reduce numerical range after checking parameter units. Match a wildcard arm for other cases of the non-exhaustive `Error`.
 
 ## Accuracy
 
-[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon.
-These are measurements over successful fixtures, not bounds over all inputs.
+[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon. These are measurements over successful fixtures, not bounds over all inputs.
 
 | Function | f64 | f32 |
 |---|---|---|
@@ -57,12 +53,7 @@ These are measurements over successful fixtures, not bounds over all inputs.
 
 ## Avoid pitfalls
 
-`a12` is ln gamma_1 at infinite dilution of component 1; `a21` is ln gamma_2 at infinite dilution of component 2.
-Unlike composition slices, `x1` is already a fraction: the binary functions do not normalize amounts.
-Both endpoints are valid. Negative van Laar parameters are allowed if both have the same sign; one zero alone is invalid.
-The parameters must suit the required temperature even though no temperature is passed.
-Both float types compute in f64; f32 rounds inputs and outputs and may overflow sooner. Outputs are ln gamma, not gamma.
-Multiply `gE/(R T)` by `GAS_CONSTANT * T`, with T in K, for molar excess Gibbs energy in J/mol.
+`a12` is ln gamma_1 at infinite dilution of component 1; `a21` is ln gamma_2 at infinite dilution of component 2. Unlike composition slices, `x1` is already a fraction: the binary functions do not normalize amounts. Both endpoints are valid. Negative van Laar parameters are allowed if both have the same sign; one zero alone is invalid. The parameters must suit the required temperature even though no temperature is passed. Both float types compute in f64; f32 rounds inputs and outputs and may overflow sooner. Outputs are ln gamma, not gamma. Multiply `gE/(R T)` by `GAS_CONSTANT * T`, with T in K, for molar excess Gibbs energy in J/mol.
 
 ## Related
 

@@ -1,7 +1,6 @@
 # Compute original and Dortmund UNIFAC activity coefficients from groups
 
-Compute dimensionless liquid activity logarithms `ln gamma_i` from molecular groups with Fredenslund–Jones–Prausnitz original UNIFAC or Weidlich–Gmehling modified UNIFAC (Dortmund).
-Supply your own group counts, volume and area parameters, and interactions; no published parameter tables are included.
+Compute dimensionless liquid activity logarithms `ln gamma_i` from molecular groups with Fredenslund–Jones–Prausnitz original UNIFAC or Weidlich–Gmehling modified UNIFAC (Dortmund). Supply your own group counts, volume and area parameters, and interactions; no published parameter tables are included.
 
 ## Compute group contributions
 
@@ -42,14 +41,11 @@ All numeric inputs must be finite. `n`, `g`, `m` denote components, subgroups an
 
 ## Handle errors
 
-Use `?` to propagate errors. For `Error::InvalidInput { name, reason }`, correct the named constructor or function argument.
-For `Error::NoValue`, inspect interactions and numerical range; intermediate or result overflow is not a usable coefficient.
-Match other cases with a wildcard because `Error` is non-exhaustive. Discard outputs after errors.
+Use `?` to propagate errors. For `Error::InvalidInput { name, reason }`, correct the named constructor or function argument. For `Error::NoValue`, inspect interactions and numerical range; intermediate or result overflow is not a usable coefficient. Match other cases with a wildcard because `Error` is non-exhaustive. Discard outputs after errors.
 
 ## Accuracy
 
-[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, using result-type epsilon.
-These are successful-fixture measurements, not bounds over all inputs.
+[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, using result-type epsilon. These are successful-fixture measurements, not bounds over all inputs.
 
 | Function | f64 | f32 |
 |---|---|---|
@@ -58,13 +54,8 @@ These are successful-fixture measurements, not bounds over all inputs.
 
 ## Avoid pitfalls
 
-Interactions index main groups, not subgroups. Original `psi = exp(-a_mn/T)` uses shared table b = −a_mn.
-Dortmund `exp(-(a_mn + b_mn T + c_mn T²)/T)` maps to shared a = −b_mn, b = −a_mn, f = −c_mn.
-Use parameters for the chosen variant. This example reuses illustrative groups only to demonstrate both APIs.
-Zero mole amounts and absent subgroups are allowed. Both types compute in f64; f32 rounds inputs and outputs and has a smaller finite range.
-Results are natural logarithms, not gamma. Numerical input checks do not establish physical validity.
+Interactions index main groups, not subgroups. Original `psi = exp(-a_mn/T)` uses shared table b = −a_mn. Dortmund `exp(-(a_mn + b_mn T + c_mn T²)/T)` maps to shared a = −b_mn, b = −a_mn, f = −c_mn. Use parameters for the chosen variant. This example reuses illustrative groups only to demonstrate both APIs. Zero mole amounts and absent subgroups are allowed. Both types compute in f64; f32 rounds inputs and outputs and has a smaller finite range. Results are natural logarithms, not gamma. Numerical input checks do not establish physical validity.
 
 ## Related
 
-`unifac_gibbs_excess` and `unifac_dortmund_gibbs_excess` return dimensionless `gE/(R T)` and also need scratch; see [function index](../../README.md#function-index).
-See [original spec](../../spec/unifac.yaml), [Dortmund spec](../../spec/unifac_dortmund.yaml), [Wilson/NRTL/UNIQUAC](activity-coefficients-wilson-nrtl-uniquac.md), and [regular solution](activity-coefficients-regular-solution-flory-huggins.md).
+`unifac_gibbs_excess` and `unifac_dortmund_gibbs_excess` return dimensionless `gE/(R T)` and also need scratch; see [function index](../../README.md#function-index). See [original spec](../../spec/unifac.yaml), [Dortmund spec](../../spec/unifac_dortmund.yaml), [Wilson/NRTL/UNIQUAC](activity-coefficients-wilson-nrtl-uniquac.md), and [regular solution](activity-coefficients-regular-solution-flory-huggins.md).

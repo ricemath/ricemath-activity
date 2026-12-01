@@ -167,29 +167,23 @@ fn guides_have_sections_and_matching_examples() {
         }
         assert_eq!(page.matches("```rust\n").count(), 1);
         let example = page
-            .split_once("```rust\n")
+            .split("```rust\n")
+            .nth(1)
             .unwrap()
-            .1
-            .split_once("\n```")
-            .unwrap()
-            .0;
+            .split("\n```")
+            .next()
+            .unwrap();
         let signature = format!("fn {}_block_1(", name.replace('-', "_"));
-        let body = tests
-            .split_once(&signature)
-            .unwrap()
-            .1
-            .split_once("{\n")
-            .unwrap()
-            .1
-            .split_once("\n}")
-            .unwrap()
-            .0;
-        let body = body
+        let function = tests.split_once(&signature).unwrap().1;
+        let body = function.split_once("{\n").unwrap().1;
+        let indented = example
             .lines()
-            .map(|line| line.strip_prefix("    ").unwrap_or(line))
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert_eq!(body, example, "example drift: {name}");
+            .map(|line| format!("    {line}\n"))
+            .collect::<String>();
+        assert!(
+            body.starts_with(&format!("{indented}}}")),
+            "example drift: {name}"
+        );
         // Given report errors, when documented, then both float columns retain exact values.
         for row in page.lines().filter(|line| {
             line.starts_with("| `") && (line.contains("_gamma` |") || line.contains("_excess` |"))
@@ -198,16 +192,12 @@ fn guides_have_sections_and_matching_examples() {
             let key = cells[1].trim_matches('`');
             for (kind, documented) in [("f64", cells[2]), ("f32", cells[3])] {
                 let prefix = format!("{{\"key\":\"{key}\",\"type\":\"{kind}\"");
-                let entry = report
-                    .lines()
-                    .find(|line| line.starts_with(&prefix))
-                    .unwrap();
-                let worst = entry
-                    .split_once("\"worst\":")
-                    .unwrap()
-                    .1
-                    .trim_end_matches([',', '}']);
-                assert_eq!(documented, worst, "accuracy drift: {key} {kind}");
+                let ending = format!("\"worst\":{documented}}}");
+                assert!(
+                    report.lines().any(|line| line.starts_with(&prefix)
+                        && line.trim_end_matches(',').ends_with(&ending)),
+                    "accuracy drift: {key} {kind}"
+                );
             }
         }
     }
