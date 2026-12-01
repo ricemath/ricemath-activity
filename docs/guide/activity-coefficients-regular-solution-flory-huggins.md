@@ -1,7 +1,6 @@
 # Compute regular solution and Flory–Huggins activity coefficients
 
-Compute dimensionless liquid activity logarithms `ln gamma_i` with the Scatchard–Hildebrand regular solution model, using molar volumes in m³/mol and solubility parameters in Pa½, alone or with the Flory–Huggins combinatorial term.
-The crate also returns dimensionless molar excess Gibbs energy `gE/(R T)`.
+Compute dimensionless liquid activity logarithms `ln gamma_i` with the Scatchard–Hildebrand regular solution model, using molar volumes in m³/mol and solubility parameters in Pa½, alone or with the Flory–Huggins combinatorial term. The crate also returns dimensionless molar excess Gibbs energy `gE/(R T)`.
 
 ## Compute from volumes and solubility parameters
 
@@ -41,14 +40,11 @@ Ok::<(), ricemath_activity::Error>(())
 
 ## Handle errors
 
-Propagate with `?`, or inspect `Error::InvalidInput { name, reason }` and correct the named input.
-`Error::NoValue` reports a nonfinite intermediate or result; inspect input magnitudes and units.
-Use a wildcard arm for other cases of the non-exhaustive `Error`; discard outputs after an error.
+Propagate with `?`, or inspect `Error::InvalidInput { name, reason }` and correct the named input. `Error::NoValue` reports a nonfinite intermediate or result; inspect input magnitudes and units. Use a wildcard arm for other cases of the non-exhaustive `Error`; discard outputs after an error.
 
 ## Accuracy
 
-[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon.
-These measure successful fixtures, not bounds over all inputs.
+[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon. These measure successful fixtures, not bounds over all inputs.
 
 | Function | f64 | f32 |
 |---|---|---|
@@ -59,11 +55,7 @@ These measure successful fixtures, not bounds over all inputs.
 
 ## Avoid pitfalls
 
-Convert volumes and solubility parameters to the stated SI units before calling. Use absolute temperature in K.
-Equal delta removes the regular term; the Flory–Huggins term can remain when volumes differ.
-Zero mole amounts are allowed; amounts are normalized internally. Outputs are ln gamma, not gamma.
-Both types compute in f64; f32 rounds inputs and outputs and may overflow where f64 succeeds.
-To obtain molar excess Gibbs energy in J/mol, multiply the dimensionless result by `GAS_CONSTANT * t`.
+Convert volumes and solubility parameters to the stated SI units before calling. Use absolute temperature in K. Equal delta removes the regular term; the Flory–Huggins term can remain when volumes differ. Zero mole amounts are allowed; amounts are normalized internally. Outputs are ln gamma, not gamma. Both types compute in f64; f32 rounds inputs and outputs and may overflow where f64 succeeds. To obtain molar excess Gibbs energy in J/mol, multiply the dimensionless result by `GAS_CONSTANT * t`.
 
 ## Related
 

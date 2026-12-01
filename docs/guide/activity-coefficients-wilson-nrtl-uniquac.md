@@ -1,7 +1,6 @@
 # Compute Wilson, NRTL and UNIQUAC activity coefficients
 
-Compute dimensionless liquid activity coefficients as natural logarithms, `ln gamma_i`, with Wilson, Renon–Prausnitz NRTL (non-random two-liquid), or Abrams–Prausnitz UNIQUAC (universal quasi-chemical).
-Use parameters fitted for your model, mixture and temperature; the crate supplies no parameter database.
+Compute dimensionless liquid activity coefficients as natural logarithms, `ln gamma_i`, with Wilson, Renon–Prausnitz NRTL (non-random two-liquid), or Abrams–Prausnitz UNIQUAC (universal quasi-chemical). Use parameters fitted for your model, mixture and temperature; the crate supplies no parameter database.
 
 ## Compute activity logarithms
 
@@ -42,14 +41,11 @@ All numeric inputs must be finite. Invalid values or lengths return `Error::Inva
 
 ## Handle errors
 
-Propagate errors with `?`, as above, or match `Error::InvalidInput { name, reason }` to correct an argument.
-`Error::NoValue` means an intermediate or result is nonfinite, including exponential overflow; inspect parameter signs and units.
-Use a wildcard arm when matching the non-exhaustive `Error`. Discard outputs after an error.
+Propagate errors with `?`, as above, or match `Error::InvalidInput { name, reason }` to correct an argument. `Error::NoValue` means an intermediate or result is nonfinite, including exponential overflow; inspect parameter signs and units. Use a wildcard arm when matching the non-exhaustive `Error`. Discard outputs after an error.
 
 ## Accuracy
 
-[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon.
-These measure successful fixtures, not bounds over all inputs.
+[Report](../validation-report.json) worst errors are `|result − reference| / (eps × max(|reference|, 1))`, with result-type epsilon. These measure successful fixtures, not bounds over all inputs.
 
 | Function | f64 | f32 |
 |---|---|---|
@@ -59,12 +55,8 @@ These measure successful fixtures, not bounds over all inputs.
 
 ## Avoid pitfalls
 
-`E(T) = ((a + b/T) + e ln T) + f T` means ln Lambda for Wilson, tau for NRTL, and ln tau for UNIQUAC.
-The example reuses one table only to show signatures; fitted tables are model-specific. UNIQUAC uses z = 10.
-Zero mole amounts give infinite-dilution values. Amounts need not sum to one. Exponentiate `ln gamma` to obtain gamma.
-Both float types compute in f64; f32 rounds inputs and outputs and can lose tiny mole amounts or overflow a result.
+`E(T) = ((a + b/T) + e ln T) + f T` means ln Lambda for Wilson, tau for NRTL, and ln tau for UNIQUAC. The example reuses one table only to show signatures; fitted tables are model-specific. UNIQUAC uses z = 10. Zero mole amounts give infinite-dilution values. Amounts need not sum to one. Exponentiate `ln gamma` to obtain gamma. Both float types compute in f64; f32 rounds inputs and outputs and can lose tiny mole amounts or overflow a result.
 
 ## Related
 
-Use `wilson_gibbs_excess`, `nrtl_gibbs_excess` or `uniquac_gibbs_excess` for dimensionless `gE/(R T)`; see [function index](../../README.md#function-index).
-See [specs](../../spec/), [UNIFAC groups](activity-coefficients-unifac-dortmund.md), [regular solution](activity-coefficients-regular-solution-flory-huggins.md), and [binary fits](activity-coefficients-margules-van-laar.md).
+Use `wilson_gibbs_excess`, `nrtl_gibbs_excess` or `uniquac_gibbs_excess` for dimensionless `gE/(R T)`; see [function index](../../README.md#function-index). See [specs](../../spec/), [UNIFAC groups](activity-coefficients-unifac-dortmund.md), [regular solution](activity-coefficients-regular-solution-flory-huggins.md), and [binary fits](activity-coefficients-margules-van-laar.md).
