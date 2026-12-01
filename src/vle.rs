@@ -1,9 +1,8 @@
 //! Vapor-liquid equilibrium by the modified Raoult law (ideal vapor, liquid activity
 //! coefficients from any model of this crate): bubble pressure and dew pressure.
 //!
-//! Status: planned. Row `VLE-BUBBLE-DEW-MODIFIED-RAOULT` writes this module and its test file
-//! `tests/vle.rs`, and sets `status: implemented` in `spec/vle.yaml`. Nothing else is in this
-//! file yet.
+//! Status: implemented. Row `VLE-BUBBLE-DEW-MODIFIED-RAOULT`; tests: `tests/vle.rs`.
+//! Spec: `spec/vle.yaml`.
 //!
 //! Functions to write (keep each signature exactly; the spec file holds the citations and the
 //! routes):
@@ -56,3 +55,134 @@
 //! the order shown: the tolerance factors of the fixtures were measured for this order with a
 //! float mirror (`tools/oracle/formulas.py`), also for `f32` (the stored `x` and `ln gamma` are
 //! then `f32` values). Follow `src/wilson.rs` for the checks and the docs.
+
+use crate::error::{Error, composition, length, positive, value};
+use crate::float::Float;
+
+/// Maximum successive-substitution steps for [`dew_pressure`].
+pub const DEW_STEPS: u32 = 200;
+
+/// Checks the saturation pressures before any composition or output checks.
+fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
+    length("psat", psat.len(), 1, false)?;
+    for &p in psat {
+        positive("psat", p)?;
+    }
+    Ok(())
+}
+
+/// Bubble pressure `p = sum_i (x_i / sum(x)) gamma_i psat_i` and vapor fractions.
+///
+/// `psat` and the returned pressure share any one pressure unit. `x` contains liquid
+/// mole amounts; `ln_gamma(x, y)` supplies dimensionless logarithms of activity
+/// coefficients. `y` must have exactly `psat.len()` entries. No work slice is needed.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `psat` (empty, nonfinite or nonpositive entries),
+/// then `x` (wrong length, nonfinite or negative entries, or a nonpositive or
+/// nonfinite sum), then `y` (wrong length). Closure errors are passed on.
+/// [`Error::NoValue`] for a nonfinite pressure or fraction in the output type.
+/// Outputs are unspecified on error.
+///
+/// # Examples
+///
+/// ```
+/// let mut y = [0.0_f64; 2];
+/// let p = ricemath_activity::vle::bubble_pressure(
+///     &[20.0, 80.0], &[0.25, 0.75],
+///     |_, lg| { lg.fill(0.0); Ok(()) }, &mut y).unwrap();
+/// assert!((p - 65.0).abs() < 1e-12);
+/// assert!((y[0] - 5.0 / 65.0).abs() < 1e-15);
+/// ```
+pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
+    psat: &[T],
+    x: &[T],
+    mut ln_gamma: F,
+    y: &mut [T],
+) -> Result<T, Error> {
+    pressures(psat)?;
+    let s = composition("x", x, psat.len())?;
+    length("y", y.len(), psat.len(), true)?;
+    ln_gamma(x, y)?;
+    let mut p = 0.0;
+    for ((&xi, &lg), &pi) in x.iter().zip(y.iter()).zip(psat) {
+        p += ((xi.to_f64() / s) * libm::exp(lg.to_f64())) * pi.to_f64();
+    }
+    let result = value(p)?;
+    for ((&xi, yi), &pi) in x.iter().zip(y.iter_mut()).zip(psat) {
+        *yi = value((((xi.to_f64() / s) * libm::exp(yi.to_f64())) * pi.to_f64()) / p)?;
+    }
+    Ok(result)
+}
+
+/// Dew pressure from `1 / p = sum_i (y_i / sum(y)) / (gamma_i psat_i)`.
+///
+/// `psat` and the returned pressure share any one pressure unit. `y` contains vapor
+/// mole amounts. `ln_gamma(x, work)` supplies dimensionless liquid activity
+/// logarithms. `work` needs at least `psat.len()` entries; `x` needs exactly that
+/// many and receives liquid fractions. Only the first `psat.len()` work entries
+/// are used. Successive substitution stops on both pressure and composition.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `psat` (empty, nonfinite or nonpositive entries),
+/// then `y` (wrong length, nonfinite or negative entries, or a nonpositive or
+/// nonfinite sum), then `work` (too short), then `x` (wrong length).
+/// Closure errors are passed on. [`Error::NoValue`] for nonfinite computed values
+/// in their storage type; [`Error::NotConverged`] after [`DEW_STEPS`] iterations.
+/// Outputs are unspecified on error.
+///
+/// # Examples
+///
+/// ```
+/// let (mut work, mut x) = ([0.0_f64; 2], [0.0; 2]);
+/// let p = ricemath_activity::vle::dew_pressure(
+///     &[20.0, 80.0], &[0.5, 0.5],
+///     |_, lg| { lg.fill(0.0); Ok(()) }, &mut work, &mut x).unwrap();
+/// assert!((p - 32.0).abs() < 1e-12);
+/// assert!((x[0] - 0.8).abs() < 1e-15);
+/// ```
+pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
+    psat: &[T],
+    y: &[T],
+    mut ln_gamma: F,
+    work: &mut [T],
+    x: &mut [T],
+) -> Result<T, Error> {
+    pressures(psat)?;
+    let n = psat.len();
+    let s = composition("y", y, n)?;
+    length("work", work.len(), n, false)?;
+    length("x", x.len(), n, true)?;
+    let (work, _) = work.split_at_mut(n);
+    let mut acc = 0.0;
+    for (&yi, &pi) in y.iter().zip(psat) {
+        acc += (yi.to_f64() / s) / pi.to_f64();
+    }
+    let mut p = value::<f64>(1.0 / acc)?;
+    for ((xi, &yi), &pi) in x.iter_mut().zip(y).zip(psat) {
+        *xi = value(((yi.to_f64() / s) * p) / pi.to_f64())?;
+    }
+    let tol = 16.0 * T::EPSILON.to_f64();
+    for _ in 0..DEW_STEPS {
+        ln_gamma(x, work)?;
+        acc = 0.0;
+        for ((&yi, &lg), &pi) in y.iter().zip(work.iter()).zip(psat) {
+            acc += (yi.to_f64() / s) / (libm::exp(lg.to_f64()) * pi.to_f64());
+        }
+        let p_new = value::<f64>(1.0 / acc)?;
+        let mut dx = 0.0_f64;
+        for (((xi, &yi), &lg), &pi) in x.iter_mut().zip(y).zip(work.iter()).zip(psat) {
+            let next = ((yi.to_f64() / s) * p_new) / (libm::exp(lg.to_f64()) * pi.to_f64());
+            let stored = value(next)?;
+            dx = dx.max(libm::fabs(next - xi.to_f64()));
+            *xi = stored;
+        }
+        if libm::fabs(p_new - p) <= tol * p_new && dx <= tol {
+            return value(p_new);
+        }
+        p = p_new;
+    }
+    Err(Error::NotConverged { steps: DEW_STEPS })
+}

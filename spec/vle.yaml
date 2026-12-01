@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: vle
 module: vle
-status: planned
+status: implemented
 row: VLE-BUBBLE-DEW-MODIFIED-RAOULT
 functions: [bubble_pressure, dew_pressure]
 signatures: |
