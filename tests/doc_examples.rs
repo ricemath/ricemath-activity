@@ -275,3 +275,53 @@ fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_ac
     println!("UNIQUAC ln gamma = {out:?}");
     Ok::<(), ricemath_activity::Error>(())
 }
+
+// Given README task links, when checked, then each has a guide or an explicit backlog entry.
+#[test]
+fn guide_index_covers_readme_tasks() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    let readme = include_str!("../README.md");
+    for target in markdown_links(readme).filter(|target| target.starts_with("docs/guide/")) {
+        let filename = target.strip_prefix("docs/guide/").unwrap();
+        assert!(index.contains(filename), "unindexed task: {target}");
+        assert!(root.join(target).is_file() || index.contains("## Pages still to write"));
+    }
+    for question in ["activity coefficient", "excess Gibbs", "group contribution", "bubble", "dew"] {
+        assert!(index.contains(question), "missing question or synonym: {question}");
+    }
+}
+
+fn markdown_links(document: &str) -> impl Iterator<Item = &str> {
+    document.split("](").skip(1).map(|rest| {
+        rest.split_once(')').unwrap().0
+    })
+}
+
+// Given README and every guide, when following links, then every target exists in the checkout.
+#[test]
+fn readme_and_guide_links_resolve() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut pages = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "md") {
+            pages.push(path);
+        }
+    }
+    for page in pages {
+        let document = std::fs::read_to_string(&page).unwrap();
+        for link in markdown_links(&document) {
+            assert!(!link.contains("://"), "external link: {link}");
+            let (target, _) = link.split_once('#').unwrap_or((link, ""));
+            let target = if target.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(target)
+            };
+            assert!(target.exists(), "broken link in {}: {link}", page.display());
+            assert!(target.canonicalize().unwrap().starts_with(root));
+        }
+    }
+}
