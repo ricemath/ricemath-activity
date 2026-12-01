@@ -3,8 +3,6 @@
 #[expect(
     clippy::panic,
     clippy::indexing_slicing,
-    clippy::print_stderr,
-    clippy::expect_used,
     dead_code,
     reason = "shared test helper reused by the validation report example"
 )]
@@ -16,10 +14,9 @@ use ricemath_activity::{
     Error, Float, Groups, Interaction, NRTL_WORK, UNIQUAC_WORK, WILSON_WORK, bubble_pressure,
     dew_pressure, margules_gibbs_excess, margules_ln_gamma, nrtl_gibbs_excess, nrtl_ln_gamma,
     regular_flory_huggins_gibbs_excess, regular_flory_huggins_ln_gamma, regular_gibbs_excess,
-    regular_ln_gamma, unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma,
-    unifac_gibbs_excess, unifac_ln_gamma, unifac_work_len, uniquac_gibbs_excess,
-    uniquac_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma, wilson_gibbs_excess,
-    wilson_ln_gamma,
+    regular_ln_gamma, unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma, unifac_gibbs_excess,
+    unifac_ln_gamma, unifac_work_len, uniquac_gibbs_excess, uniquac_ln_gamma,
+    van_laar_gibbs_excess, van_laar_ln_gamma, wilson_gibbs_excess, wilson_ln_gamma,
 };
 
 type Model<T> = fn(&Case, T, &[T]) -> Result<Vec<T>, Error>;
@@ -124,12 +121,12 @@ fn unifac_g<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
 }
 
 fn dortmund_l<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
-    let models = (unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess);
+    let models: (LnGamma<T>, Excess<T>) = (unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess);
     group_case(c, t, x, false, models)
 }
 
 fn dortmund_g<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
-    let models = (unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess);
+    let models: (LnGamma<T>, Excess<T>) = (unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess);
     group_case(c, t, x, true, models)
 }
 
@@ -253,7 +250,7 @@ fn lines<T: Float>(type_name: &str, out: &mut Vec<String>, keys: &[(&str, Model<
 macro_rules! keys {
     ($t:ty) => {
         [
-            ("wilson_ln_gamma", wilson_l::<$t> as Model<$t>),
+            ("wilson_ln_gamma", wilson_l::<$t>),
             ("wilson_gibbs_excess", wilson_g::<$t>),
             ("nrtl_ln_gamma", nrtl_l::<$t>),
             ("nrtl_gibbs_excess", nrtl_g::<$t>),
@@ -277,13 +274,15 @@ macro_rules! keys {
     };
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args()
         .nth(1)
         .ok_or("usage: validation_report <output path>")?;
     let mut all = Vec::new();
-    lines::<f64>("f64", &mut all, &keys!(f64));
-    lines::<f32>("f32", &mut all, &keys!(f32));
+    let k64: [(&str, Model<f64>); 20] = keys!(f64);
+    lines::<f64>("f64", &mut all, &k64);
+    let k32: [(&str, Model<f32>); 20] = keys!(f32);
+    lines::<f32>("f32", &mut all, &k32);
     std::fs::write(path, format!("[\n{}\n]\n", all.join(",\n")))?;
     Ok(())
 }
