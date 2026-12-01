@@ -205,9 +205,9 @@ fn scale_keeps_the_bits() {
 #[test]
 fn f32_is_the_rounded_f64() {
     let x_src = [0.25_f64, 0.25, 0.5];
-    let v32 = V.map(|v| <f32 as Float>::from_f64(v));
-    let d32 = DELTA.map(|v| <f32 as Float>::from_f64(v));
-    let x32 = x_src.map(|v| <f32 as Float>::from_f64(v));
+    let v32 = V.map(<f32 as Float>::from_f64);
+    let d32 = DELTA.map(<f32 as Float>::from_f64);
+    let x32 = x_src.map(<f32 as Float>::from_f64);
     let v64 = v32.map(f64::from);
     let d64 = d32.map(f64::from);
     let x64 = x32.map(f64::from);
@@ -237,7 +237,7 @@ fn f32_is_the_rounded_f64() {
     }
 }
 
-fn input_name<T>(result: Result<T, Error>) -> &'static str {
+fn input_name<T>(result: &Result<T, Error>) -> &'static str {
     match result {
         Ok(_) => "ok",
         Err(Error::InvalidInput { name, .. }) => name,
@@ -245,22 +245,22 @@ fn input_name<T>(result: Result<T, Error>) -> &'static str {
     }
 }
 
-/// The input checks, in the order of the module doc (`v`, `delta`, `t`, `x`, `out`).
+/// The input checks of `regular_ln_gamma` for `v` and `delta`, first in the module-doc order.
 #[test]
-fn input_checks() {
+fn input_checks_v_and_delta() {
     let v = [1.0e-4_f64, 2.0e-4];
     let delta = [10_000.0, 20_000.0];
     let mut out = [0.0; 2];
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 300.0, &[1.0, 1.0], &mut out)),
+        input_name(&regular_ln_gamma(&v, &delta, 300.0, &[1.0, 1.0], &mut out)),
         "ok"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&[], &[], 300.0, &[], &mut [])),
+        input_name(&regular_ln_gamma(&[], &[], 300.0, &[], &mut [])),
         "v"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(
+        input_name(&regular_ln_gamma(
             &[1.0e-4, 0.0],
             &[1.0, -1.0],
             0.0,
@@ -270,11 +270,11 @@ fn input_checks() {
         "v"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &[10_000.0], 0.0, &[-1.0], &mut [0.0])),
+        input_name(&regular_ln_gamma(&v, &[10_000.0], 0.0, &[-1.0], &mut [0.0])),
         "delta"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(
+        input_name(&regular_ln_gamma(
             &v,
             &[10_000.0, -20_000.0],
             0.0,
@@ -284,7 +284,7 @@ fn input_checks() {
         "delta"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(
+        input_name(&regular_ln_gamma(
             &v,
             &[10_000.0, f64::NAN],
             300.0,
@@ -293,12 +293,20 @@ fn input_checks() {
         )),
         "delta"
     );
+}
+
+/// The input checks of `regular_ln_gamma` for `t`, `x` and `out`.
+#[test]
+fn input_checks_t_x_and_out() {
+    let v = [1.0e-4_f64, 2.0e-4];
+    let delta = [10_000.0, 20_000.0];
+    let mut out = [0.0; 2];
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 0.0, &[-1.0, 1.0], &mut [])),
+        input_name(&regular_ln_gamma(&v, &delta, 0.0, &[-1.0, 1.0], &mut [])),
         "t"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(
+        input_name(&regular_ln_gamma(
             &v,
             &delta,
             f64::NAN,
@@ -308,19 +316,19 @@ fn input_checks() {
         "t"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 300.0, &[-1.0, 1.0], &mut [])),
+        input_name(&regular_ln_gamma(&v, &delta, 300.0, &[-1.0, 1.0], &mut [])),
         "x"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 300.0, &[0.0, 0.0], &mut out)),
+        input_name(&regular_ln_gamma(&v, &delta, 300.0, &[0.0, 0.0], &mut out)),
         "x"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 300.0, &[1.0], &mut out)),
+        input_name(&regular_ln_gamma(&v, &delta, 300.0, &[1.0], &mut out)),
         "x"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(
+        input_name(&regular_ln_gamma(
             &v,
             &delta,
             300.0,
@@ -330,12 +338,26 @@ fn input_checks() {
         "x"
     );
     assert_eq!(
-        input_name(regular_ln_gamma(&v, &delta, 300.0, &[1.0, 1.0], &mut [0.0])),
+        input_name(&regular_ln_gamma(
+            &v,
+            &delta,
+            300.0,
+            &[1.0, 1.0],
+            &mut [0.0]
+        )),
         "out"
     );
-    assert_eq!(input_name(regular_gibbs_excess(&[], &[], 300.0, &[])), "v");
+}
+
+/// The input checks of the Gibbs excess and Flory-Huggins functions.
+#[test]
+fn input_checks_gibbs_and_flory() {
+    let v = [1.0e-4_f64, 2.0e-4];
+    let delta = [10_000.0, 20_000.0];
+    let mut out = [0.0; 2];
+    assert_eq!(input_name(&regular_gibbs_excess(&[], &[], 300.0, &[])), "v");
     assert_eq!(
-        input_name(regular_gibbs_excess(
+        input_name(&regular_gibbs_excess(
             &v,
             &[10_000.0, -1.0],
             300.0,
@@ -344,11 +366,16 @@ fn input_checks() {
         "delta"
     );
     assert_eq!(
-        input_name(regular_gibbs_excess(&v, &delta, f64::INFINITY, &[1.0, 1.0])),
+        input_name(&regular_gibbs_excess(
+            &v,
+            &delta,
+            f64::INFINITY,
+            &[1.0, 1.0]
+        )),
         "t"
     );
     assert_eq!(
-        input_name(regular_flory_huggins_ln_gamma(
+        input_name(&regular_flory_huggins_ln_gamma(
             &v,
             &delta,
             -5.0,
@@ -358,7 +385,7 @@ fn input_checks() {
         "t"
     );
     assert_eq!(
-        input_name(regular_flory_huggins_ln_gamma(
+        input_name(&regular_flory_huggins_ln_gamma(
             &v,
             &delta,
             300.0,
@@ -368,7 +395,7 @@ fn input_checks() {
         "x"
     );
     assert_eq!(
-        input_name(regular_flory_huggins_gibbs_excess(
+        input_name(&regular_flory_huggins_gibbs_excess(
             &[0.0],
             &[1.0],
             300.0,
@@ -377,7 +404,7 @@ fn input_checks() {
         "v"
     );
     assert_eq!(
-        input_name(regular_flory_huggins_gibbs_excess(
+        input_name(&regular_flory_huggins_gibbs_excess(
             &v,
             &delta,
             300.0,
