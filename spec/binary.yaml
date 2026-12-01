@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: binary
 module: binary
-status: planned
+status: implemented
 row: BINARY-MARGULES-VAN-LAAR
 functions: [margules_ln_gamma, margules_gibbs_excess, van_laar_ln_gamma, van_laar_gibbs_excess]
 signatures: |
