@@ -4,8 +4,7 @@
 //! Status: implemented. Row `UNIFAC-ORIGINAL`; tests: `tests/unifac.rs`;
 //! spec: `spec/unifac.yaml`.
 //!
-//! Functions to write (keep each signature exactly; the spec file holds the citations and the
-//! routes):
+//! Signatures (the spec file holds the citations and validation routes):
 //!
 //! ```text
 //! pub const fn unifac_work_len(n: usize, g: usize) -> usize        // 3 * g + n
@@ -76,12 +75,8 @@ fn checked<T: Float>(
     length("psi", psi.count(), groups.main_groups(), true)?;
     let t = positive("t", t)?;
     let s = composition("x", x, groups.components())?;
-    length(
-        "work",
-        work.len(),
-        unifac_work_len(groups.components(), groups.subgroups()),
-        false,
-    )?;
+    let need = unifac_work_len(groups.components(), groups.subgroups());
+    length("work", work.len(), need, false)?;
     Ok((t, s))
 }
 
