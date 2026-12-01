@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (not yet published)
 
-- Repository seeded (gate, rules, licences, lint standard v1).
-- Shared API: the sealed `Float` trait (f32, f64; computation in f64), `Error` with the input checks,
-  `Interaction` (temperature-dependent interaction tables), `Groups` (UNIFAC groups), `GAS_CONSTANT`.
-- The Wilson model (`wilson_ln_gamma`, `wilson_gibbs_excess`), with unit tests and the replay of every
-  fixture row (f64 and f32).
-- Stub modules and specs for NRTL, UNIQUAC, original and Dortmund UNIFAC, the regular solution (with and
-  without the Flory-Huggins term), Margules and van Laar, and the bubble and dew pressure; fixtures for all
-  of them from an mpmath oracle with a second route; fixture and spec checks in the gate.
+- Shared API: `Float` for f32 and f64 (computation in f64), `Error`, `Interaction`, `Groups`,
+  `GAS_CONSTANT`; no_std, no allocation, no unsafe code, libm as the only dependency.
+- Wilson: `wilson_ln_gamma`, `wilson_gibbs_excess`.
+- NRTL: `nrtl_ln_gamma`, `nrtl_gibbs_excess`.
+- UNIQUAC: `uniquac_ln_gamma`, `uniquac_gibbs_excess`.
+- Original UNIFAC: `unifac_ln_gamma`, `unifac_gibbs_excess`, scratch helper `unifac_work_len`.
+- Dortmund UNIFAC: `unifac_dortmund_ln_gamma`, `unifac_dortmund_gibbs_excess`.
+- Regular solution: `regular_ln_gamma`, `regular_gibbs_excess`,
+  `regular_flory_huggins_ln_gamma`, `regular_flory_huggins_gibbs_excess`.
+- Binary models: `margules_ln_gamma`, `margules_gibbs_excess`, `van_laar_ln_gamma`,
+  `van_laar_gibbs_excess`.
+- Modified Raoult law: `bubble_pressure`, `dew_pressure`.
+- Root re-exports, specs and route O/S/P validation for all 20 model functions and both float types.
+  The gate compares `docs/validation-report.json` against the measured report; README and PLAN
+  show its largest normalized route O errors.
+- Owner release checklist; version 0.1.0 with `publish = false` retained. No parameter tables.
