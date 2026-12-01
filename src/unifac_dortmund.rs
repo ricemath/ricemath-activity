@@ -92,7 +92,7 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f
 /// The combinatorial term is `((1-W_i)+ln W_i)-5 q_i ((1-V_i/F_i)+ln(V_i/F_i))`,
 /// with `W_i` from `r_i^(3/4)`; the residual is shared with original UNIFAC.
 /// `groups` holds caller parameters, `psi` holds main-group `ln psi`, `t` is in K,
-/// and `x` holds mole amounts. `work` needs [`unifac_work_len`](crate::unifac::unifac_work_len)
+/// and `x` holds mole amounts. `work` needs [`unifac_work_len`]
 /// `(n, g)` entries and `out` exactly `n`. Zero amounts receive infinite-dilution values.
 ///
 /// # Errors
@@ -135,7 +135,7 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 /// Returns dimensionless Dortmund `gE/(R t) = sum_i (x_i/sum(x)) ln gamma_i`.
 ///
 /// Parameters and units are those of [`unifac_dortmund_ln_gamma`]; `work` needs
-/// [`unifac_work_len`](crate::unifac::unifac_work_len) `(n, g)` entries. Intermediate
+/// [`unifac_work_len`] `(n, g)` entries. Intermediate
 /// activity coefficients remain in `f64`, with rounding only after the sum.
 ///
 /// # Errors
