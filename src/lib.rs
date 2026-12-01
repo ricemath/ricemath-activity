@@ -7,11 +7,9 @@
 //! logarithms of the activity coefficients and the excess Gibbs energy `gE / (R t)`. Every
 //! function is generic over the sealed trait [`Float`] and returns a value or an [`Error`].
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the module [`wilson`] is written, with the shared parameter types [`Interaction`]
-//! and [`Groups`]. Each other function module holds the description of the functions that a
-//! row writes; functions are called by their module path, for example
-//! `ricemath_activity::nrtl::nrtl_ln_gamma`.
+//! Every function is re-exported at the crate root (for example
+//! `ricemath_activity::nrtl_ln_gamma`) and is also reachable by its module path. The shared
+//! parameter types are [`Interaction`] and [`Groups`].
 //!
 //! All parameters are caller inputs: the crate holds no table of published model or group
 //! parameters. Temperatures are in K; compositions are mole amounts (a function uses
@@ -33,6 +31,31 @@
 //! wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut ln_gamma).unwrap();
 //! let g = wilson_gibbs_excess(&lambda, 350.0, &x).unwrap();
 //! assert!((x[0] * ln_gamma[0] + x[1] * ln_gamma[1] - g).abs() < 1e-15);
+//! ```
+//!
+//! Every function is at the crate root:
+//!
+//! ```
+//! use ricemath_activity::{
+//!     Groups, Interaction, bubble_pressure, dew_pressure, margules_ln_gamma, nrtl_ln_gamma,
+//!     regular_flory_huggins_ln_gamma, regular_ln_gamma, unifac_dortmund_ln_gamma,
+//!     unifac_ln_gamma, uniquac_ln_gamma, van_laar_ln_gamma, wilson_ln_gamma,
+//! };
+//! let x = [0.4_f64, 0.6];
+//! assert_eq!(margules_ln_gamma(0.0, 0.0, x[0]).unwrap(), [0.0, 0.0]);
+//! assert_eq!(van_laar_ln_gamma(0.0, 0.0, x[0]).unwrap(), [0.0, 0.0]);
+//! let _ = (
+//!     wilson_ln_gamma::<f64> as usize,
+//!     nrtl_ln_gamma::<f64> as usize,
+//!     uniquac_ln_gamma::<f64> as usize,
+//!     unifac_ln_gamma::<f64> as usize,
+//!     unifac_dortmund_ln_gamma::<f64> as usize,
+//!     regular_ln_gamma::<f64> as usize,
+//!     regular_flory_huggins_ln_gamma::<f64> as usize,
+//! );
+//! type Gamma = fn(&[f64], &mut [f64]) -> Result<(), ricemath_activity::Error>;
+//! let _ = (bubble_pressure::<f64, Gamma> as usize, dew_pressure::<f64, Gamma> as usize);
+//! let _: Option<(Interaction<'_, f64>, Groups<'_, f64>)> = None;
 //! ```
 #![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
@@ -56,8 +79,19 @@ pub use float::Float;
 pub use groups::Groups;
 pub use interaction::Interaction;
 
-// Root-level re-exports of the functions. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the functions that the other rows wrote.
+// Root-level re-exports of the functions and the work constants.
+pub use binary::{
+    margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
+};
+pub use nrtl::{NRTL_WORK, nrtl_gibbs_excess, nrtl_ln_gamma};
+pub use regular::{
+    regular_flory_huggins_gibbs_excess, regular_flory_huggins_ln_gamma, regular_gibbs_excess,
+    regular_ln_gamma,
+};
+pub use unifac::{unifac_gibbs_excess, unifac_ln_gamma, unifac_work_len};
+pub use unifac_dortmund::{unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma};
+pub use uniquac::{UNIQUAC_WORK, uniquac_gibbs_excess, uniquac_ln_gamma};
+pub use vle::{DEW_STEPS, bubble_pressure, dew_pressure};
 pub use wilson::{WILSON_WORK, wilson_gibbs_excess, wilson_ln_gamma};
 
 /// The molar gas constant `R` in J/(mol K): the product of the exact SI values of the
