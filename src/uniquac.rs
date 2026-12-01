@@ -1,31 +1,12 @@
 //! The UNIQUAC model (universal quasi-chemical): activity coefficients and the excess Gibbs
 //! energy, with the coordination number `z = 10`.
 //!
-//! Status: planned. Row `UNIQUAC` writes this module and its test file `tests/uniquac.rs`, and
-//! sets `status: implemented` in `spec/uniquac.yaml`. Nothing else is in this file yet.
+//! Status: implemented. Spec: `spec/uniquac.yaml`. Design points G2, G4, G5 and G7 of
+//! `PLAN.md`.
 //!
-//! Functions to write (keep each signature exactly; the spec file holds the citations and the
-//! routes):
-//!
-//! ```text
-//! pub const UNIQUAC_WORK: usize = 1;
-//! pub fn uniquac_ln_gamma<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
-//! pub fn uniquac_gibbs_excess<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
-//! ```
-//!
-//! `r` and `q` hold the volume and area parameters of the components, `tau` holds
-//! `ln tau_ij = E_ij(t)` (`crate::Interaction`), `t` is the temperature in K, `x` the mole
-//! amounts. `uniquac_ln_gamma` writes `ln gamma_i` into `out`; `uniquac_gibbs_excess` gives
-//! `gE / (R t)`.
-//!
-//! Input rules, checked first in this order (`n = tau.count()`): `r`: length `n`, each entry
-//! with `crate::error::positive` (name `"r"`); `q`: the same (name `"q"`); `t` with
-//! `crate::error::positive`; `x` with `crate::error::composition` (it returns the sum `s`);
-//! only `uniquac_ln_gamma`: `work` at least `UNIQUAC_WORK * n` entries, `out` exactly `n`
-//! (`crate::error::length`). Each result goes through `crate::error::value`.
-//!
-//! Method, in `f64`, with `ln_t = libm::log(t)`, `tau_ij = libm::exp(tau.eval(i, j, t, ln_t))`
-//! and `xn_k = x_k / s` (recompute `tau_ij` where it is used):
+//! `r` and `q` are the volume and area parameters. With `tau_ij = exp(E_ij(t))` (the table
+//! of [`Interaction`] holds `ln tau_ij`), `ln_t = ln t` and the mole fractions
+//! `xn_i = x_i / sum(x)`:
 //!
 //! ```text
 //! rbar = sum_j xn_j r_j;   qbar = sum_j xn_j q_j                   (j = 0, 1, ...)
@@ -40,8 +21,309 @@
 //! ```
 //!
 //! `phi_i` and `th_i` are the ratios `Phi_i / x_i` and `theta_i / x_i`, so a component with
-//! `x_i = 0` gets its value at infinite dilution with no division by 0. Every sum starts at 0
-//! and adds the terms in index order, each computed in the order shown: the tolerance factors
-//! of the fixtures were measured for this order with a float mirror
-//! (`tools/oracle/formulas.py`). Follow `src/wilson.rs` for the checks, the loops without
-//! indexing and the docs.
+//! `x_i = 0` gets its value at infinite dilution with no division by 0. The factor `5` is
+//! `z / 2`. Every sum starts at 0 and adds the terms in index order; each term is computed
+//! in the order shown, in `f64`. `tau_ij` is recomputed where it is used. The tolerance
+//! factors of the fixtures were measured for this order with a float mirror
+//! (`tools/oracle/formulas.py`). An `exp` above the largest `f64` gives a value that is not
+//! finite, and the function returns [`Error::NoValue`].
+
+use crate::error::{Error, composition, length, positive, value};
+use crate::float::Float;
+use crate::interaction::Interaction;
+
+/// `f64` entries of the work slice per component: one `T_i` (`n` in all).
+///
+/// [`uniquac_ln_gamma`] stores `T_i = sum_j theta_j tau_ji` (no unit) at index `i`. The
+/// slice must hold at least [`UNIQUAC_WORK`] `* n` entries. [`uniquac_gibbs_excess`] takes
+/// no work slice.
+///
+/// # Errors
+///
+/// This constant does not fail. [`uniquac_ln_gamma`] returns [`Error::InvalidInput`] when
+/// `work` is shorter than [`UNIQUAC_WORK`] `* n`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::uniquac::UNIQUAC_WORK;
+/// // two components need UNIQUAC_WORK * 2 entries
+/// assert_eq!(UNIQUAC_WORK * 2, 2);
+/// ```
+pub const UNIQUAC_WORK: usize = 1;
+
+/// Temperature, composition sum, `rbar`, `qbar` and `L` of one call (all `f64`).
+struct Terms {
+    t: f64,
+    ln_t: f64,
+    s: f64,
+    r_bar: f64,
+    q_bar: f64,
+    sum_ell: f64,
+}
+
+/// The `f64` value at `index`, or 0 when the index is past the slice.
+fn entry<T: Float>(values: &[T], index: usize) -> f64 {
+    values.get(index).map_or(0.0, |v| v.to_f64())
+}
+
+/// The work entry at `index`, or 0 when the index is past the slice.
+fn stored(work: &[f64], index: usize) -> f64 {
+    work.get(index).copied().unwrap_or(0.0)
+}
+
+/// Checks one parameter slice: length `n`, then each entry finite and greater than 0.
+fn check_positive<T: Float>(name: &'static str, values: &[T], n: usize) -> Result<(), Error> {
+    length(name, values.len(), n, true)?;
+    for &item in values {
+        positive(name, item)?;
+    }
+    Ok(())
+}
+
+/// The shared checks, in module-doc order: `r`, `q`, `t`, `x`. Returns `(t, s)`.
+fn checked<T: Float>(r: &[T], q: &[T], n: usize, t: T, x: &[T]) -> Result<(f64, f64), Error> {
+    check_positive("r", r, n)?;
+    check_positive("q", q, n)?;
+    let t = positive("t", t)?;
+    let s = composition("x", x, n)?;
+    Ok((t, s))
+}
+
+/// `l_i = 5 (r_i - q_i) - (r_i - 1)`, with `5 = z / 2`.
+const fn parameter_l(volume_i: f64, area_i: f64) -> f64 {
+    5.0 * (volume_i - area_i) - (volume_i - 1.0)
+}
+
+/// `ln phi + (5 q) ln(th / phi)`, the size part of the combinatorial term.
+fn size_term(phi: f64, th: f64, area_i: f64) -> f64 {
+    libm::log(phi) + (5.0 * area_i) * libm::log(th / phi)
+}
+
+/// Mole fraction `x_index / s`.
+fn fraction<T: Float>(x: &[T], s: f64, index: usize) -> f64 {
+    entry(x, index) / s
+}
+
+/// `rbar` and `qbar`: both sums start at 0 and add `j = 0, 1, ...` in one pass.
+fn bars<T: Float>(r: &[T], q: &[T], x: &[T], s: f64) -> (f64, f64) {
+    let mut r_bar = 0.0;
+    let mut q_bar = 0.0;
+    for (j, &xj) in x.iter().enumerate() {
+        let xn = xj.to_f64() / s;
+        r_bar += xn * entry(r, j);
+        q_bar += xn * entry(q, j);
+    }
+    (r_bar, q_bar)
+}
+
+/// `L = sum_j xn_j l_j`.
+fn sum_l<T: Float>(r: &[T], q: &[T], x: &[T], s: f64) -> f64 {
+    let mut acc = 0.0;
+    for (j, &xj) in x.iter().enumerate() {
+        let xn = xj.to_f64() / s;
+        acc += xn * parameter_l(entry(r, j), entry(q, j));
+    }
+    acc
+}
+
+/// The scalars used by both functions. `L` does not depend on `tau`.
+fn terms_of<T: Float>(r: &[T], q: &[T], t: f64, x: &[T], s: f64) -> Terms {
+    let (r_bar, q_bar) = bars(r, q, x, s);
+    Terms {
+        t,
+        ln_t: libm::log(t),
+        s,
+        r_bar,
+        q_bar,
+        sum_ell: sum_l(r, q, x, s),
+    }
+}
+
+/// `theta_j = (xn_j q_j) / qbar`.
+fn theta<T: Float>(q: &[T], x: &[T], terms: &Terms, j: usize) -> f64 {
+    (fraction(x, terms.s, j) * entry(q, j)) / terms.q_bar
+}
+
+/// `tau_ij = exp(E_ij(t))`.
+fn tau_of<T: Float>(tau: &Interaction<'_, T>, i: usize, j: usize, terms: &Terms) -> f64 {
+    libm::exp(tau.eval(i, j, terms.t, terms.ln_t))
+}
+
+/// `phi_i = r_i / rbar` and `th_i = q_i / qbar`.
+fn ratios<T: Float>(r: &[T], q: &[T], terms: &Terms, i: usize) -> (f64, f64) {
+    (entry(r, i) / terms.r_bar, entry(q, i) / terms.q_bar)
+}
+
+/// `T_i = sum_j theta_j tau_ji`.
+fn segment<T: Float>(tau: &Interaction<'_, T>, q: &[T], x: &[T], terms: &Terms, i: usize) -> f64 {
+    let mut acc = 0.0;
+    for (j, _) in x.iter().enumerate() {
+        acc += theta(q, x, terms, j) * tau_of(tau, j, i, terms);
+    }
+    acc
+}
+
+/// Writes `T_i` into `work[i]`.
+fn store_segments<T: Float>(
+    tau: &Interaction<'_, T>,
+    q: &[T],
+    x: &[T],
+    terms: &Terms,
+    work: &mut [f64],
+) {
+    for (i, slot) in work.iter_mut().enumerate().take(x.len()) {
+        *slot = segment(tau, q, x, terms, i);
+    }
+}
+
+/// `res_i = q_i ((1 - ln T_i) - sum_j (theta_j tau_ij) / T_j)`.
+fn residual<T: Float>(
+    tau: &Interaction<'_, T>,
+    q: &[T],
+    x: &[T],
+    work: &[f64],
+    terms: &Terms,
+    i: usize,
+) -> f64 {
+    let mut acc = 0.0;
+    for (j, _) in x.iter().enumerate() {
+        acc += (theta(q, x, terms, j) * tau_of(tau, i, j, terms)) / stored(work, j);
+    }
+    entry(q, i) * ((1.0 - libm::log(stored(work, i))) - acc)
+}
+
+/// `ln gamma_i = comb_i + res_i` from `T_j` already stored in `work`.
+fn ln_gamma_at<T: Float>(
+    r: &[T],
+    q: &[T],
+    tau: &Interaction<'_, T>,
+    x: &[T],
+    work: &[f64],
+    terms: &Terms,
+    i: usize,
+) -> f64 {
+    let (phi, th) = ratios(r, q, terms, i);
+    let area_i = entry(q, i);
+    let ell = parameter_l(entry(r, i), area_i);
+    let comb = (size_term(phi, th, area_i) + ell) - phi * terms.sum_ell;
+    comb + residual(tau, q, x, work, terms, i)
+}
+
+/// The natural logarithms of the activity coefficients of the UNIQUAC model (no unit).
+///
+/// `r` and `q` are the volume and area parameters (no unit, each greater than 0). `tau`
+/// holds `ln tau_ij = E_ij(t)`. `t` is the temperature in K. `x` holds the mole amounts
+/// (any scale; the function uses `x_i / sum(x)`). `work` is scratch space of at least
+/// [`UNIQUAC_WORK`] `* n` entries (`T_i` in `work[i]`, no unit). `out` (length `n`)
+/// receives `ln gamma_i`. A component with `x_i = 0` gets its value at infinite dilution.
+///
+/// ```text
+/// ln gamma_i = comb_i + res_i
+/// comb_i = ((ln phi_i + (5 q_i) ln(th_i / phi_i)) + l_i) - phi_i L
+/// res_i = q_i ((1 - ln T_i) - sum_j (theta_j tau_ij) / T_j)
+/// ```
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`], in this order: `r` (length not `n`, or an entry not finite or
+/// not greater than 0), `q` (the same), `t` (not finite or not greater than 0), `x` (length
+/// not `n`, an entry not finite or less than 0, or a sum that is not finite and greater
+/// than 0), `work` (shorter than [`UNIQUAC_WORK`] `* n`), `out` (length not `n`).
+/// [`Error::NoValue`] when a result is not finite (for example when `exp` overflows);
+/// `out` is then not specified.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::Interaction;
+/// let a = [0.0_f64, -0.3, 0.2, 0.0];
+/// let b = [0.0, -150.0, -420.0, 0.0];
+/// let r = [2.1, 0.92];
+/// let q = [1.97, 1.4];
+/// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
+/// let (mut work, mut out) = ([0.0; 2], [0.0; 2]); // work length UNIQUAC_WORK * n
+/// ricemath_activity::uniquac::uniquac_ln_gamma(
+///     &r,
+///     &q,
+///     &tau,
+///     350.0,
+///     &[0.0, 1.0],
+///     &mut work,
+///     &mut out,
+/// )
+/// .unwrap();
+/// assert!((out[0] - 3.895_240).abs() < 1e-6); // ln gamma at infinite dilution
+/// assert_eq!(out[1], 0.0); // the pure component
+/// ```
+pub fn uniquac_ln_gamma<T: Float>(
+    r: &[T],
+    q: &[T],
+    tau: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let n = tau.count();
+    let (t, s) = checked(r, q, n, t, x)?;
+    length("work", work.len(), UNIQUAC_WORK * n, false)?;
+    length("out", out.len(), n, true)?;
+    let terms = terms_of(r, q, t, x, s);
+    store_segments(tau, q, x, &terms, work);
+    for (i, slot) in out.iter_mut().enumerate() {
+        *slot = value(ln_gamma_at(r, q, tau, x, work, &terms, i))?;
+    }
+    Ok(())
+}
+
+/// The excess Gibbs energy of the UNIQUAC model, as `gE / (R t)` (no unit).
+///
+/// The arguments are those of [`uniquac_ln_gamma`] except the work slice: `r` and `q` are
+/// the volume and area parameters, `tau` holds `ln tau_ij`, `t` is in K and `x` holds mole
+/// amounts. The result equals `sum_i xn_i ln gamma_i`. No work slice is needed; each `T_i`
+/// is computed in the same order as [`uniquac_ln_gamma`].
+///
+/// ```text
+/// gE / (R t) = sum_i xn_i (ln phi_i + (5 q_i) ln(th_i / phi_i)) - sum_i (q_i xn_i) ln T_i
+/// ```
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for `r`, then `q`, then `t`, then `x`, as [`uniquac_ln_gamma`];
+/// [`Error::NoValue`] when the result is not finite.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::Interaction;
+/// let a = [0.0_f64, -0.3, 0.2, 0.0];
+/// let b = [0.0, -150.0, -420.0, 0.0];
+/// let r = [2.1, 0.92];
+/// let q = [1.97, 1.4];
+/// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
+/// let g = ricemath_activity::uniquac::uniquac_gibbs_excess(&r, &q, &tau, 350.0, &[0.5, 0.5])
+///     .unwrap();
+/// assert!((g - 0.700_272).abs() < 1e-6);
+/// ```
+pub fn uniquac_gibbs_excess<T: Float>(
+    r: &[T],
+    q: &[T],
+    tau: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+) -> Result<T, Error> {
+    let (t, s) = checked(r, q, tau.count(), t, x)?;
+    let terms = terms_of(r, q, t, x, s);
+    let mut size_sum = 0.0;
+    let mut residual_sum = 0.0;
+    for (i, &xi) in x.iter().enumerate() {
+        let xn = xi.to_f64() / s;
+        let (phi, th) = ratios(r, q, &terms, i);
+        let area_i = entry(q, i);
+        let big_t = segment(tau, q, x, &terms, i);
+        size_sum += xn * size_term(phi, th, area_i);
+        residual_sum += (area_i * xn) * libm::log(big_t);
+    }
+    value(size_sum - residual_sum)
+}

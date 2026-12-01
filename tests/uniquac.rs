@@ -142,26 +142,39 @@ fn input_checks() {
     let q = [1.2, 0.8];
     let mut work = [0.0; 2];
     let mut out = [0.0_f64; 2];
-    let mut call = |r: &[f64], q: &[f64], t: f64, x: &[f64], w: usize, o: usize| -> Result<(), Error> {
-        uniquac_ln_gamma(r, q, &tau, t, x, &mut work[..w], &mut out[..o])
-    };
+    let mut call =
+        |r: &[f64], q: &[f64], t: f64, x: &[f64], w: usize, o: usize| -> Result<(), Error> {
+            uniquac_ln_gamma(r, q, &tau, t, x, &mut work[..w], &mut out[..o])
+        };
     let name = |r: Result<(), Error>| match r {
         Err(Error::InvalidInput { name, .. }) => name,
         _ => "ok",
     };
     assert_eq!(name(call(&r, &q, 300.0, &[1.0, 1.0], 2, 2)), "ok");
-    assert_eq!(name(call(&[1.5], &[0.0, f64::NAN], 0.0, &[-1.0], 0, 0)), "r");
+    assert_eq!(
+        name(call(&[1.5], &[0.0, f64::NAN], 0.0, &[-1.0], 0, 0)),
+        "r"
+    );
     assert_eq!(name(call(&[1.5, 0.0], &q, 0.0, &[-1.0, 1.0], 0, 0)), "r");
     assert_eq!(name(call(&[1.5, -1.0], &q, 300.0, &[1.0, 1.0], 2, 2)), "r");
-    assert_eq!(name(call(&[1.5, f64::NAN], &q, 300.0, &[1.0, 1.0], 2, 2)), "r");
+    assert_eq!(
+        name(call(&[1.5, f64::NAN], &q, 300.0, &[1.0, 1.0], 2, 2)),
+        "r"
+    );
     assert_eq!(
         name(call(&[1.5, f64::INFINITY], &q, 300.0, &[1.0, 1.0], 2, 2)),
         "r"
     );
     assert_eq!(name(call(&r, &[1.2], 0.0, &[-1.0], 0, 0)), "q");
     assert_eq!(name(call(&r, &[1.2, 0.0], 300.0, &[1.0, 1.0], 2, 2)), "q");
-    assert_eq!(name(call(&r, &[1.2, f64::NAN], 300.0, &[1.0, 1.0], 2, 2)), "q");
-    assert_eq!(name(call(&r, &[1.2, 1.2, 1.2], 300.0, &[1.0, 1.0], 2, 2)), "q");
+    assert_eq!(
+        name(call(&r, &[1.2, f64::NAN], 300.0, &[1.0, 1.0], 2, 2)),
+        "q"
+    );
+    assert_eq!(
+        name(call(&r, &[1.2, 1.2, 1.2], 300.0, &[1.0, 1.0], 2, 2)),
+        "q"
+    );
     assert_eq!(name(call(&r, &q, 0.0, &[-1.0, 1.0], 0, 0)), "t");
     assert_eq!(name(call(&r, &q, 300.0, &[-1.0, 1.0], 0, 0)), "x");
     assert_eq!(name(call(&r, &q, 300.0, &[1.0, 1.0], 1, 2)), "work");
