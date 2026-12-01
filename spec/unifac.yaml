@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: unifac
 module: unifac
-status: planned
+status: implemented
 row: UNIFAC-ORIGINAL
 functions: [unifac_ln_gamma, unifac_gibbs_excess]
 signatures: |
