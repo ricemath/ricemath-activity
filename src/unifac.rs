@@ -56,10 +56,17 @@ use crate::{Float, Groups, Interaction};
 
 /// Scratch length `3 * g + n` in `f64` entries for either original UNIFAC function.
 ///
+/// # Usage
+/// Use the number of components `n` and subgroups `g` from [`Groups`] to size
+/// the caller-owned `work` slice before evaluating the original UNIFAC model.
+///
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_activity::unifac::unifac_work_len(2, 3), 11);
 /// ```
+///
+/// # See also
+/// [`unifac_ln_gamma`] and [`unifac_gibbs_excess`] use this scratch length.
 #[must_use]
 pub const fn unifac_work_len(n: usize, g: usize) -> usize {
     3 * g + n
