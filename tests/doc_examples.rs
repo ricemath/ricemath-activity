@@ -128,31 +128,34 @@ fn metadata_meets_discovery_limits() {
     assert!(cargo.contains("categories = [\"science\", \"no-std\"]"));
 }
 
-// Given the first four README tasks, when opened, then guides and tested examples match.
+// Given README task guides, when opened, then sections, examples and report values match.
 #[test]
 fn guides_have_sections_and_matching_examples() {
     let pages = [
         (
-            "wilson-nrtl-uniquac",
+            "activity-coefficients-wilson-nrtl-uniquac",
             include_str!("../docs/guide/activity-coefficients-wilson-nrtl-uniquac.md"),
         ),
         (
-            "unifac-dortmund",
+            "activity-coefficients-unifac-dortmund",
             include_str!("../docs/guide/activity-coefficients-unifac-dortmund.md"),
         ),
         (
-            "regular-solution-flory-huggins",
+            "activity-coefficients-regular-solution-flory-huggins",
             include_str!("../docs/guide/activity-coefficients-regular-solution-flory-huggins.md"),
         ),
         (
-            "margules-van-laar",
+            "activity-coefficients-margules-van-laar",
             include_str!("../docs/guide/activity-coefficients-margules-van-laar.md"),
+        ),
+        (
+            "bubble-dew-pressure-modified-raoult",
+            include_str!("../docs/guide/bubble-dew-pressure-modified-raoult.md"),
         ),
     ];
     let tests = include_str!("doc_examples.rs");
     let report = include_str!("../docs/validation-report.json");
-    for (suffix, page) in pages {
-        let name = format!("activity-coefficients-{suffix}");
+    for (name, page) in pages {
         assert!(include_str!("../README.md").contains(&format!("docs/guide/{name}.md")));
         assert!(page.lines().count() <= 70, "page too long: {name}");
         for heading in
@@ -180,8 +183,12 @@ fn guides_have_sections_and_matching_examples() {
             "example drift: {name}"
         );
         // Given report errors, when documented, then both float columns retain exact values.
-        for row in page.lines().filter(|line| {
-            line.starts_with("| `") && (line.contains("_gamma` |") || line.contains("_excess` |"))
+        let accuracy = page.split_once("## Accuracy").unwrap().1;
+        for row in accuracy.lines().filter(|line| {
+            line.starts_with("| `")
+                && (line.contains("_gamma` |")
+                    || line.contains("_excess` |")
+                    || line.contains("_pressure` |"))
         }) {
             let cells = row.split('|').map(str::trim).collect::<Vec<_>>();
             let key = cells[1].trim_matches('`');
@@ -273,5 +280,94 @@ fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_ac
     let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
     uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out)?;
     println!("UNIQUAC ln gamma = {out:?}");
+    Ok::<(), ricemath_activity::Error>(())
+}
+
+// Given README task links, when checked, then each has a guide or an explicit backlog entry.
+#[test]
+fn guide_index_covers_readme_tasks() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
+    assert!(index.contains("## Which function do I need?"));
+    let readme = include_str!("../README.md");
+    for target in markdown_links(readme)
+        .filter(|target| target.starts_with("docs/guide/") && *target != "docs/guide/index.md")
+    {
+        let filename = target.strip_prefix("docs/guide/").unwrap();
+        assert!(index.contains(filename), "unindexed task: {target}");
+        assert!(root.join(target).is_file() || index.contains("## Pages still to write"));
+    }
+    for question in [
+        "activity coefficient",
+        "excess Gibbs",
+        "group contribution",
+        "bubble",
+        "dew",
+    ] {
+        assert!(
+            index.contains(question),
+            "missing question or synonym: {question}"
+        );
+    }
+}
+
+fn markdown_links(document: &str) -> impl Iterator<Item = &str> {
+    document
+        .split("](")
+        .skip(1)
+        .map(|rest| rest.split_once(')').unwrap().0)
+}
+
+// Given README and every guide, when following links, then every target exists in the checkout.
+#[test]
+fn readme_and_guide_links_resolve() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut pages = vec![root.join("README.md")];
+    for entry in std::fs::read_dir(root.join("docs/guide")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|extension| extension == "md") {
+            pages.push(path);
+        }
+    }
+    for page in pages {
+        let document = std::fs::read_to_string(&page).unwrap();
+        for link in markdown_links(&document) {
+            assert!(!link.contains("://"), "external link: {link}");
+            let (target, _) = link.split_once('#').unwrap_or((link, ""));
+            let target = if target.is_empty() {
+                page.clone()
+            } else {
+                page.parent().unwrap().join(target)
+            };
+            assert!(target.exists(), "broken link in {}: {link}", page.display());
+            assert!(target.canonicalize().unwrap().starts_with(root));
+        }
+    }
+}
+
+// Given the VLE guide, when run, then bubble and dew recover the example liquid.
+#[test]
+fn bubble_dew_pressure_modified_raoult_block_1() -> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        Interaction, WILSON_WORK, bubble_pressure, dew_pressure, wilson_ln_gamma,
+    };
+    let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless, illustrative
+    let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+    let t = 350.0; // K
+    let psat = [20.0, 80.0]; // one common pressure unit
+    let liquid = [0.25, 0.75]; // mole amounts
+    let mut model_work = [0.0; WILSON_WORK * 2];
+    let mut activity =
+        |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+    let mut vapor = [0.0; 2];
+    let bubble = bubble_pressure(&psat, &liquid, &mut activity, &mut vapor)?;
+    let (mut dew_work, mut recovered) = ([0.0; 2], [0.0; 2]);
+    let dew = dew_pressure(&psat, &vapor, &mut activity, &mut dew_work, &mut recovered)?;
+    println!("Bubble pressure = {bubble}; vapor fractions = {vapor:?}");
+    println!("Dew pressure = {dew}; liquid fractions = {recovered:?}");
+    assert!((dew - bubble).abs() <= 1024.0 * f64::EPSILON * bubble);
+    for (actual, expected) in recovered.iter().zip(liquid) {
+        assert!((actual - expected).abs() <= 1024.0 * f64::EPSILON);
+    }
     Ok::<(), ricemath_activity::Error>(())
 }
