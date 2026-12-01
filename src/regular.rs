@@ -167,7 +167,7 @@ pub fn regular_ln_gamma<T: Float>(
 ///
 /// ```
 /// let g = ricemath_activity::regular::regular_gibbs_excess(
-///     &[1.0e-4, 2.0e-4],
+///     &[1.0e-4_f64, 2.0e-4],
 ///     &[20_000.0, 15_000.0],
 ///     300.0,
 ///     &[0.4, 0.6],
@@ -234,7 +234,7 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 ///
 /// ```
 /// let g = ricemath_activity::regular::regular_flory_huggins_gibbs_excess(
-///     &[1.0e-4, 2.0e-4],
+///     &[1.0e-4_f64, 2.0e-4],
 ///     &[20_000.0, 15_000.0],
 ///     300.0,
 ///     &[0.4, 0.6],
