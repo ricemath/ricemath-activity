@@ -179,6 +179,14 @@ fn input_checks() {
     assert_eq!(name(call(&r, &q, 300.0, &[-1.0, 1.0], 0, 0)), "x");
     assert_eq!(name(call(&r, &q, 300.0, &[1.0, 1.0], 1, 2)), "work");
     assert_eq!(name(call(&r, &q, 300.0, &[1.0, 1.0], 2, 1)), "out");
+}
+
+/// The Gibbs energy input checks, in argument order (`r`, `q`, `t`, `x`).
+#[test]
+fn gibbs_input_checks() {
+    let tau = Interaction::new(2, &[0.0, 0.1, 0.2, 0.0], &[], &[], &[]).unwrap();
+    let r = [1.5, 0.9];
+    let q = [1.2, 0.8];
     assert!(matches!(
         uniquac_gibbs_excess(&[1.0], &q, &tau, 300.0, &[1.0, 1.0]),
         Err(Error::InvalidInput { name: "r", .. })
