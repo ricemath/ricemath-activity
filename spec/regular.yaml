@@ -1,7 +1,7 @@
 # Spec of public functions; checked by tools/check_specs.py.
 name: regular
 module: regular
-status: planned
+status: implemented
 row: REGULAR-SOLUTION
 functions: [regular_ln_gamma, regular_gibbs_excess, regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess]
 signatures: |
