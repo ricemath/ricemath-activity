@@ -288,15 +288,25 @@ fn guide_index_covers_readme_tasks() {
         assert!(index.contains(filename), "unindexed task: {target}");
         assert!(root.join(target).is_file() || index.contains("## Pages still to write"));
     }
-    for question in ["activity coefficient", "excess Gibbs", "group contribution", "bubble", "dew"] {
-        assert!(index.contains(question), "missing question or synonym: {question}");
+    for question in [
+        "activity coefficient",
+        "excess Gibbs",
+        "group contribution",
+        "bubble",
+        "dew",
+    ] {
+        assert!(
+            index.contains(question),
+            "missing question or synonym: {question}"
+        );
     }
 }
 
 fn markdown_links(document: &str) -> impl Iterator<Item = &str> {
-    document.split("](").skip(1).map(|rest| {
-        rest.split_once(')').unwrap().0
-    })
+    document
+        .split("](")
+        .skip(1)
+        .map(|rest| rest.split_once(')').unwrap().0)
 }
 
 // Given README and every guide, when following links, then every target exists in the checkout.
@@ -324,4 +334,31 @@ fn readme_and_guide_links_resolve() {
             assert!(target.canonicalize().unwrap().starts_with(root));
         }
     }
+}
+
+// Given the VLE guide, when run, then bubble and dew recover the example liquid.
+#[test]
+fn bubble_dew_pressure_modified_raoult_block_1() -> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        Interaction, WILSON_WORK, bubble_pressure, dew_pressure, wilson_ln_gamma,
+    };
+    let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless, illustrative
+    let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+    let t = 350.0; // K
+    let psat = [20.0, 80.0]; // one common pressure unit
+    let liquid = [0.25, 0.75]; // mole amounts
+    let mut model_work = [0.0; WILSON_WORK * 2];
+    let mut activity =
+        |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+    let mut vapor = [0.0; 2];
+    let bubble = bubble_pressure(&psat, &liquid, &mut activity, &mut vapor)?;
+    let (mut dew_work, mut recovered) = ([0.0; 2], [0.0; 2]);
+    let dew = dew_pressure(&psat, &vapor, &mut activity, &mut dew_work, &mut recovered)?;
+    println!("Bubble pressure = {bubble}; vapor fractions = {vapor:?}");
+    println!("Dew pressure = {dew}; liquid fractions = {recovered:?}");
+    assert!((dew - bubble).abs() <= 1024.0 * f64::EPSILON * bubble);
+    for (actual, expected) in recovered.iter().zip(liquid) {
+        assert!((actual - expected).abs() <= 1024.0 * f64::EPSILON);
+    }
+    Ok::<(), ricemath_activity::Error>(())
 }
