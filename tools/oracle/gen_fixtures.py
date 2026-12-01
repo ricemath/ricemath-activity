@@ -418,6 +418,7 @@ def route_s(fn: str, c: fm.Case, t: float | None, x: list[float], o: list[fm.Num
         xx = [xs[0], 1 - xs[0]] if fn.startswith(("margules", "van_laar")) else x
         return [(o[0], fm.sum_x_ln_gamma(mp, xx, lg)[0])]
     if fn in ("bubble_pressure", "dew_pressure"):
+        assert t is not None
         other = fm.dew_pressure if fn == "bubble_pressure" else fm.bubble_pressure
         back = other(mp, c, t, o[1:])
         return [(o[0], back[0]), *zip(xn, back[1:], strict=True)]
