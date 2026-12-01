@@ -173,11 +173,14 @@ fn guides_have_sections_and_matching_examples() {
             .unwrap()
             .0;
         let signature = format!(
-            "fn {}_block_1() -> Result<(), ricemath_activity::Error> {{\n",
+            "fn {}_block_1(",
             name.replace('-', "_")
         );
         let body = tests
             .split_once(&signature)
+            .unwrap()
+            .1
+            .split_once("{\n")
             .unwrap()
             .1
             .split_once("\n}")

@@ -5,8 +5,7 @@ Supply your own group counts, volume and area parameters, and interactions; no p
 
 ## Compute group contributions
 
-Run this body in a function returning `Result<(), ricemath_activity::Error>`.
-The group-constructor rustdoc inputs below are illustrative, not published molecular data.
+Run this body in a function returning `Result<(), ricemath_activity::Error>`. The group-constructor rustdoc inputs below are illustrative, not published molecular data.
 
 ```rust
 use ricemath_activity::{

@@ -5,8 +5,7 @@ The crate also returns dimensionless molar excess Gibbs energy `gE/(R T)`.
 
 ## Compute from volumes and solubility parameters
 
-Run this body in a function returning `Result<(), ricemath_activity::Error>`.
-These illustrative inputs come from the regular-solution rustdoc examples.
+Run this body in a function returning `Result<(), ricemath_activity::Error>`. These illustrative inputs come from the regular-solution rustdoc examples.
 
 ```rust
 use ricemath_activity::{
@@ -32,14 +31,12 @@ Ok::<(), ricemath_activity::Error>(())
 
 ## Supply inputs
 
-All numeric inputs must be finite; n is the number of components.
-
 | Input | Unit | Valid range or shape | Outside it |
 |---|---|---|---|
-| `v` | m³/mol | n ≥ 1 positive entries | InvalidInput |
-| `delta` | Pa½ | n nonnegative entries | InvalidInput |
-| `t` | K | Greater than 0 | InvalidInput |
-| `x` | Mole amounts, common unit | n nonnegative entries; finite positive sum | InvalidInput |
+| `v` | m³/mol | n ≥ 1 finite positive entries | InvalidInput |
+| `delta` | Pa½ | n finite nonnegative entries | InvalidInput |
+| `t` | K | Finite, greater than 0 | InvalidInput |
+| `x` | Mole amounts, common unit | n finite nonnegative entries; finite positive sum | InvalidInput |
 | `out` | Dimensionless ln gamma | Exactly n entries | InvalidInput |
 
 ## Handle errors
