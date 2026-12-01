@@ -77,10 +77,13 @@ fn replay_van_laar_gibbs_excess() {
 /// Given valid parameters, endpoint dilution and the Gibbs weighted mean hold.
 #[test]
 fn dilution_and_gibbs_mean() {
-    for (gamma, gibbs) in [
+    type Gamma = fn(f64, f64, f64) -> Result<[f64; 2], Error>;
+    type Gibbs = fn(f64, f64, f64) -> Result<f64, Error>;
+    let models: [(Gamma, Gibbs); 2] = [
         (margules_ln_gamma::<f64>, margules_gibbs_excess::<f64>),
         (van_laar_ln_gamma::<f64>, van_laar_gibbs_excess::<f64>),
-    ] {
+    ];
+    for (gamma, gibbs) in models {
         for (a, b) in [(0.8, 1.7), (-0.4, -1.2), (0.0, 0.0)] {
             assert!((gamma(a, b, 0.0).unwrap()[0] - a).abs() <= 1e-15);
             assert!((gamma(a, b, 1.0).unwrap()[1] - b).abs() <= 1e-15);
@@ -94,7 +97,7 @@ fn dilution_and_gibbs_mean() {
 
 #[test]
 fn symmetric_margules() {
-    for a in [-1.2, 0.0, 0.8] {
+    for a in [-1.2_f64, 0.0, 0.8] {
         for x in [0.0, 0.1, 0.5, 0.9, 1.0] {
             let left = margules_ln_gamma(a, a, x).unwrap();
             let right = margules_ln_gamma(a, a, 1.0 - x).unwrap();
@@ -139,7 +142,7 @@ fn f32_is_rounded_f64() {
     }
 }
 
-fn invalid_name<T>(r: Result<T, Error>) -> &'static str {
+fn invalid_name<T>(r: &Result<T, Error>) -> &'static str {
     match r {
         Err(Error::InvalidInput { name, .. }) => name,
         _ => "unexpected result",
@@ -148,7 +151,8 @@ fn invalid_name<T>(r: Result<T, Error>) -> &'static str {
 
 #[test]
 fn input_checks_in_signature_order() {
-    let calls: [fn(f64, f64, f64) -> Result<(), Error>; 4] = [
+    type Call = fn(f64, f64, f64) -> Result<(), Error>;
+    let calls: [Call; 4] = [
         |a, b, x| margules_ln_gamma(a, b, x).map(|_| ()),
         |a, b, x| margules_gibbs_excess(a, b, x).map(|_| ()),
         |a, b, x| van_laar_ln_gamma(a, b, x).map(|_| ()),
@@ -156,16 +160,16 @@ fn input_checks_in_signature_order() {
     ];
     for call in calls {
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert_eq!(invalid_name(call(bad, bad, bad)), "a12");
-            assert_eq!(invalid_name(call(1.0, bad, bad)), "a21");
-            assert_eq!(invalid_name(call(1.0, 2.0, bad)), "x1");
+            assert_eq!(invalid_name(&call(bad, bad, bad)), "a12");
+            assert_eq!(invalid_name(&call(1.0, bad, bad)), "a21");
+            assert_eq!(invalid_name(&call(1.0, 2.0, bad)), "x1");
         }
         for bad in [-0.1, 1.1] {
-            assert_eq!(invalid_name(call(1.0, 2.0, bad)), "x1");
+            assert_eq!(invalid_name(&call(1.0, 2.0, bad)), "x1");
         }
     }
     for (a, b) in [(0.0, 1.0), (1.0, 0.0), (1.0, -1.0), (-1.0, 1.0)] {
-        assert_eq!(invalid_name(van_laar_ln_gamma(a, b, f64::NAN)), "a21");
-        assert_eq!(invalid_name(van_laar_gibbs_excess(a, b, f64::NAN)), "a21");
+        assert_eq!(invalid_name(&van_laar_ln_gamma(a, b, f64::NAN)), "a21");
+        assert_eq!(invalid_name(&van_laar_gibbs_excess(a, b, f64::NAN)), "a21");
     }
 }
