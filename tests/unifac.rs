@@ -15,8 +15,16 @@ fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>,
     let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| conv::<T>(&c.get(key)));
     let pm = c.get::<usize>("pm").first().copied().unwrap_or(m);
     let psi = Interaction::new(pm, &a, &b, &e, &f)?;
-    let mut work = vec![0.0; c.get::<usize>("work").first().copied().unwrap_or(unifac_work_len(n, r.len()))];
-    if gibbs { return Ok(vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?]); }
+    let mut work = vec![
+        0.0;
+        c.get::<usize>("work")
+            .first()
+            .copied()
+            .unwrap_or(unifac_work_len(n, r.len()))
+    ];
+    if gibbs {
+        return Ok(vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?]);
+    }
     let mut out = vec![T::from_f64(0.0); c.get::<usize>("out").first().copied().unwrap_or(n)];
     unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?;
     Ok(out)
@@ -24,14 +32,18 @@ fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>,
 
 #[test]
 fn replay_ln_gamma() {
-    let a = common::replay::<f64, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts();
-    let b = common::replay::<f32, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts();
+    let a =
+        common::replay::<f64, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts();
+    let b =
+        common::replay::<f32, _>("unifac_ln_gamma", |c, t, x| replay_case(c, t, x, false)).counts();
     assert_eq!((a, b), ((180, 20), (180, 20)));
 }
 #[test]
 fn replay_gibbs_excess() {
-    let a = common::replay::<f64, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true)).counts();
-    let b = common::replay::<f32, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true)).counts();
+    let a = common::replay::<f64, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true))
+        .counts();
+    let b = common::replay::<f32, _>("unifac_gibbs_excess", |c, t, x| replay_case(c, t, x, true))
+        .counts();
     assert_eq!((a, b), ((83, 18), (83, 18)));
 }
 
@@ -40,11 +52,18 @@ const Q: [f64; 3] = [0.85, 0.54, 1.2];
 const NU: [f64; 9] = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0, 0.0, 2.0, 2.0];
 fn mixture(x: &[f64], main: &[usize], m: usize) -> ([f64; 3], f64) {
     let groups = Groups::new(3, m, &R, &Q, main, &NU).unwrap();
-    let b = if m == 2 { vec![0.0, -200.0, 100.0, 0.0] } else { vec![] };
+    let b = if m == 2 {
+        vec![0.0, -200.0, 100.0, 0.0]
+    } else {
+        vec![]
+    };
     let psi = Interaction::new(m, &[], &b, &[], &[]).unwrap();
     let (mut work, mut out) = ([0.0; 12], [0.0; 3]);
     unifac_ln_gamma(&groups, &psi, 330.0, x, &mut work, &mut out).unwrap();
-    (out, unifac_gibbs_excess(&groups, &psi, 330.0, x, &mut work).unwrap())
+    (
+        out,
+        unifac_gibbs_excess(&groups, &psi, 330.0, x, &mut work).unwrap(),
+    )
 }
 #[test]
 fn gibbs_is_the_mean_of_ln_gamma() {
@@ -69,8 +88,14 @@ fn gibbs_duhem() {
 fn one_main_group_has_zero_residual() {
     let x = [0.2, 0.3, 0.5];
     let (lg, _) = mixture(&x, &[0, 0, 0], 1);
-    let r: Vec<f64> = NU.chunks(3).map(|row| row.iter().zip(R).map(|(n, v)| n * v).sum()).collect();
-    let q: Vec<f64> = NU.chunks(3).map(|row| row.iter().zip(Q).map(|(n, v)| n * v).sum()).collect();
+    let r: Vec<f64> = NU
+        .chunks(3)
+        .map(|row| row.iter().zip(R).map(|(n, v)| n * v).sum())
+        .collect();
+    let q: Vec<f64> = NU
+        .chunks(3)
+        .map(|row| row.iter().zip(Q).map(|(n, v)| n * v).sum())
+        .collect();
     let rs: f64 = x.iter().zip(&r).map(|(a, b)| a * b).sum();
     let qs: f64 = x.iter().zip(&q).map(|(a, b)| a * b).sum();
     for i in 0..3 {
@@ -99,7 +124,9 @@ fn f32_is_the_rounded_f64() {
     let x64 = x32.map(f64::from);
     unifac_ln_gamma(&g32, &p32, 330.0, &x32, &mut w, &mut o32).unwrap();
     unifac_ln_gamma(&g64, &p64, 330.0, &x64, &mut w, &mut o64).unwrap();
-    for (a, b) in o32.iter().zip(o64) { assert_eq!(a.to_bits(), <f32 as Float>::from_f64(b).to_bits()); }
+    for (a, b) in o32.iter().zip(o64) {
+        assert_eq!(a.to_bits(), <f32 as Float>::from_f64(b).to_bits());
+    }
     let a = unifac_gibbs_excess(&g32, &p32, 330.0, &x32, &mut w).unwrap();
     let b = unifac_gibbs_excess(&g64, &p64, 330.0, &x64, &mut w).unwrap();
     assert_eq!(a.to_bits(), <f32 as Float>::from_f64(b).to_bits());
@@ -117,9 +144,13 @@ fn input_checks_in_order() {
         (&good, 300.0, &[1.0; 3], 11, 0, "work"),
         (&good, 300.0, &[1.0; 3], 12, 2, "out"),
     ] {
-        assert!(matches!(unifac_ln_gamma(&groups, psi, t, x, &mut w[..wl], &mut out[..ol]), Err(Error::InvalidInput { name, .. }) if name == expected));
+        assert!(
+            matches!(unifac_ln_gamma(&groups, psi, t, x, &mut w[..wl], &mut out[..ol]), Err(Error::InvalidInput { name, .. }) if name == expected)
+        );
         if expected != "out" {
-            assert!(matches!(unifac_gibbs_excess(&groups, psi, t, x, &mut w[..wl]), Err(Error::InvalidInput { name, .. }) if name == expected));
+            assert!(
+                matches!(unifac_gibbs_excess(&groups, psi, t, x, &mut w[..wl]), Err(Error::InvalidInput { name, .. }) if name == expected)
+            );
         }
     }
 }
