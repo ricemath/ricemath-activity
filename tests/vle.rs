@@ -88,35 +88,76 @@ fn input_checks_before_closure() {
     let mut out = [0.0; 2];
     let mut work = [0.0; 2];
     let fail = |_: &[f64], _: &mut [f64]| Err(Error::NotConverged { steps: 0 });
-    for psat in [&[][..], &[0.0, 1.0], &[f64::NAN, 1.0], &[f64::INFINITY, 1.0]] {
+    for psat in [
+        &[][..],
+        &[0.0, 1.0],
+        &[f64::NAN, 1.0],
+        &[f64::INFINITY, 1.0],
+    ] {
         assert_eq!(name(bubble_pressure(psat, &[], fail, &mut [])), "psat");
-        assert_eq!(name(dew_pressure(psat, &[], fail, &mut [], &mut [])), "psat");
+        assert_eq!(
+            name(dew_pressure(psat, &[], fail, &mut [], &mut [])),
+            "psat"
+        );
     }
-    for z in [&[][..], &[-1.0, 2.0], &[0.0, 0.0], &[f64::NAN, 1.0], &[f64::MAX, f64::MAX]] {
+    for z in [
+        &[][..],
+        &[-1.0, 2.0],
+        &[0.0, 0.0],
+        &[f64::NAN, 1.0],
+        &[f64::MAX, f64::MAX],
+    ] {
         assert_eq!(name(bubble_pressure(&[1.0; 2], z, fail, &mut [])), "x");
-        assert_eq!(name(dew_pressure(&[1.0; 2], z, fail, &mut [], &mut [])), "y");
+        assert_eq!(
+            name(dew_pressure(&[1.0; 2], z, fail, &mut [], &mut [])),
+            "y"
+        );
     }
-    assert_eq!(name(bubble_pressure(&[1.0; 2], &[1.0; 2], fail, &mut [])), "y");
-    assert_eq!(name(dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut [], &mut [])), "work");
-    assert_eq!(name(dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut work, &mut [])), "x");
+    assert_eq!(
+        name(bubble_pressure(&[1.0; 2], &[1.0; 2], fail, &mut [])),
+        "y"
+    );
+    assert_eq!(
+        name(dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut [], &mut [])),
+        "work"
+    );
+    assert_eq!(
+        name(dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut work, &mut [])),
+        "x"
+    );
     let error = Err(Error::NotConverged { steps: 0 });
     assert_eq!(bubble_pressure(&[1.0; 2], &[1.0; 2], fail, &mut out), error);
-    assert_eq!(dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut work, &mut out), error);
+    assert_eq!(
+        dew_pressure(&[1.0; 2], &[1.0; 2], fail, &mut work, &mut out),
+        error
+    );
 }
 
 #[test]
 fn nonfinite_and_iteration_limit() {
     let (mut x, mut work) = ([0.0; 2], [0.0; 2]);
-    let bad = |_: &[f64], lg: &mut [f64]| { lg.fill(f64::INFINITY); Ok(()) };
-    assert!(matches!(bubble_pressure(&[1.0; 2], &[1.0; 2], bad, &mut x), Err(Error::NoValue { .. })));
-    assert!(matches!(dew_pressure(&[1.0; 2], &[1.0; 2], bad, &mut work, &mut x), Err(Error::NoValue { .. })));
+    let bad = |_: &[f64], lg: &mut [f64]| {
+        lg.fill(f64::INFINITY);
+        Ok(())
+    };
+    assert!(matches!(
+        bubble_pressure(&[1.0; 2], &[1.0; 2], bad, &mut x),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        dew_pressure(&[1.0; 2], &[1.0; 2], bad, &mut work, &mut x),
+        Err(Error::NoValue { .. })
+    ));
     let mut calls = 0;
     let oscillate = |_: &[f64], lg: &mut [f64]| {
         calls += 1;
         lg.fill(if calls % 2 == 0 { 1.0 } else { -1.0 });
         Ok(())
     };
-    assert_eq!(dew_pressure(&[1.0; 2], &[1.0; 2], oscillate, &mut work, &mut x), Err(Error::NotConverged { steps: DEW_STEPS }));
+    assert_eq!(
+        dew_pressure(&[1.0; 2], &[1.0; 2], oscillate, &mut work, &mut x),
+        Err(Error::NotConverged { steps: DEW_STEPS })
+    );
     assert_eq!(calls, DEW_STEPS);
     assert!(bubble_pressure(&[1.0; 2], &[1.0; 2], ideal, &mut x).is_ok());
 }
