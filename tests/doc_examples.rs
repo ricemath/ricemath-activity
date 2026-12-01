@@ -132,35 +132,181 @@ fn metadata_meets_discovery_limits() {
 #[test]
 fn guides_have_sections_and_matching_examples() {
     let pages = [
-        ("activity-coefficients-wilson-nrtl-uniquac", include_str!("../docs/guide/activity-coefficients-wilson-nrtl-uniquac.md")),
-        ("activity-coefficients-unifac-dortmund", include_str!("../docs/guide/activity-coefficients-unifac-dortmund.md")),
-        ("activity-coefficients-regular-solution-flory-huggins", include_str!("../docs/guide/activity-coefficients-regular-solution-flory-huggins.md")),
-        ("activity-coefficients-margules-van-laar", include_str!("../docs/guide/activity-coefficients-margules-van-laar.md")),
+        (
+            "activity-coefficients-wilson-nrtl-uniquac",
+            include_str!("../docs/guide/activity-coefficients-wilson-nrtl-uniquac.md"),
+        ),
+        (
+            "activity-coefficients-unifac-dortmund",
+            include_str!("../docs/guide/activity-coefficients-unifac-dortmund.md"),
+        ),
+        (
+            "activity-coefficients-regular-solution-flory-huggins",
+            include_str!("../docs/guide/activity-coefficients-regular-solution-flory-huggins.md"),
+        ),
+        (
+            "activity-coefficients-margules-van-laar",
+            include_str!("../docs/guide/activity-coefficients-margules-van-laar.md"),
+        ),
     ];
     let tests = include_str!("doc_examples.rs");
     let report = include_str!("../docs/validation-report.json");
     for (name, page) in pages {
         assert!(include_str!("../README.md").contains(&format!("docs/guide/{name}.md")));
         assert!(page.lines().count() <= 70, "page too long: {name}");
-        for heading in ["## Compute", "## Supply inputs", "## Handle errors", "## Accuracy", "## Avoid pitfalls", "## Related"] {
+        for heading in [
+            "## Compute",
+            "## Supply inputs",
+            "## Handle errors",
+            "## Accuracy",
+            "## Avoid pitfalls",
+            "## Related",
+        ] {
             assert!(page.contains(heading), "missing {heading}: {name}");
         }
         assert_eq!(page.matches("```rust\n").count(), 1);
-        let example = page.split_once("```rust\n").unwrap().1.split_once("\n```").unwrap().0;
-        let signature = format!("fn {}_block_1() -> Result<(), ricemath_activity::Error> {{\n", name.replace('-', "_"));
-        let body = tests.split_once(&signature).unwrap().1.split_once("\n}").unwrap().0;
-        let body = body.lines().map(|line| line.strip_prefix("    ").unwrap_or(line)).collect::<Vec<_>>().join("\n");
+        let example = page
+            .split_once("```rust\n")
+            .unwrap()
+            .1
+            .split_once("\n```")
+            .unwrap()
+            .0;
+        let signature = format!(
+            "fn {}_block_1() -> Result<(), ricemath_activity::Error> {{\n",
+            name.replace('-', "_")
+        );
+        let body = tests
+            .split_once(&signature)
+            .unwrap()
+            .1
+            .split_once("\n}")
+            .unwrap()
+            .0;
+        let body = body
+            .lines()
+            .map(|line| line.strip_prefix("    ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n");
         assert_eq!(body, example, "example drift: {name}");
         // Given report errors, when documented, then both float columns retain exact values.
-        for row in page.lines().filter(|line| line.starts_with("| `") && line.contains("_gamma` |") || line.starts_with("| `") && line.contains("_excess` |")) {
+        for row in page.lines().filter(|line| {
+            line.starts_with("| `") && line.contains("_gamma` |")
+                || line.starts_with("| `") && line.contains("_excess` |")
+        }) {
             let cells = row.split('|').map(str::trim).collect::<Vec<_>>();
             let key = cells[1].trim_matches('`');
             for (kind, documented) in [("f64", cells[2]), ("f32", cells[3])] {
                 let prefix = format!("{{\"key\":\"{key}\",\"type\":\"{kind}\"");
-                let entry = report.lines().find(|line| line.starts_with(&prefix)).unwrap();
-                let worst = entry.split_once("\"worst\":").unwrap().1.trim_end_matches([',', '}']);
+                let entry = report
+                    .lines()
+                    .find(|line| line.starts_with(&prefix))
+                    .unwrap();
+                let worst = entry
+                    .split_once("\"worst\":")
+                    .unwrap()
+                    .1
+                    .trim_end_matches([',', '}']);
                 assert_eq!(documented, worst, "accuracy drift: {key} {kind}");
             }
         }
     }
+}
+
+// Given valid guide inputs, when the public API runs, then results are finite.
+#[test]
+fn activity_coefficients_margules_van_laar_block_1() -> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
+    };
+    let (a12, a21, x1) = (0.0_f64, 0.0, 0.4); // dimensionless
+    let margules = margules_ln_gamma(a12, a21, x1)?;
+    let van_laar = van_laar_ln_gamma(a12, a21, x1)?;
+    let gm = margules_gibbs_excess(a12, a21, x1)?;
+    let gv = van_laar_gibbs_excess(a12, a21, x1)?;
+    println!("Margules ln gamma = {margules:?}; gE/(R T) = {gm}");
+    println!("van Laar ln gamma = {van_laar:?}; gE/(R T) = {gv}");
+    assert!(
+        margules
+            .iter()
+            .chain(&van_laar)
+            .all(|value| value.abs() <= f64::EPSILON)
+    );
+    Ok::<(), ricemath_activity::Error>(())
+}
+
+// Given valid guide inputs, when the public API runs, then results are finite.
+#[test]
+fn activity_coefficients_regular_solution_flory_huggins_block_1()
+-> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        GAS_CONSTANT, regular_flory_huggins_gibbs_excess, regular_flory_huggins_ln_gamma,
+        regular_gibbs_excess, regular_ln_gamma,
+    };
+    let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+    let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+    let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+    let mut out = [0.0; 2]; // no scratch needed
+    regular_ln_gamma(&v, &delta, t, &x, &mut out)?;
+    let g = regular_gibbs_excess(&v, &delta, t, &x)?;
+    println!("Regular ln gamma = {out:?}; gE/(R T) = {g}");
+    regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out)?;
+    let g = regular_flory_huggins_gibbs_excess(&v, &delta, t, &x)?;
+    println!(
+        "With Flory-Huggins ln gamma = {out:?}; gE = {} J/mol",
+        g * GAS_CONSTANT * t
+    );
+    assert!(out.iter().all(|value| value.is_finite()) && g.is_finite());
+    Ok::<(), ricemath_activity::Error>(())
+}
+
+// Given valid guide inputs, when the public API runs, then results are finite.
+#[test]
+fn activity_coefficients_unifac_dortmund_block_1() -> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        Groups, Interaction, unifac_dortmund_ln_gamma, unifac_ln_gamma, unifac_work_len,
+    };
+    let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
+    let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
+    let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0]; // component-major counts
+    let groups = Groups::new(2, 2, &r, &q, &[0, 0, 1], &nu)?;
+    let psi = Interaction::new(2, &[], &[], &[], &[])?; // ln psi = 0
+    let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+    let mut work = [0.0; unifac_work_len(2, 3)]; // f64 scratch
+    let mut out = [0.0; 2];
+    unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
+    println!("Original UNIFAC ln gamma = {out:?}");
+    unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
+    println!("Dortmund UNIFAC ln gamma = {out:?}");
+    assert!(out.iter().all(|value| value.is_finite()));
+    Ok::<(), ricemath_activity::Error>(())
+}
+
+// Given valid guide inputs, when the public API runs, then results are finite.
+#[test]
+fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_activity::Error> {
+    use ricemath_activity::{
+        Interaction, NRTL_WORK, nrtl_ln_gamma, uniquac_ln_gamma, wilson_ln_gamma,
+    };
+    let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+    let interaction = Interaction::new(2, &a, &[], &[], &[])?;
+    let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+    let (mut work, mut out) = ([0.0; NRTL_WORK * 2], [0.0; 2]);
+    wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out)?;
+    println!("Wilson ln gamma = {out:?}");
+    let alpha = [0.0, 0.3, 0.3, 0.0]; // dimensionless, row-major
+    nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out)?;
+    println!("NRTL ln gamma = {out:?}");
+    uniquac_ln_gamma(
+        &[2.1, 0.92],
+        &[1.97, 1.4],
+        &interaction,
+        t,
+        &x,
+        &mut work,
+        &mut out,
+    )?;
+    println!("UNIQUAC ln gamma = {out:?}");
+    assert!(out.iter().all(|value| value.is_finite()));
+    Ok::<(), ricemath_activity::Error>(())
 }
