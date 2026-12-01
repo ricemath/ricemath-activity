@@ -4,7 +4,8 @@ The release preparation publishes nothing. Version 0.1.0 keeps `publish = false`
 The owner performs the following steps after reviewing the release and package contents.
 
 1. Decide whether the package should include `tests/fixtures/`, `tools/`, and worker notes.
-   The fixtures are about 0.2 MB. They contain invented test inputs and generated values,
+   The task estimated the fixtures at about 0.2 MB; this checkout measures 506,675 bytes
+   (about 0.51 MB) across `tests/fixtures/`. They contain invented test inputs and generated values,
    not published model parameter tables. Review the list below before changing package selection.
 2. Remove `publish = false` from `Cargo.toml` when ready for the first publish.
 3. Run `nice -n 10 tools/gate.sh`; require exit 0 and the final line `GATE GREEN`.
@@ -32,13 +33,22 @@ The owner performs the following steps after reviewing the release and package c
 - No CI workflow is provided. The owner decides on CI. Speed remains unmeasured.
 - C, WebAssembly, Go and Python bindings, calculator pages and units remain later work.
 
+## Validation observed during preparation
+
+`tools/gate.sh` exits 0 and ends with `GATE GREEN`. The standard and no_std Rust tests,
+report comparison, clippy, rustdoc and microcontroller build pass. However, the lint checker
+reports `examples/validation_report.rs: exception count 3 differs from baseline 1`.
+The gate continues because this check is the first command of an `&&` list. The example,
+lint baseline and gate are unchanged from the base; resolving this existing diagnostic
+is an owner follow-up before publishing. A green final line alone does not clear it.
+
 ## Package contents observed during preparation
 
 Command: `cargo package --offline --locked --list --allow-dirty`.
 This is a file listing, not a publish or an archive verification build. Cargo supplies
 `.cargo_vcs_info.json` and `Cargo.toml.orig` as package metadata.
 Both `tests/fixtures/` and `tools/` are included, as the output below shows.
-The owner decides whether to retain the fixtures (about 0.2 MB) and other development files.
+The owner decides whether to retain the fixtures and other development files.
 
 - `.cargo/config.toml`
 - `.cargo_vcs_info.json`
