@@ -115,15 +115,16 @@ fn gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], flory: bool) -> R
 /// Equal `delta` makes the energetic term zero; zero mole amounts are allowed.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
 /// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
 /// negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// Also returned when `out` has the wrong length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
+///
 /// # Examples
-
+///
 /// ```
 /// use ricemath_activity::regular_ln_gamma;
 /// // Equal solubility parameters give the ideal limit.
@@ -158,13 +159,14 @@ pub fn regular_ln_gamma<T: Float>(
 /// Equal `delta` makes the energetic term zero; zero mole amounts are allowed.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
 /// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
 /// negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+///
 /// # Examples
-
+///
 /// ```
 /// use ricemath_activity::regular_gibbs_excess;
 /// // Equal solubility parameters give the ideal limit.
@@ -192,15 +194,16 @@ pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Re
 /// Equal `delta` makes the energetic term zero; size entropy can remain.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
 /// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
 /// negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// Also returned when `out` has the wrong length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
+///
 /// # Examples
-
+///
 /// ```
 /// use ricemath_activity::regular_flory_huggins_ln_gamma;
 /// // Equal solubility parameters and volumes give the ideal limit.
@@ -235,13 +238,14 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 /// Equal `delta` makes the energetic term zero; size entropy can remain.
 ///
 /// # Errors
-
+///
 /// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
 /// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
 /// negative/nonfinite amounts or a nonpositive/nonfinite sum.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+///
 /// # Examples
-
+///
 /// ```
 /// use ricemath_activity::regular_flory_huggins_gibbs_excess;
 /// // Equal solubility parameters and volumes give the ideal limit.
