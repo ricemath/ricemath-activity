@@ -74,7 +74,7 @@ fn write_ln_gamma<T: Float>(
         let mut lg = (vol * (dd * dd)) / rt;
         if flory {
             let ratio = vol / vbar;
-            lg = lg + ((libm::log(ratio) + 1.0) - ratio);
+            lg += (libm::log(ratio) + 1.0) - ratio;
         }
         *slot = value(lg)?;
     }
