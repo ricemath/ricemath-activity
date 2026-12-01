@@ -5,8 +5,7 @@ Use parameters fitted for your model, mixture and temperature; the crate supplie
 
 ## Compute activity logarithms
 
-Run this body in a function returning `Result<(), ricemath_activity::Error>`.
-These illustrative rustdoc parameters demonstrate calls, not a fit for a real mixture.
+Run this body in a function returning `Result<(), ricemath_activity::Error>`. These illustrative rustdoc parameters demonstrate calls, not a fit for a real mixture.
 
 ```rust
 use ricemath_activity::{

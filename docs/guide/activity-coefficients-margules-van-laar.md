@@ -5,8 +5,7 @@ Supply fitted dimensionless parameters and the mole fraction of component 1; the
 
 ## Compute from binary parameters
 
-Run this body in a function returning `Result<(), ricemath_activity::Error>`.
-The zero-parameter ideal limit is an API example, not fitted mixture data.
+Run this body in a function returning `Result<(), ricemath_activity::Error>`. The zero-parameter ideal limit is an API example, not fitted mixture data.
 
 ```rust
 use ricemath_activity::{
