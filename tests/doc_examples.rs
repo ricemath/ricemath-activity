@@ -133,25 +133,26 @@ fn metadata_meets_discovery_limits() {
 fn guides_have_sections_and_matching_examples() {
     let pages = [
         (
-            "activity-coefficients-wilson-nrtl-uniquac",
+            "wilson-nrtl-uniquac",
             include_str!("../docs/guide/activity-coefficients-wilson-nrtl-uniquac.md"),
         ),
         (
-            "activity-coefficients-unifac-dortmund",
+            "unifac-dortmund",
             include_str!("../docs/guide/activity-coefficients-unifac-dortmund.md"),
         ),
         (
-            "activity-coefficients-regular-solution-flory-huggins",
+            "regular-solution-flory-huggins",
             include_str!("../docs/guide/activity-coefficients-regular-solution-flory-huggins.md"),
         ),
         (
-            "activity-coefficients-margules-van-laar",
+            "margules-van-laar",
             include_str!("../docs/guide/activity-coefficients-margules-van-laar.md"),
         ),
     ];
     let tests = include_str!("doc_examples.rs");
     let report = include_str!("../docs/validation-report.json");
-    for (name, page) in pages {
+    for (suffix, page) in pages {
+        let name = format!("activity-coefficients-{suffix}");
         assert!(include_str!("../README.md").contains(&format!("docs/guide/{name}.md")));
         assert!(page.lines().count() <= 70, "page too long: {name}");
         for heading in [
@@ -191,8 +192,7 @@ fn guides_have_sections_and_matching_examples() {
         assert_eq!(body, example, "example drift: {name}");
         // Given report errors, when documented, then both float columns retain exact values.
         for row in page.lines().filter(|line| {
-            line.starts_with("| `") && line.contains("_gamma` |")
-                || line.starts_with("| `") && line.contains("_excess` |")
+            line.starts_with("| `") && (line.contains("_gamma` |") || line.contains("_excess` |"))
         }) {
             let cells = row.split('|').map(str::trim).collect::<Vec<_>>();
             let key = cells[1].trim_matches('`');
