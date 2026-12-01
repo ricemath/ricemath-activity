@@ -19,23 +19,21 @@ def blank(text: str) -> str:
     return re.sub(r"[^\n]", " ", text)
 
 
-def block_end(source: str, start: int) -> int:
-    """Find the end of a possibly nested Rust block comment."""
-    depth = 1
-    for match in re.finditer(r"/\*|\*/", source[start + 2 :]):
-        depth += 1 if match.group() == "/*" else -1
-        if depth == 0:
-            return start + 2 + match.end()
-    return len(source)
-
-
 def code_only(source: str) -> str:
     """Mask comments, literals and attributes, retaining all other Rust text."""
     pieces = []
     position = 0
     while match := TOKEN.search(source, position):
         pieces.append(source[position : match.start()])
-        end = block_end(source, match.start()) if match.group() == "/*" else match.end()
+        end = match.end()
+        if match.group() == "/*":
+            depth = 1
+            end = len(source)
+            for delimiter in re.finditer(r"/\*|\*/", source[match.end() :]):
+                depth += 1 if delimiter.group() == "/*" else -1
+                if depth == 0:
+                    end = match.end() + delimiter.end()
+                    break
         pieces.append(blank(source[match.start() : end]))
         position = end
     pieces.append(source[position:])
