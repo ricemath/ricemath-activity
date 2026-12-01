@@ -128,31 +128,34 @@ fn metadata_meets_discovery_limits() {
     assert!(cargo.contains("categories = [\"science\", \"no-std\"]"));
 }
 
-// Given the first four README tasks, when opened, then guides and tested examples match.
+// Given README task guides, when opened, then sections, examples and report values match.
 #[test]
 fn guides_have_sections_and_matching_examples() {
     let pages = [
         (
-            "wilson-nrtl-uniquac",
+            "activity-coefficients-wilson-nrtl-uniquac",
             include_str!("../docs/guide/activity-coefficients-wilson-nrtl-uniquac.md"),
         ),
         (
-            "unifac-dortmund",
+            "activity-coefficients-unifac-dortmund",
             include_str!("../docs/guide/activity-coefficients-unifac-dortmund.md"),
         ),
         (
-            "regular-solution-flory-huggins",
+            "activity-coefficients-regular-solution-flory-huggins",
             include_str!("../docs/guide/activity-coefficients-regular-solution-flory-huggins.md"),
         ),
         (
-            "margules-van-laar",
+            "activity-coefficients-margules-van-laar",
             include_str!("../docs/guide/activity-coefficients-margules-van-laar.md"),
+        ),
+        (
+            "bubble-dew-pressure-modified-raoult",
+            include_str!("../docs/guide/bubble-dew-pressure-modified-raoult.md"),
         ),
     ];
     let tests = include_str!("doc_examples.rs");
     let report = include_str!("../docs/validation-report.json");
-    for (suffix, page) in pages {
-        let name = format!("activity-coefficients-{suffix}");
+    for (name, page) in pages {
         assert!(include_str!("../README.md").contains(&format!("docs/guide/{name}.md")));
         assert!(page.lines().count() <= 70, "page too long: {name}");
         for heading in
@@ -181,7 +184,10 @@ fn guides_have_sections_and_matching_examples() {
         );
         // Given report errors, when documented, then both float columns retain exact values.
         for row in page.lines().filter(|line| {
-            line.starts_with("| `") && (line.contains("_gamma` |") || line.contains("_excess` |"))
+            line.starts_with("| `")
+                && (line.contains("_gamma` |")
+                    || line.contains("_excess` |")
+                    || line.contains("_pressure` |"))
         }) {
             let cells = row.split('|').map(str::trim).collect::<Vec<_>>();
             let key = cells[1].trim_matches('`');
@@ -283,7 +289,9 @@ fn guide_index_covers_readme_tasks() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
-    for target in markdown_links(readme).filter(|target| target.starts_with("docs/guide/")) {
+    for target in markdown_links(readme)
+        .filter(|target| target.starts_with("docs/guide/") && *target != "docs/guide/index.md")
+    {
         let filename = target.strip_prefix("docs/guide/").unwrap();
         assert!(index.contains(filename), "unindexed task: {target}");
         assert!(root.join(target).is_file() || index.contains("## Pages still to write"));
