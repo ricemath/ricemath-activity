@@ -4,3 +4,4 @@ I will keep the existing plan and library behavior unchanged and run the declare
 README reserves five guide paths; this row covers the first four groups and leaves pressure for the next row.
 CodeGraph status confirms this checkout, but its empty index returns no symbols; reading local module docs instead.
 Added guide acceptance checks first; focused test fails because the four guide files do not exist yet.
+- 2026-12-01T15:41:28Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-e9bafb72d877474188dee91f9fcf8bea.md, tests/doc_examples.rs.
