@@ -64,7 +64,6 @@ use crate::{Float, Groups, Interaction};
 pub const fn unifac_work_len(n: usize, g: usize) -> usize {
     3 * g + n
 }
-
 fn checked<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -79,7 +78,6 @@ fn checked<T: Float>(
     length("work", work.len(), need, false)?;
     Ok((t, s))
 }
-
 // Group step: retain only Theta and D, in subgroup index order.
 fn group_sums<T: Float>(
     groups: &Groups<'_, T>,
@@ -105,7 +103,6 @@ fn group_sums<T: Float>(
         *dk = acc;
     }
 }
-
 fn group_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -122,7 +119,6 @@ fn group_gamma<T: Float>(
     groups.q().get(k).map_or(0.0, |q| q.to_f64())
         * ((1.0 - libm::log(d.get(k).copied().unwrap_or(0.0))) - acc)
 }
-
 /// Writes the shared group residual into `work[3*g..3*g+n]`; inputs are checked by callers.
 pub(crate) fn residual<T: Float>(
     groups: &Groups<'_, T>,
@@ -169,7 +165,6 @@ pub(crate) fn residual<T: Float>(
         *o = acc;
     }
 }
-
 fn sizes<T: Float>(groups: &Groups<'_, T>, row: &[T]) -> (f64, f64) {
     let (mut r, mut q) = (0.0, 0.0);
     for ((&nu, &rk), &qk) in row.iter().zip(groups.r()).zip(groups.q()) {
@@ -178,7 +173,6 @@ fn sizes<T: Float>(groups: &Groups<'_, T>, row: &[T]) -> (f64, f64) {
     }
     (r, q)
 }
-
 fn size_sums<T: Float>(groups: &Groups<'_, T>, x: &[T], s: f64) -> (f64, f64) {
     let (mut rs, mut qs) = (0.0, 0.0);
     for (&xj, row) in x.iter().zip(groups.nu().chunks(groups.subgroups())) {
@@ -188,7 +182,6 @@ fn size_sums<T: Float>(groups: &Groups<'_, T>, x: &[T], s: f64) -> (f64, f64) {
     }
     (rs, qs)
 }
-
 fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) -> f64 {
     let (r, q) = sizes(groups, row);
     let v = r / rs;

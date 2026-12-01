@@ -3,7 +3,6 @@ mod common;
 use common::{Case, conv};
 use ricemath_activity::unifac::{unifac_gibbs_excess, unifac_ln_gamma, unifac_work_len};
 use ricemath_activity::{Error, Float, Groups, Interaction};
-
 fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>, Error> {
     let n = c.get::<usize>("n")[0];
     let m = c.get::<usize>("m")[0];
@@ -29,7 +28,6 @@ fn replay_case<T: Float>(c: &Case, t: T, x: &[T], gibbs: bool) -> Result<Vec<T>,
     unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?;
     Ok(out)
 }
-
 fn check_replay<T: Float>(gibbs: bool) {
     let (key, counts) = if gibbs {
         ("unifac_gibbs_excess", (83, 18))
@@ -57,7 +55,6 @@ fn replay_gibbs_excess_f64() {
 fn replay_gibbs_excess_f32() {
     check_replay::<f32>(true);
 }
-
 const R: [f64; 3] = [0.9, 0.67, 1.0];
 const Q: [f64; 3] = [0.85, 0.54, 1.2];
 const NU: [f64; 9] = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0, 0.0, 2.0, 2.0];
