@@ -1,13 +1,11 @@
 //! The modified UNIFAC model (Dortmund): the combinatorial part with `r_i^(3/4)` and the
 //! residual part of the original UNIFAC with temperature-dependent group interactions.
 //!
-//! Status: planned. Row `UNIFAC-DORTMUND` writes this module and its test file
-//! `tests/unifac_dortmund.rs`, and sets `status: implemented` in `spec/unifac_dortmund.yaml`.
-//! Nothing else is in this file yet. The row depends on row `UNIFAC-ORIGINAL`: it calls
+//! Status: implemented. Tests: `tests/unifac_dortmund.rs`; spec: `spec/unifac_dortmund.yaml`.
+//! The row depends on row `UNIFAC-ORIGINAL`: it calls
 //! `crate::unifac::residual` and `crate::unifac::unifac_work_len`.
 //!
-//! Functions to write (keep each signature exactly; the spec file holds the citations and the
-//! routes):
+//! Signatures (the spec file holds the citations and validation routes):
 //!
 //! ```text
 //! pub fn unifac_dortmund_ln_gamma<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
@@ -35,3 +33,141 @@
 //! Every sum starts at 0 and adds the terms in index order, each computed in the order shown:
 //! the tolerance factors of the fixtures were measured for this order with a float mirror
 //! (`tools/oracle/formulas.py`). Follow `src/wilson.rs` for the checks and the docs.
+
+use crate::error::{Error, composition, length, positive, value};
+use crate::unifac::{residual, unifac_work_len};
+use crate::{Float, Groups, Interaction};
+
+fn checked<T: Float>(
+    groups: &Groups<'_, T>,
+    psi: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+    work: &[f64],
+) -> Result<(f64, f64), Error> {
+    length("psi", psi.count(), groups.main_groups(), true)?;
+    let t = positive("t", t)?;
+    let s = composition("x", x, groups.components())?;
+    length(
+        "work",
+        work.len(),
+        unifac_work_len(groups.components(), groups.subgroups()),
+        false,
+    )?;
+    Ok((t, s))
+}
+
+fn sizes<T: Float>(groups: &Groups<'_, T>, row: &[T]) -> (f64, f64) {
+    let (mut r, mut q) = (0.0, 0.0);
+    for ((&nu, &rk), &qk) in row.iter().zip(groups.r()).zip(groups.q()) {
+        r += nu.to_f64() * rk.to_f64();
+        q += nu.to_f64() * qk.to_f64();
+    }
+    (r, q)
+}
+
+fn size_sums<T: Float>(groups: &Groups<'_, T>, x: &[T], s: f64) -> (f64, f64, f64) {
+    let (mut rs, mut qs, mut ws) = (0.0, 0.0, 0.0);
+    for (&xj, row) in x.iter().zip(groups.nu().chunks(groups.subgroups())) {
+        let (r, q) = sizes(groups, row);
+        let r34 = libm::pow(r, 0.75);
+        rs += (xj.to_f64() / s) * r;
+        qs += (xj.to_f64() / s) * q;
+        ws += (xj.to_f64() / s) * r34;
+    }
+    (rs, qs, ws)
+}
+
+fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f64)) -> f64 {
+    let (r, q) = sizes(groups, row);
+    let (rs, qs, ws) = sums;
+    let v = r / rs;
+    let f = q / qs;
+    let w = libm::pow(r, 0.75) / ws;
+    ((1.0 - w) + libm::log(w)) - (5.0 * q) * ((1.0 - v / f) + libm::log(v / f))
+}
+
+/// Writes dimensionless Dortmund `ln gamma_i = ln gamma_i^C + ln gamma_i^R`.
+///
+/// The combinatorial term is `((1-W_i)+ln W_i)-5 q_i ((1-V_i/F_i)+ln(V_i/F_i))`,
+/// with `W_i` from `r_i^(3/4)`; the residual is shared with original UNIFAC.
+/// `groups` holds caller parameters, `psi` holds main-group `ln psi`, `t` is in K,
+/// and `x` holds mole amounts. `work` needs [`unifac_work_len`]
+/// `(n, g)` entries and `out` exactly `n`. Zero amounts receive infinite-dilution values.
+///
+/// # Errors
+/// [`Error::InvalidInput`] for, in order: `psi` (wrong main-group count), `t` (not finite
+/// and positive), `x` (wrong length, negative or nonfinite entries, or nonpositive or
+/// nonfinite sum), `work` (too short), `out` (wrong length). [`Error::NoValue`] if a result
+/// is nonfinite or outside the output type's range; `out` is then unspecified.
+///
+/// # Examples
+/// ```
+/// use ricemath_activity::{Groups, Interaction};
+/// let groups = Groups::new(1, 1, &[1.0_f64], &[1.0], &[0], &[1.0]).unwrap();
+/// let psi = Interaction::new(1, &[], &[], &[], &[]).unwrap();
+/// let (mut work, mut out) = ([0.0; 4], [1.0]);
+/// ricemath_activity::unifac_dortmund::unifac_dortmund_ln_gamma(&groups, &psi, 300.0, &[1.0], &mut work, &mut out).unwrap();
+/// assert!(out[0].abs() < 1e-15);
+/// ```
+pub fn unifac_dortmund_ln_gamma<T: Float>(
+    groups: &Groups<'_, T>,
+    psi: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let (t, s) = checked(groups, psi, t, x, work)?;
+    length("out", out.len(), groups.components(), true)?;
+    residual(groups, psi, t, x, s, work);
+    let sums = size_sums(groups, x, s);
+    for ((o, row), &res) in out
+        .iter_mut()
+        .zip(groups.nu().chunks(groups.subgroups()))
+        .zip(work.iter().skip(3 * groups.subgroups()))
+    {
+        *o = value(combinatorial(groups, row, sums) + res)?;
+    }
+    Ok(())
+}
+
+/// Returns dimensionless Dortmund `gE/(R t) = sum_i (x_i/sum(x)) ln gamma_i`.
+///
+/// Parameters and units are those of [`unifac_dortmund_ln_gamma`]; `work` needs
+/// [`unifac_work_len`] `(n, g)` entries. Intermediate
+/// activity coefficients remain in `f64`, with rounding only after the sum.
+///
+/// # Errors
+/// [`Error::InvalidInput`] for `psi`, `t`, `x`, then `work`, as
+/// [`unifac_dortmund_ln_gamma`]; [`Error::NoValue`] for a nonfinite result or one outside
+/// the output type's range.
+///
+/// # Examples
+/// ```
+/// use ricemath_activity::{Groups, Interaction};
+/// let groups = Groups::new(1, 1, &[1.0_f64], &[1.0], &[0], &[1.0]).unwrap();
+/// let psi = Interaction::new(1, &[], &[], &[], &[]).unwrap();
+/// let g = ricemath_activity::unifac_dortmund::unifac_dortmund_gibbs_excess(&groups, &psi, 300.0, &[1.0], &mut [0.0; 4]).unwrap();
+/// assert!(g.abs() < 1e-15);
+/// ```
+pub fn unifac_dortmund_gibbs_excess<T: Float>(
+    groups: &Groups<'_, T>,
+    psi: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+) -> Result<T, Error> {
+    let (t, s) = checked(groups, psi, t, x, work)?;
+    residual(groups, psi, t, x, s, work);
+    let sums = size_sums(groups, x, s);
+    let mut acc = 0.0;
+    for ((&xi, row), &res) in x
+        .iter()
+        .zip(groups.nu().chunks(groups.subgroups()))
+        .zip(work.iter().skip(3 * groups.subgroups()))
+    {
+        acc += (xi.to_f64() / s) * (combinatorial(groups, row, sums) + res);
+    }
+    value(acc)
+}
