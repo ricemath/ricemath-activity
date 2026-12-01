@@ -139,12 +139,12 @@ fn stored(work: &[f64], index: usize) -> f64 {
 /// ```
 /// use ricemath_activity::{Interaction, nrtl_ln_gamma, NRTL_WORK};
 /// fn main() -> Result<(), ricemath_activity::Error> {
-/// let a = [0.0_f64, 1.0, 1.0, 0.0];
-/// let tau = Interaction::new(2, &a, &[], &[], &[])?;
-/// let (mut work, mut out) = ([0.0; NRTL_WORK * 2], [0.0; 2]);
-/// nrtl_ln_gamma(&tau, &[0.0; 4], 300.0, &[0.5, 0.5], &mut work, &mut out)?;
-/// assert_eq!(out, [0.5, 0.5]);
-/// Ok(())
+///     let a = [0.0_f64, 1.0, 1.0, 0.0];
+///     let tau = Interaction::new(2, &a, &[], &[], &[])?;
+///     let (mut work, mut out) = ([0.0; NRTL_WORK * 2], [0.0; 2]);
+///     nrtl_ln_gamma(&tau, &[0.0; 4], 300.0, &[0.5, 0.5], &mut work, &mut out)?;
+///     assert_eq!(out, [0.5, 0.5]);
+///     Ok(())
 /// }
 /// ```
 ///
@@ -204,11 +204,11 @@ pub fn nrtl_ln_gamma<T: Float>(
 /// ```
 /// use ricemath_activity::{Interaction, nrtl_gibbs_excess};
 /// fn main() -> Result<(), ricemath_activity::Error> {
-/// let a = [0.0_f64, 1.0, 1.0, 0.0];
-/// let tau = Interaction::new(2, &a, &[], &[], &[])?;
-/// let g = nrtl_gibbs_excess(&tau, &[0.0; 4], 300.0, &[0.5, 0.5])?;
-/// assert_eq!(g, 0.5);
-/// Ok(())
+///     let a = [0.0_f64, 1.0, 1.0, 0.0];
+///     let tau = Interaction::new(2, &a, &[], &[], &[])?;
+///     let g = nrtl_gibbs_excess(&tau, &[0.0; 4], 300.0, &[0.5, 0.5])?;
+///     assert_eq!(g, 0.5);
+///     Ok(())
 /// }
 /// ```
 ///
