@@ -155,15 +155,13 @@ fn guides_have_sections_and_matching_examples() {
         let name = format!("activity-coefficients-{suffix}");
         assert!(include_str!("../README.md").contains(&format!("docs/guide/{name}.md")));
         assert!(page.lines().count() <= 70, "page too long: {name}");
-        for heading in [
-            "## Compute",
-            "## Supply inputs",
-            "## Handle errors",
-            "## Accuracy",
-            "## Avoid pitfalls",
-            "## Related",
-        ] {
-            assert!(page.contains(heading), "missing {heading}: {name}");
+        for heading in
+            "Compute|Supply inputs|Handle errors|Accuracy|Avoid pitfalls|Related".split('|')
+        {
+            assert!(
+                page.contains(&format!("## {heading}")),
+                "missing {heading}: {name}"
+            );
         }
         assert_eq!(page.matches("```rust\n").count(), 1);
         let example = page
@@ -203,7 +201,6 @@ fn guides_have_sections_and_matching_examples() {
     }
 }
 
-// Given valid guide inputs, when the public API runs, then results are finite.
 #[test]
 fn activity_coefficients_margules_van_laar_block_1() -> Result<(), ricemath_activity::Error> {
     use ricemath_activity::{
@@ -216,16 +213,11 @@ fn activity_coefficients_margules_van_laar_block_1() -> Result<(), ricemath_acti
     let gv = van_laar_gibbs_excess(a12, a21, x1)?;
     println!("Margules ln gamma = {margules:?}; gE/(R T) = {gm}");
     println!("van Laar ln gamma = {van_laar:?}; gE/(R T) = {gv}");
-    assert!(
-        margules
-            .iter()
-            .chain(&van_laar)
-            .all(|value| value.abs() <= f64::EPSILON)
-    );
+    let ideal = margules.iter().chain(&van_laar);
+    assert!(ideal.into_iter().all(|value| value.abs() <= f64::EPSILON));
     Ok::<(), ricemath_activity::Error>(())
 }
 
-// Given valid guide inputs, when the public API runs, then results are finite.
 #[test]
 fn activity_coefficients_regular_solution_flory_huggins_block_1()
 -> Result<(), ricemath_activity::Error> {
@@ -242,15 +234,12 @@ fn activity_coefficients_regular_solution_flory_huggins_block_1()
     println!("Regular ln gamma = {out:?}; gE/(R T) = {g}");
     regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out)?;
     let g = regular_flory_huggins_gibbs_excess(&v, &delta, t, &x)?;
-    println!(
-        "With Flory-Huggins ln gamma = {out:?}; gE = {} J/mol",
-        g * GAS_CONSTANT * t
-    );
+    let joules_per_mol = g * GAS_CONSTANT * t;
+    println!("With Flory-Huggins ln gamma = {out:?}; gE = {joules_per_mol} J/mol");
     assert!(out.iter().all(|value| value.is_finite()) && g.is_finite());
     Ok::<(), ricemath_activity::Error>(())
 }
 
-// Given valid guide inputs, when the public API runs, then results are finite.
 #[test]
 fn activity_coefficients_unifac_dortmund_block_1() -> Result<(), ricemath_activity::Error> {
     use ricemath_activity::{
@@ -272,7 +261,6 @@ fn activity_coefficients_unifac_dortmund_block_1() -> Result<(), ricemath_activi
     Ok::<(), ricemath_activity::Error>(())
 }
 
-// Given valid guide inputs, when the public API runs, then results are finite.
 #[test]
 fn activity_coefficients_wilson_nrtl_uniquac_block_1() -> Result<(), ricemath_activity::Error> {
     use ricemath_activity::{
