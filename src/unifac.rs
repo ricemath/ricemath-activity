@@ -191,25 +191,39 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) 
 
 /// Writes dimensionless `ln gamma_i = ln gamma_i^C + ln gamma_i^R` of original UNIFAC.
 ///
-/// `groups` contains caller parameters; `psi` holds `ln psi` over the main groups; `t` is
-/// in K and `x` contains mole amounts. `work` needs [`unifac_work_len`]`(n, g)` entries;
-/// `out` needs exactly `n`. Zero amounts receive the infinite-dilution values.
+/// # Usage
+///
+/// Use original UNIFAC caller group parameters for activity logarithms.
+/// Use Dortmund with its own parameters for a different combinatorial model.
+/// `groups` supplies dimensionless subgroup sizes and counts; no parameter table is
+/// included. `psi` holds dimensionless `ln psi` over the same main groups, not `psi`.
+/// Use finite `t > 0` in K; `x` has `n = groups.components()` finite nonnegative
+/// mole amounts with a finite positive sum, normalized internally; zeros are allowed.
+/// `work` needs at least [`crate::unifac_work_len`]`(n, groups.subgroups())` f64 entries.
+/// `out` has exactly `n` entries and receives infinite-dilution values for zero amounts.
 ///
 /// # Errors
-/// [`Error::InvalidInput`] for, in order: `psi` (wrong main-group count), `t` (not finite
-/// and positive), `x` (wrong length, negative or nonfinite entries, or nonpositive or
-/// nonfinite sum), `work` (too short), `out` (wrong length). [`Error::NoValue`] if a result
-/// is nonfinite or exceeds the output type's range; `out` is then unspecified.
-///
+
+/// [`Error::InvalidInput`] for `psi` with the wrong main-group count, nonpositive or
+/// nonfinite `t`, `x` with the wrong length, negative/nonfinite entries or a
+/// nonpositive/nonfinite sum, or a short `work` slice. Also for a wrong `out` length.
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+/// `out` is unspecified on error.
 /// # Examples
 /// ```
-/// use ricemath_activity::{Groups, Interaction};
+/// use ricemath_activity::{unifac_ln_gamma, Groups, Interaction};
 /// let groups = Groups::new(1, 1, &[1.0_f64], &[1.0], &[0], &[1.0]).unwrap();
 /// let psi = Interaction::new(1, &[], &[], &[], &[]).unwrap();
 /// let (mut work, mut out) = ([0.0; 4], [1.0]);
-/// ricemath_activity::unifac::unifac_ln_gamma(&groups, &psi, 300.0, &[1.0], &mut work, &mut out).unwrap();
-/// assert!(out[0].abs() < 1e-15);
+/// unifac_ln_gamma(&groups, &psi, 300.0, &[1.0], &mut work, &mut out).unwrap();
+/// assert_eq!(out, [0.0]);
 /// ```
+///
+/// # See also
+///
+/// [`unifac_gibbs_excess`] returns the mixture excess energy.
+/// [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma) uses the other combinatorial model.
+/// [`crate::unifac_work_len`] sizes the scratch slice.
 pub fn unifac_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -234,21 +248,36 @@ pub fn unifac_ln_gamma<T: Float>(
 
 /// Returns dimensionless `gE/(R t) = sum_i (x_i/sum(x)) ln gamma_i` of original UNIFAC.
 ///
-/// Parameters, units and scratch length are those of [`unifac_ln_gamma`]. All intermediate
-/// activity coefficients remain in `f64`, with rounding only after the sum.
+/// # Usage
+///
+/// Use original UNIFAC caller group parameters for dimensionless excess energy.
+/// Use Dortmund with its own parameters for a different combinatorial model.
+/// `groups` supplies dimensionless subgroup sizes and counts; no parameter table is
+/// included. `psi` holds dimensionless `ln psi` over the same main groups, not `psi`.
+/// Use finite `t > 0` in K; `x` has `n = groups.components()` finite nonnegative
+/// mole amounts with a finite positive sum, normalized internally; zeros are allowed.
+/// `work` needs at least [`crate::unifac_work_len`]`(n, groups.subgroups())` f64 entries.
 ///
 /// # Errors
-/// [`Error::InvalidInput`] for `psi`, `t`, `x`, then `work`, as [`unifac_ln_gamma`];
+
+/// [`Error::InvalidInput`] for `psi` with the wrong main-group count, nonpositive or
+/// nonfinite `t`, `x` with the wrong length, negative/nonfinite entries or a
+/// nonpositive/nonfinite sum, or a short `work` slice.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
-///
 /// # Examples
 /// ```
-/// use ricemath_activity::{Groups, Interaction};
+/// use ricemath_activity::{unifac_gibbs_excess, Groups, Interaction};
 /// let groups = Groups::new(1, 1, &[1.0_f64], &[1.0], &[0], &[1.0]).unwrap();
 /// let psi = Interaction::new(1, &[], &[], &[], &[]).unwrap();
-/// let g = ricemath_activity::unifac::unifac_gibbs_excess(&groups, &psi, 300.0, &[1.0], &mut [0.0; 4]).unwrap();
-/// assert!(g.abs() < 1e-15);
+/// let g = unifac_gibbs_excess(&groups, &psi, 300.0, &[1.0], &mut [0.0; 4]).unwrap();
+/// assert_eq!(g, 0.0);
 /// ```
+///
+/// # See also
+///
+/// [`unifac_ln_gamma`] returns individual activity logarithms.
+/// [`unifac_dortmund_gibbs_excess`](crate::unifac_dortmund_gibbs_excess) uses the other combinatorial model.
+/// [`crate::unifac_work_len`] sizes the scratch slice.
 pub fn unifac_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

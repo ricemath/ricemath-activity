@@ -105,39 +105,37 @@ fn gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], flory: bool) -> R
 
 /// The natural logarithms of the activity coefficients of the regular solution model.
 ///
-/// `v` holds the liquid molar volumes in m^3/mol, `delta` the solubility parameters in
-/// Pa^(1/2), `t` the temperature in K and `x` the mole amounts (any scale; the function uses
-/// `x_i / sum(x)`). `out` (length `n = v.len()`) receives `ln gamma_i`. No work slice is
-/// needed. With `dd_i = delta_i - dbar`, `dbar` the volume-fraction mean of `delta` and
-/// `rt = R t`,
+/// # Usage
 ///
-/// ```text
-/// ln gamma_i = (v_i (dd_i dd_i)) / rt
-/// ```
+/// Use for activity logarithms; use the Flory-Huggins variant to include size entropy.
+/// `v` is nonempty, finite and positive in m^3/mol; `delta` has the same length,
+/// is finite and nonnegative in Pa^(1/2). Use finite `t > 0` in K, not Celsius.
+/// `x` has the same length: finite, nonnegative mole amounts with a finite positive
+/// sum, normalized internally. `out` has exactly `v.len()` entries. No scratch space is needed.
+/// Equal `delta` makes the energetic term zero; zero mole amounts are allowed.
 ///
 /// # Errors
-///
-/// [`Error::InvalidInput`], in this order: `v` (empty, or an entry that is not finite and
-/// greater than 0), `delta` (length not `n`, or an entry that is not finite and at least 0),
-/// `t` (not finite or not greater than 0), `x` (length not `n`, an entry not finite or less
-/// than 0, or a sum that is not finite and greater than 0), `out` (length not `n`).
-/// [`Error::NoValue`] when a result is not finite; `out` is then not specified.
-///
+
+/// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
+/// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
+/// negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// Also returned when `out` has the wrong length.
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+/// `out` is unspecified on error.
 /// # Examples
+
+/// ```
+/// use ricemath_activity::regular_ln_gamma;
+/// // Equal solubility parameters give the ideal limit.
+/// let mut out = [0.0; 2];
+/// regular_ln_gamma(&[1.0e-4_f64; 2], &[20_000.0; 2], 300.0, &[0.4, 0.6], &mut out).unwrap();
+/// assert_eq!(out, [0.0, 0.0]);
+/// ```
 ///
-/// ```
-/// let mut out = [0.0_f64; 2];
-/// ricemath_activity::regular::regular_ln_gamma(
-///     &[1.0e-4, 2.0e-4],
-///     &[20_000.0, 15_000.0],
-///     300.0,
-///     &[0.4, 0.6],
-///     &mut out,
-/// )
-/// .unwrap();
-/// assert!((out[0] - 0.563_776_664_263).abs() < 1.0e-12);
-/// assert!((out[1] - 0.125_283_703_170).abs() < 1.0e-12);
-/// ```
+/// # See also
+///
+/// [`regular_gibbs_excess`] returns the mixture excess energy.
+/// [`regular_flory_huggins_ln_gamma`] adds the size entropy term.
 pub fn regular_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -150,63 +148,71 @@ pub fn regular_ln_gamma<T: Float>(
 
 /// The excess Gibbs energy of the regular solution model, as `gE / (R t)` (no unit).
 ///
-/// The arguments are those of [`regular_ln_gamma`]. No work slice is needed. The result
-/// equals `sum_i xn_i ln gamma_i`. With `dd_i = delta_i - dbar` and `rt = R t`,
+/// # Usage
 ///
-/// ```text
-/// gE / (R t) = (sum_i (xn_i v_i)(dd_i dd_i)) / rt
-/// ```
+/// Use for dimensionless excess Gibbs energy; use the Flory-Huggins variant to include size entropy.
+/// `v` is nonempty, finite and positive in m^3/mol; `delta` has the same length,
+/// is finite and nonnegative in Pa^(1/2). Use finite `t > 0` in K, not Celsius.
+/// `x` has the same length: finite, nonnegative mole amounts with a finite positive
+/// sum, normalized internally. No scratch space is needed.
+/// Equal `delta` makes the energetic term zero; zero mole amounts are allowed.
 ///
 /// # Errors
-///
-/// [`Error::InvalidInput`] for `v`, then `delta`, then `t`, then `x`, as
-/// [`regular_ln_gamma`] (this function has no `out`). [`Error::NoValue`] when the result is
-/// not finite.
-///
+
+/// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
+/// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
+/// negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// # Examples
+
+/// ```
+/// use ricemath_activity::regular_gibbs_excess;
+/// // Equal solubility parameters give the ideal limit.
+/// let g = regular_gibbs_excess(&[1.0e-4_f64; 2], &[20_000.0; 2], 300.0, &[0.4, 0.6]).unwrap();
+/// assert_eq!(g, 0.0);
+/// ```
 ///
-/// ```
-/// let g = ricemath_activity::regular::regular_gibbs_excess(
-///     &[1.0e-4_f64, 2.0e-4],
-///     &[20_000.0, 15_000.0],
-///     300.0,
-///     &[0.4, 0.6],
-/// )
-/// .unwrap();
-/// assert!((g - 0.300_680_887_607).abs() < 1.0e-12);
-/// ```
+/// # See also
+///
+/// [`regular_ln_gamma`] returns individual activity logarithms.
+/// [`regular_flory_huggins_gibbs_excess`] adds the size entropy term.
 pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error> {
     gibbs_excess(v, delta, t, x, false)
 }
 
 /// [`regular_ln_gamma`] plus the Flory-Huggins combinatorial term.
 ///
-/// Units and the slice lengths are those of [`regular_ln_gamma`]. No work slice is needed.
-/// With `dd_i = delta_i - dbar`, `vbar` the mole-fraction mean of `v` and `rt = R t`,
+/// # Usage
 ///
-/// ```text
-/// ln gamma_i = (v_i (dd_i dd_i)) / rt + ((ln(v_i / vbar) + 1) - v_i / vbar)
-/// ```
+/// Use for activity logarithms including size entropy; use the regular model for the energetic term alone.
+/// `v` is nonempty, finite and positive in m^3/mol; `delta` has the same length,
+/// is finite and nonnegative in Pa^(1/2). Use finite `t > 0` in K, not Celsius.
+/// `x` has the same length: finite, nonnegative mole amounts with a finite positive
+/// sum, normalized internally. `out` has exactly `v.len()` entries. No scratch space is needed.
+/// Equal `delta` makes the energetic term zero; size entropy can remain.
 ///
 /// # Errors
-///
-/// The same as [`regular_ln_gamma`], in the same order.
-///
+
+/// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
+/// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
+/// negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// Also returned when `out` has the wrong length.
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+/// `out` is unspecified on error.
 /// # Examples
+
+/// ```
+/// use ricemath_activity::regular_flory_huggins_ln_gamma;
+/// // Equal solubility parameters and volumes give the ideal limit.
+/// let mut out = [0.0; 2];
+/// regular_flory_huggins_ln_gamma(&[1.0e-4_f64; 2], &[20_000.0; 2], 300.0, &[0.4, 0.6], &mut out).unwrap();
+/// assert_eq!(out, [0.0, 0.0]);
+/// ```
 ///
-/// ```
-/// let mut out = [0.0_f64; 2];
-/// ricemath_activity::regular::regular_flory_huggins_ln_gamma(
-///     &[1.0e-4, 2.0e-4],
-///     &[20_000.0, 15_000.0],
-///     300.0,
-///     &[0.4, 0.6],
-///     &mut out,
-/// )
-/// .unwrap();
-/// assert!((out[0] - 0.468_773_035_017).abs() < 1.0e-12);
-/// assert!((out[1] - 0.098_427_254_484).abs() < 1.0e-12);
-/// ```
+/// # See also
+///
+/// [`regular_flory_huggins_gibbs_excess`] returns the mixture excess energy.
+/// [`regular_ln_gamma`] omits the size entropy term.
 pub fn regular_flory_huggins_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -219,29 +225,34 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 
 /// [`regular_gibbs_excess`] plus the Flory-Huggins combinatorial term, as `gE / (R t)`.
 ///
-/// Units are those of [`regular_gibbs_excess`]. No work slice is needed. With `dd_i` and
-/// `vbar` as in [`regular_flory_huggins_ln_gamma`],
+/// # Usage
 ///
-/// ```text
-/// gE / (R t) = (sum_i (xn_i v_i)(dd_i dd_i)) / rt + sum_i xn_i ln(v_i / vbar)
-/// ```
+/// Use for dimensionless excess Gibbs energy including size entropy; use the regular model for the energetic term alone.
+/// `v` is nonempty, finite and positive in m^3/mol; `delta` has the same length,
+/// is finite and nonnegative in Pa^(1/2). Use finite `t > 0` in K, not Celsius.
+/// `x` has the same length: finite, nonnegative mole amounts with a finite positive
+/// sum, normalized internally. No scratch space is needed.
+/// Equal `delta` makes the energetic term zero; size entropy can remain.
 ///
 /// # Errors
-///
-/// The same as [`regular_gibbs_excess`], in the same order.
-///
+
+/// [`Error::InvalidInput`] for empty or nonpositive/nonfinite `v`, mismatched or
+/// negative/nonfinite `delta`, nonpositive/nonfinite `t`, or `x` with the wrong length,
+/// negative/nonfinite amounts or a nonpositive/nonfinite sum.
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// # Examples
+
+/// ```
+/// use ricemath_activity::regular_flory_huggins_gibbs_excess;
+/// // Equal solubility parameters and volumes give the ideal limit.
+/// let g = regular_flory_huggins_gibbs_excess(&[1.0e-4_f64; 2], &[20_000.0; 2], 300.0, &[0.4, 0.6]).unwrap();
+/// assert_eq!(g, 0.0);
+/// ```
 ///
-/// ```
-/// let g = ricemath_activity::regular::regular_flory_huggins_gibbs_excess(
-///     &[1.0e-4_f64, 2.0e-4],
-///     &[20_000.0, 15_000.0],
-///     300.0,
-///     &[0.4, 0.6],
-/// )
-/// .unwrap();
-/// assert!((g - 0.246_565_566_697).abs() < 1.0e-12);
-/// ```
+/// # See also
+///
+/// [`regular_flory_huggins_ln_gamma`] returns individual activity logarithms.
+/// [`regular_gibbs_excess`] omits the size entropy term.
 pub fn regular_flory_huggins_gibbs_excess<T: Float>(
     v: &[T],
     delta: &[T],

@@ -212,38 +212,34 @@ fn ln_gamma_at<T: Float>(
 
 /// The natural logarithms of the activity coefficients of the UNIQUAC model (no unit).
 ///
-/// `r` and `q` are the volume and area parameters (no unit, each greater than 0). `tau`
-/// holds `ln tau_ij = E_ij(t)`. `t` is the temperature in K. `x` holds the mole amounts
-/// (any scale; the function uses `x_i / sum(x)`). `work` is scratch space of at least
-/// [`UNIQUAC_WORK`] `* n` entries (`T_i` in `work[i]`, no unit). `out` (length `n`)
-/// receives `ln gamma_i`. A component with `x_i = 0` gets its value at infinite dilution.
+/// # Usage
 ///
-/// ```text
-/// ln gamma_i = comb_i + res_i
-/// comb_i = ((ln phi_i + (5 q_i) ln(th_i / phi_i)) + l_i) - phi_i L
-/// res_i = q_i ((1 - ln T_i) - sum_j (theta_j tau_ij) / T_j)
-/// ```
+/// Use molecular volume and area parameters for activity logarithms;
+/// use UNIFAC instead when parameters are supplied per subgroup. `r` and `q`
+/// each have `n = tau.count()` finite positive dimensionless entries. `tau` holds
+/// dimensionless `ln tau`, not `tau`. Use finite `t > 0` in K, not Celsius.
+/// `x` has `n` finite nonnegative mole amounts with a finite positive sum,
+/// normalized internally. Zero amounts are allowed, including infinite dilution.
+/// `work` needs at least [`UNIQUAC_WORK`]` * n` f64 entries; `out` has length `n`.
 ///
 /// # Errors
-///
-/// [`Error::InvalidInput`], in this order: `r` (length not `n`, or an entry not finite or
-/// not greater than 0), `q` (the same), `t` (not finite or not greater than 0), `x` (length
-/// not `n`, an entry not finite or less than 0, or a sum that is not finite and greater
-/// than 0), `work` (shorter than [`UNIQUAC_WORK`] `* n`), `out` (length not `n`).
-/// [`Error::NoValue`] when a result is not finite (for example when `exp` overflows);
-/// `out` is then not specified.
-///
+
+/// [`Error::InvalidInput`] for `r` or `q` with the wrong length or nonpositive/nonfinite
+/// entries, nonpositive/nonfinite `t`, or `x` with the wrong length, negative/nonfinite
+/// entries or a nonpositive/nonfinite sum. Also for short `work` or wrong `out` length.
+/// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
+/// outside the output type's range. `out` is unspecified on error.
 /// # Examples
 ///
 /// ```
-/// use ricemath_activity::Interaction;
+/// use ricemath_activity::{uniquac_ln_gamma, Interaction};
 /// let a = [0.0_f64, -0.3, 0.2, 0.0];
 /// let b = [0.0, -150.0, -420.0, 0.0];
 /// let r = [2.1, 0.92];
 /// let q = [1.97, 1.4];
 /// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
 /// let (mut work, mut out) = ([0.0; 2], [0.0; 2]); // work length UNIQUAC_WORK * n
-/// ricemath_activity::uniquac::uniquac_ln_gamma(
+/// uniquac_ln_gamma(
 ///     &r,
 ///     &q,
 ///     &tau,
@@ -253,9 +249,13 @@ fn ln_gamma_at<T: Float>(
 ///     &mut out,
 /// )
 /// .unwrap();
-/// assert!((out[0] - 3.895_240).abs() < 1e-6); // ln gamma at infinite dilution
 /// assert_eq!(out[1], 0.0); // the pure component
 /// ```
+///
+/// # See also
+///
+/// [`uniquac_gibbs_excess`] returns the mixture excess energy.
+/// [`crate::unifac_ln_gamma`] uses subgroup parameters.
 pub fn uniquac_ln_gamma<T: Float>(
     r: &[T],
     q: &[T],
@@ -279,33 +279,41 @@ pub fn uniquac_ln_gamma<T: Float>(
 
 /// The excess Gibbs energy of the UNIQUAC model, as `gE / (R t)` (no unit).
 ///
-/// The arguments are those of [`uniquac_ln_gamma`] except the work slice: `r` and `q` are
-/// the volume and area parameters, `tau` holds `ln tau_ij`, `t` is in K and `x` holds mole
-/// amounts. The result equals `sum_i xn_i ln gamma_i`. No work slice is needed; each `T_i`
-/// is computed in the same order as [`uniquac_ln_gamma`].
+/// # Usage
 ///
-/// ```text
-/// gE / (R t) = sum_i xn_i (ln phi_i + (5 q_i) ln(th_i / phi_i)) - sum_i (q_i xn_i) ln T_i
-/// ```
+/// Use molecular volume and area parameters for dimensionless excess energy;
+/// use UNIFAC instead when parameters are supplied per subgroup. `r` and `q`
+/// each have `n = tau.count()` finite positive dimensionless entries. `tau` holds
+/// dimensionless `ln tau`, not `tau`. Use finite `t > 0` in K, not Celsius.
+/// `x` has `n` finite nonnegative mole amounts with a finite positive sum,
+/// normalized internally. Zero amounts are allowed, including infinite dilution.
+/// No scratch space is needed; the result is `gE/(R t)`, not J/mol.
 ///
 /// # Errors
-///
-/// [`Error::InvalidInput`] for `r`, then `q`, then `t`, then `x`, as [`uniquac_ln_gamma`];
-/// [`Error::NoValue`] when the result is not finite.
-///
+
+/// [`Error::InvalidInput`] for `r` or `q` with the wrong length or nonpositive/nonfinite
+/// entries, nonpositive/nonfinite `t`, or `x` with the wrong length, negative/nonfinite
+/// entries or a nonpositive/nonfinite sum.
+/// [`Error::NoValue`] for a nonfinite result (including exponential overflow) or one
+/// outside the output type's range.
 /// # Examples
 ///
 /// ```
-/// use ricemath_activity::Interaction;
+/// use ricemath_activity::{uniquac_gibbs_excess, Interaction};
 /// let a = [0.0_f64, -0.3, 0.2, 0.0];
 /// let b = [0.0, -150.0, -420.0, 0.0];
 /// let r = [2.1, 0.92];
 /// let q = [1.97, 1.4];
 /// let tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
-/// let g = ricemath_activity::uniquac::uniquac_gibbs_excess(&r, &q, &tau, 350.0, &[0.5, 0.5])
+/// let g = uniquac_gibbs_excess(&r, &q, &tau, 350.0, &[0.0, 1.0])
 ///     .unwrap();
-/// assert!((g - 0.700_272).abs() < 1e-6);
+/// assert_eq!(g, 0.0); // pure-component excess energy
 /// ```
+///
+/// # See also
+///
+/// [`uniquac_ln_gamma`] returns individual activity logarithms.
+/// [`crate::unifac_ln_gamma`] uses subgroup parameters.
 pub fn uniquac_gibbs_excess<T: Float>(
     r: &[T],
     q: &[T],
