@@ -149,7 +149,7 @@ fn equal_delta_is_zero_for_the_regular_form() {
     assert!(g.abs() < 1e-14, "{g}");
     let (fh, fg) = eval(&V, &delta, TEMPERATURE, &x, true);
     let mut vbar = 0.0;
-    for (&volume, &amount) in V.iter().zip(x) {
+    for (&volume, amount) in V.iter().zip(x) {
         vbar += amount * volume;
     }
     for (i, (&volume, &got)) in V.iter().zip(&fh).enumerate() {
@@ -158,7 +158,7 @@ fn equal_delta_is_zero_for_the_regular_form() {
         assert!((got - expect).abs() < 1e-12, "{i}: {got} {expect}");
     }
     let mut extra = 0.0;
-    for (&volume, &amount) in V.iter().zip(x) {
+    for (&volume, amount) in V.iter().zip(x) {
         extra += amount * libm::log(volume / vbar);
     }
     assert!((fg - extra).abs() < 1e-12, "{fg} {extra}");
