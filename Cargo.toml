@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-activity"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Liquid-phase activity coefficient models for f32 and f64: Wilson, NRTL, UNIQUAC, UNIFAC (original and Dortmund), regular solution, Margules and van Laar, with modified-Raoult bubble and dew pressure; caller parameters, no_std, no allocation, bit-identical on every platform through libm."
