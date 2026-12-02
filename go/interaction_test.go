@@ -44,9 +44,7 @@ func TestInteractionChecks(t *testing.T) {
 func TestInteractionEvalOrder(t *testing.T) {
 	a, b, e, f := []float64{0, 0.5, 0, 0}, []float64{0, 300, 0, 0}, []float64{0, 0.25, 0, 0}, []float64{0, 0.001, 0, 0}
 	m, err := NewInteraction(2, a, b, e, f)
-	if err != nil {
-		t.Fatal(err)
-	}
+	checkParameterError(t, err, "")
 	temp := 300.0
 	ln := math.Log(temp)
 	want := ((a[1] + b[1]/temp) + float64(e[1]*ln)) + float64(f[1]*temp)
@@ -78,15 +76,11 @@ func TestInteractionReplay(t *testing.T) {
 func parameterCases[T Float](t *testing.T) map[string]map[string][]T {
 	t.Helper()
 	table, err := fixture.Read("../tests/fixtures/cases.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	checkParameterError(t, err, "")
 	cases := make(map[string]map[string][]T)
 	for _, row := range table.Rows {
 		values, parseErr := fixture.Floats(row[2], ",")
-		if parseErr != nil {
-			t.Fatal(parseErr)
-		}
+		checkParameterError(t, parseErr, "")
 		if cases[row[0]] == nil {
 			cases[row[0]] = make(map[string][]T)
 		}
@@ -107,9 +101,7 @@ func replayParameters[T Float](t *testing.T, groups bool) {
 		file = "values_f32.tsv"
 	}
 	refs, err := fixture.Read("../tests/fixtures/" + file)
-	if err != nil {
-		t.Fatal(err)
-	}
+	checkParameterError(t, err, "")
 	seen := make(map[string]bool)
 	good, bad := 0, 0
 	for _, row := range refs.Rows {
