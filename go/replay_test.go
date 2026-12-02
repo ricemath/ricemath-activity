@@ -17,6 +17,7 @@ type (
 		WorstError      float64
 	}
 )
+
 type replayTester interface {
 	Helper()
 	Errorf(string, ...any)
@@ -99,14 +100,18 @@ func errorMatches(want string, got error) bool {
 
 // replay accepts the shared case/temperature/composition shape for later models.
 // Route O uses |y-o| <= k*eps*scale, including exact zero and NaN rejection.
-// Route S was checked by the generator. Value compositions must have n entries.
-// Derivative tables contain complete output vectors and use scale*k*eps.
-// All failures are collected into one Errorf beginning with "failed rows".
+// Route S agrees in the generator. Check n entries, error kind/name, and aggregate all failures.
+// Derivative tables contain output vectors and use scale*k*eps.
 func replay[T Float](t replayTester, file, key string, f func(replayCase, T, []T) ([]T, error)) replayReport {
 	t.Helper()
 	cs := cases(t)
 	r := replayReport{}
 	var failures []string
+	check := func(ok bool, format string, args ...any) {
+		if !ok {
+			failures = append(failures, fmt.Sprintf(format, args...))
+		}
+	}
 	vector := strings.Contains(file, "binary_dx")
 	columns := "function\tcase\tt\tx\ti\terror\to\tscale\tk"
 	if vector {
@@ -119,41 +124,31 @@ func replay[T Float](t replayTester, file, key string, f func(replayCase, T, []T
 		r.Rows++
 		at := fmt.Sprintf("%s %s case %s t %s x %s i %s", file, key, row[1], row[2], row[3], row[4])
 		c, ok := cs[int(number(t, row[1]))]
+		check(ok, "%s: no case", at)
 		if !ok {
-			failures = append(failures, at+": no case")
 			continue
 		}
 		x := conv[T](numbers(t, row[3]))
-		if n := c["n"]; len(n) > 0 && row[5] == "-" && len(x) != int(n[0]) {
-			failures = append(failures, at+": composition needs n entries")
+		if n := c["n"]; len(n) > 0 && row[5] == "-" {
+			check(len(x) == int(n[0]), "%s: composition needs n entries", at)
 		}
 		got, e := f(c, T(number(t, row[2])), x)
 		if row[5] != "-" {
 			r.ErrorRows++
-			if !errorMatches(row[5], e) {
-				failures = append(failures, fmt.Sprintf("%s: expected %s got %v", at, row[5], e))
-			}
+			check(errorMatches(row[5], e), "%s: expected %s got %v", at, row[5], e)
 			continue
 		}
-		if e != nil {
-			failures = append(failures, fmt.Sprintf("%s: unexpected error %v", at, e))
-			continue
-		}
+		check(e == nil, "%s: unexpected error %v", at, e)
 		want := numbers(t, row[6])
 		bound := number(t, row[8]) * float64(epsilon[T]()) * number(t, row[7])
 		if vector {
 			bound = number(t, row[7]) * number(t, row[8]) * float64(epsilon[T]())
-			if len(got) != len(want) {
-				failures = append(failures, at+": output length")
-			}
+			check(len(got) == len(want), "%s: output length", at)
 		}
 		for i, o := range want {
 			idx := i
 			if !vector {
-				idx = -1
-				if row[4] != "-" {
-					idx = int(number(t, row[4]))
-				}
+				idx = int(number(t, row[4]))
 			}
 			y := math.NaN()
 			if idx >= 0 && idx < len(got) {
@@ -161,14 +156,10 @@ func replay[T Float](t replayTester, file, key string, f func(replayCase, T, []T
 			}
 			delta := math.Abs(y - o)
 			r.WorstError = math.Max(r.WorstError, delta/(float64(epsilon[T]())*number(t, row[7])))
-			if !(delta <= bound) {
-				failures = append(failures, fmt.Sprintf("%s: route O got %g oracle %g error %g bound %g", at, y, o, delta, bound))
-			}
+			check(delta <= bound, "%s: route O got %g oracle %g error %g bound %g", at, y, o, delta, bound)
 		}
 	}
-	if r.Rows == 0 {
-		failures = append(failures, file+": no rows of "+key)
-	}
+	check(r.Rows > 0, "%s: no rows of %s", file, key)
 	if len(failures) > 0 {
 		t.Errorf("failed rows: %d\n%s", len(failures), strings.Join(failures, "\n"))
 	}
