@@ -40,9 +40,7 @@ func TestGroupsChecksInOrder(t *testing.T) {
 func TestGroupsAccessors(t *testing.T) {
 	r, q, main, nu := []float64{0.9, 0.67, 1}, []float64{0.85, 0.54, 1.2}, []int{0, 0, 1}, []float64{2, 4, 0, 1, 1, 1}
 	g, err := NewGroups(2, 2, r, q, main, nu)
-	if err != nil {
-		t.Fatal(err)
-	}
+	checkParameterError(t, err, "")
 	if g.Components() != 2 || g.Subgroups() != 3 || g.MainGroups() != 2 || !reflect.DeepEqual(g.R(), r) || !reflect.DeepEqual(g.Q(), q) || !reflect.DeepEqual(g.Main(), main) || !reflect.DeepEqual(g.Nu(), nu) {
 		t.Fatal("accessors differ")
 	}
