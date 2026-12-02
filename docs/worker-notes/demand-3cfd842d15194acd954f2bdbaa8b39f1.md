@@ -9,3 +9,4 @@ Confirmed tests fail without implementation; implemented validation, accessors, 
 
 Groups replay passed for both precisions; Interaction replay initially included group-constructor failures, now restricted to component interaction cases.
 Focused race tests passed for both precisions; running lint and the full gate.
+Split replay parsing to meet complexity limits; kept fixture success and expected-error assertions.
