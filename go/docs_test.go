@@ -1,7 +1,7 @@
 package activity
 
 import (
-	"go/ast"
+	"go/doc"
 	"go/parser"
 	"go/token"
 	"os"
@@ -38,29 +38,21 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	var outputs []string
-	for _, declaration := range file.Decls {
-		function, ok := declaration.(*ast.FuncDecl)
-		if !ok || function.Body == nil {
-			continue
-		}
-		body := source[positions.Position(function.Body.Pos()).Offset:positions.Position(function.Body.End()).Offset]
+	for _, example := range doc.Examples(file) {
+		body := source[positions.Position(example.Code.Pos()).Offset:positions.Position(example.Code.End()).Offset]
 		_, marked, ok := strings.Cut(body, "// docs:start\n")
 		if !ok {
 			continue
 		}
-		code, rest, ok := strings.Cut(marked, "// docs:end")
+		code, _, ok := strings.Cut(marked, "// docs:end")
 		if !ok {
-			t.Fatalf("%s: missing docs:end", function.Name.Name)
+			t.Fatalf("%s: missing docs:end", example.Name)
 		}
 		block := "```go\n" + docsUnindent(code) + "\n```"
 		if !strings.Contains(guide, block) {
-			t.Errorf("%s: guide lacks marked Go block", function.Name.Name)
+			t.Errorf("%s: guide lacks marked Go block", example.Name)
 		}
-		_, output, ok := strings.Cut(rest, "// Output:\n")
-		if !ok {
-			t.Fatalf("%s: missing Output", function.Name.Name)
-		}
-		outputs = append(outputs, docsOutputLines(output))
+		outputs = append(outputs, strings.TrimSuffix(example.Output, "\n"))
 	}
 	if len(outputs) != 2 {
 		t.Fatalf("marked examples: got %d, want 2", len(outputs))
@@ -76,18 +68,6 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	}
 	want := strings.Join(outputs, "\n")
 	docsCheckOutput(t, guide, marker, output, want)
-}
-
-func docsOutputLines(output string) string {
-	var lines []string
-	for _, line := range strings.Split(output, "\n") {
-		text, found := strings.CutPrefix(strings.TrimSpace(line), "//")
-		if !found {
-			break
-		}
-		lines = append(lines, strings.TrimPrefix(text, " "))
-	}
-	return strings.Join(lines, "\n")
 }
 
 func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
