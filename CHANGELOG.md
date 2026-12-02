@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).
+
 ## 0.1.0 (not yet published)
 
 - Shared API: `Float` for f32 and f64 (computation in f64), `Error`, `Interaction`, `Groups`,

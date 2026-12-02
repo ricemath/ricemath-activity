@@ -124,6 +124,12 @@ Route P tests identities, ideal limits, composition scaling and permutations, an
 Report `worst` values are errors in units of `eps * scale` over successful fixtures; scale is `max(abs(reference), 1)` for ln gamma and excess energy, and `abs(reference)` for pressures and fractions (zero must be exact).
 These are measured fixture errors, not bounds over all inputs; no independent-library route X is present. See [validation routes](PLAN.md#sources-and-validation-routes).
 
+## C library
+
+The C library provides 18 model functions in f64 and f32, with the bits of the Rust result, and `unifac_work_len`.
+The functions return stateless error codes with optional caller-owned error details; `unsafe` is used only at the C boundary.
+The library is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Citations and licence
 
 The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
