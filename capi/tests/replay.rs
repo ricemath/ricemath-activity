@@ -115,6 +115,7 @@ fn expected(error: &Error, family: &str, mode: &str) -> i32 {
     }).unwrap_or_else(|| panic!("unmapped {family}/{mode} error {name}"));
     1 + 256 * (pos + 1)
 }
+#[rustfmt::skip]
 macro_rules! core_call {
     (binary, $f:path, $p:ident; $t:expr, $x:expr $(, $tail:expr)*) => { $f($p.v("a12")[0], $p.v("a21")[0], $x[0]) };
     (wilson, $f:path, $p:ident; $($tail:expr),*) => { $f(&$p.interaction()?, $($tail),*) };
@@ -128,6 +129,7 @@ macro_rules! core_call {
     }};
 }
 // Each mode supplies only the trailing arguments that differ across C signatures.
+#[rustfmt::skip]
 macro_rules! invoke {
     ($family:ident, vector, $f:path, $c:ident, $p:ident, $t:ident, $x:ident, $cw:ident, $co:ident, $w:ident, $o:ident, $d:ident) => {{
         let result = (|| { core_call!($family, $f, $p; $t, &$x, &mut $cw, &mut $co)?; Ok($co) })();
@@ -148,7 +150,7 @@ macro_rules! invoke {
         (result, code)
     }};
     (binary, $mode:ident, $f:path, $c:ident, $p:ident, $t:ident, $x:ident, $cw:ident, $co:ident, $w:ident, $o:ident, $d:ident) => {{
-        let result = (|| core_call!(binary, $f, $p; $t, &$x).map(|v| invoke!(@values $mode, v)))();
+        let result = core_call!(binary, $f, $p; $t, &$x).map(|v| invoke!(@values $mode, v));
         // SAFETY: output has two slots for a pair and one for a scalar, exclusively owned here.
         let code = unsafe { $c($p.v("a12")[0], $p.v("a21")[0], $x[0], $o.as_mut_ptr(), $d) };
         (result, code)
@@ -162,6 +164,7 @@ macro_rules! invoke {
     (@values pair, $v:ident) => { $v.to_vec() };
     (@values scalar, $v:ident) => { vec![$v] };
 }
+#[rustfmt::skip]
 macro_rules! table {
     ($emit:ident) => { $emit! {
         (binary, pair, binary, margules_ln_gamma, rm_activity_margules_ln_gamma, rm_activity_margules_ln_gamma_f32),
@@ -188,12 +191,17 @@ trait Api: Float {
     fn bits(self) -> u64;
     fn call(row: &Row, case: &Case) -> Option<(Result<Vec<Self>, Error>, i32, Vec<Self>, &'static str, &'static str)>;
 }
+#[rustfmt::skip]
 macro_rules! select { (wide, $wide:ident, $narrow:ident) => { $wide }; (narrow, $wide:ident, $narrow:ident) => { $narrow }; }
+#[rustfmt::skip]
 macro_rules! dispatch {
-    ($($entry:tt),*) => { dispatch!(@one f64, wide; $($entry),*); dispatch!(@one f32, narrow; $($entry),*); };
+    ($($entry:tt),*) => { dispatch!(@names $($entry),*); dispatch!(@one f64, wide; $($entry),*); dispatch!(@one f32, narrow; $($entry),*); };
+    (@bits wide, $v:ident) => { $v.to_bits() };
+    (@bits narrow, $v:ident) => { u64::from($v.to_bits()) };
+    (@names $(($family:ident, $mode:ident, $module:ident, $name:ident, $wide:ident, $narrow:ident)),*) => { const NAMES: &[&str] = &[$(stringify!($name)),*]; };
     (@one $ty:ty, $which:ident; $(($family:ident, $mode:ident, $module:ident, $name:ident, $wide:ident, $narrow:ident)),*) => {
         impl Api for $ty {
-            fn bits(self) -> u64 { u64::from(self.to_bits()) }
+            fn bits(self) -> u64 { dispatch!(@bits $which, self) }
             fn call(row: &Row, case: &Case) -> Option<(Result<Vec<Self>, Error>, i32, Vec<Self>, &'static str, &'static str)> {
                 match row.key { $(stringify!($name) => {
                     let p = Params::<Self>::new(case);
@@ -208,6 +216,7 @@ macro_rules! dispatch {
                     let len = match mode { "pair" => 2, "vector" | "regular_vector" => p.n("out", n), _ => 1 };
                     let mut o = vec![Self::from_f64(-12345.0); len];
                     let mut co = o.clone();
+                    let _ = (&mut cw, &mut co, &mut w);
                     let detail = ptr::null_mut();
                     let c = select!($which, $wide, $narrow);
                     let (result, code) = invoke!($family, $mode, core_api::$module::$name, c, p, t, x, cw, co, w, o, detail);
@@ -218,3 +227,79 @@ macro_rules! dispatch {
     };
 }
 table!(dispatch);
+
+#[derive(Debug, PartialEq, Eq)]
+struct Outcome { code: i32, bits: Vec<u64> }
+fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool)> {
+    let (result, code, out, family, mode) = T::call(row, case)?;
+    let bits: Vec<_> = out.iter().copied().map(T::bits).collect();
+    let (want, equal) = match result {
+        Ok(values) => (0, values.into_iter().map(T::bits).collect::<Vec<_>>() == bits),
+        Err(error) => {
+            let keep = matches!(mode, "scalar" | "scalar_work" | "pair");
+            (expected(&error, family, mode), !keep || out.iter().all(|v| v.bits() == T::from_f64(-12345.0).bits()))
+        }
+    };
+    // Error arrays have no output contract, so neither replay nor threads compare their bits.
+    let bits = if code != 0 && matches!(mode, "vector" | "regular_vector") { vec![] } else { bits };
+    Some((Outcome { code, bits }, want, equal))
+}
+fn replay<T: Api>(file: &str, text: &'static str) {
+    let cases = cases();
+    let (mut total, mut invalid, mut no_value, mut skipped) = (0, 0, 0, 0);
+    let mut seen = HashMap::new();
+    let mut failures = Vec::new();
+    for row in rows(text) {
+        let Some((got, want, equal)) = check::<T>(&row, &cases[&row.case]) else { skipped += 1; continue; };
+        total += 1;
+        invalid += usize::from(want & 255 == 1);
+        no_value += usize::from(want == 2);
+        *seen.entry(row.key).or_insert(0) += 1;
+        if got.code != want || !equal {
+            if failures.len() < 20 { failures.push(format!("{file}:{} {} case {}: C {}, core {want}, bits equal {equal}", row.line, row.key, row.case, got.code)); }
+        }
+    }
+    println!("{file}: {total} replayed rows ({} errors: {invalid} InvalidInput, {no_value} NoValue); {skipped} skipped", invalid + no_value);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert_eq!((total, invalid, no_value), (2424, 267, 10));
+    for name in NAMES { assert!(seen.contains_key(name), "{file}: no rows of {name}"); }
+}
+// Given each named fixture row, calling core and C proves all output bits and explicit error codes.
+#[test]
+fn fixture_replay() {
+    replay::<f64>("values.tsv", include_str!("../../tests/fixtures/values.tsv"));
+    replay::<f32>("values_f32.tsv", include_str!("../../tests/fixtures/values_f32.tsv"));
+}
+// Given a serial baseline, four threads repeat all selected rows three times from distinct starts.
+#[test]
+fn concurrent_replay() {
+    let cases = cases();
+    let selected = ["wilson_ln_gamma", "nrtl_gibbs_excess", "van_laar_ln_gamma", "unifac_ln_gamma"];
+    let rows: Vec<_> = rows(include_str!("../../tests/fixtures/values.tsv")).into_iter().filter(|r| selected.contains(&r.key)).collect();
+    let baseline: Vec<_> = rows.iter().map(|r| {
+        let (out, want, equal) = check::<f64>(r, &cases[&r.case]).unwrap();
+        assert_eq!(out.code, want, "{r:?}");
+        assert!(equal, "{r:?}");
+        out
+    }).collect();
+    assert!(baseline.iter().any(|o| o.code & 255 == 1));
+    assert!(baseline.iter().any(|o| o.code == 2));
+    for name in selected { assert!(rows.iter().any(|r| r.key == name)); }
+    println!("threads: {} rows, {} InvalidInput, {} NoValue; 4 threads, 3 rounds", rows.len(), baseline.iter().filter(|o| o.code & 255 == 1).count(), baseline.iter().filter(|o| o.code == 2).count());
+    std::thread::scope(|scope| {
+        for start in 0..4 {
+            let (rows, cases, baseline) = (&rows, &cases, &baseline);
+            scope.spawn(move || {
+                for _ in 0..3 {
+                    for offset in 0..rows.len() {
+                        let i = (offset + start) % rows.len();
+                        let row = &rows[i];
+                        let (out, want, equal) = check::<f64>(row, &cases[&row.case]).unwrap();
+                        assert!(equal && out.code == want, "{row:?}");
+                        assert_eq!(out, baseline[i], "{row:?}");
+                    }
+                }
+            });
+        }
+    });
+}
