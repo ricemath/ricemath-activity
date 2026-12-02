@@ -180,7 +180,9 @@ fn params(family: &str, mode: &str) -> Vec<Vec<&'static str>> {
         "nrtl" => vec!["model", "n", "a", "b", "e", "f", "alpha"],
         "uniquac" => vec!["model", "n", "a", "b", "e", "f", "r", "q"],
         "regular" => vec!["model", "v", "delta"],
-        "unifac" => vec!["model", "n", "m", "r", "q", "main", "nu", "psi", "a", "b", "e", "f"],
+        "unifac" => vec![
+            "model", "n", "m", "r", "q", "main", "nu", "psi", "a", "b", "e", "f",
+        ],
         _ => panic!("unknown family {family}"),
     };
     let tail: &[&'static str] = match mode {
@@ -189,17 +191,37 @@ fn params(family: &str, mode: &str) -> Vec<Vec<&'static str>> {
         "scalar_work" => &["t", "x", "x_len", "work", "work_len", "out"],
         _ => &["t", "x", "x_len", "out"],
     };
-    core::iter::once(head).chain(tail.iter().map(|&n| vec![n])).collect()
+    core::iter::once(head)
+        .chain(tail.iter().map(|&n| vec![n]))
+        .collect()
 }
 // Every byte of the caller struct starts as 0x5a; the struct has no padding.
 fn filled() -> RmActivityErrorDetail {
     let byte = 0x5a;
-    RmActivityErrorDetail { code: i32::from_ne_bytes([byte; 4]), set: 0x5a5a_5a5a, expected: 0x5a5a_5a5a_5a5a_5a5a, found: 0x5a5a_5a5a_5a5a_5a5a,
-        index: 0x5a5a_5a5a_5a5a_5a5a, expected_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a), found_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
-        field: [0x5a; 32], reason: [0x5a; 128] }
+    RmActivityErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: 0x5a5a_5a5a,
+        expected: 0x5a5a_5a5a_5a5a_5a5a,
+        found: 0x5a5a_5a5a_5a5a_5a5a,
+        index: 0x5a5a_5a5a_5a5a_5a5a,
+        expected_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
+        found_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
+        field: [0x5a; 32],
+        reason: [0x5a; 128],
+    }
 }
 fn zero() -> RmActivityErrorDetail {
-    RmActivityErrorDetail { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] }
+    RmActivityErrorDetail {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    }
 }
 // Each mode supplies only the trailing arguments that differ across C signatures.
 #[rustfmt::skip]
@@ -330,7 +352,10 @@ fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool, bool)> {
     let names: Vec<&[&str]> = table.iter().map(Vec::as_slice).collect();
     // The detail is the binding's own rendering after an error and all zero after success.
     let detail_ok = null_code == code
-        && detail == result.as_ref().map_or_else(|e| fault_of(e, &names).detail(), |_| zero());
+        && detail
+            == result
+                .as_ref()
+                .map_or_else(|e| fault_of(e, &names).detail(), |_| zero());
     let bits: Vec<_> = out.iter().copied().map(T::bits).collect();
     let (want, equal) = match result {
         Ok(values) => (
@@ -433,7 +458,8 @@ fn concurrent_replay() {
                     for offset in 0..rows.len() {
                         let i = (offset + start) % rows.len();
                         let row = &rows[i];
-                        let (out, want, equal, detail_ok) = check::<f64>(row, &cases[&row.case]).unwrap();
+                        let (out, want, equal, detail_ok) =
+                            check::<f64>(row, &cases[&row.case]).unwrap();
                         assert!(equal && detail_ok && out.code == want, "{row:?}");
                         assert_eq!(out, baseline[i], "{row:?}");
                     }
