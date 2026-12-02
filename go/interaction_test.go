@@ -115,7 +115,7 @@ func replayParameters[T Float](t *testing.T, groups bool) {
 	for _, row := range refs.Rows {
 		id := row[1]
 		c := cases[id]
-		if seen[id] || (groups && len(c["R"]) == 0) || (!groups && (len(c["n"]) == 0 || len(c["R"]) > 0)) {
+		if seen[id] || len(c["n"]) == 0 || groups != (len(c["R"]) > 0) {
 			continue
 		}
 		seen[id] = true
