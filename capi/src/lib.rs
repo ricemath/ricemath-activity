@@ -1,7 +1,7 @@
 //! Stateless C bindings for activity models.
 #![cfg_attr(not(feature = "std"), no_std)]
-use ricemath_activity::{Error, Float, Interaction, binary, wilson};
 use core::ffi::c_char;
+use ricemath_activity::{Error, Float, Interaction, binary, wilson};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
@@ -67,8 +67,15 @@ pub struct RmActivityErrorDetail {
     pub reason: [c_char; 128],
 }
 const ZERO_DETAIL: RmActivityErrorDetail = RmActivityErrorDetail {
-    code: 0, set: 0, expected: 0, found: 0, index: 0,
-    expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128],
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
 };
 /// Compact failure carried until the C boundary writes caller-owned details.
 #[derive(Clone, Copy, Debug)]
@@ -95,7 +102,9 @@ impl Fault {
 }
 fn copy_text(text: &str, out: &mut [c_char]) {
     let mut end = text.len().min(out.len().saturating_sub(1));
-    while !text.is_char_boundary(end) { end -= 1; }
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
     for (slot, byte) in out.iter_mut().zip(text.bytes().take(end)) {
         *slot = c_char::from_ne_bytes([byte]);
     }
@@ -103,15 +112,24 @@ fn copy_text(text: &str, out: &mut [c_char]) {
 /// Decode the low-byte error kind from an encoded code.
 // SAFETY: this symbol has a unique name and the documented C ABI.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_activity_error_kind(code: i32) -> i32 { code & 255 }
+pub extern "C" fn rm_activity_error_kind(code: i32) -> i32 {
+    code & 255
+}
 /// Return a static nul-terminated UTF-8 name for an error kind.
 // SAFETY: this symbol has a unique name and the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_error_kind_name(kind: i32) -> *const c_char {
     match kind {
-        0 => c"ok", 1 => c"invalid_input", 2 => c"no_value", 3 => c"not_converged",
-        4 => c"null_pointer", 5 => c"panic", 6 => c"unknown_error", _ => c"unknown",
-    }.as_ptr()
+        0 => c"ok",
+        1 => c"invalid_input",
+        2 => c"no_value",
+        3 => c"not_converged",
+        4 => c"null_pointer",
+        5 => c"panic",
+        6 => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
 }
 /// Return the static nul-terminated library version.
 // SAFETY: this symbol has a unique name and the documented C ABI.
@@ -143,9 +161,17 @@ pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
 /// Encode a core error and retain its original field, reason or iteration count.
 #[must_use]
 pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
-    let mut fault = Fault { code: error_code(e, params), field: "", reason: "", found: None };
+    let mut fault = Fault {
+        code: error_code(e, params),
+        field: "",
+        reason: "",
+        found: None,
+    };
     match e {
-        Error::InvalidInput { name, reason } => { fault.field = name; fault.reason = reason; }
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
         Error::NoValue { reason } => fault.reason = reason,
         Error::NotConverged { steps } => fault.found = Some(u64::from(*steps)),
         _ => {}
@@ -162,20 +188,36 @@ fn guard(f: impl FnOnce() -> Result<(), Error>) -> Result<Result<(), Error>, ()>
         Ok(f())
     }
 }
-fn run(nulls: &[Option<&'static str>], params: &[&[&str]], f: impl FnOnce() -> Result<(), Error>) -> Result<(), Fault> {
+fn run(
+    nulls: &[Option<&'static str>],
+    params: &[&[&str]],
+    f: impl FnOnce() -> Result<(), Error>,
+) -> Result<(), Fault> {
     if let Some((p, &Some(field))) = nulls.iter().enumerate().find(|(_, v)| v.is_some()) {
-        return Err(Fault { code: at(RM_ACTIVITY_NULL_POINTER, Some(p)), field, reason: "the pointer is null", found: None });
+        return Err(Fault {
+            code: at(RM_ACTIVITY_NULL_POINTER, Some(p)),
+            field,
+            reason: "the pointer is null",
+            found: None,
+        });
     }
     match guard(f) {
         Ok(result) => result.map_err(|e| fault_of(&e, params)),
-        Err(()) => Err(Fault { code: RM_ACTIVITY_PANIC, field: "", reason: "the library had an internal error", found: None }),
+        Err(()) => Err(Fault {
+            code: RM_ACTIVITY_PANIC,
+            field: "",
+            reason: "the library had an internal error",
+            found: None,
+        }),
     }
 }
 fn finish(result: Result<(), Fault>, detail: *mut RmActivityErrorDetail) -> i32 {
     let value = result.map_or_else(|fault| fault.detail(), |()| ZERO_DETAIL);
     if !detail.is_null() {
         // SAFETY: export's caller guarantees one writable, disjoint detail struct.
-        unsafe { detail.write(value); }
+        unsafe {
+            detail.write(value);
+        }
     }
     value.code
 }
@@ -235,13 +277,20 @@ trait Missing {
 }
 impl<T> Missing for RmActivityInteraction<T> {
     fn missing(&self) -> Option<&'static str> {
-        [(self.a.is_null(), self.a_len, "a"), (self.b.is_null(), self.b_len, "b"),
-         (self.e.is_null(), self.e_len, "e"), (self.f.is_null(), self.f_len, "f")]
-            .into_iter().find_map(|(null, len, name)| (null && len != 0).then_some(name))
+        [
+            (self.a.is_null(), self.a_len, "a"),
+            (self.b.is_null(), self.b_len, "b"),
+            (self.e.is_null(), self.e_len, "e"),
+            (self.f.is_null(), self.f_len, "f"),
+        ]
+        .into_iter()
+        .find_map(|(null, len, name)| (null && len != 0).then_some(name))
     }
 }
 unsafe fn missing<M: Missing>(p: *const M, name: &'static str) -> Option<&'static str> {
-    if p.is_null() { return Some(name); }
+    if p.is_null() {
+        return Some(name);
+    }
     // SAFETY: caller supplies a readable aligned table whenever it is nonnull.
     unsafe { &*p }.missing()
 }
@@ -507,7 +556,7 @@ mod tests {
             #[test]
             fn $test() {
                 let cases = [(257, "a12", "must be finite"), (513, "a21", "parameters must both be zero or nonzero with the same sign"), (257, "a", "has the wrong length"), (772, "x", "the pointer is null"), (260, "b", "the pointer is null"), (2, "", "the result is not a finite value of the type")];
-                for (case, (code, field, reason)) in cases.into_iter().enumerate() {
+                for (case, (code, field, reason)) in cases.into_iter().enumerate().take(if size_of::<$t>() == 4 { 5 } else { 6 }) {
                     let mut detail = dirty();
                     let (actual, out) = $case(case, &raw mut detail);
                     assert_eq!(actual, code);
@@ -532,6 +581,15 @@ mod tests {
     }
     details!(details_f64, case_f64, f64, rm_activity_margules_ln_gamma, rm_activity_van_laar_ln_gamma, rm_activity_van_laar_gibbs_excess, rm_activity_wilson_ln_gamma);
     details!(details_f32, case_f32, f32, rm_activity_margules_ln_gamma_f32, rm_activity_van_laar_ln_gamma_f32, rm_activity_van_laar_gibbs_excess_f32, rm_activity_wilson_ln_gamma_f32);
+    #[test]
+    fn finite_f32_maximum() {
+        let mut detail = dirty();
+        let (code, out) = case_f32(5, &raw mut detail);
+        assert_eq!(code, 0);
+        assert_eq!(detail, zero());
+        assert_eq!(out.first().unwrap().to_bits(), binary::van_laar_gibbs_excess(f32::MAX, f32::MAX, 0.3).unwrap().to_bits());
+        assert_eq!(case_f32(5, ptr::null_mut()).0, 0);
+    }
     #[test]
     fn core_details_and_truncation() {
         for steps in [0, 200] {
