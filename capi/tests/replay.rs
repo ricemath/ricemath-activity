@@ -102,7 +102,7 @@ impl<T: Float> Params<T> {
         self.integers.get("main").map_or(&[], Vec::as_slice)
     }
     fn p(&self, k: &str) -> *const T {
-        self.floats.get(k).map_or(ptr::null(), |v| v.as_ptr())
+        self.floats.get(k).map_or(ptr::null(), Vec::as_ptr)
     }
     fn interaction(&self) -> Result<Interaction<'_, T>, Error> {
         Interaction::new(
@@ -113,42 +113,29 @@ impl<T: Float> Params<T> {
             self.v("f"),
         )
     }
+    #[rustfmt::skip]
     fn wilson(&self) -> RmActivityInteraction<T> {
         RmActivityInteraction {
             n: self.n("pm", self.n("m", self.n("n", 0))),
-            a: self.p("a"),
-            a_len: self.v("a").len(),
-            b: self.p("b"),
-            b_len: self.v("b").len(),
-            e: self.p("e"),
-            e_len: self.v("e").len(),
-            f: self.p("f"),
-            f_len: self.v("f").len(),
+            a: self.p("a"), a_len: self.v("a").len(),
+            b: self.p("b"), b_len: self.v("b").len(),
+            e: self.p("e"), e_len: self.v("e").len(),
+            f: self.p("f"), f_len: self.v("f").len(),
         }
     }
+    #[rustfmt::skip]
     fn nrtl(&self) -> RmActivityNrtl<T> {
-        RmActivityNrtl {
-            tau: self.wilson(),
-            alpha: self.p("alpha"),
-            alpha_len: self.v("alpha").len(),
-        }
+        RmActivityNrtl { tau: self.wilson(), alpha: self.p("alpha"), alpha_len: self.v("alpha").len() }
     }
+    #[rustfmt::skip]
     fn uniquac(&self) -> RmActivityUniquac<T> {
-        RmActivityUniquac {
-            tau: self.wilson(),
-            r: self.p("r"),
-            r_len: self.v("r").len(),
-            q: self.p("q"),
-            q_len: self.v("q").len(),
-        }
+        RmActivityUniquac { tau: self.wilson(),
+            r: self.p("r"), r_len: self.v("r").len(), q: self.p("q"), q_len: self.v("q").len() }
     }
+    #[rustfmt::skip]
     fn regular(&self) -> RmActivityRegular<T> {
-        RmActivityRegular {
-            v: self.p("v"),
-            v_len: self.v("v").len(),
-            delta: self.p("delta"),
-            delta_len: self.v("delta").len(),
-        }
+        RmActivityRegular { v: self.p("v"), v_len: self.v("v").len(),
+            delta: self.p("delta"), delta_len: self.v("delta").len() }
     }
     fn groups(&self) -> Result<Groups<'_, T>, Error> {
         Groups::new(
@@ -160,25 +147,14 @@ impl<T: Float> Params<T> {
             self.v("nu"),
         )
     }
+    #[rustfmt::skip]
     fn unifac(&self) -> RmActivityUnifac<T> {
-        RmActivityUnifac {
-            groups: RmActivityGroups {
-                n: self.n("n", 0),
-                m: self.n("m", 0),
-                r: self.p("R"),
-                r_len: self.v("R").len(),
-                q: self.p("Q"),
-                q_len: self.v("Q").len(),
-                main: self
-                    .integers
-                    .get("main")
-                    .map_or(ptr::null(), |v| v.as_ptr()),
-                main_len: self.main().len(),
-                nu: self.p("nu"),
-                nu_len: self.v("nu").len(),
-            },
-            psi: self.wilson(),
-        }
+        RmActivityUnifac { groups: RmActivityGroups {
+            n: self.n("n", 0), m: self.n("m", 0),
+            r: self.p("R"), r_len: self.v("R").len(), q: self.p("Q"), q_len: self.v("Q").len(),
+            main: self.integers.get("main").map_or(ptr::null(), Vec::as_ptr), main_len: self.main().len(),
+            nu: self.p("nu"), nu_len: self.v("nu").len(),
+        }, psi: self.wilson() }
     }
 }
 // Explicit C parameter positions, independent of the binding's error encoder.
@@ -189,61 +165,24 @@ fn expected(error: &Error, family: &str, mode: &str) -> i32 {
         Error::NotConverged { .. } => return 3,
         other => panic!("unmapped core error {other:?}"),
     };
+    #[rustfmt::skip]
     let fields: &[(&str, i32)] = match family {
         "binary" => &[("a12", 0), ("a21", 1), ("x1", 2)],
-        "wilson" => &[
-            ("lambda", 0),
-            ("n", 0),
-            ("a", 0),
-            ("b", 0),
-            ("e", 0),
-            ("f", 0),
-        ],
-        "nrtl" => &[
-            ("model", 0),
-            ("n", 0),
-            ("a", 0),
-            ("b", 0),
-            ("e", 0),
-            ("f", 0),
-            ("alpha", 0),
-        ],
-        "uniquac" => &[
-            ("model", 0),
-            ("n", 0),
-            ("a", 0),
-            ("b", 0),
-            ("e", 0),
-            ("f", 0),
-            ("r", 0),
-            ("q", 0),
-        ],
+        "wilson" => &[("lambda", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0)],
+        "nrtl" => &[("model", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0), ("alpha", 0)],
+        "uniquac" => &[("model", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0), ("r", 0), ("q", 0)],
         "regular" => &[("model", 0), ("v", 0), ("delta", 0)],
-        "unifac" => &[
-            ("model", 0),
-            ("n", 0),
-            ("m", 0),
-            ("r", 0),
-            ("q", 0),
-            ("main", 0),
-            ("nu", 0),
-            ("psi", 0),
-            ("a", 0),
-            ("b", 0),
-            ("e", 0),
-            ("f", 0),
-        ],
+        "unifac" => &[("model", 0), ("n", 0), ("m", 0), ("r", 0), ("q", 0), ("main", 0), ("nu", 0), ("psi", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0)],
         _ => panic!("unknown family {family}"),
     };
     let pos = fields
         .iter()
         .find_map(|&(s, p)| (s == name).then_some(p))
-        .or_else(|| match (family, mode, name) {
+        .or(match (family, mode, name) {
             ("binary", _, _) => None,
             (_, _, "t") => Some(1),
             (_, _, "x") => Some(2),
-            (_, "vector" | "scalar_work", "work") => Some(4),
-            ("regular", "regular_vector", "out") => Some(4),
+            (_, "vector" | "scalar_work", "work") | ("regular", "regular_vector", "out") => Some(4),
             (_, "vector", "out") => Some(6),
             _ => None,
         })
@@ -322,18 +261,16 @@ macro_rules! table {
         (unifac, scalar_work, unifac_dortmund, unifac_dortmund_gibbs_excess, rm_activity_unifac_dortmund_gibbs_excess, rm_activity_unifac_dortmund_gibbs_excess_f32)
     } };
 }
+type Call<T> = (
+    Result<Vec<T>, Error>,
+    i32,
+    Vec<T>,
+    &'static str,
+    &'static str,
+);
 trait Api: Float {
     fn bits(self) -> u64;
-    fn call(
-        row: &Row,
-        case: &Case,
-    ) -> Option<(
-        Result<Vec<Self>, Error>,
-        i32,
-        Vec<Self>,
-        &'static str,
-        &'static str,
-    )>;
+    fn call(row: &Row, case: &Case) -> Option<Call<Self>>;
 }
 #[rustfmt::skip]
 macro_rules! select { (wide, $wide:ident, $narrow:ident) => { $wide }; (narrow, $wide:ident, $narrow:ident) => { $narrow }; }
@@ -346,7 +283,7 @@ macro_rules! dispatch {
     (@one $ty:ty, $which:ident; $(($family:ident, $mode:ident, $module:ident, $name:ident, $wide:ident, $narrow:ident)),*) => {
         impl Api for $ty {
             fn bits(self) -> u64 { dispatch!(@bits $which, self) }
-            fn call(row: &Row, case: &Case) -> Option<(Result<Vec<Self>, Error>, i32, Vec<Self>, &'static str, &'static str)> {
+            fn call(row: &Row, case: &Case) -> Option<Call<Self>> {
                 match row.key { $(stringify!($name) => {
                     let p = Params::<Self>::new(case);
                     let (t, x) = (Self::from_f64(row.t), row.x.iter().copied().map(Self::from_f64).collect::<Vec<_>>());
@@ -415,13 +352,11 @@ fn replay<T: Api>(file: &str, text: &'static str) {
         invalid += usize::from(want & 255 == 1);
         no_value += usize::from(want == 2);
         *seen.entry(row.key).or_insert(0) += 1;
-        if got.code != want || !equal {
-            if failures.len() < 20 {
-                failures.push(format!(
-                    "{file}:{} {} case {}: C {}, core {want}, bits equal {equal}",
-                    row.line, row.key, row.case, got.code
-                ));
-            }
+        if (got.code != want || !equal) && failures.len() < 20 {
+            failures.push(format!(
+                "{file}:{} {} case {}: C {}, core {want}, bits equal {equal}",
+                row.line, row.key, row.case, got.code
+            ));
         }
     }
     println!(
