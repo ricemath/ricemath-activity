@@ -289,7 +289,7 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 /// use ricemath_activity::regular::regular_ln_gamma_dn;
 /// let mut out = [0.0; 4];
 /// regular_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut out).unwrap();
-/// assert!(out.iter().all(|v| *v == 0.0));
+/// assert!(out.iter().all(|v| v.abs() < 1e-25));
 /// ```
 /// # See also
 /// [`regular_flory_huggins_ln_gamma_dn`] includes size entropy derivatives.
@@ -317,7 +317,7 @@ pub fn regular_ln_gamma_dn<T: Float>(
 /// use ricemath_activity::regular::regular_flory_huggins_ln_gamma_dn;
 /// let mut out = [0.0; 4];
 /// regular_flory_huggins_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut out).unwrap();
-/// assert!(out.iter().all(|v| *v == 0.0));
+/// assert!(out.iter().all(|v| v.abs() < 1e-25));
 /// ```
 /// # See also
 /// [`regular_ln_gamma_dn`] gives energetic derivatives alone.

@@ -7,3 +7,4 @@ Focused test failed as expected: both derivative APIs absent. Implemented APIs a
 Both oracle routes agreed. Focused Rust tests passed (3 tests, 0.01 s); full gate now checking lint and compatibility.
 First gate caught one Rust branch-style lint and Python formatting issues; fixed without weakening lint rules.
 Rust clippy passes. Corrected generator precision-bound calculation and lint formatting; regenerated both fixtures from independent routes.
+Full suite passed runtime tests; doctest exposed an overly strict exact-zero assertion for the Flory term. Correcting the example tolerance.
