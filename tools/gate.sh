@@ -91,6 +91,13 @@ if command -v cc >/dev/null 2>&1 && command -v c++ >/dev/null 2>&1; then
 else
   echo "SKIPPED: cc or c++ is not installed; C library header check"
 fi
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
 step "C library: no_std static library for thumbv7em-none-eabihf"
 if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
   cargo rustc --offline --locked $J --release -p ricemath-activity-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings

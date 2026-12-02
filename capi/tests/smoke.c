@@ -169,3 +169,72 @@ static void errors##S(void) \
     CHECK(rm_activity_wilson_ln_gamma##S(&lambda, C(300.0), half, 2, work, 2, out, 2, NULL) == RM_ACTIVITY_NO_VALUE); \
 }
 
+SMOKE(, double, F64, 1e-12)
+SMOKE(_f32, float, F32, 1e-5)
+
+static void details(void)
+{
+    rm_activity_error_detail d, zero = {0};
+    double out[2] = {0}, work[2] = {0};
+    const rm_activity_interaction lambda = {2, NULL, 0, NULL, 0, NULL, 0, NULL, 0};
+    CHECK(sizeof(rm_activity_error_detail) == 208);
+    OFFSET(rm_activity_error_detail, code, 0);
+    OFFSET(rm_activity_error_detail, set, 4);
+    OFFSET(rm_activity_error_detail, expected, 8);
+    OFFSET(rm_activity_error_detail, found, 16);
+    OFFSET(rm_activity_error_detail, index, 24);
+    OFFSET(rm_activity_error_detail, expected_value, 32);
+    OFFSET(rm_activity_error_detail, found_value, 40);
+    OFFSET(rm_activity_error_detail, field, 48);
+    OFFSET(rm_activity_error_detail, reason, 80);
+    CHECK(RM_ACTIVITY_DETAIL_EXPECTED == 1 && RM_ACTIVITY_DETAIL_FOUND == 2);
+    CHECK(RM_ACTIVITY_DETAIL_INDEX == 4 && RM_ACTIVITY_DETAIL_EXPECTED_VALUE == 8);
+    CHECK(RM_ACTIVITY_DETAIL_FOUND_VALUE == 16);
+    CHECK(rm_activity_margules_ln_gamma(NAN, 0.8, 0.3, out, &d) == 257);
+    CHECK(d.code == 257 && strcmp(d.field, "a12") == 0);
+    CHECK(strcmp(d.reason, "must be finite") == 0 && d.set == 0);
+    CHECK(rm_activity_wilson_ln_gamma(&lambda, 300.0, NULL, 2, work, 2, out, 2, &d) == 772);
+    CHECK(d.code == 772 && strcmp(d.field, "x") == 0);
+    CHECK(strcmp(d.reason, "the pointer is null") == 0);
+    memset(&d, 0x5a, sizeof d);
+    CHECK(rm_activity_margules_ln_gamma(1.2, 0.8, 0.0, out, &d) == 0);
+    CHECK(memcmp(&d, &zero, sizeof d) == 0);
+}
+
+static void metadata(void)
+{
+    static const char *const names[] = {
+        "ok", "invalid_input", "no_value", "not_converged",
+        "null_pointer", "panic", "unknown_error"
+    };
+    int32_t kind;
+    size_t length = 0;
+    CHECK(rm_activity_unifac_work_len(2, 3, &length, NULL) == 0);
+    CHECK(length == 11);
+    for (kind = 0; kind <= 6; ++kind) {
+        CHECK(rm_activity_error_kind(kind) == kind);
+        CHECK(strcmp(rm_activity_error_kind_name(kind), names[kind]) == 0);
+    }
+    CHECK(rm_activity_error_kind(at(RM_ACTIVITY_NULL_POINTER, 2)) == RM_ACTIVITY_NULL_POINTER);
+    CHECK(strcmp(rm_activity_error_kind_name(rm_activity_error_kind(at(RM_ACTIVITY_NULL_POINTER, 2))), "null_pointer") == 0);
+    CHECK(strcmp(rm_activity_error_kind_name(99), "unknown") == 0);
+    CHECK(rm_activity_version()[0] != '\0');
+}
+
+int main(void)
+{
+    layouts();
+    layouts_f32();
+    binary();
+    binary_f32();
+    models();
+    models_f32();
+    groups();
+    groups_f32();
+    errors();
+    errors_f32();
+    details();
+    metadata();
+    printf("%u checks, %u failures\n", checks, failures);
+    return failures == 0 ? 0 : 1;
+}
