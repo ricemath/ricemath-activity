@@ -58,8 +58,11 @@ def main() -> None:
         if int(cid) in cases:
             cases[int(cid)][field] = [float(v) for v in values.split(",")]
     binary = [[a, float(np.float32(1 - np.float32(a)))] for a in (0, 1e-8, 0.3, 1)]
-    points = {401: [*binary, [3, 7]], 402: [[1/3]*3, [0.2, 0.3, 0.5], [0, 0.5, 0.5]],
-              405: [[1]*5]}
+    points = {
+        401: [*binary, [3, 7]],
+        402: [[1 / 3] * 3, [0.2, 0.3, 0.5], [0, 0.5, 0.5]],
+        405: [[1] * 5],
+    }
     records = []
     worst = {(key, bits): 0.0 for key in KEYS for bits in (32, 64)}
     for flory, key in enumerate(KEYS):
@@ -70,17 +73,20 @@ def main() -> None:
                     oracle = closed(fm.Mp(), cases[cid], x, flory=bool(flory))
                 check = second(cases[cid], x, flory=bool(flory))
                 scale = max(1.0, *(float(abs(v)) for v in oracle))
-                if any(abs(a-b) > mp.mpf("1e-40") * scale
-                       for a, b in zip(oracle, check, strict=True)):
+                if any(
+                    abs(a - b) > mp.mpf("1e-40") * scale for a, b in zip(oracle, check, strict=True)
+                ):
                     raise ArithmeticError(key, cid, x)
                 mirror = closed(fm.F64(), cases[cid], x, flory=bool(flory))
                 for bits in (32, 64):
                     ys = [float(np.float32(v)) if bits == 32 else float(v) for v in mirror]
-                    err = max(abs(y-float(o)) for y, o in zip(ys, oracle, strict=True))
-                    worst[key, bits] = max(worst[key, bits], err / (2**(-23 if bits == 32 else -52) * scale))
+                    err = max(abs(y - float(o)) for y, o in zip(ys, oracle, strict=True))
+                    worst[key, bits] = max(
+                        worst[key, bits], err / (2 ** (-23 if bits == 32 else -52) * scale)
+                    )
                 records.append((key, cid, x, oracle, scale))
     for bits in (64, 32):
-        ks = {key: max(16, 2**math.ceil(math.log2(max(1, 4*worst[key, bits])))) for key in KEYS}
+        ks = {key: max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst[key, bits])))) for key in KEYS}
         lines = [
             f"# generator: tools/oracle/gen_regular_dn.py 1.0; date {args.date}; python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}",
             f"# type: float{bits}; case: tests/fixtures/cases.tsv; t in K; x: mole amounts",
