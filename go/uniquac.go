@@ -130,37 +130,22 @@ func uniquacGamma[T Float](r, q []T, tau *Interaction[T], t T, x []T, work []flo
 	return nil
 }
 
-// UniquacLnGamma returns dimensionless ln gamma_i = comb_i + res_i with z=10.
-// With normalized xn, rbar=sum xn*r, qbar=sum xn*q, phi=r/rbar,
-// th=q/qbar, theta=xn*q/qbar, l=5*(r-q)-(r-1), L=sum xn*l,
-// and S_i=sum_j theta_j*tau_ji, comb=ln(phi)+5*q*ln(th/phi)+l-phi*L
-// and res=q*(1-ln(S_i)-sum_j theta_j*tau_ij/S_j).
-// tau holds ln(tau_ij); t is in K. All sums follow index order in float64.
-// InvalidInputError checks r, q (n finite positive entries), t (finite positive),
-// x (n finite nonnegative amounts, finite positive sum), work (at least n),
-// then out (exactly n), in that order. NoValueError marks nonfinite results
-// or output range overflow. Zero amounts are allowed; out is unspecified on error.
+// UniquacLnGamma returns dimensionless ln gamma_i = ln(phi_i)+5*q_i*ln(th_i/phi_i)+l_i-phi_i*L+q_i*(1-ln(S_i)-sum_j theta_j*tau_ij/S_j).
+// For normalized xn, rbar=sum xn*r, qbar=sum xn*q, phi=r/rbar, th=q/qbar, theta=xn*q/qbar, l=5*(r-q)-(r-1), L=sum xn*l, S_i=sum_j theta_j*tau_ji. tau holds ln(tau_ij); t is in K. Sums follow index order in float64.
+// InvalidInputError checks r, q (n finite positive entries), t (finite positive), x (n finite nonnegative amounts with finite positive sum), work (at least n), then out (exactly n). NoValueError marks nonfinite results or output overflow. Output is unspecified on error.
 func UniquacLnGamma[T Float](r, q []T, tau *Interaction[T], t T, x []T, work []float64, out []T) error {
 	return uniquacGamma(r, q, tau, t, x, work, out, false)
 }
 
-// UniquacLnGammaDn returns dimensionless sum(x)*d(ln gamma_i)/dN_k,
-// row-major at out[i*n+k], by differentiating UniquacLnGamma at fixed t in K.
-// The chain rule uses dtheta_j=(delta_jk*q_j-theta_j*q_k)/qbar,
-// dS_i=sum_j dtheta_j*tau_ji and dphi=-phi*(r_k-rbar)/rbar,
-// dth=-th*(q_k-qbar)/qbar, dL=l_k-L. These derivatives are scaled by sum(x).
-// InvalidInputError follows UniquacLnGamma argument order, with exactly n*n
-// output entries and at least n work entries. NoValueError marks nonfinite
-// results or output range overflow. Outputs are unspecified on error.
+// UniquacLnGammaDn returns dimensionless sum(x)*d(ln gamma_i)/dN_k, row-major at out[i*n+k], differentiating UniquacLnGamma at fixed t in K.
+// The scaled chain rule uses dtheta_j=(delta_jk*q_j-theta_j*q_k)/qbar, dS_i=sum_j dtheta_j*tau_ji, dphi=-phi*(r_k-rbar)/rbar, dth=-th*(q_k-qbar)/qbar and dL=l_k-L.
+// InvalidInputError follows UniquacLnGamma argument order, with exactly n*n output entries and at least n work entries. NoValueError marks nonfinite results or output overflow. Output is unspecified on error.
 func UniquacLnGammaDn[T Float](r, q []T, tau *Interaction[T], t T, x []T, work []float64, out []T) error {
 	return uniquacGamma(r, q, tau, t, x, work, out, true)
 }
 
-// UniquacGibbsExcess returns dimensionless gE/(R*t) =
-// sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))-sum_i(q_i*xn_i)*ln(S_i),
-// with the ratios and segments of UniquacLnGamma and t in K.
-// InvalidInputError checks r, q, t, x in that order, under UniquacLnGamma rules.
-// NoValueError marks nonfinite results or output range overflow.
+// UniquacGibbsExcess returns dimensionless gE/(R*t)=sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))-sum_i(q_i*xn_i)*ln(S_i), using UniquacLnGamma ratios and t in K.
+// InvalidInputError checks r, q, t, x in that order under UniquacLnGamma rules. NoValueError marks nonfinite results or output overflow.
 func UniquacGibbsExcess[T Float](r, q []T, tau *Interaction[T], t T, x []T) (T, error) {
 	u, err := uniquacChecked(r, q, tau.Count(), t, x)
 	if err != nil {

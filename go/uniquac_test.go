@@ -168,9 +168,7 @@ func TestUniquacLnGammaGibbsDuhem(t *testing.T) {
 func TestUniquacLnGammaAmountsScale(t *testing.T) {
 	lg, g := uniquacTernary(t, []float64{0.2, 0.3, 0.5})
 	lg2, g2 := uniquacTernary(t, []float64{0.4, 0.6, 1})
-	for i := range lg {
-		binaryCheck(t, math.Float64bits(lg[i]) == math.Float64bits(lg2[i]), i)
-	}
+	binaryCheck(t, slices.Equal(lg, lg2), lg, lg2)
 	binaryCheck(t, math.Float64bits(g) == math.Float64bits(g2), g, g2)
 }
 
@@ -205,9 +203,7 @@ func TestUniquacLnGammaF32IsRoundedF64(t *testing.T) {
 		small, e := uniquacCall(c, float32(330), x, key)
 		wide, f := uniquacCall(c, 330.0, toNumbers(x), key)
 		binaryCheck(t, e == nil && f == nil, e, f)
-		for i, v := range small {
-			binaryCheck(t, math.Float32bits(v) == math.Float32bits(float32(wide[i])), key, i, v, wide[i])
-		}
+		binaryCheck(t, slices.Equal(small, conv[float32](wide)), key, small, wide)
 	}
 }
 
@@ -237,33 +233,21 @@ func TestUniquacLnGammaInputChecks(t *testing.T) {
 		{r, q, 300, []float64{-1, 1}, 0, 0, "x"},
 		{r, q, 300, []float64{1, 1}, 1, 2, "work"},
 		{r, q, 300, []float64{1, 1}, 2, 1, "out"},
+		{[]float64{1}, q, 300, []float64{1, 1}, 2, 2, "r"},
+		{r, []float64{1.2, math.Inf(1)}, 300, []float64{1, 1}, 2, 2, "q"},
+		{r, q, math.NaN(), []float64{1, 1}, 2, 2, "t"},
+		{r, q, 300, []float64{0, 0}, 2, 2, "x"},
 	} {
 		err := UniquacLnGamma(item.r, item.q, &tau, item.temp, item.x, make([]float64, item.w), make([]float64, item.o))
-		if item.want == "" {
-			binaryCheck(t, err == nil, err)
-		} else {
-			binaryCheck(t, errorMatches("InvalidInput:"+item.want, err), item.want, err)
+		want := "-"
+		if item.want != "" {
+			want = "InvalidInput:" + item.want
 		}
-	}
-}
-
-// Given invalid energy inputs, when called, then errors retain the Rust argument names.
-func TestUniquacGibbsExcessInputChecks(t *testing.T) {
-	tau, e := NewInteraction(2, []float64{0, 0.1, 0.2, 0}, nil, nil, nil)
-	binaryCheck(t, e == nil, e)
-	r, q := []float64{1.5, 0.9}, []float64{1.2, 0.8}
-	for _, item := range []struct {
-		r, q []float64
-		temp float64
-		x    []float64
-		want string
-	}{
-		{[]float64{1}, q, 300, []float64{1, 1}, "r"},
-		{r, []float64{1.2, math.Inf(1)}, 300, []float64{1, 1}, "q"},
-		{r, q, math.NaN(), []float64{1, 1}, "t"},
-		{r, q, 300, []float64{0, 0}, "x"},
-	} {
-		_, err := UniquacGibbsExcess(item.r, item.q, &tau, item.temp, item.x)
-		binaryCheck(t, errorMatches("InvalidInput:"+item.want, err), item.want, err)
+		binaryCheck(t, errorMatches(want, err), item.want, err)
+		if item.want == "work" || item.want == "out" {
+			want = "-"
+		}
+		_, err = UniquacGibbsExcess(item.r, item.q, &tau, item.temp, item.x)
+		binaryCheck(t, errorMatches(want, err), "energy", item.want, err)
 	}
 }
