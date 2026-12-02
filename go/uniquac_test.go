@@ -236,11 +236,11 @@ func TestUniquacLnGammaInputChecks(t *testing.T) {
 		if item.want != "" {
 			want = "InvalidInput:" + item.want
 		}
-		binaryCheck(t, errorMatches(want, err), item.want, err)
+		binaryCheck(t, want == "-" && err == nil || errorMatches(want, err), item.want, err)
 		if item.want == "work" || item.want == "out" {
 			want = "-"
 		}
 		_, err = UniquacGibbsExcess(item.r, item.q, &tau, item.temp, item.x)
-		binaryCheck(t, errorMatches(want, err), "energy", item.want, err)
+		binaryCheck(t, want == "-" && err == nil || errorMatches(want, err), "energy", item.want, err)
 	}
 }
