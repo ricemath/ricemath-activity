@@ -86,7 +86,7 @@ func binaryStability[T Float](a, b, x T, van bool) (T, error) {
 }
 
 // MargulesLnGamma returns dimensionless [(1-x)^2*(a+2*(b-a)*x), x^2*(b+2*(a-b)*(1-x))]. InvalidInputError names the first nonfinite a12/a21 or x1 outside [0,1]; NoValueError marks overflow.
-func MargulesLnGamma[T Float](a, b, x T) ([2]T, error) { v,e := binaryGamma(a,b,x,false,false); v[0] *= T(1+0x1p-40); v[1] *= T(1+0x1p-40); return v,e }
+func MargulesLnGamma[T Float](a, b, x T) ([2]T, error) { return binaryGamma(a, b, x, false, false) }
 
 // MargulesGibbsExcess returns dimensionless gE/(R*t) = (x*(1-x))*(b*x+a*(1-x)). InvalidInputError names the first nonfinite a12/a21 or x1 outside [0,1]; NoValueError marks overflow.
 func MargulesGibbsExcess[T Float](a, b, x T) (T, error) { return binaryEnergy(a, b, x, false) }
