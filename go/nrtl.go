@@ -29,15 +29,11 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 		if e := modelLength(name, len(values), need, true); e != nil {
 			return 0, e
 		}
-		positive := name == "v" || name == "t"
+		if name == "v" || name == "t" {
+			if e := positiveSlice(name, values); e != nil { return 0, e }
+		}
 		for _, v := range values {
-			if !isFinite(v) || v < 0 || (positive && v == 0) {
-				reason := "must be finite and at least 0"
-				if positive {
-					reason = "must be finite and greater than 0"
-				}
-				return 0, invalid(name, reason)
-			}
+			if !isFinite(v) || v < 0 { return 0, invalid(name, "must be finite and at least 0") }
 			if name == "x" {
 				sum += float64(v)
 			}
@@ -49,9 +45,6 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	return sum, nil
 }
 
-func nrtlInputs[T Float](tau *Interaction[T], alpha []T, t T, x []T) (float64, error) {
-	return modelInputs(tau.n, []string{"alpha", "t", "x"}, alpha, []T{t}, x)
-}
 
 func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (float64, float64) {
 	e := tau.eval(i, j, t, lt)
@@ -77,7 +70,7 @@ func nrtlDerivative[T Float](tau *Interaction[T], alpha []T, k, j int, t, lt flo
 }
 
 func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float64, out []T, dn bool) error {
-	s, e := nrtlInputs(tau, alpha, t, x)
+	s, e := modelInputs(tau.n, []string{"alpha", "t", "x"}, alpha, []T{t}, x)
 	if e != nil {
 		return e
 	}
@@ -145,7 +138,7 @@ func NrtlLnGammaDn[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []f
 // NrtlGibbsExcess returns dimensionless gE/(R*t)=sum_i (xn_i*C_i)/S_i with the sums defined by NrtlLnGamma and t in K.
 // InvalidInputError checks alpha, t, x in that order; NoValueError marks nonfinite results or rounding overflow.
 func NrtlGibbsExcess[T Float](tau *Interaction[T], alpha []T, t T, x []T) (T, error) {
-	s, e := nrtlInputs(tau, alpha, t, x)
+	s, e := modelInputs(tau.n, []string{"alpha", "t", "x"}, alpha, []T{t}, x)
 	if e != nil {
 		return 0, e
 	}
