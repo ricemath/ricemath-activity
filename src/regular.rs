@@ -20,13 +20,9 @@
 //!                 gE / (R t) = (sum_i (xn_i v_i)(dd_i dd_i)) / rt + sum_i xn_i ln(v_i / vbar)
 //! ```
 //!
-//! Composition derivatives (`spec/regular_dn.yaml`) write a row-major matrix
-//! `D_ij = s d(ln gamma_i)/d(N_j)` at `N = x`. Differentiating the formulas above gives:
-//! ```text
-//! D_ij = (((-2 v_i) v_j) (dd_i dd_j)) / (rt vbar)
-//! Flory-Huggins adds ((v_i - vbar)(v_j - vbar)) / (vbar vbar).
-//! ```
-//! The means keep the sum order above; each entry uses the displayed operation order.
+//! Derivatives (`spec/regular_dn.yaml`) are row-major `D_ij = s d(ln gamma_i)/d(N_j)` at `N=x`.
+//! Differentiate above: `D_ij = (((-2 v_i) v_j) (dd_i dd_j)) / (rt vbar)`;
+//! Flory-Huggins adds `((v_i-vbar)(v_j-vbar))/(vbar vbar)`. Means keep the sum order above.
 //!
 //! The tolerance factors of the fixtures were measured for this order with a float mirror
 //! (`tools/oracle/formulas.py`).
@@ -279,8 +275,7 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 /// Inputs and units follow [`regular_ln_gamma`]. `out` has exactly `v.len() * v.len()`
 /// entries: `out[i * n + j] = sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
 /// # Errors
-/// [`Error::InvalidInput`] for invalid `v`, `delta`, `t`, or `x`, as for
-/// [`regular_ln_gamma`], in that order, then for an incorrect `out` length.
+/// [`Error::InvalidInput`] checks `v`, `delta`, `t`, `x`, then `out`, as in [`regular_ln_gamma`].
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
 /// # Examples

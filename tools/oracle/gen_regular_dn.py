@@ -1,7 +1,5 @@
 """Generate scaled composition derivatives; O closed forms, S differences, F64 bounds."""
 
-from __future__ import annotations
-
 import argparse
 import math
 import pathlib
@@ -49,11 +47,9 @@ def read_cases() -> dict[int, fm.Case]:
     """Read only the three invented cases used here."""
     cases: dict[int, fm.Case] = {i: {} for i in (401, 402, 405)}
     for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
-        if line.startswith(("#", "case")):
-            continue
-        cid, field, values = line.split("\t")
-        if int(cid) in cases:
-            cases[int(cid)][field] = [float(v) for v in values.split(",")]
+        fields = line.split("\t")
+        if fields[0] in ("401", "402", "405"):
+            cases[int(fields[0])][fields[1]] = list(map(float, fields[2].split(",")))
     return cases
 
 
@@ -90,8 +86,8 @@ def main() -> None:
         ks = {key: max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst[key, bits])))) for key in KEYS}
         versions = f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}"
         header = f"# generator: tools/oracle/gen_regular_dn.py 1.0; {args.date}; {versions}; "
-        header += f"float{bits}; cases: tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n; "
-        header += "O: closed/60 digits; S: formulas.py diff/250 digits h=1e-150, agree 1e-40 scale; "
+        header += f"float{bits}; tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n; "
+        header += "O: closed/60 dps; S: formulas.py diff/250 digits h=1e-150, agree 1e-40 scale; "
         header += "bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32); "
         header += "k=least power of 2 >=16 and >=4*max F64 error/(eps scale), f32 rounds F64; "
         header += "bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>"

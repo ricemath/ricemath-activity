@@ -49,10 +49,8 @@ fn replay<T: Float>(text: &str) {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 9);
         let c = &cases[&f[1].parse::<usize>().unwrap()];
-        let (mut v, mut d) = (
-            common::conv::<T>(&c.get("v")),
-            common::conv::<T>(&c.get("delta")),
-        );
+        let mut v = common::conv::<T>(&c.get("v"));
+        let mut d = common::conv::<T>(&c.get("delta"));
         let mut x: Vec<T> = f[3]
             .split(',')
             .map(|v| T::from_f64(v.parse().unwrap()))
@@ -99,12 +97,11 @@ fn replay<T: Float>(text: &str) {
             assert_eq!(expected.len(), n * n);
             let bound =
                 f[7].parse::<f64>().unwrap() * f[8].parse::<f64>().unwrap() * T::EPSILON.to_f64();
-            for (got, want) in out.iter().zip(expected) {
-                assert!(
-                    (got.to_f64() - want).abs() <= bound,
-                    "{line}: {got:?} {want}"
-                );
-            }
+            assert!(
+                out.iter()
+                    .zip(expected)
+                    .all(|(got, want)| (got.to_f64() - want).abs() <= bound)
+            );
         } else {
             errors += 1;
             assert!(
@@ -118,7 +115,6 @@ fn replay<T: Float>(text: &str) {
 fn oracle_rows_and_errors() {
     replay::<f64>(include_str!("data/regular_dn.tsv"));
     replay::<f32>(include_str!("data/regular_dn_f32.tsv"));
-    // Exercise the shared replay route too, keeping the original API covered.
     let counts = common::replay::<f64, _>("regular_ln_gamma", |c, t, x| {
         let v = c.get("v");
         let mut out = vec![0.0; c.get::<usize>("out").first().copied().unwrap_or(v.len())];
