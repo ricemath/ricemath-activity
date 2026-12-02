@@ -42,8 +42,8 @@ def second(c: fm.Case, x: float, *, van: bool) -> list[fm.Num]:
         return [(u - d) / (2 * h) for u, d in zip(up, down, strict=True)]
 
 
-def reference(c: fm.Case, x: float, *, van: bool, stability: bool, narrow: bool,
-              cid: int) -> tuple[int, float, list[float], list[float], float]:
+def reference(c: fm.Case, x: float, *, van: bool, stability: bool, narrow: bool
+              ) -> tuple[float, list[float], list[float], float]:
     """Verify one O/S point and return the oracle, mirror and scale."""
     with mp.workdps(60):
         oracle = closed(fm.Mp(), c, x, van=van)
@@ -51,7 +51,7 @@ def reference(c: fm.Case, x: float, *, van: bool, stability: bool, narrow: bool,
     with mp.workdps(60):
         if any(abs(a - z) > mp.mpf("1e-40") * max(abs(a), 1)
                for a, z in zip(oracle, check, strict=True)):
-            msg = f"O/S mismatch: {cid} {x}"
+            msg = f"O/S mismatch: {c} {x}"
             raise ValueError(msg)
         mirror = closed(fm.F64(), c, x, van=van)
         if stability:
@@ -59,7 +59,7 @@ def reference(c: fm.Case, x: float, *, van: bool, stability: bool, narrow: bool,
             mirror = [1 + np.float64(x) * mirror[0]]
         os = [float(v) for v in oracle]
     ys = [float(np.float32(v)) if narrow else float(v) for v in mirror]
-    return cid, x, os, ys, max(1.0, *map(abs, os))
+    return x, os, ys, max(1.0, *map(abs, os))
 
 
 def generate(date: str) -> None:
@@ -93,8 +93,8 @@ def generate(date: str) -> None:
                 rows = []
                 for cid, raw in points:
                     x = float(np.float32(raw))
-                    rows.append(reference(cases[cid], x, van=van, stability=stability,
-                                          narrow=narrow, cid=cid))
+                    rows.append((cid, *reference(cases[cid], x, van=van, stability=stability,
+                                                narrow=narrow)))
                 worst = max(abs(y - o) / (eps * s) for _, _, os, ys, s in rows
                             for o, y in zip(os, ys, strict=True))
                 k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
