@@ -1,0 +1,103 @@
+"""Generate binary x1 derivatives: hand O, independent central-difference S, F64 bounds."""
+
+from __future__ import annotations
+
+import argparse
+import math
+import pathlib
+import platform
+import sys
+
+import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import formulas as fm
+
+mp = fm.mpmath
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--date", required=True)
+date = parser.parse_args().date
+cases: dict[int, fm.Case] = {}
+for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
+    if line.startswith(("#", "case")):
+        continue
+    cid, field, values = line.split("\t")
+    cases.setdefault(int(cid), {})[field] = [float(v) for v in values.split(",")
+                                           if v != "-"]
+for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
+    lines = [
+        (f"# generator: tools/oracle/gen_binary_dx.py 1.0; {date}; "
+        f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}"),
+        f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
+        ("# O: hand derivatives/60 dps; S: formulas.py ln_gamma diff/250 dps h=1e-150; "
+        "agree 1e-40 scale; stability reference=1+x1*S_1"),
+        ("# bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23; "
+        "k=least power of 2 >=16 and >=4*max F64 error/(eps scale); f32 rounds F64"),
+        "function\tcase\tt\tx\tbad\terror\to\tscale\tk",
+    ]
+    for van in (False, True):
+        points = [(cid, x) for cid in range(501, 506)
+                  for x in (0, 0.1, 0.3, 0.5, 0.7, 0.9, 1)]
+        if not van:
+            points += [(cid, 0.3) for cid in (510, 511, 512)]
+        for stability in (False, True):
+            key = ("van_laar" if van else "margules") + (
+                "_stability" if stability else "_ln_gamma_dx")
+            rows = []
+            for cid, raw in points:
+                x = float(np.float32(raw))
+                c = cases[cid]
+                # Evaluate one operation order with the existing O and F64 backends.
+                evaluated = []
+                with mp.workdps(60):
+                    for backend in (fm.Mp(), fm.F64()):
+                        a, z, xx, y = fm.binary_ab(backend, c, [x])
+                        two = backend.num(2.0)
+                        if not van:
+                            p, q = two * (z - a), two * (a - z)
+                            derivatives = [(-two * y) * (a + p * xx) + (y * y) * p,
+                                           (two * xx) * (z + q * y) - (xx * xx) * q]
+                        elif a == z == 0:
+                            derivatives = [backend.num(0.0), backend.num(0.0)]
+                        else:
+                            d, dd = a * xx + z * y, a - z
+                            u, w = (z * y) / d, (a * xx) / d
+                            du, dw = (-z - u * dd) / d, (a - w * dd) / d
+                            derivatives = [(two * a) * (u * du), (two * z) * (w * dw)]
+                        evaluated.append(derivatives)
+                oracle, mirror = evaluated
+                # Route S uses only the existing logarithm formulas, including endpoints.
+                with mp.workdps(250):
+                    h, xx = mp.mpf("1e-150"), mp.mpf(x)
+                    f = fm.van_laar_ln_gamma if van else fm.margules_ln_gamma
+                    up = f(fm.Mp(), c, 0, [xx + h])
+                    down = f(fm.Mp(), c, 0, [xx - h])
+                    check = [(u - d) / (2 * h) for u, d in zip(up, down, strict=True)]
+                with mp.workdps(60):
+                    if any(abs(a - z) > mp.mpf("1e-40") * max(abs(a), 1)
+                           for a, z in zip(oracle, check, strict=True)):
+                        msg = f"O/S mismatch: {c} {x}"
+                        raise ValueError(msg)
+                    if stability:
+                        oracle = [1 + mp.mpf(x) * check[0]]
+                        mirror = [1 + np.float64(x) * mirror[0]]
+                    os = [float(v) for v in oracle]
+                ys = [float(np.float32(v)) if narrow else float(v) for v in mirror]
+                rows.append((cid, x, os, ys, max(1.0, *map(abs, os))))
+            worst = max(abs(y - o) / (eps * s) for _, _, os, ys, s in rows
+                        for o, y in zip(os, ys, strict=True))
+            k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
+            for cid, x, os, _, scale in rows:
+                lines.append("\t".join([key, str(cid), "-", repr(x), "-", "-",
+                                        ",".join(map(repr, os)), repr(scale), str(k)]))
+            errors = [(cid, 0.3, "a12" if cid == 513 else "a21")
+                      for cid in range(510 if van else 513, 515)]
+            errors += [(501, x, "x1") for x in (-0.1, 1.1, math.nan, math.inf, -math.inf)]
+            for cid, x, name in errors:
+                lines.append("\t".join([key, str(cid), "-", repr(x), "-",
+                                        f"InvalidInput:{name}", "-", "-", "-"]))
+    (ROOT / f"tests/data/binary_dx{suffix}.tsv").write_text("\n".join(lines) + "\n")
