@@ -181,3 +181,21 @@ func checkDerivativeRow[T Float](t *testing.T, c replayCase, temp T, x []T, mode
 	}
 	derivativeProperties(t, c, float64(temp), toNumbers(x), mode, exact, wide)
 }
+
+// Given several invalid arguments, when activities or derivatives run, then the first Rust argument wins through errors.As.
+func TestNrtlLnGammaDnInputOrder(t *testing.T) {
+	p, _ := NewInteraction[float64](2, nil, nil, nil, nil)
+	good := []float64{0, 0.3, 0.2, 0}
+	x := []float64{1, 1}
+	for _, f := range []func(*Interaction[float64], []float64, float64, []float64, []float64, []float64) error{NrtlLnGamma[float64], NrtlLnGammaDn[float64]} {
+		for _, a := range [][]float64{good[:3], {0, -1, 0, 0}, {0, math.NaN(), 0, 0}, {0, math.Inf(1), 0, 0}} {
+			checkParameterError(t, f(&p, a, 0, nil, nil, nil), "alpha")
+		}
+		checkParameterError(t, f(&p, good, 0, nil, nil, nil), "t")
+		for _, bad := range [][]float64{nil, {-1, 1}, {math.NaN(), 1}, {math.Inf(1), 1}, {0, 0}, {math.MaxFloat64, math.MaxFloat64}} {
+			checkParameterError(t, f(&p, good, 300, bad, nil, nil), "x")
+		}
+		checkParameterError(t, f(&p, good, 300, x, make([]float64, 3), nil), "work")
+		checkParameterError(t, f(&p, good, 300, x, make([]float64, 4), nil), "out")
+	}
+}

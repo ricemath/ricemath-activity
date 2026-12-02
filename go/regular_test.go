@@ -97,18 +97,7 @@ func TestRegularLnGammaAndNrtlLnGammaProperties(t *testing.T) {
 					continue
 				}
 				checkNumericDuhem(t, c, x, mode, call)
-				c32 := replayCase{}
-				for k, v := range c {
-					c32[k] = toNumbers(conv[float32](v))
-				}
-				for _, key := range []string{mode, strings.Replace(mode, "ln_gamma", "gibbs_excess", 1)} {
-					s, e := small(c32, 330, conv[float32](x), key, "-")
-					w, f := call(c32, 330, toNumbers(conv[float32](x)), key, "-")
-					binaryCheck(t, e == nil && f == nil, e, f)
-					for i := range s {
-						binaryCheck(t, s[i] == float32(w[i]), "rounding", key)
-					}
-				}
+				checkModelRounding(t, c, x, mode, call, small)
 			}
 		}
 	}
@@ -161,4 +150,47 @@ func checkNumericDuhem(t *testing.T, c replayCase, x []float64, mode string, cal
 		gd += x[i] * (u[i] - d[i]) / 2e-6
 	}
 	binaryCheck(t, math.Abs(gd) < 1e-8, "numeric Gibbs-Duhem", gd)
+}
+
+func checkModelRounding(t *testing.T, c replayCase, x []float64, mode string, call func(replayCase, float64, []float64, string, string) ([]float64, error), small func(replayCase, float32, []float32, string, string) ([]float32, error)) {
+	c32 := replayCase{}
+	for k, v := range c {
+		c32[k] = toNumbers(conv[float32](v))
+	}
+	for _, key := range []string{mode, strings.Replace(mode, "ln_gamma", "gibbs_excess", 1)} {
+		s, e := small(c32, 330, conv[float32](x), key, "-")
+		w, f := call(c32, 330, toNumbers(conv[float32](x)), key, "-")
+		binaryCheck(t, e == nil && f == nil, e, f)
+		for i := range s {
+			binaryCheck(t, s[i] == float32(w[i]), "rounding", key)
+		}
+	}
+}
+
+// Given invalid volumes, solubilities, temperature, amounts or output, when every variant runs, then Rust's argument order holds.
+func TestRegularLnGammaInputOrder(t *testing.T) {
+	v, d, x := []float64{1e-4, 2e-4}, []float64{10000, 20000}, []float64{1, 1}
+	for _, mode := range []string{"ln_gamma", "flory_huggins_ln_gamma", "gibbs_excess", "flory_huggins_gibbs_excess", "ln_gamma_dn", "flory_huggins_ln_gamma_dn"} {
+		for _, bad := range [][]float64{nil, {1e-4, 0}, {1e-4, -1}, {1e-4, math.NaN()}, {1e-4, math.Inf(1)}} {
+			_, e := regularCall(replayCase{"v": bad, "delta": {-1}}, 0, []float64{-1}, mode, "-")
+			checkParameterError(t, e, "v")
+		}
+		for _, bad := range [][]float64{nil, {-1, 0}, {math.NaN(), 0}, {math.Inf(1), 0}} {
+			_, e := regularCall(replayCase{"v": v, "delta": bad}, 0, []float64{-1}, mode, "-")
+			checkParameterError(t, e, "delta")
+		}
+		c := replayCase{"v": v, "delta": d}
+		for _, bad := range []float64{0, -1, math.NaN(), math.Inf(1)} {
+			_, e := regularCall(c, bad, nil, mode, "-")
+			checkParameterError(t, e, "t")
+		}
+		for _, bad := range [][]float64{nil, {-1, 1}, {math.NaN(), 1}, {math.Inf(1), 1}, {0, 0}, {math.MaxFloat64, math.MaxFloat64}} {
+			_, e := regularCall(c, 300, bad, mode, "-")
+			checkParameterError(t, e, "x")
+		}
+		if !strings.HasSuffix(mode, "gibbs_excess") {
+			_, e := regularCall(c, 300, x, mode, "out")
+			checkParameterError(t, e, "out")
+		}
+	}
 }
