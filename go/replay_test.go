@@ -10,11 +10,13 @@ import (
 	"github.com/ricemath/ricemath-activity-rust/go/internal/fixture"
 )
 
-type replayCase map[string][]float64
-type replayReport struct {
-	Rows, ErrorRows int
-	WorstError      float64
-}
+type (
+	replayCase   map[string][]float64
+	replayReport struct {
+		Rows, ErrorRows int
+		WorstError      float64
+	}
+)
 type replayTester interface {
 	Helper()
 	Errorf(string, ...any)
@@ -28,6 +30,7 @@ func fileOf[T Float]() string {
 	}
 	return "values.tsv"
 }
+
 func table(t replayTester, file, columns string) *fixture.Table {
 	t.Helper()
 	v, e := fixture.Read("../tests/fixtures/" + file)
@@ -39,6 +42,7 @@ func table(t replayTester, file, columns string) *fixture.Table {
 	}
 	return v
 }
+
 func numbers(t replayTester, field string) []float64 {
 	t.Helper()
 	v, e := fixture.Floats(field, ",")
@@ -47,6 +51,7 @@ func numbers(t replayTester, field string) []float64 {
 	}
 	return v
 }
+
 func number(t replayTester, field string) float64 {
 	if field == "-" {
 		return math.NaN()
@@ -75,12 +80,15 @@ func conv[T Float](v []float64) []T {
 	}
 	return out
 }
+
 func pairCall[T Float](f func(T, T, T) ([2]T, error)) func(T, T, T) ([]T, error) {
 	return func(a, b, x T) ([]T, error) { v, e := f(a, b, x); return v[:], e }
 }
+
 func scalarCall[T Float](f func(T, T, T) (T, error)) func(T, T, T) ([]T, error) {
 	return func(a, b, x T) ([]T, error) { v, e := f(a, b, x); return []T{v}, e }
 }
+
 func errorMatches(want string, got error) bool {
 	if name, ok := strings.CutPrefix(want, "InvalidInput:"); ok {
 		var e *InvalidInputError
