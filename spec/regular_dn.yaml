@@ -16,12 +16,9 @@ citations:
     read: none
 validation:
   - route: O
-    what: "60-digit closed forms; matrix bound k eps max(max|o|,1); errors and both types"
     test: tests/regular_dn.rs
   - route: S
-    what: "250-digit central differences of formulas.py activity logarithms, step 1e-150; agreement 1e-40 scale before generation"
     test: tests/regular_dn.rs
   - route: P
-    what: "Symmetry; both Gibbs-Duhem sums; scale bits; rounded f64 equals f32; 1e-6 central differences"
     test: tests/regular_dn.rs
 types: [f32, f64]

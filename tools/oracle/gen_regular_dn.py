@@ -89,13 +89,13 @@ def main() -> None:
     for bits in (64, 32):
         ks = {key: max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst[key, bits])))) for key in KEYS}
         versions = f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}"
-        lines = [f"# generator: tools/oracle/gen_regular_dn.py 1.0; {args.date}; {versions}",
-                 f"# float{bits}; tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n",
-                 "# O: 60 digits; S: formulas.py diff/250 digits, h=1e-150; agree 1e-40 scale",
-                 "# bound: k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32)",
-                 "# k: least power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64",
-                 "# bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>",
-                 "function\tcase\tt\tx\tbad\terror\to\tscale\tk"]
+        header = f"# generator: tools/oracle/gen_regular_dn.py 1.0; {args.date}; {versions}; "
+        header += f"float{bits}; cases: tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n; "
+        header += "O: closed/60 digits; S: formulas.py diff/250 digits h=1e-150, agree 1e-40 scale; "
+        header += "bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32); "
+        header += "k=least power of 2 >=16 and >=4*max F64 error/(eps scale), f32 rounds F64; "
+        header += "bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>"
+        lines = [header, "function\tcase\tt\tx\tbad\terror\to\tscale\tk"]
         for key, cid, x, oracle, scale in records:
             amounts = ",".join(map(repr, x))
             values = ",".join(repr(float(v)) for v in oracle)

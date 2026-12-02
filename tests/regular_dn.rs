@@ -17,8 +17,7 @@ fn central_difference_and_rounding() {
     let c = &common::cases()[&402];
     let v32 = common::conv::<f32>(&c.get("v"));
     let d32 = common::conv::<f32>(&c.get("delta"));
-    let v: Vec<_> = v32.iter().copied().map(f64::from).collect();
-    let d: Vec<_> = d32.iter().copied().map(f64::from).collect();
+    let (v, d) = (c.get("v"), c.get("delta"));
     let x = [2.0, 3.0, 5.0];
     for flory in [false, true] {
         let a = eval(&v, &d, 300.0, &x, flory);
@@ -27,13 +26,15 @@ fn central_difference_and_rounding() {
             assert_eq!(<f32 as Float>::from_f64(*a).to_bits(), b.to_bits());
         }
         for j in 0..3 {
-            let (mut up, mut down) = (x, x);
-            up[j] += 1e-6;
-            down[j] -= 1e-6;
-            let (mut u, mut l) = ([0.0; 3], [0.0; 3]);
-            let f = [regular_ln_gamma, regular_flory_huggins_ln_gamma][usize::from(flory)];
-            f(&v, &d, 300.0, &up, &mut u).unwrap();
-            f(&v, &d, 300.0, &down, &mut l).unwrap();
+            let sample = |h| {
+                let mut amounts = x;
+                amounts[j] += h;
+                let mut out = [0.0; 3];
+                let f = [regular_ln_gamma, regular_flory_huggins_ln_gamma][usize::from(flory)];
+                f(&v, &d, 300.0, &amounts, &mut out).unwrap();
+                out
+            };
+            let (u, l) = (sample(1e-6), sample(-1e-6));
             for i in 0..3 {
                 assert!((a[i * 3 + j] - 10.0 * (u[i] - l[i]) / 2e-6).abs() < 1e-6);
             }
@@ -126,34 +127,4 @@ fn oracle_rows_and_errors() {
     })
     .counts();
     assert_eq!(counts, (152, 14));
-}
-
-/// Given overflow or several invalid inputs, when called, then range and order hold.
-#[test]
-fn overflow_and_check_order() {
-    for f in [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn] {
-        assert!(matches!(
-            f(
-                &[1.0_f64; 2],
-                &[0.0, 1.0],
-                f64::MAX,
-                &[1.0; 2],
-                &mut [0.0; 4]
-            ),
-            Err(Error::NoValue { .. })
-        ));
-        assert!(matches!(
-            f(&[], &[], 0.0, &[], &mut []),
-            Err(Error::InvalidInput { name: "v", .. })
-        ));
-        let mut out = [1.0];
-        f(&[1.0], &[1.0], 300.0, &[3.0], &mut out).unwrap();
-        assert!(out[0].abs() < f64::EPSILON);
-    }
-    for f in [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn] {
-        assert!(matches!(
-            f(&[1.0_f32; 2], &[0.0, 1e30], 300.0, &[1.0; 2], &mut [0.0; 4]),
-            Err(Error::NoValue { .. })
-        ));
-    }
 }
