@@ -97,14 +97,17 @@ static void models##S(void) \
     const T a[] = {C(0.0), C(-0.3), C(0.2), C(0.0)}; \
     const T b[] = {C(0.0), C(-150.0), C(-420.0), C(0.0)}; \
     const T alpha[] = {C(0.0), C(0.3), C(0.3), C(0.0)}; \
-    const T r[] = {C(2.1), C(0.92)}, q[] = {C(1.97), C(1.4)}; \
-    const T v[] = {C(1e-4), C(2e-4)}, delta[] = {C(20000.0), C(15000.0)}; \
+    const T r[] = {C(2.1), C(0.92)}; \
+    const T q[] = {C(1.97), C(1.4)}; \
+    const T v[] = {C(1e-4), C(2e-4)}; \
+    const T delta[] = {C(20000.0), C(15000.0)}; \
     const T x[] = {C(0.4), C(0.6)}; \
     const rm_activity_interaction##S lambda = {.n = 2, .a = a, .a_len = 4, .b = b, .b_len = 4}; \
     const rm_activity_nrtl##S nrtl = {lambda, alpha, 4}; \
     const rm_activity_uniquac##S uniquac = {lambda, r, 2, q, 2}; \
     const rm_activity_regular##S regular = {v, 2, delta, 2}; \
-    T out[2] = {C(0.0), C(0.0)}, energy = C(0.0); \
+    T out[2] = {C(0.0), C(0.0)}; \
+    T energy = C(0.0); \
     double work[17] = {0}; \
     CHECK(rm_activity_wilson_ln_gamma##S(&lambda, C(350.0), x, 2, work, 17, out, 2, NULL) == 0); \
     CHECK(rm_activity_wilson_gibbs_excess##S(&lambda, C(350.0), x, 2, &energy, NULL) == 0); \
@@ -135,7 +138,8 @@ static void groups##S(void) \
     const rm_activity_interaction##S psi = {.n = 4, .b = b, .b_len = 16}; \
     const rm_activity_unifac##S model = {groups, psi}; \
     double work[17] = {0}; \
-    T out[2] = {C(0.0), C(0.0)}, energy = C(0.0); \
+    T out[2] = {C(0.0), C(0.0)}; \
+    T energy = C(0.0); \
     CHECK(rm_activity_unifac_ln_gamma##S(&model, C(330.0), x, 2, work, 17, out, 2, NULL) == 0); \
     CHECK(rm_activity_unifac_gibbs_excess##S(&model, C(330.0), x, 2, work, 17, &energy, NULL) == 0); \
     mean##S(out, energy, "UNIFAC" #S); \
@@ -148,7 +152,8 @@ static void errors##S(void) \
     const T a[] = {C(0.0), C(-0.3), C(0.2), C(0.0)}; \
     const T b[] = {C(0.0), C(-150.0), C(-420.0), C(0.0)}; \
     const T overflow[] = {C(0.0), C(800.0), C(0.0), C(0.0)}; \
-    const T x[] = {C(0.4), C(0.6)}, half[] = {C(0.5), C(0.5)}; \
+    const T x[] = {C(0.4), C(0.6)}; \
+    const T half[] = {C(0.5), C(0.5)}; \
     rm_activity_interaction##S lambda = {.n = 2, .a = a, .a_len = 4, .b = b, .b_len = 4}; \
     T out[2] = {C(42.0), C(42.0)}; \
     double work[2] = {0}; \
@@ -174,8 +179,10 @@ SMOKE(_f32, float, F32, 1e-5)
 
 static void details(void)
 {
-    rm_activity_error_detail d, zero = {0};
-    double out[2] = {0}, work[2] = {0};
+    rm_activity_error_detail d;
+    const rm_activity_error_detail zero = {0};
+    double out[2] = {0};
+    double work[2] = {0};
     const rm_activity_interaction lambda = {.n = 2};
     CHECK(sizeof(rm_activity_error_detail) == 208);
     OFFSET(rm_activity_error_detail, code, 0);
@@ -198,7 +205,7 @@ static void details(void)
     CHECK(strcmp(d.reason, "the pointer is null") == 0);
     memset(&d, 0x5a, sizeof d);
     CHECK(rm_activity_margules_ln_gamma(1.2, 0.8, 0.0, out, &d) == 0);
-    CHECK(memcmp(&d, &zero, sizeof d) == 0);
+    CHECK(memcmp((const unsigned char *)&d, (const unsigned char *)&zero, sizeof d) == 0);
 }
 
 static void metadata(void)
