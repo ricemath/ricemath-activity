@@ -5,7 +5,10 @@ use core::ffi::c_char;
 // Freestanding targets keep the no_std panic handler below.
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std;
-use ricemath_activity::{Error, Float, Interaction, binary, wilson};
+use ricemath_activity::{
+    Error, Float, Groups, Interaction, binary, nrtl, regular, unifac, unifac_dortmund, uniquac,
+    wilson,
+};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo<'_>) -> ! {
@@ -347,8 +350,231 @@ unsafe fn wilson_g<T: Float>(
     // SAFETY: out holds one writable value disjoint from inputs.
     unsafe { put(out, wilson::wilson_gibbs_excess(&lambda, t, x)) }
 }
+/// Caller-owned Nrtl parameters; null array fields require length zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmActivityNrtl<T> {
+    /// Interaction coefficients.
+    pub tau: RmActivityInteraction<T>,
+    /// Nonrandomness coefficients.
+    pub alpha: *const T,
+    /// Number of alpha coefficients.
+    pub alpha_len: usize,
+}
+impl<T> Missing for RmActivityNrtl<T> {
+    fn missing(&self) -> Option<&'static str> {
+        self.tau.missing().or_else(|| {
+            [(self.alpha.is_null(), self.alpha_len, "alpha")]
+                .into_iter()
+                .find_map(|(null, len, name)| (null && len != 0).then_some(name))
+        })
+    }
+}
+/// Caller-owned Uniquac parameters; null array fields require length zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmActivityUniquac<T> {
+    /// Interaction coefficients.
+    pub tau: RmActivityInteraction<T>,
+    /// Component volume parameters.
+    pub r: *const T,
+    /// Number of volume parameters.
+    pub r_len: usize,
+    /// Component area parameters.
+    pub q: *const T,
+    /// Number of area parameters.
+    pub q_len: usize,
+}
+impl<T> Missing for RmActivityUniquac<T> {
+    fn missing(&self) -> Option<&'static str> {
+        self.tau.missing().or_else(|| {
+            [
+                (self.r.is_null(), self.r_len, "r"),
+                (self.q.is_null(), self.q_len, "q"),
+            ]
+            .into_iter()
+            .find_map(|(null, len, name)| (null && len != 0).then_some(name))
+        })
+    }
+}
+/// Caller-owned Regular parameters; null array fields require length zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmActivityRegular<T> {
+    /// Molar volumes in m^3/mol.
+    pub v: *const T,
+    /// Number of molar volumes.
+    pub v_len: usize,
+    /// Solubility parameters in Pa^(1/2).
+    pub delta: *const T,
+    /// Number of solubility parameters.
+    pub delta_len: usize,
+}
+impl<T> Missing for RmActivityRegular<T> {
+    fn missing(&self) -> Option<&'static str> {
+        [
+            (self.v.is_null(), self.v_len, "v"),
+            (self.delta.is_null(), self.delta_len, "delta"),
+        ]
+        .into_iter()
+        .find_map(|(null, len, name)| (null && len != 0).then_some(name))
+    }
+}
+/// Caller-owned Groups parameters; null array fields require length zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmActivityGroups<T> {
+    /// Number of components.
+    pub n: usize,
+    /// Number of main groups.
+    pub m: usize,
+    /// Subgroup volume parameters.
+    pub r: *const T,
+    /// Number of subgroup volume parameters.
+    pub r_len: usize,
+    /// Subgroup area parameters.
+    pub q: *const T,
+    /// Number of subgroup area parameters.
+    pub q_len: usize,
+    /// Main group indices of subgroups.
+    pub main: *const usize,
+    /// Number of main group indices.
+    pub main_len: usize,
+    /// Component-major subgroup counts.
+    pub nu: *const T,
+    /// Number of subgroup counts.
+    pub nu_len: usize,
+}
+impl<T> Missing for RmActivityGroups<T> {
+    fn missing(&self) -> Option<&'static str> {
+        [
+            (self.r.is_null(), self.r_len, "r"),
+            (self.q.is_null(), self.q_len, "q"),
+            (self.main.is_null(), self.main_len, "main"),
+            (self.nu.is_null(), self.nu_len, "nu"),
+        ]
+        .into_iter()
+        .find_map(|(null, len, name)| (null && len != 0).then_some(name))
+    }
+}
+/// Caller-owned Unifac parameters; null array fields require length zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RmActivityUnifac<T> {
+    /// Subgroup parameters and component counts.
+    pub groups: RmActivityGroups<T>,
+    /// Main-group interaction coefficients.
+    pub psi: RmActivityInteraction<T>,
+}
+impl<T> Missing for RmActivityUnifac<T> {
+    fn missing(&self) -> Option<&'static str> {
+        self.groups.missing().or_else(|| self.psi.missing())
+    }
+}
+unsafe fn nrtl<'a, T: Float>(
+    p: *const RmActivityNrtl<T>,
+) -> Result<(Interaction<'a, T>, &'a [T]), Error> {
+    // SAFETY: null checks passed; caller supplies readable model storage.
+    let p = unsafe { &*p };
+    // SAFETY: the nested interaction and its arrays passed null checks.
+    let tau = unsafe { interaction(&raw const p.tau) }?;
+    // SAFETY: caller supplies readable array storage for the stated length.
+    let alpha = unsafe { slice(p.alpha, p.alpha_len) };
+    Ok((tau, alpha))
+}
+type UniquacInputs<'a, T> = (Interaction<'a, T>, &'a [T], &'a [T]);
+unsafe fn uniquac<'a, T: Float>(
+    p: *const RmActivityUniquac<T>,
+) -> Result<UniquacInputs<'a, T>, Error> {
+    // SAFETY: null checks passed; caller supplies readable model storage.
+    let p = unsafe { &*p };
+    // SAFETY: the nested interaction and its arrays passed null checks.
+    let tau = unsafe { interaction(&raw const p.tau) }?;
+    // SAFETY: caller supplies readable array storage for the stated length.
+    let r = unsafe { slice(p.r, p.r_len) };
+    // SAFETY: caller supplies readable array storage for the stated length.
+    let q = unsafe { slice(p.q, p.q_len) };
+    Ok((tau, r, q))
+}
+unsafe fn regular<'a, T: Float>(p: *const RmActivityRegular<T>) -> (&'a [T], &'a [T]) {
+    // SAFETY: null checks passed; caller supplies readable model storage.
+    let p = unsafe { &*p };
+    // SAFETY: caller supplies readable array storage for the stated length.
+    let v = unsafe { slice(p.v, p.v_len) };
+    // SAFETY: caller supplies readable array storage for the stated length.
+    let delta = unsafe { slice(p.delta, p.delta_len) };
+    (v, delta)
+}
+unsafe fn unifac<'a, T: Float>(
+    p: *const RmActivityUnifac<T>,
+) -> Result<(Groups<'a, T>, Interaction<'a, T>), Error> {
+    // SAFETY: null checks passed; caller supplies readable model storage.
+    let p = unsafe { &*p };
+    // SAFETY: caller supplies readable subgroup storage for the stated length.
+    let r = unsafe { slice(p.groups.r, p.groups.r_len) };
+    // SAFETY: caller supplies readable subgroup storage for the stated length.
+    let q = unsafe { slice(p.groups.q, p.groups.q_len) };
+    // SAFETY: caller supplies readable subgroup storage for the stated length.
+    let main = unsafe { slice(p.groups.main, p.groups.main_len) };
+    // SAFETY: caller supplies readable subgroup storage for the stated length.
+    let nu = unsafe { slice(p.groups.nu, p.groups.nu_len) };
+    let groups = Groups::new(p.groups.n, p.groups.m, r, q, main, nu)?;
+    // SAFETY: the nested interaction and its arrays passed null checks.
+    let psi = unsafe { interaction(&raw const p.psi) }?;
+    Ok((groups, psi))
+}
+#[rustfmt::skip]
+macro_rules! model_helper {
+    ($name:ident, $model:ident, $reader:ident [$($check:tt)*], ($t:ident, $x:ident), ($($field:ident),*), ($($a:ident: $ty:ty),*), ($($p:ident, $len:ident),*), $mode:ident $out:ident, $body:expr) => {
+        unsafe fn $name<T: Float>(model: *const $model<T>, $t: T, $x: *const T, x_len: usize, $($a: $ty),*) -> Result<(), Error> {
+            // SAFETY: export checked nested nulls; caller supplies readable model arrays.
+            let ($($field),*) = unsafe { $reader(model) } $($check)*;
+            // SAFETY: caller supplies x_len readable composition entries.
+            let $x = unsafe { slice($x, x_len) };
+            $(
+                // SAFETY: caller supplies exclusive disjoint storage for the stated length.
+                let $p = unsafe { slice_mut($p, $len) };
+            )*
+            model_helper!(@$mode $out, $body)
+        }
+    };
+    (@vector $out:ident, $body:expr) => { $body };
+    (@scalar $out:ident, $body:expr) => {
+        // SAFETY: caller supplies one exclusive, disjoint scalar output.
+        unsafe { put($out, $body) }
+    };
+}
+#[rustfmt::skip]
+model_helper!(nrtl_ln_gamma_c, RmActivityNrtl, nrtl [?], (t, x), (tau, alpha), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, nrtl::nrtl_ln_gamma(&tau, alpha, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(nrtl_gibbs_excess_c, RmActivityNrtl, nrtl [?], (t, x), (tau, alpha), (out: *mut T), (), scalar out, nrtl::nrtl_gibbs_excess(&tau, alpha, t, x));
+#[rustfmt::skip]
+model_helper!(uniquac_ln_gamma_c, RmActivityUniquac, uniquac [?], (t, x), (tau, r, q), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, uniquac::uniquac_ln_gamma(r, q, &tau, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(uniquac_gibbs_excess_c, RmActivityUniquac, uniquac [?], (t, x), (tau, r, q), (out: *mut T), (), scalar out, uniquac::uniquac_gibbs_excess(r, q, &tau, t, x));
+#[rustfmt::skip]
+model_helper!(regular_ln_gamma_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), vector out, regular::regular_ln_gamma(v, delta, t, x, out));
+#[rustfmt::skip]
+model_helper!(regular_gibbs_excess_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T), (), scalar out, regular::regular_gibbs_excess(v, delta, t, x));
+#[rustfmt::skip]
+model_helper!(regular_flory_huggins_ln_gamma_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), vector out, regular::regular_flory_huggins_ln_gamma(v, delta, t, x, out));
+#[rustfmt::skip]
+model_helper!(regular_flory_huggins_gibbs_excess_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T), (), scalar out, regular::regular_flory_huggins_gibbs_excess(v, delta, t, x));
+#[rustfmt::skip]
+model_helper!(unifac_ln_gamma_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac::unifac_ln_gamma(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(unifac_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, unifac::unifac_gibbs_excess(&groups, &psi, t, x, work));
+#[rustfmt::skip]
+model_helper!(unifac_dortmund_ln_gamma_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_dortmund::unifac_dortmund_ln_gamma(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, unifac_dortmund::unifac_dortmund_gibbs_excess(&groups, &psi, t, x, work));
 #[rustfmt::skip]
 macro_rules! abi {
+    (nrtl, $t:ty) => { *const RmActivityNrtl<$t> };
+    (uniquac, $t:ty) => { *const RmActivityUniquac<$t> };
+    (regular, $t:ty) => { *const RmActivityRegular<$t> };
+    (unifac, $t:ty) => { *const RmActivityUnifac<$t> };
+
     (val, $t:ty) => { $t };
     (len, $t:ty) => { usize };
     (arr, $t:ty) => { *const $t };
@@ -360,6 +586,15 @@ macro_rules! abi {
 }
 #[rustfmt::skip]
 macro_rules! null {
+    // SAFETY: caller supplies a readable model whenever nonnull.
+    (nrtl, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
+    // SAFETY: caller supplies a readable model whenever nonnull.
+    (uniquac, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
+    // SAFETY: caller supplies a readable model whenever nonnull.
+    (regular, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
+    // SAFETY: caller supplies a readable model whenever nonnull.
+    (unifac, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
+
     (val, $a:ident) => { None };
     (len, $a:ident) => { None };
     // SAFETY: the C caller guarantees a readable table when nonnull.
@@ -368,6 +603,11 @@ macro_rules! null {
 }
 #[rustfmt::skip]
 macro_rules! names {
+    (nrtl, $a:ident) => { &[stringify!($a), "n", "a", "b", "e", "f", "alpha"] };
+    (uniquac, $a:ident) => { &[stringify!($a), "n", "a", "b", "e", "f", "r", "q"] };
+    (regular, $a:ident) => { &[stringify!($a), "v", "delta"] };
+    (unifac, $a:ident) => { &[stringify!($a), "n", "m", "r", "q", "main", "nu", "psi", "a", "b", "e", "f"] };
+
     (table, $a:ident) => { &[stringify!($a), "n", "a", "b", "e", "f"] };
     ($kind:ident, $a:ident) => { &[stringify!($a)] };
 }
@@ -408,6 +648,44 @@ export!("Van Laar excess Gibbs energy gE/(R t) (no unit).", rm_activity_van_laar
 export!("Wilson activity logarithms (no unit), t in K.", rm_activity_wilson_ln_gamma, rm_activity_wilson_ln_gamma_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), wilson_l(lambda, t, x, x_len, work, work_len, out, out_len));
 #[rustfmt::skip]
 export!("Wilson excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_wilson_gibbs_excess, rm_activity_wilson_gibbs_excess_f32, (lambda: table, t: val, x: arr, x_len: len, out: out), wilson_g(lambda, t, x, x_len, out));
+#[rustfmt::skip]
+export!("NRTL activity logarithms (no unit), t in K.", rm_activity_nrtl_ln_gamma, rm_activity_nrtl_ln_gamma_f32, (model: nrtl, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), nrtl_ln_gamma_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("NRTL excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_nrtl_gibbs_excess, rm_activity_nrtl_gibbs_excess_f32, (model: nrtl, t: val, x: arr, x_len: len, out: out), nrtl_gibbs_excess_c(model, t, x, x_len, out));
+#[rustfmt::skip]
+export!("UNIQUAC activity logarithms (no unit), t in K.", rm_activity_uniquac_ln_gamma, rm_activity_uniquac_ln_gamma_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("UNIQUAC excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_uniquac_gibbs_excess, rm_activity_uniquac_gibbs_excess_f32, (model: uniquac, t: val, x: arr, x_len: len, out: out), uniquac_gibbs_excess_c(model, t, x, x_len, out));
+#[rustfmt::skip]
+export!("Regular solution activity logarithms (no unit), t in K.", rm_activity_regular_ln_gamma, rm_activity_regular_ln_gamma_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_ln_gamma_c(model, t, x, x_len, out, out_len));
+#[rustfmt::skip]
+export!("Regular solution excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_regular_gibbs_excess, rm_activity_regular_gibbs_excess_f32, (model: regular, t: val, x: arr, x_len: len, out: out), regular_gibbs_excess_c(model, t, x, x_len, out));
+#[rustfmt::skip]
+export!("Regular solution with Flory-Huggins activity logarithms (no unit), t in K.", rm_activity_regular_flory_huggins_ln_gamma, rm_activity_regular_flory_huggins_ln_gamma_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_flory_huggins_ln_gamma_c(model, t, x, x_len, out, out_len));
+#[rustfmt::skip]
+export!("Regular solution with Flory-Huggins excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_regular_flory_huggins_gibbs_excess, rm_activity_regular_flory_huggins_gibbs_excess_f32, (model: regular, t: val, x: arr, x_len: len, out: out), regular_flory_huggins_gibbs_excess_c(model, t, x, x_len, out));
+#[rustfmt::skip]
+export!("UNIFAC activity logarithms (no unit), t in K.", rm_activity_unifac_ln_gamma, rm_activity_unifac_ln_gamma_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_ln_gamma_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_unifac_gibbs_excess, rm_activity_unifac_gibbs_excess_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), unifac_gibbs_excess_c(model, t, x, x_len, work, work_len, out));
+#[rustfmt::skip]
+export!("Dortmund UNIFAC activity logarithms (no unit), t in K.", rm_activity_unifac_dortmund_ln_gamma, rm_activity_unifac_dortmund_ln_gamma_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_dortmund_ln_gamma_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Dortmund UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_unifac_dortmund_gibbs_excess, rm_activity_unifac_dortmund_gibbs_excess_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), unifac_dortmund_gibbs_excess_c(model, t, x, x_len, work, work_len, out));
+/// Required UNIFAC scratch entries for n components and g subgroups.
+///
+/// # Safety
+/// `out` must be writable for one usize. `detail` is null or writable for one
+/// disjoint detail struct. All pointers must be aligned.
+// SAFETY: this exported symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_activity_unifac_work_len(n: usize, g: usize, out: *mut usize, detail: *mut RmActivityErrorDetail) -> i32 {
+    finish(run(&[None, None, out.is_null().then_some("out")], &[&["n"], &["g"], &["out"]], || {
+        // SAFETY: null was checked; caller supplies one writable output.
+        unsafe { put(out, Ok(unifac::unifac_work_len(n, g))) }
+    }), detail)
+}
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
@@ -655,6 +933,110 @@ mod tests {
         assert_eq!(RM_ACTIVITY_NRTL_WORK, ricemath_activity::NRTL_WORK);
         assert_eq!(RM_ACTIVITY_UNIQUAC_WORK, ricemath_activity::UNIQUAC_WORK);
         assert_eq!(RM_ACTIVITY_GAS_CONSTANT.to_bits(), ricemath_activity::GAS_CONSTANT.to_bits());
+    }
+
+    macro_rules! model_parity {
+        ($d:tt, $test:ident, $t:ty, $nl:ident, $ng:ident, $ql:ident, $qg:ident, $rl:ident, $rg:ident, $fl:ident, $fg:ident, $ul:ident, $ug:ident, $dl:ident, $dg:ident) => {
+            #[test]
+            fn $test() {
+                let a: [$t; 4] = [0.0, -0.3, 0.2, 0.0];
+                let b: [$t; 4] = [0.0, -150.0, -420.0, 0.0];
+                let alpha: [$t; 4] = [0.0, 0.3, 0.3, 0.0];
+                let (r, q): ([$t; 2], [$t; 2]) = ([2.1, 0.92], [1.97, 1.4]);
+                let (v, delta): ([$t; 2], [$t; 2]) = ([1e-4, 2e-4], [20000.0, 15000.0]);
+                let x: [$t; 2] = [0.4, 0.6];
+                let tau = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 4, b: b.as_ptr(), b_len: 4, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let nrtl = RmActivityNrtl { tau, alpha: alpha.as_ptr(), alpha_len: 4 };
+                let uniquac = RmActivityUniquac { tau, r: r.as_ptr(), r_len: 2, q: q.as_ptr(), q_len: 2 };
+                let regular = RmActivityRegular { v: v.as_ptr(), v_len: 2, delta: delta.as_ptr(), delta_len: 2 };
+                let core_tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
+                let (mut out, mut expected, mut work): ([$t; 2], [$t; 2], [f64; 17]) = ([0.0; 2], [0.0; 2], [0.0; 17]);
+                macro_rules! logarithms {
+                    ($d abi:ident, $d model:ident, $d temp:expr, $d core:expr $d (, $d scratch:expr)*) => {
+                        $d core.unwrap();
+                        // SAFETY: model, arrays and buffers are live, correctly sized and disjoint.
+                        assert_eq!(unsafe { $d abi(&raw const $d model, $d temp, x.as_ptr(), 2, $d ($d scratch, 17,)* out.as_mut_ptr(), 2, ptr::null_mut()) }, 0);
+                        assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                    };
+                }
+                macro_rules! energy {
+                    ($d abi:ident, $d model:ident, $d temp:expr, $d core:expr $d (, $d scratch:expr)*) => {
+                        let expected = $d core.unwrap();
+                        let mut out: $t = 42.0;
+                        // SAFETY: model and x are readable; scratch and scalar output are disjoint.
+                        assert_eq!(unsafe { $d abi(&raw const $d model, $d temp, x.as_ptr(), 2, $d ($d scratch, 17,)* &raw mut out, ptr::null_mut()) }, 0);
+                        assert_eq!(out.to_bits(), expected.to_bits());
+                    };
+                }
+                logarithms!($nl, nrtl, 350.0, ricemath_activity::nrtl_ln_gamma(&core_tau, &alpha, 350.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($ng, nrtl, 350.0, ricemath_activity::nrtl_gibbs_excess(&core_tau, &alpha, 350.0, &x));
+                logarithms!($ql, uniquac, 350.0, ricemath_activity::uniquac_ln_gamma(&r, &q, &core_tau, 350.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($qg, uniquac, 350.0, ricemath_activity::uniquac_gibbs_excess(&r, &q, &core_tau, 350.0, &x));
+                logarithms!($rl, regular, 300.0, ricemath_activity::regular_ln_gamma(&v, &delta, 300.0, &x, &mut expected));
+                energy!($rg, regular, 300.0, ricemath_activity::regular_gibbs_excess(&v, &delta, 300.0, &x));
+                logarithms!($fl, regular, 300.0, ricemath_activity::regular_flory_huggins_ln_gamma(&v, &delta, 300.0, &x, &mut expected));
+                energy!($fg, regular, 300.0, ricemath_activity::regular_flory_huggins_gibbs_excess(&v, &delta, 300.0, &x));
+                let values = |key| -> std::vec::Vec<$t> {
+                    include_str!("../../tests/fixtures/cases.tsv").lines().find_map(|line| {
+                        let mut parts = line.split('\t');
+                        (parts.next() == Some("301") && parts.next() == Some(key)).then(|| parts.next().unwrap().split(',').map(|v| v.parse().unwrap()).collect())
+                    }).unwrap()
+                };
+                let (r, q, nu, b) = (values("R"), values("Q"), values("nu"), values("b"));
+                let main = [0, 0, 1, 2, 3];
+                let groups = RmActivityGroups { n: 2, m: 4, r: r.as_ptr(), r_len: 5, q: q.as_ptr(), q_len: 5, main: main.as_ptr(), main_len: 5, nu: nu.as_ptr(), nu_len: 10 };
+                let psi = RmActivityInteraction { n: 4, a: ptr::null(), a_len: 0, b: b.as_ptr(), b_len: 16, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let mut unifac = RmActivityUnifac { groups, psi };
+                let core_groups = ricemath_activity::Groups::new(2, 4, &r, &q, &main, &nu).unwrap();
+                let core_psi = Interaction::new(4, &[], &b, &[], &[]).unwrap();
+                logarithms!($ul, unifac, 330.0, ricemath_activity::unifac_ln_gamma(&core_groups, &core_psi, 330.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($ug, unifac, 330.0, ricemath_activity::unifac_gibbs_excess(&core_groups, &core_psi, 330.0, &x, &mut work), work.as_mut_ptr());
+                logarithms!($dl, unifac, 330.0, ricemath_activity::unifac_dortmund_ln_gamma(&core_groups, &core_psi, 330.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($dg, unifac, 330.0, ricemath_activity::unifac_dortmund_gibbs_excess(&core_groups, &core_psi, 330.0, &x, &mut work), work.as_mut_ptr());
+                let mut invalid = nrtl;
+                invalid.alpha_len = 3;
+                let mut scalar: $t = 42.0;
+                let mut detail = dirty();
+                for details in [&raw mut detail, ptr::null_mut()] {
+                    // SAFETY: readable model and x, disjoint scalar and optional detail output.
+                    assert_eq!(unsafe { $ng(&raw const invalid, 350.0, x.as_ptr(), 2, &raw mut scalar, details) }, 257);
+                }
+                assert_eq!(scalar.to_bits(), [42.0; 1].map(<$t>::to_bits)[0]);
+                text(detail.field, "alpha"); text(detail.reason, "has the wrong length");
+                // SAFETY: work contains the single advertised element; the core rejects its length.
+                assert_eq!(unsafe { $ul(&raw const unifac, 330.0, x.as_ptr(), 2, work.as_mut_ptr(), 1, out.as_mut_ptr(), 2, ptr::null_mut()) }, 1281);
+                unifac.groups.main = ptr::null();
+                for details in [&raw mut detail, ptr::null_mut()] {
+                    // SAFETY: missing main is rejected before any slices are created, even with null x.
+                    assert_eq!(unsafe { $ug(&raw const unifac, 330.0, ptr::null(), 2, work.as_mut_ptr(), 17, &raw mut scalar, details) }, 260);
+                }
+                text(detail.field, "main"); text(detail.reason, "the pointer is null");
+            }
+        };
+    }
+    model_parity!($, models_f64, f64, rm_activity_nrtl_ln_gamma, rm_activity_nrtl_gibbs_excess, rm_activity_uniquac_ln_gamma, rm_activity_uniquac_gibbs_excess, rm_activity_regular_ln_gamma, rm_activity_regular_gibbs_excess, rm_activity_regular_flory_huggins_ln_gamma, rm_activity_regular_flory_huggins_gibbs_excess, rm_activity_unifac_ln_gamma, rm_activity_unifac_gibbs_excess, rm_activity_unifac_dortmund_ln_gamma, rm_activity_unifac_dortmund_gibbs_excess);
+    model_parity!($, models_f32, f32, rm_activity_nrtl_ln_gamma_f32, rm_activity_nrtl_gibbs_excess_f32, rm_activity_uniquac_ln_gamma_f32, rm_activity_uniquac_gibbs_excess_f32, rm_activity_regular_ln_gamma_f32, rm_activity_regular_gibbs_excess_f32, rm_activity_regular_flory_huggins_ln_gamma_f32, rm_activity_regular_flory_huggins_gibbs_excess_f32, rm_activity_unifac_ln_gamma_f32, rm_activity_unifac_gibbs_excess_f32, rm_activity_unifac_dortmund_ln_gamma_f32, rm_activity_unifac_dortmund_gibbs_excess_f32);
+    #[test]
+    fn group_work_length() {
+        let mut out = 0;
+        // SAFETY: out is writable and detail is optional.
+        assert_eq!(unsafe { rm_activity_unifac_work_len(2, 3, &raw mut out, ptr::null_mut()) }, 0);
+        assert_eq!(out, 11);
+    }
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn model_layouts() {
+        macro_rules! check {
+            ($t:ty) => {
+                assert_eq!([size_of::<RmActivityNrtl<$t>>(), size_of::<RmActivityUniquac<$t>>(), size_of::<RmActivityRegular<$t>>(), size_of::<RmActivityGroups<$t>>(), size_of::<RmActivityUnifac<$t>>()], [88, 104, 32, 80, 152]);
+                assert_eq!([offset_of!(RmActivityNrtl<$t>, tau), offset_of!(RmActivityNrtl<$t>, alpha), offset_of!(RmActivityNrtl<$t>, alpha_len)], [0, 72, 80]);
+                assert_eq!([offset_of!(RmActivityUniquac<$t>, tau), offset_of!(RmActivityUniquac<$t>, r), offset_of!(RmActivityUniquac<$t>, r_len), offset_of!(RmActivityUniquac<$t>, q), offset_of!(RmActivityUniquac<$t>, q_len)], [0, 72, 80, 88, 96]);
+                assert_eq!([offset_of!(RmActivityRegular<$t>, v), offset_of!(RmActivityRegular<$t>, v_len), offset_of!(RmActivityRegular<$t>, delta), offset_of!(RmActivityRegular<$t>, delta_len)], [0, 8, 16, 24]);
+                assert_eq!([offset_of!(RmActivityGroups<$t>, n), offset_of!(RmActivityGroups<$t>, m), offset_of!(RmActivityGroups<$t>, r), offset_of!(RmActivityGroups<$t>, r_len), offset_of!(RmActivityGroups<$t>, q), offset_of!(RmActivityGroups<$t>, q_len), offset_of!(RmActivityGroups<$t>, main), offset_of!(RmActivityGroups<$t>, main_len), offset_of!(RmActivityGroups<$t>, nu), offset_of!(RmActivityGroups<$t>, nu_len)], [0, 8, 16, 24, 32, 40, 48, 56, 64, 72]);
+                assert_eq!([offset_of!(RmActivityUnifac<$t>, groups), offset_of!(RmActivityUnifac<$t>, psi)], [0, 80]);
+            };
+        }
+        check!(f64); check!(f32);
     }
 
 }
