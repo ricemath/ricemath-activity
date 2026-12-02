@@ -126,20 +126,17 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 	return nil
 }
 
-// NrtlLnGamma returns dimensionless ln gamma_i = C_i/S_i + sum_j x_j G_ij/S_j*(tau_ij-C_j/S_j), G=exp(-alpha*tau), S_j=sum x_k G_kj, C_j=sum x_k tau_kj G_kj, with normalized amounts.
-// InvalidInputError checks alpha (n*n, finite nonnegative), t (positive K), x, work (at least 2*n), out (n), in order; NoValueError marks nonfinite results or rounding overflow.
+// NrtlLnGamma returns dimensionless ln gamma_i = C_i/S_i + sum_j x_j G_ij/S_j*(tau_ij-C_j/S_j), G=exp(-alpha*tau), S_j=sum x_k G_kj, C_j=sum x_k tau_kj G_kj, with normalized amounts. InvalidInputError checks alpha (n*n, finite nonnegative), t (positive K), x, work (at least 2*n), out (n), in order; NoValueError marks nonfinite results or rounding overflow.
 func NrtlLnGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float64, out []T) error {
 	return nrtlGamma(tau, alpha, t, x, work, out, false)
 }
 
-// NrtlLnGammaDn returns dimensionless row-major sum(x)*d(ln gamma_i)/dN_k using ds_j=G_kj-S_j, dc_j=tau_kj*G_kj-C_j, dr_j=(dc_j-(C_j/S_j)*ds_j)/S_j and d(w_j*(tau_ij-C_j/S_j)).
-// InvalidInputError follows NrtlLnGamma checks, with n*n output entries; NoValueError marks nonfinite results or rounding overflow. Temperature is in K.
+// NrtlLnGammaDn returns dimensionless row-major sum(x)*d(ln gamma_i)/dN_k using ds_j=G_kj-S_j, dc_j=tau_kj*G_kj-C_j, dr_j=(dc_j-(C_j/S_j)*ds_j)/S_j and d(w_j*(tau_ij-C_j/S_j)). InvalidInputError follows NrtlLnGamma checks, with n*n output entries; NoValueError marks nonfinite results or rounding overflow. Temperature is in K.
 func NrtlLnGammaDn[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float64, out []T) error {
 	return nrtlGamma(tau, alpha, t, x, work, out, true)
 }
 
-// NrtlGibbsExcess returns dimensionless gE/(R*t)=sum_i (xn_i*C_i)/S_i with the sums defined by NrtlLnGamma and t in K.
-// InvalidInputError checks alpha, t, x in that order; NoValueError marks nonfinite results or rounding overflow.
+// NrtlGibbsExcess returns dimensionless gE/(R*t)=sum_i (xn_i*C_i)/S_i with the sums defined by NrtlLnGamma and t in K. InvalidInputError checks alpha, t, x in that order; NoValueError marks nonfinite results or rounding overflow.
 func NrtlGibbsExcess[T Float](tau *Interaction[T], alpha []T, t T, x []T) (T, error) {
 	s, e := modelInputs(tau.n, []string{"alpha", "t", "x"}, alpha, []T{t}, x)
 	if e != nil {
