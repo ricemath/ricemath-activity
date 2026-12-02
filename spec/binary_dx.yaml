@@ -24,6 +24,6 @@ validation:
     what: "250-digit central difference of formulas.py ln_gamma at h=1e-150; O/S agreement 1e-40 scale; D from S; rows replayed by oracle_rows_and_errors."
     test: tests/binary_dx.rs
   - route: P
-    what: "gibbs_duhem_and_stability checks weighted derivative sum, D(0)=1, symmetric Margules D(0.5)=1-A/2; f32_is_rounded_f64 checks rounding bits."
+    what: "oracle_rows_and_errors checks weighted derivative sum, D(0)=1, symmetric Margules D(0.5)=1-A/2; it also checks rounding bits."
     test: tests/binary_dx.rs
 types: [f32, f64]
