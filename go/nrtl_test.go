@@ -113,21 +113,7 @@ func replayDn[T Float](t *testing.T, regular bool) {
 			continue
 		}
 		binaryCheck(t, e == nil, r, e)
-		want := numbers(t, r[6])
-		binaryCheck(t, len(got) == len(want), r)
-		scaled := slices.Clone(x)
-		for i := range scaled {
-			scaled[i] *= 2
-		}
-		twice, e := call(c, temp, scaled, mode, "-")
-		binaryCheck(t, e == nil && slices.Equal(got, twice), r, e)
-		exact, e := wide(c, float64(temp), conv[float64](toNumbers(x)), mode, "-")
-		binaryCheck(t, e == nil, r, e)
-		for i, y := range got {
-			binaryCheck(t, math.Abs(float64(y)-want[i]) <= number(t, r[7])*number(t, r[8])*float64(epsilon[T]()), r, got)
-			binaryCheck(t, y == T(exact[i]), "rounding", r)
-		}
-		derivativeProperties(t, c, float64(temp), toNumbers(x), mode, exact, wide)
+		checkDerivativeRow(t, c, temp, x, mode, r, got, call, wide)
 	}
 	wantRows, wantErrs := 21, 8
 	if regular {
@@ -147,14 +133,14 @@ func toNumbers[T Float](x []T) []float64 {
 
 func derivativeProperties(t *testing.T, c replayCase, temp float64, x []float64, mode string, d []float64, call func(replayCase, float64, []float64, string, string) ([]float64, error)) {
 	n := len(x)
-	sum, max := 0.0, 0.0
+	sum, largest := 0.0, 0.0
 	for _, v := range x {
 		sum += v
 	}
 	for _, v := range d {
-		max = math.Max(max, math.Abs(v))
+		largest = math.Max(largest, math.Abs(v))
 	}
-	bound := 256 * float64(epsilon[float64]()) * max
+	bound := 256 * float64(epsilon[float64]()) * largest
 	for i := range x {
 		row, col := 0.0, 0.0
 		for j := range x {
@@ -176,4 +162,22 @@ func derivativeProperties(t *testing.T, c replayCase, temp float64, x []float64,
 			binaryCheck(t, math.Abs(sum*(up[i]-down[i])/2e-6-d[i*n+j]) < 1e-6, "central difference", d)
 		}
 	}
+}
+
+func checkDerivativeRow[T Float](t *testing.T, c replayCase, temp T, x []T, mode string, r []string, got []T, call func(replayCase, T, []T, string, string) ([]T, error), wide func(replayCase, float64, []float64, string, string) ([]float64, error)) {
+	want := numbers(t, r[6])
+	binaryCheck(t, len(got) == len(want), r)
+	scaled := slices.Clone(x)
+	for i := range scaled {
+		scaled[i] *= 2
+	}
+	twice, e := call(c, temp, scaled, mode, "-")
+	binaryCheck(t, e == nil && slices.Equal(got, twice), r, e)
+	exact, e := wide(c, float64(temp), conv[float64](toNumbers(x)), mode, "-")
+	binaryCheck(t, e == nil, r, e)
+	for i, y := range got {
+		binaryCheck(t, math.Abs(float64(y)-want[i]) <= number(t, r[7])*number(t, r[8])*float64(epsilon[T]()), r, got)
+		binaryCheck(t, y == T(exact[i]), "rounding", r)
+	}
+	derivativeProperties(t, c, float64(temp), toNumbers(x), mode, exact, wide)
 }

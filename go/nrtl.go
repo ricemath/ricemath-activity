@@ -13,54 +13,44 @@ func modelLength(name string, got, need int, exact bool) error {
 	return nil
 }
 
-func modelScalar[T Float](name string, v T, positive bool) error {
-	if !isFinite(v) || v < 0 || (positive && v == 0) {
-		reason := "must be finite and at least 0"
-		if positive {
-			reason = "must be finite and greater than 0"
+func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error) {
+	sum := 0.0
+	for i, values := range fields {
+		name, need := names[i], n
+		if name == "v" && n == 0 {
+			return 0, invalid("v", "is too short")
 		}
-		return invalid(name, reason)
-	}
-	return nil
-}
-
-func modelSlice[T Float](name string, v []T, n int, positive bool) error {
-	if e := modelLength(name, len(v), n, true); e != nil {
-		return e
-	}
-	for _, a := range v {
-		if e := modelScalar(name, a, positive); e != nil {
-			return e
+		if name == "alpha" {
+			need = n * n
 		}
-	}
-	return nil
-}
-
-func modelComposition[T Float](x []T, n int) (float64, error) {
-	if e := modelLength("x", len(x), n, true); e != nil {
-		return 0, e
-	}
-	s := 0.0
-	for _, a := range x {
-		if e := modelScalar("x", a, false); e != nil {
+		if name == "t" {
+			need = 1
+		}
+		if e := modelLength(name, len(values), need, true); e != nil {
 			return 0, e
 		}
-		s += float64(a)
+		positive := name == "v" || name == "t"
+		for _, v := range values {
+			if !isFinite(v) || v < 0 || (positive && v == 0) {
+				reason := "must be finite and at least 0"
+				if positive {
+					reason = "must be finite and greater than 0"
+				}
+				return 0, invalid(name, reason)
+			}
+			if name == "x" {
+				sum += float64(v)
+			}
+		}
 	}
-	if !isFinite(s) || s <= 0 {
+	if !isFinite(sum) || sum <= 0 {
 		return 0, invalid("x", "the sum must be finite and greater than 0")
 	}
-	return s, nil
+	return sum, nil
 }
 
 func nrtlInputs[T Float](tau *Interaction[T], alpha []T, t T, x []T) (float64, error) {
-	if e := modelSlice("alpha", alpha, tau.n*tau.n, false); e != nil {
-		return 0, e
-	}
-	if e := modelScalar("t", t, true); e != nil {
-		return 0, e
-	}
-	return modelComposition(x, tau.n)
+	return modelInputs(tau.n, []string{"alpha", "t", "x"}, alpha, []T{t}, x)
 }
 
 func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (float64, float64) {

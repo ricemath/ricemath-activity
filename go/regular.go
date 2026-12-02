@@ -3,19 +3,7 @@ package activity
 import "math"
 
 func regularInputs[T Float](v, d []T, t T, x []T) (float64, error) {
-	if e := modelLength("v", len(v), 1, false); e != nil {
-		return 0, e
-	}
-	if e := modelSlice("v", v, len(v), true); e != nil {
-		return 0, e
-	}
-	if e := modelSlice("delta", d, len(v), false); e != nil {
-		return 0, e
-	}
-	if e := modelScalar("t", t, true); e != nil {
-		return 0, e
-	}
-	return modelComposition(x, len(v))
+	return modelInputs(len(v), []string{"v", "delta", "t", "x"}, v, d, []T{t}, x)
 }
 
 func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, float64) {

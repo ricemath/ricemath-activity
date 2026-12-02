@@ -96,19 +96,7 @@ func TestRegularLnGammaAndNrtlLnGammaProperties(t *testing.T) {
 					binaryCheck(t, math.Abs(lg[0]) < 1e-14 && math.Abs(g[0]) < 1e-14, "pure", lg, g)
 					continue
 				}
-				up, down := slices.Clone(x), slices.Clone(x)
-				up[0] += 1e-6
-				up[1] -= 1e-6
-				down[0] -= 1e-6
-				down[1] += 1e-6
-				u, e := call(c, 330, up, mode, "-")
-				d, f := call(c, 330, down, mode, "-")
-				binaryCheck(t, e == nil && f == nil, e, f)
-				gd := 0.0
-				for i := range x {
-					gd += x[i] * (u[i] - d[i]) / 2e-6
-				}
-				binaryCheck(t, math.Abs(gd) < 1e-8, "numeric Gibbs-Duhem", gd)
+				checkNumericDuhem(t, c, x, mode, call)
 				c32 := replayCase{}
 				for k, v := range c {
 					c32[k] = toNumbers(conv[float32](v))
@@ -157,4 +145,20 @@ func TestRegularFloryHugginsLnGammaAndNrtlLnGammaIdeal(t *testing.T) {
 	g, e = RegularGibbsExcess(v, delta, 300, x)
 	h, f := RegularFloryHugginsGibbsExcess(v, delta, 300, x)
 	binaryCheck(t, e == nil && f == nil && g == h, g, h)
+}
+
+func checkNumericDuhem(t *testing.T, c replayCase, x []float64, mode string, call func(replayCase, float64, []float64, string, string) ([]float64, error)) {
+	up, down := slices.Clone(x), slices.Clone(x)
+	up[0] += 1e-6
+	up[1] -= 1e-6
+	down[0] -= 1e-6
+	down[1] += 1e-6
+	u, e := call(c, 330, up, mode, "-")
+	d, f := call(c, 330, down, mode, "-")
+	binaryCheck(t, e == nil && f == nil, e, f)
+	gd := 0.0
+	for i := range x {
+		gd += x[i] * (u[i] - d[i]) / 2e-6
+	}
+	binaryCheck(t, math.Abs(gd) < 1e-8, "numeric Gibbs-Duhem", gd)
 }
