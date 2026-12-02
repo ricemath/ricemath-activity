@@ -12,3 +12,4 @@ Focused race tests passed for both precisions; running lint and the full gate.
 Split replay parsing to meet complexity limits; kept fixture success and expected-error assertions.
 Lint passes with no exceptions. Full gate has passed fixture integrity, Rust lint, Rust/C tests; remaining gate steps are running.
 Gate stopped at staticcheck because its default cache is read-only; rerunning with tool caches in /tmp.
+- 2026-12-02T17:39:59Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/worker-notes/demand-3cfd842d15194acd954f2bdbaa8b39f1.md, go/float.go, go/groups.go, go/groups_test.go, go/interaction.go, go/interaction_test.go.
