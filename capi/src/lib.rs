@@ -1,6 +1,10 @@
 //! Stateless C bindings for activity models.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
+// Hosted static and dynamic libraries use the platform panic runtime.
+// Freestanding targets keep the no_std panic handler below.
+#[cfg(all(not(feature = "std"), not(target_os = "none")))]
+extern crate std;
 use ricemath_activity::{Error, Float, Interaction, binary, wilson};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
