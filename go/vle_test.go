@@ -8,14 +8,14 @@ import (
 
 func vleCall[T Float](c replayCase, temp T, z []T, dew bool) ([]T, error) {
 	n := rowLen(c, "n", len(z))
-	lambda, err := NewInteraction(n, conv[T](c["a"]), conv[T](c["b"]), conv[T](c["e"]), conv[T](c["f"]))
-	if err != nil {
-		return nil, err
+	gamma := func(x, lg []T) error {
+		out, err := wilsonCall(c, temp, x, false)
+		copy(lg, out)
+		return err
 	}
-	w := make([]float64, n)
-	gamma := func(x, lg []T) error { return WilsonLnGamma(&lambda, temp, x, w, lg) }
 	out, psat := make([]T, rowLen(c, "out", n)), conv[T](c["psat"])
 	var p T
+	var err error
 	if dew {
 		p, err = DewPressure(psat, z, gamma, make([]T, rowLen(c, "work", n)), out)
 	} else {
@@ -23,21 +23,6 @@ func vleCall[T Float](c replayCase, temp T, z []T, dew bool) ([]T, error) {
 	}
 	return append([]T{p}, out...), err
 }
-
-func replayVLE[T Float](t *testing.T) {
-	counts := map[string][2]int{"bubble_pressure": {113, 7}, "dew_pressure": {114, 8}}
-	if is32[T]() {
-		counts = map[string][2]int{"bubble_pressure": {109, 9}, "dew_pressure": {110, 10}}
-	}
-	for key, count := range counts {
-		r := replay(t, fileOf[T](), key, func(c replayCase, temp T, z []T) ([]T, error) { return vleCall(c, temp, z, key == "dew_pressure") })
-		binaryCheck(t, r.Rows == count[0] && r.ErrorRows == count[1], key, r)
-		t.Logf("%s %s: %+v", fileOf[T](), key, r)
-	}
-}
-
-// Given both generated files, when bubble and dew functions replay, then all pressure, fraction and error rows agree.
-func TestBubblePressureDewPressureReplay(t *testing.T) { replayVLE[float64](t); replayVLE[float32](t) }
 
 // Given liquid mixtures including pure endpoints, when bubble/dew/bubble runs, then pressures and compositions round trip.
 func TestBubblePressureDewPressureRoundTrips(t *testing.T) {
