@@ -29,12 +29,11 @@ func vleComposition[T Float](name string, x []T, n int) (float64, error) {
 	return sum, nil
 }
 
-// BubblePressure returns p=sum_i ((x_i/sum(x))*exp(ln_gamma_i))*psat_i,
-// in the pressure unit of psat, and writes normalized vapor fractions into y.
-// lnGamma writes dimensionless activity logarithms for the liquid amounts x.
-// InvalidInputError checks nonempty positive finite psat, composition x, then y
-// (exactly len(psat)). Closure errors propagate. NoValueError reports nonfinite
-// pressure or fractions in the output type. Outputs are unspecified on error.
+// BubblePressure returns p=sum_i ((x_i/sum(x))*exp(ln_gamma_i))*psat_i in psat units;
+// y receives vapor fractions. lnGamma writes dimensionless logarithms for x.
+// InvalidInputError checks nonempty positive finite psat, composition x, then y (length n).
+// Closure errors propagate; NoValueError reports nonfinite pressure or fractions after rounding.
+// Outputs are unspecified on error.
 func BubblePressure[T Float](psat, x []T, lnGamma func([]T, []T) error, y []T) (T, error) {
 	if err := vlePressures(psat); err != nil {
 		return 0, err
@@ -79,14 +78,12 @@ func dewFractions[T Float](psat, y, lg, x []T, s, p float64) (float64, error) {
 	return dx, nil
 }
 
-// DewPressure returns p=1/sum_i ((y_i/sum(y))/(exp(ln_gamma_i)*psat_i)),
-// in the pressure unit of psat, and writes liquid fractions into x.
-// lnGamma writes liquid activity logarithms; work stores len(psat) logarithms.
-// InvalidInputError checks nonempty positive finite psat, composition y, work
-// (at least len(psat)), then x (exactly len(psat)). Closure errors propagate.
-// NoValueError reports nonfinite stored values. NotConvergedError reports
-// DewSteps iterations without both pressure and composition convergence at 16 eps.
-// Outputs are unspecified on error; scratch entries beyond len(psat) are untouched.
+// DewPressure returns p=1/sum_i ((y_i/sum(y))/(exp(ln_gamma_i)*psat_i)) in psat units;
+// x receives liquid fractions. lnGamma writes logarithms into work (at least n entries).
+// InvalidInputError checks positive finite nonempty psat, composition y, work, then x (length n).
+// Closure errors propagate; NoValueError reports nonfinite stored values; NotConvergedError
+// reports DewSteps iterations without pressure and fraction convergence at 16 eps.
+// Outputs are unspecified on error; work entries beyond n are untouched.
 func DewPressure[T Float](psat, y []T, lnGamma func([]T, []T) error, work, x []T) (T, error) {
 	if err := vlePressures(psat); err != nil {
 		return 0, err

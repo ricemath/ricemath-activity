@@ -8,14 +8,13 @@ import (
 
 func vleCall[T Float](c replayCase, temp T, z []T, dew bool) ([]T, error) {
 	n := rowLen(c, "n", len(z))
-	gamma := func(x, lg []T) error {
-		out, err := wilsonCall(c, temp, x, false)
-		copy(lg, out)
-		return err
+	lambda, err := NewInteraction(n, conv[T](c["a"]), conv[T](c["b"]), conv[T](c["e"]), conv[T](c["f"]))
+	if err != nil {
+		return nil, err
 	}
+	gamma := func(x, lg []T) error { return WilsonLnGamma(&lambda, temp, x, make([]float64, n), lg) }
 	out, psat := make([]T, rowLen(c, "out", n)), conv[T](c["psat"])
 	var p T
-	var err error
 	if dew {
 		p, err = DewPressure(psat, z, gamma, make([]T, rowLen(c, "work", n)), out)
 	} else {
@@ -87,22 +86,16 @@ func TestBubblePressureDewPressureNonfiniteAndIterationLimit(t *testing.T) {
 		}
 		return nil
 	}
-	for _, c := range []struct {
-		callback func([]float64, []float64) error
-		want     error
-	}{{fail, sentinel}, {bad, ErrNoValue}} {
-		_, a := BubblePressure([]float64{1, 1}, []float64{1, 1}, c.callback, out)
-		_, b := DewPressure([]float64{1, 1}, []float64{1, 1}, c.callback, work, out)
-		binaryCheck(t, errors.Is(a, c.want) && errors.Is(b, c.want), a, b)
+	for want, callback := range map[error]func([]float64, []float64) error{sentinel: fail, ErrNoValue: bad} {
+		_, a := BubblePressure([]float64{1, 1}, []float64{1, 1}, callback, out)
+		_, b := DewPressure([]float64{1, 1}, []float64{1, 1}, callback, work, out)
+		binaryCheck(t, errors.Is(a, want) && errors.Is(b, want), a, b)
 	}
 	calls := 0
 	oscillate := func(_, lg []float64) error {
 		calls++
 		for i := range lg {
-			lg[i] = -1
-			if calls%2 == 0 {
-				lg[i] = 1
-			}
+			lg[i] = float64(1 - 2*(calls%2))
 		}
 		return nil
 	}
