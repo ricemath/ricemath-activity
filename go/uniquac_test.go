@@ -18,16 +18,12 @@ func uniquacCall[T Float](c replayCase, temp T, x []T, key string) ([]T, error) 
 		v, e := UniquacGibbsExcess(r, q, &tau, temp, x)
 		return []T{v}, e
 	}
-	size := n
+	size, gamma := n, UniquacLnGamma[T]
 	if strings.HasSuffix(key, "_dn") {
-		size *= n
+		size, gamma = n*n, UniquacLnGammaDn[T]
 	}
 	work, out := make([]float64, rowLen(c, "work", n)), make([]T, rowLen(c, "out", size))
-	if strings.HasSuffix(key, "_dn") {
-		err = UniquacLnGammaDn(r, q, &tau, temp, x, work, out)
-	} else {
-		err = UniquacLnGamma(r, q, &tau, temp, x, work, out)
-	}
+	err = gamma(r, q, &tau, temp, x, work, out)
 	return out, err
 }
 
@@ -177,7 +173,7 @@ func TestUniquacLnGammaIdealLimitAndIdealDerivative(t *testing.T) {
 		{replayCase{"n": {3}, "r": {1.4, 1.4, 1.4}, "q": {1.1, 1.1, 1.1}}, []float64{0.2, 0.3, 0.5}, []string{"uniquac_ln_gamma", "uniquac_gibbs_excess"}},
 		{replayCase{"n": {2}, "r": {1, 1}, "q": {1, 1}}, []float64{0.2, 0.8}, []string{"uniquac_ln_gamma_dn"}},
 	} {
-		for _, key := range keys {
+		for _, key := range item.keys {
 			y, e := uniquacCall(item.c, 300.0, item.x, key)
 			binaryCheck(t, e == nil, e)
 			for _, v := range y {
