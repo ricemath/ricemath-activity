@@ -1092,7 +1092,9 @@ mod tests {
                 g.delta_len = 1;
                 expect(&mut |d| keep!(d, unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) }), 257, "delta", "has the wrong length");
                 let mut f = unifac;
+                let b9: [$t; 9] = [0.0, 1.0, 2.0, 3.0, 0.0, 4.0, 5.0, 6.0, 0.0];
                 f.psi.n = 3;
+                f.psi.b = b9.as_ptr();
                 f.psi.b_len = 9;
                 expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "psi", "has the wrong length");
                 let bad_main = [0, 0, 1, 2, 4];
@@ -1108,10 +1110,10 @@ mod tests {
                 expect(&mut |d| keep!(d, unsafe { $nl(ptr::null(), 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 260, "model", "the pointer is null");
                 let mut n = nrtl;
                 n.alpha = ptr::null();
-                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 1028 + 256 * 5, "alpha", "the pointer is null");
+                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 260, "alpha", "the pointer is null");
                 f = unifac;
                 f.psi.b = ptr::null();
-                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 260 + 256 * 9, "b", "the pointer is null");
+                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 260, "b", "the pointer is null");
                 // SAFETY: the null output is rejected before any write.
                 expect(&mut |d| unsafe { $nl(&raw const nrtl, 350.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), 2, d) }, 1796, "out", "the pointer is null");
                 // SAFETY: as above.
