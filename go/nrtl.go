@@ -3,14 +3,10 @@ package activity
 import "math"
 
 func modelLength(name string, got, need int, exact bool) error {
-	if (exact && got != need) || got < need {
-		reason := "is too short"
-		if exact {
-			reason = "has the wrong length"
-		}
-		return invalid(name, reason)
+	if got >= need && (!exact || got == need) {
+		return nil
 	}
-	return nil
+	return invalid(name, map[bool]string{true: "has the wrong length", false: "is too short"}[exact])
 }
 
 func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error) {
