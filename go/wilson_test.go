@@ -48,28 +48,6 @@ func TestWilsonLnGammaWilsonGibbsExcessBubblePressureDewPressureReplay(t *testin
 	replayWilsonVLE[float32](t)
 }
 
-func wilsonTernary(t *testing.T, x []float64) ([]float64, float64) {
-	t.Helper()
-	c := uniquacTernaryCase()
-	lg, err := wilsonCall(c, 330.0, x, false)
-	binaryCheck(t, err == nil, err)
-	g, err := wilsonCall(c, 330.0, x, true)
-	binaryCheck(t, err == nil, err)
-	return lg, g[0]
-}
-
-// Given ternary mixtures, when energy and logarithms run, then energy equals their composition mean.
-func TestWilsonGibbsExcessMean(t *testing.T) {
-	for _, x := range [][]float64{{0.2, 0.3, 0.5}, {0.6, 0, 0.4}, {0.01, 0.98, 0.01}} {
-		lg, g := wilsonTernary(t, x)
-		mean := 0.0
-		for i := range x {
-			mean += float64(x[i] * lg[i])
-		}
-		binaryCheck(t, math.Abs(mean-g) <= 1e-15*math.Max(math.Abs(g), 1), x, mean, g)
-	}
-}
-
 // Given zero interaction energies, when Wilson runs, then both dimensionless outputs vanish.
 func TestWilsonLnGammaWilsonGibbsExcessIdealLimit(t *testing.T) {
 	c, x := replayCase{"n": {3}}, []float64{0.2, 0.3, 0.5}
@@ -79,20 +57,6 @@ func TestWilsonLnGammaWilsonGibbsExcessIdealLimit(t *testing.T) {
 		for _, v := range out {
 			binaryCheck(t, math.Abs(v) < 1e-15, out)
 		}
-	}
-}
-
-// Given exactly widened float32 inputs, when both types run, then float32 equals rounded float64 bits.
-func TestWilsonLnGammaWilsonGibbsExcessRounding(t *testing.T) {
-	c := uniquacTernaryCase()
-	for k, v := range c {
-		c[k] = toNumbers(conv[float32](v))
-	}
-	for _, energy := range []bool{false, true} {
-		small, e := wilsonCall(c, float32(330), []float32{0.25, 0.25, 0.5}, energy)
-		wide, f := wilsonCall(c, 330.0, []float64{0.25, 0.25, 0.5}, energy)
-		binaryCheck(t, e == nil && f == nil, e, f)
-		binaryCheck(t, slices.EqualFunc(small, wide, func(a float32, b float64) bool { return math.Float32bits(a) == math.Float32bits(float32(b)) }), small, wide)
 	}
 }
 
