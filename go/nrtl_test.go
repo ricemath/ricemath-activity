@@ -2,7 +2,6 @@ package activity
 
 import (
 	"math"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -50,10 +49,7 @@ func modelCall[T Float](c replayCase, temp T, x []T, key, bad string) ([]T, erro
 			v, e := NrtlGibbsExcess(&tau, a, temp, x)
 			return []T{v}, e
 		}
-		f := NrtlLnGamma[T]
-		if dn {
-			f = NrtlLnGammaDn[T]
-		}
+		f := map[bool]func(*Interaction[T], []T, T, []T, []float64, []T) error{false: NrtlLnGamma[T], true: NrtlLnGammaDn[T]}[dn]
 		e = f(&tau, a, temp, x, make([]float64, rowLen(c, "work", w)), out)
 		return out, e
 	}
@@ -68,25 +64,12 @@ func modelCall[T Float](c replayCase, temp T, x []T, key, bad string) ([]T, erro
 	case "x":
 		x[0] = T(math.NaN())
 	}
-	flory := strings.Contains(key, "flory")
 	if energy {
-		f := RegularGibbsExcess[T]
-		if flory {
-			f = RegularFloryHugginsGibbsExcess[T]
-		}
+		f := map[string]func([]T, []T, T, []T) (T, error){"regular_gibbs_excess": RegularGibbsExcess[T], "regular_flory_huggins_gibbs_excess": RegularFloryHugginsGibbsExcess[T]}[key]
 		g, e := f(v, d, temp, x)
 		return []T{g}, e
 	}
-	f := RegularLnGamma[T]
-	if flory {
-		f = RegularFloryHugginsLnGamma[T]
-	}
-	if dn {
-		f = RegularLnGammaDn[T]
-		if flory {
-			f = RegularFloryHugginsLnGammaDn[T]
-		}
-	}
+	f := map[string]func([]T, []T, T, []T, []T) error{"regular_ln_gamma": RegularLnGamma[T], "regular_flory_huggins_ln_gamma": RegularFloryHugginsLnGamma[T], "regular_ln_gamma_dn": RegularLnGammaDn[T], "regular_flory_huggins_ln_gamma_dn": RegularFloryHugginsLnGammaDn[T]}[key]
 	e := f(v, d, temp, x, out)
 	return out, e
 }
@@ -96,9 +79,16 @@ func TestNrtlLnGammaAndRegularLnGammaReplay(t *testing.T) {
 	replayModels[float64](t)
 	replayModels[float32](t)
 }
+
 func replayModels[T Float](t *testing.T) {
 	for key, count := range map[string][2]int{"nrtl_ln_gamma": {286, 22}, "nrtl_gibbs_excess": {136, 19}, "regular_ln_gamma": {152, 14}, "regular_gibbs_excess": {74, 13}, "regular_flory_huggins_ln_gamma": {152, 14}, "regular_flory_huggins_gibbs_excess": {74, 13}} {
-		r := replay[T](t, fileOf[T](), key, func(c replayCase, temp T, x []T) ([]T, error) { return modelCall(c, temp, x, key, "-") })
+		r := replay[T](t, fileOf[T](), key, func(c replayCase, temp T, x []T) ([]T, error) {
+			y, e := modelCall(c, temp, x, key, "-")
+			if e == nil {
+				checkModelProperties(t, c, float64(temp), toNumbers(x), key, toNumbers(y))
+			}
+			return y, e
+		})
 		t.Logf("%s %s: %+v", fileOf[T](), key, r)
 		binaryCheck(t, r.Rows == count[0] && r.ErrorRows == count[1], key, r)
 	}
@@ -120,13 +110,18 @@ func replayModels[T Float](t *testing.T) {
 				continue
 			}
 			binaryCheck(t, e == nil, r, e)
-			replayValues(t, r, true, got, strings.Join(r, " "), t.Errorf)
+			replayValues(t, r, true, got, strings.Join(r, " "), func(ok bool, f string, a ...any) {
+				if !ok {
+					t.Errorf(f, a...)
+				}
+			})
 			checkModelProperties(t, c, float64(temp), toNumbers(x), r[0], toNumbers(got))
 		}
 		binaryCheck(t, rows == count[0] && errs == count[1], name, rows, errs)
 		t.Logf("%s: rows=%d errors=%d", file, rows, errs)
 	}
 }
+
 func toNumbers[T Float](x []T) []float64 {
 	out := make([]float64, len(x))
 	for i, v := range x {
