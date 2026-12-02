@@ -11,14 +11,12 @@ func uniquacSize(phi, th, q float64) float64 { return math.Log(phi) + float64((5
 
 func uniquacChecked[T Float](r, q []T, n int, t T, x []T) (uniquacTerms, error) {
 	var terms uniquacTerms
-	for _, field := range []struct {
-		name   string
-		values []T
-	}{{"r", r}, {"q", q}} {
-		if err := modelLength(field.name, len(field.values), n, true); err != nil {
+	for i, values := range [][]T{r, q} {
+		name := []string{"r", "q"}[i]
+		if err := modelLength(name, len(values), n, true); err != nil {
 			return terms, err
 		}
-		if err := positiveSlice(field.name, field.values); err != nil {
+		if err := positiveSlice(name, values); err != nil {
 			return terms, err
 		}
 	}
@@ -31,9 +29,7 @@ func uniquacChecked[T Float](r, q []T, n int, t T, x []T) (uniquacTerms, error) 
 		xn := float64(xj) / s
 		terms.rbar += float64(xn * float64(r[j]))
 		terms.qbar += float64(xn * float64(q[j]))
-	}
-	for j, xj := range x {
-		terms.sumL += float64((float64(xj) / s) * uniquacL(float64(r[j]), float64(q[j])))
+		terms.sumL += float64(xn * uniquacL(float64(r[j]), float64(q[j])))
 	}
 	return terms, nil
 }
@@ -46,10 +42,14 @@ func uniquacTau[T Float](tau *Interaction[T], u uniquacTerms, i, j int) float64 
 	return math.Exp(tau.eval(i, j, u.t, u.lnT))
 }
 
-func uniquacSegment[T Float](tau *Interaction[T], q, x []T, u uniquacTerms, i int) float64 {
+func uniquacSegment[T Float](tau *Interaction[T], q, x []T, u uniquacTerms, i, k int) float64 {
 	acc := 0.0
 	for j := range x {
-		acc += float64(uniquacTheta(q, x, u, j) * uniquacTau(tau, u, j, i))
+		theta := uniquacTheta(q, x, u, j)
+		if k >= 0 {
+			theta = uniquacDTheta(q, x, u, j, k)
+		}
+		acc += float64(theta * uniquacTau(tau, u, j, i))
 	}
 	return acc
 }
@@ -73,25 +73,17 @@ func uniquacDTheta[T Float](q, x []T, u uniquacTerms, j, k int) float64 {
 	return (first - float64(uniquacTheta(q, x, u, j)*float64(q[k]))) / u.qbar
 }
 
-func uniquacDSegment[T Float](tau *Interaction[T], q, x []T, u uniquacTerms, i, k int) float64 {
-	acc := 0.0
-	for j := range x {
-		acc += float64(uniquacDTheta(q, x, u, j, k) * uniquacTau(tau, u, j, i))
-	}
-	return acc
-}
-
 func uniquacDAt[T Float](r, q []T, tau *Interaction[T], x []T, work []float64, u uniquacTerms, i, k int) float64 {
 	phi, th, area := float64(r[i])/u.rbar, float64(q[i])/u.qbar, float64(q[i])
 	dphi := -phi * ((float64(r[k]) - u.rbar) / u.rbar)
 	dth := -th * ((float64(q[k]) - u.qbar) / u.qbar)
 	dl := uniquacL(float64(r[k]), float64(q[k])) - u.sumL
 	comb := ((dphi/phi + float64((5*area)*(dth/th-dphi/phi))) - float64(dphi*u.sumL)) - float64(phi*dl)
-	acc := uniquacDSegment(tau, q, x, u, i, k) / work[i]
+	acc := uniquacSegment(tau, q, x, u, i, k) / work[i]
 	for j := range x {
 		bigT, tij := work[j], uniquacTau(tau, u, i, j)
 		first := (uniquacDTheta(q, x, u, j, k) * tij) / bigT
-		second := ((uniquacTheta(q, x, u, j) * tij) * uniquacDSegment(tau, q, x, u, j, k)) / (bigT * bigT)
+		second := ((uniquacTheta(q, x, u, j) * tij) * uniquacSegment(tau, q, x, u, j, k)) / (bigT * bigT)
 		acc += first - second
 	}
 	return comb - float64(area*acc)
@@ -114,7 +106,7 @@ func uniquacGamma[T Float](r, q []T, tau *Interaction[T], t T, x []T, work []flo
 		return err
 	}
 	for i := range x {
-		work[i] = uniquacSegment(tau, q, x, u, i)
+		work[i] = uniquacSegment(tau, q, x, u, i, -1)
 	}
 	for i := range out {
 		var v float64
@@ -155,7 +147,7 @@ func UniquacGibbsExcess[T Float](r, q []T, tau *Interaction[T], t T, x []T) (T, 
 	for i, xi := range x {
 		xn, area := float64(xi)/u.s, float64(q[i])
 		phi, th := float64(r[i])/u.rbar, area/u.qbar
-		bigT := uniquacSegment(tau, q, x, u, i)
+		bigT := uniquacSegment(tau, q, x, u, i, -1)
 		size += float64(xn * uniquacSize(phi, th, area))
 		res += float64((area * xn) * math.Log(bigT))
 	}
