@@ -1,20 +1,23 @@
 package activity
 
-import "math"
+import (
+	"errors"
+	"math"
+)
 
 // DewSteps is the maximum number of successive-substitution steps.
 const DewSteps uint32 = 200
 
-func vlePressures[T Float](psat []T) error {
+func vleInputs[T Float](name string, psat, x []T) (float64, error) {
 	if err := modelLength("psat", len(psat), 1, false); err != nil {
-		return err
+		return 0, err
 	}
-	return positiveSlice("psat", psat)
-}
-
-func vleComposition[T Float](name string, x []T, n int) (float64, error) {
-	sum, err := modelInputs(n, []string{"x"}, x)
-	if input, ok := err.(*InvalidInputError); ok {
+	if err := positiveSlice("psat", psat); err != nil {
+		return 0, err
+	}
+	sum, err := modelInputs(len(psat), []string{"x"}, x)
+	var input *InvalidInputError
+	if errors.As(err, &input) {
 		input.Name = name
 	}
 	return sum, err
@@ -24,10 +27,7 @@ func vleComposition[T Float](name string, x []T, n int) (float64, error) {
 // InvalidInputError checks psat (nonempty, positive, finite), composition x, then y (length n).
 // Closure errors propagate; NoValueError reports nonfinite pressure or fractions after rounding.
 func BubblePressure[T Float](psat, x []T, lnGamma func([]T, []T) error, y []T) (T, error) {
-	if err := vlePressures(psat); err != nil {
-		return 0, err
-	}
-	s, err := vleComposition("x", x, len(psat))
+	s, err := vleInputs("x", psat, x)
 	if err != nil {
 		return 0, err
 	}
@@ -71,11 +71,8 @@ func dewFractions[T Float](psat, y, lg, x []T, s, p float64) (float64, error) {
 // InvalidInputError checks psat (nonempty, positive, finite), composition y, work (at least n), then x (length n).
 // Closure errors propagate; NoValueError reports nonfinite stored values; NotConvergedError reports DewSteps iterations without pressure and fraction convergence at 16 eps.
 func DewPressure[T Float](psat, y []T, lnGamma func([]T, []T) error, work, x []T) (T, error) {
-	if err := vlePressures(psat); err != nil {
-		return 0, err
-	}
 	n := len(psat)
-	s, err := vleComposition("y", y, n)
+	s, err := vleInputs("y", psat, y)
 	if err != nil {
 		return 0, err
 	}

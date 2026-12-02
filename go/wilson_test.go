@@ -1,6 +1,7 @@
 package activity
 
 import (
+	"io/fs"
 	"math"
 	"os"
 	"regexp"
@@ -89,7 +90,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	names := map[string]bool{}
 	declaration := regexp.MustCompile(`(?m)^pub (?:const )?fn ([A-Za-z_][A-Za-z0-9_]*)`)
 	for _, module := range []string{"binary", "nrtl", "regular", "unifac", "unifac_dortmund", "uniquac", "vle", "wilson"} {
-		source, err := os.ReadFile("../src/" + module + ".rs")
+		source, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
 		binaryCheck(t, err == nil, err)
 		sourceText, _, _ := strings.Cut(string(source), "#[cfg(test)]")
 		for _, match := range declaration.FindAllStringSubmatch(sourceText, -1) {
