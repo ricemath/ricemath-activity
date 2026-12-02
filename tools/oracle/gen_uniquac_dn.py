@@ -56,15 +56,15 @@ def second(c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     """Route S: central differences of activity logarithms in mole amounts."""
     with mp.workdps(250):
         h, xs = mp.mpf("1e-150"), [mp.mpf(v) for v in x]
-        cols = []
-        for k in range(len(x)):
-            up, down = xs.copy(), xs.copy()
-            up[k] += h
-            down[k] -= h
-            u = fm.uniquac_ln_gamma(fm.Mp(), c, t, up)
-            d = fm.uniquac_ln_gamma(fm.Mp(), c, t, down)
-            cols.append([sum(xs) * (a - z) / (2 * h) for a, z in zip(u, d, strict=True)])
-        return [cols[k][i] for i in range(len(x)) for k in range(len(x))]
+        n, tot = len(x), sum(xs)
+
+        def lng(k: int, sign: int) -> list[fm.Num]:
+            return fm.uniquac_ln_gamma(fm.Mp(), c, t,
+                                       [v + (sign * h if j == k else 0) for j, v in enumerate(xs)])
+
+        diffs = [[tot * (u - d) / (2 * h) for u, d in zip(lng(k, 1), lng(k, -1), strict=True)]
+                 for k in range(n)]
+        return [diffs[k][i] for i in range(n) for k in range(n)]
 
 
 def generate(date: str) -> None:
