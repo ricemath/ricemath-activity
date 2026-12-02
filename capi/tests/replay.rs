@@ -172,6 +172,57 @@ macro_rules! core_call {
         $f(&groups, &psi, $($tail),*)
     }};
 }
+// Names that belong to each C parameter position, written out here and not taken from the binding.
+fn params(family: &str, mode: &str) -> Vec<Vec<&'static str>> {
+    let head: Vec<&'static str> = match family {
+        "binary" => return vec![vec!["a12"], vec!["a21"], vec!["x1"], vec!["out"]],
+        "wilson" => vec!["lambda", "n", "a", "b", "e", "f"],
+        "nrtl" => vec!["model", "n", "a", "b", "e", "f", "alpha"],
+        "uniquac" => vec!["model", "n", "a", "b", "e", "f", "r", "q"],
+        "regular" => vec!["model", "v", "delta"],
+        "unifac" => vec![
+            "model", "n", "m", "r", "q", "main", "nu", "psi", "a", "b", "e", "f",
+        ],
+        _ => panic!("unknown family {family}"),
+    };
+    let tail: &[&'static str] = match mode {
+        "vector" => &["t", "x", "x_len", "work", "work_len", "out", "out_len"],
+        "regular_vector" => &["t", "x", "x_len", "out", "out_len"],
+        "scalar_work" => &["t", "x", "x_len", "work", "work_len", "out"],
+        _ => &["t", "x", "x_len", "out"],
+    };
+    core::iter::once(head)
+        .chain(tail.iter().map(|&n| vec![n]))
+        .collect()
+}
+// Every byte of the caller struct starts as 0x5a; the struct has no padding.
+fn filled() -> RmActivityErrorDetail {
+    let byte = 0x5a;
+    RmActivityErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: 0x5a5a_5a5a,
+        expected: 0x5a5a_5a5a_5a5a_5a5a,
+        found: 0x5a5a_5a5a_5a5a_5a5a,
+        index: 0x5a5a_5a5a_5a5a_5a5a,
+        expected_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
+        found_value: f64::from_bits(0x5a5a_5a5a_5a5a_5a5a),
+        field: [0x5a; 32],
+        reason: [0x5a; 128],
+    }
+}
+fn zero() -> RmActivityErrorDetail {
+    RmActivityErrorDetail {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    }
+}
 // Each mode supplies only the trailing arguments that differ across C signatures.
 #[rustfmt::skip]
 macro_rules! invoke {
@@ -237,6 +288,8 @@ type Call<T> = (
     Vec<T>,
     &'static str,
     &'static str,
+    RmActivityErrorDetail,
+    i32,
 );
 trait Api: Float {
     fn bits(self) -> u64;
@@ -268,10 +321,18 @@ macro_rules! dispatch {
                     let mut o = vec![Self::from_f64(-12345.0); len];
                     let mut co = o.clone();
                     let _ = (t, &mut cw, &mut co, &mut w);
-                    let detail = ptr::null_mut();
+                    let mut filled_detail = filled();
+                    let detail = &raw mut filled_detail;
                     let c = select!($which, $wide, $narrow);
                     let (result, code) = invoke!($family, $mode, core_api::$module::$name, c, p, t, x, cw, co, w, o, detail);
-                    Some((result, code, o, family, mode))
+                    // A second call on fresh inputs and outputs with a null detail must give the same code.
+                    let (mut w2, mut o2) = (vec![0.0; w.len()], vec![Self::from_f64(-12345.0); o.len()]);
+                    let (mut cw2, mut co2) = (w2.clone(), o2.clone());
+                    let _ = (&mut cw2, &mut co2, &mut w2, &mut o2);
+                    let null_detail = ptr::null_mut();
+                    let (again, null_code) = invoke!($family, $mode, core_api::$module::$name, c, p, t, x, cw2, co2, w2, o2, null_detail);
+                    let _: &Result<Vec<Self>, Error> = &again;
+                    Some((result, code, o, family, mode, filled_detail, null_code))
                 },)* _ => None }
             }
         }
@@ -279,13 +340,22 @@ macro_rules! dispatch {
 }
 table!(dispatch);
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 struct Outcome {
     code: i32,
+    detail: RmActivityErrorDetail,
     bits: Vec<u64>,
 }
-fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool)> {
-    let (result, code, out, family, mode) = T::call(row, case)?;
+fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool, bool)> {
+    let (result, code, out, family, mode, detail, null_code) = T::call(row, case)?;
+    let table = params(family, mode);
+    let names: Vec<&[&str]> = table.iter().map(Vec::as_slice).collect();
+    // The detail is the binding's own rendering after an error and all zero after success.
+    let detail_ok = null_code == code
+        && detail
+            == result
+                .as_ref()
+                .map_or_else(|e| fault_of(e, &names).detail(), |_| zero());
     let bits: Vec<_> = out.iter().copied().map(T::bits).collect();
     let (want, equal) = match result {
         Ok(values) => (
@@ -306,7 +376,7 @@ fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool)> {
     } else {
         bits
     };
-    Some((Outcome { code, bits }, want, equal))
+    Some((Outcome { code, detail, bits }, want, equal, detail_ok))
 }
 fn replay<T: Api>(file: &str, text: &'static str) {
     let cases = cases();
@@ -318,14 +388,14 @@ fn replay<T: Api>(file: &str, text: &'static str) {
             skipped += 1;
             continue;
         }
-        let (got, want, equal) = check::<T>(&row, &cases[&row.case]).unwrap();
+        let (got, want, equal, detail_ok) = check::<T>(&row, &cases[&row.case]).unwrap();
         total += 1;
         invalid += usize::from(want & 255 == 1);
         no_value += usize::from(want == 2);
         *seen.entry(row.key).or_insert(0) += 1;
-        if (got.code != want || !equal) && failures.len() < 20 {
+        if (got.code != want || !equal || !detail_ok) && failures.len() < 20 {
             failures.push(format!(
-                "{file}:{} {} case {}: C {}, core {want}, bits equal {equal}",
+                "{file}:{} {} case {}: C {}, core {want}, bits equal {equal}, detail equal {detail_ok}",
                 row.line, row.key, row.case, got.code
             ));
         }
@@ -363,9 +433,9 @@ fn concurrent_replay() {
     let baseline: Vec<_> = rows
         .iter()
         .map(|r| {
-            let (out, want, equal) = check::<f64>(r, &cases[&r.case]).unwrap();
+            let (out, want, equal, detail_ok) = check::<f64>(r, &cases[&r.case]).unwrap();
             assert_eq!(out.code, want, "{r:?}");
-            assert!(equal, "{r:?}");
+            assert!(equal && detail_ok, "{r:?}");
             out
         })
         .collect();
@@ -388,8 +458,9 @@ fn concurrent_replay() {
                     for offset in 0..rows.len() {
                         let i = (offset + start) % rows.len();
                         let row = &rows[i];
-                        let (out, want, equal) = check::<f64>(row, &cases[&row.case]).unwrap();
-                        assert!(equal && out.code == want, "{row:?}");
+                        let (out, want, equal, detail_ok) =
+                            check::<f64>(row, &cases[&row.case]).unwrap();
+                        assert!(equal && detail_ok && out.code == want, "{row:?}");
                         assert_eq!(out, baseline[i], "{row:?}");
                     }
                 }
