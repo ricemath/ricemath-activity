@@ -13,10 +13,8 @@ func wilsonSum[T Float](lambda *Interaction[T], temp, lnT float64, x []T, sum fl
 	return acc
 }
 
-// WilsonLnGamma writes dimensionless ln gamma_i=(1-ln S_i)-sum_k (xn_k*Lambda_ki)/S_k,
-// S_i=sum_j xn_j*Lambda_ij, xn=x/sum(x), Lambda=exp(E(t)), t in K; zero amounts are allowed.
-// InvalidInputError checks t, x, work (at least WilsonWork*n), then out (exactly n).
-// NoValueError reports nonfinite results or rounding overflow. Outputs are unspecified on error.
+// WilsonLnGamma writes dimensionless ln gamma_i=(1-ln S_i)-sum_k (xn_k*Lambda_ki)/S_k, S_i=sum_j xn_j*Lambda_ij, xn=x/sum(x), Lambda=exp(E(t)), t in K.
+// InvalidInputError checks t, x (zero amounts allowed), work (at least WilsonWork*n), then out (exactly n); NoValueError reports nonfinite results or rounding overflow.
 func WilsonLnGamma[T Float](lambda *Interaction[T], t T, x []T, work []float64, out []T) error {
 	s, err := modelInputs(lambda.n, []string{"t", "x"}, []T{t}, x)
 	if err != nil {
@@ -44,10 +42,8 @@ func WilsonLnGamma[T Float](lambda *Interaction[T], t T, x []T, work []float64, 
 	return nil
 }
 
-// WilsonGibbsExcess returns dimensionless gE/(R*t)=-sum_i xn_i*ln S_i, xn=x/sum(x),
-// S_i=sum_j xn_j*exp(E_ij(t)), t in K. InvalidInputError checks positive finite t, then
-// finite nonnegative x of length n with positive finite sum; NoValueError reports
-// nonfinite results or rounding overflow. No scratch slice is needed.
+// WilsonGibbsExcess returns dimensionless gE/(R*t)=-sum_i xn_i*ln S_i, xn=x/sum(x), S_i=sum_j xn_j*exp(E_ij(t)), t in K.
+// InvalidInputError checks positive finite t, then finite nonnegative x of length n with positive finite sum; NoValueError reports nonfinite results or rounding overflow.
 func WilsonGibbsExcess[T Float](lambda *Interaction[T], t T, x []T) (T, error) {
 	s, err := modelInputs(lambda.n, []string{"t", "x"}, []T{t}, x)
 	if err != nil {

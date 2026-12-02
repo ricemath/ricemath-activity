@@ -35,11 +35,10 @@ func TestBubblePressureDewPressureRoundTrips(t *testing.T) {
 		pd, e := DewPressure([]float64{20, 80}, y, gamma, work, back)
 		binaryCheck(t, e == nil && math.Abs(pd-p) <= 1e-13*p, e, p, pd)
 		pb, e := BubblePressure([]float64{20, 80}, back, gamma, vapor)
-		binaryCheck(t, e == nil && math.Abs(pb-pd) <= 1e-13*pd, e, pb, pd)
+		binaryCheck(t, e == nil && math.Abs(pb-pd) <= 1e-13*pd && work[2] == 0, e, pb, pd)
 		for i := range x {
 			binaryCheck(t, math.Abs(x[i]-back[i]) < 1e-12 && math.Abs(y[i]-vapor[i]) < 1e-12, x, back, y, vapor)
 		}
-		binaryCheck(t, work[2] == 0, work)
 	}
 }
 
@@ -47,9 +46,7 @@ func TestBubblePressureDewPressureRoundTrips(t *testing.T) {
 func TestBubblePressureRaoultLimit(t *testing.T) {
 	c := replayCase{"n": {3}, "psat": {20, 50, 80}}
 	out, err := vleCall(c, 300.0, []float64{0.2, 0.3, 0.5}, false)
-	expected := 0.2*20 + 0.3*50 + 0.5*80
-	binaryCheck(t, err == nil && math.Abs(out[0]-expected) <= 1e-15*expected, err, out)
-	binaryCheck(t, math.Abs(out[1]+out[2]+out[3]-1) < 1e-15, out)
+	binaryCheck(t, err == nil && math.Abs(out[0]-(0.2*20+0.3*50+0.5*80)) <= 1e-15*out[0] && math.Abs(out[1]+out[2]+out[3]-1) < 1e-15, err, out)
 }
 
 // Given invalid inputs, when VLE runs, then validation precedes closure invocation in signature order.
