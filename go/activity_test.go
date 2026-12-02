@@ -52,7 +52,7 @@ func TestErrors(t *testing.T) {
 			t.Errorf("got %q, want %q", tc.err.Error(), tc.text)
 		}
 		for _, target := range []error{ErrInvalidInput, ErrNoValue, ErrNotConverged, errors.New("other")} {
-			if errors.Is(wrapped, target) != (target == tc.sentinel) {
+			if errors.Is(wrapped, target) != errors.Is(target, tc.sentinel) {
 				t.Errorf("Is(%v, %v)", wrapped, target)
 			}
 		}
@@ -153,6 +153,9 @@ func TestFixtureNumbers(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestFixtureLists(t *testing.T) {
 	for _, tc := range []struct {
 		field, sep string
 		want       []float64
