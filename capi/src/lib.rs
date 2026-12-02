@@ -543,27 +543,27 @@ macro_rules! model_helper {
 #[rustfmt::skip]
 model_helper!(nrtl_ln_gamma_c, RmActivityNrtl, nrtl, (t, x), (tau, alpha), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), nrtl::nrtl_ln_gamma(&tau, alpha, t, x, work, out));
 #[rustfmt::skip]
-model_helper!(nrtl_gibbs_excess_c, RmActivityNrtl, nrtl, (t, x), (tau, alpha), (out: *mut T), (), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, nrtl::nrtl_gibbs_excess(&tau, alpha, t, x)) } });
+model_helper!(nrtl_gibbs_excess_c, RmActivityNrtl, nrtl, (t, x), (tau, alpha), (out: *mut T), (), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, nrtl::nrtl_gibbs_excess(&tau, alpha, t, x)) });
 #[rustfmt::skip]
 model_helper!(uniquac_ln_gamma_c, RmActivityUniquac, uniquac, (t, x), (tau, r, q), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), uniquac::uniquac_ln_gamma(r, q, &tau, t, x, work, out));
 #[rustfmt::skip]
-model_helper!(uniquac_gibbs_excess_c, RmActivityUniquac, uniquac, (t, x), (tau, r, q), (out: *mut T), (), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, uniquac::uniquac_gibbs_excess(r, q, &tau, t, x)) } });
+model_helper!(uniquac_gibbs_excess_c, RmActivityUniquac, uniquac, (t, x), (tau, r, q), (out: *mut T), (), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, uniquac::uniquac_gibbs_excess(r, q, &tau, t, x)) });
 #[rustfmt::skip]
 model_helper!(regular_ln_gamma_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), regular::regular_ln_gamma(v, delta, t, x, out));
 #[rustfmt::skip]
-model_helper!(regular_gibbs_excess_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T), (), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, regular::regular_gibbs_excess(v, delta, t, x)) } });
+model_helper!(regular_gibbs_excess_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T), (), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, regular::regular_gibbs_excess(v, delta, t, x)) });
 #[rustfmt::skip]
 model_helper!(regular_flory_huggins_ln_gamma_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), regular::regular_flory_huggins_ln_gamma(v, delta, t, x, out));
 #[rustfmt::skip]
-model_helper!(regular_flory_huggins_gibbs_excess_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T), (), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, regular::regular_flory_huggins_gibbs_excess(v, delta, t, x)) } });
+model_helper!(regular_flory_huggins_gibbs_excess_c, RmActivityRegular, regular, (t, x), (v, delta), (out: *mut T), (), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, regular::regular_flory_huggins_gibbs_excess(v, delta, t, x)) });
 #[rustfmt::skip]
 model_helper!(unifac_ln_gamma_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), unifac::unifac_ln_gamma(&groups, &psi, t, x, work, out));
 #[rustfmt::skip]
-model_helper!(unifac_gibbs_excess_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, unifac::unifac_gibbs_excess(&groups, &psi, t, x, work)) } });
+model_helper!(unifac_gibbs_excess_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, unifac::unifac_gibbs_excess(&groups, &psi, t, x, work)) });
 #[rustfmt::skip]
 model_helper!(unifac_dortmund_ln_gamma_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), unifac_dortmund::unifac_dortmund_ln_gamma(&groups, &psi, t, x, work, out));
 #[rustfmt::skip]
-model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), { /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, unifac_dortmund::unifac_dortmund_gibbs_excess(&groups, &psi, t, x, work)) } });
+model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac, (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), /* SAFETY: caller supplies one exclusive scalar output. */ unsafe { put(out, unifac_dortmund::unifac_dortmund_gibbs_excess(&groups, &psi, t, x, work)) });
 #[rustfmt::skip]
 macro_rules! abi {
     (nrtl, $t:ty) => { *const RmActivityNrtl<$t> };
