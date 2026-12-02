@@ -1,3 +1,4 @@
 I will reduce the existing Go NRTL and regular model changes to the 400-line task budget.
 I will preserve the model operations, validation order, and fixture and property coverage.
 I will check the focused Go tests and the declared project gate, without git writes.
+The initial focused race tests pass; the four Go files contain 677 lines. I will consolidate model dispatch and replay/property checks, preserving fixture counts and validation order.
