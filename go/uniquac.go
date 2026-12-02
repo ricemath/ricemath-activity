@@ -61,8 +61,7 @@ func uniquacAt[T Float](r, q []T, tau *Interaction[T], x []T, work []float64, u 
 	for j := range x {
 		acc += (uniquacTheta(q, x, u, j) * uniquacTau(tau, u, i, j)) / work[j]
 	}
-	res := area * ((1 - math.Log(work[i])) - acc)
-	return comb + res
+	return comb + float64(area*((1-math.Log(work[i]))-acc))
 }
 
 func uniquacDTheta[T Float](q, x []T, u uniquacTerms, j, k int) float64 {
@@ -136,8 +135,7 @@ func UniquacLnGammaDn[T Float](r, q []T, tau *Interaction[T], t T, x []T, work [
 	return uniquacGamma(r, q, tau, t, x, work, out, true)
 }
 
-// UniquacGibbsExcess returns dimensionless gE/(R*t)=sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))-sum_i(q_i*xn_i)*ln(S_i), using UniquacLnGamma ratios and t in K.
-// InvalidInputError checks r, q, t, x in that order under UniquacLnGamma rules. NoValueError marks nonfinite results or output overflow.
+// UniquacGibbsExcess returns dimensionless gE/(R*t)=sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))-sum_i(q_i*xn_i)*ln(S_i), using UniquacLnGamma ratios and t in K. InvalidInputError checks r, q, t, x in that order under UniquacLnGamma rules. NoValueError marks nonfinite results or output overflow.
 func UniquacGibbsExcess[T Float](r, q []T, tau *Interaction[T], t T, x []T) (T, error) {
 	u, err := uniquacChecked(r, q, tau.Count(), t, x)
 	if err != nil {
