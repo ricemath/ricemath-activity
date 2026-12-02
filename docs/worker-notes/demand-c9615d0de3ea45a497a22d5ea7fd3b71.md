@@ -4,3 +4,5 @@ Replay both float fixture sets and derivative oracle rows, preserving validation
 Run the focused race tests and repository gate; leave changes on disk for the launcher.
 - 2026-12-02T18:14:58Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-c9615d0de3ea45a497a22d5ea7fd3b71.md, go/nrtl_test.go, go/regular_test.go.
 Read model formulas, validation order and Rust property tests; added Go fixture and derivative tests before the implementations, now checking the expected missing-symbol failure.
+Confirmed tests fail with all nine missing symbols before implementation. Added the implementations with explicit float64 product rounding; focused race replay is running. Reviewing line limits and property coverage next.
+Focused race tests pass: 874 main rows per type plus 21 NRTL and 28 regular derivative rows per type, including errors, scale invariance, rounding, symmetry, Gibbs-Duhem and numerical derivatives. Started the full gate; adding remaining model properties.
