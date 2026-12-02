@@ -1,9 +1,8 @@
 # generator: tools/oracle/gen_nrtl_dn.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5
 # type: float32; inputs rounded to float32
 # O: closed form at 60 digits; S: ln_gamma central difference, 1e-150, 250 digits
-# O/S agreement <= 1e-40 scale; scale = max(max|o|, 1); row-major matrices
-# bound: |y-o| <= k eps scale; k smallest power of two >= 4 mirror errors, >= 16
-# change: explicit invalid-input mutation applied to the named case
+# row-major; |y-o| <= k eps scale; scale=max(max|o|,1); O/S <= 1e-40 scale
+# k: power of two >= max(16,4 mirror errors); change: invalid-input mutation
 function	case	t	x	change	error	o	scale	k
 nrtl_ln_gamma_dn	101	300.0	0.0,1.0	-	-	4.260142305808264,0.0,0.0,0.0	4.260142305808264	16
 nrtl_ln_gamma_dn	101	300.0	0.30000001192092896,0.699999988079071	-	-	2.093234633227587,-0.897100608022643,-0.897100608022643,0.38447171097760785	2.093234633227587	16

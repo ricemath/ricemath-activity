@@ -90,7 +90,6 @@ fn replay<T: Float>(text: &str) {
 fn replay_o_s_and_rounding() {
     replay::<f64>(include_str!("data/nrtl_dn.tsv"));
     replay::<f32>(include_str!("data/nrtl_dn_f32.tsv"));
-    // Exercise shared replay on the activity function used by numerical route P.
     let counts =
         common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| eval(c, t, x, "-", false)).counts();
     assert_eq!(counts, (286, 22));
