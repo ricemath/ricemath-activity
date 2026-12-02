@@ -2,6 +2,7 @@ package activity
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -52,4 +53,108 @@ func TestRegularLnGammaReplay(t *testing.T) {
 	replayModels[float64](t, true)
 	replayModels[float32](t, true)
 }
+
 func TestRegularLnGammaDnReplay(t *testing.T) { replayDn[float64](t, true); replayDn[float32](t, true) }
+
+// Given Rust property cases, when each model runs, then means, scaling, ideal limits and f32 rounding hold.
+func TestRegularLnGammaAndNrtlLnGammaProperties(t *testing.T) {
+	cs := cases(t)
+	for _, id := range []int{101, 401, 402} {
+		c := cs[id]
+		n := len(c["v"])
+		call, small := regularCall[float64], regularCall[float32]
+		modes := []string{"ln_gamma", "flory_huggins_ln_gamma"}
+		if id == 101 {
+			n = int(c["n"][0])
+			call, small = nrtlCall[float64], nrtlCall[float32]
+			modes = []string{"ln_gamma"}
+		}
+		for _, mode := range modes {
+			for _, x0 := range []float64{0.1, 0.4, 0.7, 1} {
+				x := make([]float64, n)
+				for i := range x {
+					x[i] = (1 - x0) / float64(n-1)
+				}
+				x[0] = x0
+				lg, e := call(c, 330, x, mode, "-")
+				g, f := call(c, 330, x, strings.Replace(mode, "ln_gamma", "gibbs_excess", 1), "-")
+				binaryCheck(t, e == nil && f == nil, e, f)
+				mean := 0.0
+				for i := range x {
+					mean += x[i] * lg[i]
+				}
+				binaryCheck(t, math.Abs(mean-g[0]) < 1e-14, "Gibbs mean", id, x, lg, g)
+				xx := make([]float64, n)
+				for i := range x {
+					xx[i] = 2 * x[i]
+				}
+				scaled, e := call(c, 330, xx, mode, "-")
+				binaryCheck(t, e == nil && slices.Equal(lg, scaled), "amounts scale", e)
+				scaled, e = call(c, 330, xx, strings.Replace(mode, "ln_gamma", "gibbs_excess", 1), "-")
+				binaryCheck(t, e == nil && g[0] == scaled[0], "energy scale", e)
+				if x0 == 1 {
+					binaryCheck(t, math.Abs(lg[0]) < 1e-14 && math.Abs(g[0]) < 1e-14, "pure", lg, g)
+					continue
+				}
+				up, down := slices.Clone(x), slices.Clone(x)
+				up[0] += 1e-6
+				up[1] -= 1e-6
+				down[0] -= 1e-6
+				down[1] += 1e-6
+				u, e := call(c, 330, up, mode, "-")
+				d, f := call(c, 330, down, mode, "-")
+				binaryCheck(t, e == nil && f == nil, e, f)
+				gd := 0.0
+				for i := range x {
+					gd += x[i] * (u[i] - d[i]) / 2e-6
+				}
+				binaryCheck(t, math.Abs(gd) < 1e-8, "numeric Gibbs-Duhem", gd)
+				c32 := replayCase{}
+				for k, v := range c {
+					c32[k] = toNumbers(conv[float32](v))
+				}
+				for _, key := range []string{mode, strings.Replace(mode, "ln_gamma", "gibbs_excess", 1)} {
+					s, e := small(c32, 330, conv[float32](x), key, "-")
+					w, f := call(c32, 330, toNumbers(conv[float32](x)), key, "-")
+					binaryCheck(t, e == nil && f == nil, e, f)
+					for i := range s {
+						binaryCheck(t, s[i] == float32(w[i]), "rounding", key)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Given zero interactions or equal solubilities, when evaluated, then ideal limits and size entropy hold.
+func TestRegularFloryHugginsLnGammaAndNrtlLnGammaIdeal(t *testing.T) {
+	p, _ := NewInteraction[float64](2, nil, nil, nil, nil)
+	o, d := make([]float64, 2), make([]float64, 4)
+	a := []float64{0.3, 0.3, 0.3, 0.3}
+	x := []float64{0, 1}
+	binaryCheck(t, NrtlLnGamma(&p, a, 300, x, make([]float64, 4), o) == nil && slices.Equal(o, []float64{0, 0}), o)
+	binaryCheck(t, NrtlLnGammaDn(&p, a, 300, x, make([]float64, 4), d) == nil && slices.Equal(d, []float64{0, 0, 0, 0}), d)
+	g, e := NrtlGibbsExcess(&p, a, 300, x)
+	binaryCheck(t, e == nil && g == 0, g, e)
+	v, delta, x := []float64{1e-4, 2e-4}, []float64{17000, 17000}, []float64{0.25, 0.75}
+	binaryCheck(t, RegularLnGamma(v, delta, 300, x, o) == nil && slices.Equal(o, []float64{0, 0}), o)
+	g, e = RegularGibbsExcess(v, delta, 300, x)
+	binaryCheck(t, e == nil && g == 0, g, e)
+	binaryCheck(t, RegularFloryHugginsLnGamma(v, delta, 300, x, o) == nil, o)
+	mean := 0.0
+	for i := range o {
+		r := v[i] / 1.75e-4
+		binaryCheck(t, math.Abs(o[i]-(math.Log(r)+1-r)) < 1e-14, o)
+		mean += x[i] * math.Log(r)
+	}
+	g, e = RegularFloryHugginsGibbsExcess(v, delta, 300, x)
+	binaryCheck(t, e == nil && math.Abs(g-mean) < 1e-14, g, e)
+	delta = []float64{15000, 22000}
+	v[1] = v[0]
+	binaryCheck(t, RegularLnGamma(v, delta, 300, x, o) == nil, o)
+	z := make([]float64, 2)
+	binaryCheck(t, RegularFloryHugginsLnGamma(v, delta, 300, x, z) == nil && slices.Equal(o, z), o, z)
+	g, e = RegularGibbsExcess(v, delta, 300, x)
+	h, f := RegularFloryHugginsGibbsExcess(v, delta, 300, x)
+	binaryCheck(t, e == nil && f == nil && g == h, g, h)
+}

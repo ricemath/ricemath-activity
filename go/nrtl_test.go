@@ -13,6 +13,7 @@ func rowLen(c replayCase, key string, n int) int {
 	}
 	return n
 }
+
 func nrtlCall[T Float](c replayCase, temp T, x []T, mode, change string) ([]T, error) {
 	n := int(c["n"][0])
 	tau, e := NewInteraction(n, conv[T](c["a"]), conv[T](c["b"]), conv[T](c["e"]), conv[T](c["f"]))
@@ -58,6 +59,7 @@ func TestNrtlLnGammaReplay(t *testing.T) {
 	replayModels[float64](t, false)
 	replayModels[float32](t, false)
 }
+
 func replayModels[T Float](t *testing.T, regular bool) {
 	keys := map[string][2]int{"nrtl_ln_gamma": {286, 22}, "nrtl_gibbs_excess": {136, 19}}
 	if regular {
@@ -77,6 +79,7 @@ func replayModels[T Float](t *testing.T, regular bool) {
 
 // Given derivative O/S rows, when replayed, then errors, rounding and thermodynamic properties hold.
 func TestNrtlLnGammaDnReplay(t *testing.T) { replayDn[float64](t, false); replayDn[float32](t, false) }
+
 func replayDn[T Float](t *testing.T, regular bool) {
 	name, col := "nrtl_dn", "change"
 	if regular {
@@ -133,6 +136,7 @@ func replayDn[T Float](t *testing.T, regular bool) {
 	binaryCheck(t, rows == wantRows && errs == wantErrs, name, rows, errs)
 	t.Logf("%s%s: rows=%d errors=%d", name, suffix, rows, errs)
 }
+
 func toNumbers[T Float](x []T) []float64 {
 	out := make([]float64, len(x))
 	for i, v := range x {
@@ -140,6 +144,7 @@ func toNumbers[T Float](x []T) []float64 {
 	}
 	return out
 }
+
 func derivativeProperties(t *testing.T, c replayCase, temp float64, x []float64, mode string, d []float64, call func(replayCase, float64, []float64, string, string) ([]float64, error)) {
 	n := len(x)
 	sum, max := 0.0, 0.0

@@ -12,6 +12,7 @@ func modelLength(name string, got, need int, exact bool) error {
 	}
 	return nil
 }
+
 func modelScalar[T Float](name string, v T, positive bool) error {
 	if !isFinite(v) || v < 0 || (positive && v == 0) {
 		reason := "must be finite and at least 0"
@@ -22,6 +23,7 @@ func modelScalar[T Float](name string, v T, positive bool) error {
 	}
 	return nil
 }
+
 func modelSlice[T Float](name string, v []T, n int, positive bool) error {
 	if e := modelLength(name, len(v), n, true); e != nil {
 		return e
@@ -33,6 +35,7 @@ func modelSlice[T Float](name string, v []T, n int, positive bool) error {
 	}
 	return nil
 }
+
 func modelComposition[T Float](x []T, n int) (float64, error) {
 	if e := modelLength("x", len(x), n, true); e != nil {
 		return 0, e
@@ -49,6 +52,7 @@ func modelComposition[T Float](x []T, n int) (float64, error) {
 	}
 	return s, nil
 }
+
 func nrtlInputs[T Float](tau *Interaction[T], alpha []T, t T, x []T) (float64, error) {
 	if e := modelSlice("alpha", alpha, tau.n*tau.n, false); e != nil {
 		return 0, e
@@ -58,10 +62,12 @@ func nrtlInputs[T Float](tau *Interaction[T], alpha []T, t T, x []T) (float64, e
 	}
 	return modelComposition(x, tau.n)
 }
+
 func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (float64, float64) {
 	e := tau.eval(i, j, t, lt)
 	return e, math.Exp(-(float64(alpha[i*tau.n+j]) * e))
 }
+
 func nrtlColumn[T Float](tau *Interaction[T], alpha []T, t, lt float64, x []T, s float64, j int) (float64, float64) {
 	den, num := 0.0, 0.0
 	for k, a := range x {
@@ -72,12 +78,14 @@ func nrtlColumn[T Float](tau *Interaction[T], alpha []T, t, lt float64, x []T, s
 	}
 	return den, num
 }
+
 func nrtlDerivative[T Float](tau *Interaction[T], alpha []T, k, j int, t, lt float64, w []float64) (float64, float64) {
 	e, g := nrtlTG(tau, alpha, k, j, t, lt)
 	den, num := w[j], w[tau.n+j]
 	ds := g - den
 	return ds, ((float64(e*g) - num) - float64((num/den)*ds)) / den
 }
+
 func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float64, out []T, dn bool) error {
 	s, e := nrtlInputs(tau, alpha, t, x)
 	if e != nil {
