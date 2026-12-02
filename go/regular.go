@@ -17,6 +17,7 @@ func regularInputs[T Float](v, d []T, t T, x []T) (float64, error) {
 	}
 	return modelComposition(x, len(v))
 }
+
 func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, float64) {
 	vb, vd := 0.0, 0.0
 	for j, a := range x {
@@ -26,6 +27,7 @@ func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, f
 	}
 	return vb, vd / vb, 8.31446261815324 * float64(t)
 }
+
 func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn bool) error {
 	s, e := regularInputs(v, d, t, x)
 	if e != nil {
@@ -72,6 +74,7 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn bool) error {
 	}
 	return nil
 }
+
 func regularEnergy[T Float](v, d []T, t T, x []T, flory bool) (T, error) {
 	s, e := regularInputs(v, d, t, x)
 	if e != nil {
