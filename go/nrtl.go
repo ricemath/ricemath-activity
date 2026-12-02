@@ -16,15 +16,10 @@ func modelLength(name string, got, need int, exact bool) error {
 func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error) {
 	sum := 0.0
 	for i, values := range fields {
-		name, need := names[i], n
+		name := names[i]
+		need := map[string]int{"v": n, "delta": n, "x": n, "alpha": n * n, "t": 1}[name]
 		if name == "v" && n == 0 {
 			return 0, invalid("v", "is too short")
-		}
-		if name == "alpha" {
-			need = n * n
-		}
-		if name == "t" {
-			need = 1
 		}
 		if e := modelLength(name, len(values), need, true); e != nil {
 			return 0, e
@@ -77,8 +72,7 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 	if e != nil {
 		return e
 	}
-	n := tau.n
-	size := n
+	n, size := tau.n, tau.n
 	if dn {
 		size *= n
 	}
@@ -118,8 +112,7 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 				acc += float64(w * (e - work[n+j]/den))
 			}
 		}
-		out[index], e = binaryValue[T](acc)
-		if e != nil {
+		if out[index], e = binaryValue[T](acc); e != nil {
 			return e
 		}
 	}
