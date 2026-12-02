@@ -41,17 +41,26 @@ func replayBinary[T Float](t *testing.T) {
 
 // Given valid parameters, when models run, then dilution, Gibbs mean and symmetry hold.
 func TestMargulesLnGammaProperties(t *testing.T) {
-	for _, model := range [][2]string{{"margules_ln_gamma", "margules_gibbs_excess"}, {"van_laar_ln_gamma", "van_laar_gibbs_excess"}} {
-		calls := binaryCalls[float64]()
-		for _, ab := range [][2]float64{{0.8, 1.7}, {-0.4, -1.2}, {0, 0}} {
-			a, b := ab[0], ab[1]
-			l, e := calls[model[0]](a, b, 0)
-			r, f := calls[model[0]](a, b, 1)
-			binaryCheck(t, !(e != nil || f != nil || math.Abs(l[0]-a) > 1e-15 || math.Abs(r[1]-b) > 1e-15), "dilution", l, r, e, f)
-			for _, x := range []float64{0, 1e-30, 0.1, 0.5, 0.9, 1} {
-				g, e := calls[model[0]](a, b, x)
-				h, f := calls[model[1]](a, b, x)
-				binaryCheck(t, !(e != nil || f != nil || math.Abs(x*g[0]+float64((1-x)*g[1])-h[0]) > 1e-15), "Gibbs mean", g, h, e, f)
+	wide, small := binaryCalls[float64](), binaryCalls[float32]()
+	for _, ab := range [][2]float32{{0.8, 1.7}, {-0.4, -1.2}, {0, 0}} {
+		a, b := float64(ab[0]), float64(ab[1])
+		for _, model := range []string{"margules", "van_laar"} {
+			l, e := wide[model+"_ln_gamma"](a, b, 0)
+			r, f := wide[model+"_ln_gamma"](a, b, 1)
+			binaryCheck(t, e == nil && f == nil && math.Abs(l[0]-a) <= 1e-15 && math.Abs(r[1]-b) <= 1e-15, "dilution", l, r, e, f)
+		}
+		for _, x := range []float32{0, 1e-30, 0.1, 0.3, 0.5, 0.7, 0.9, 1} {
+			xx := float64(x)
+			for key, call := range small {
+				s, e := call(ab[0], ab[1], x)
+				w, f := wide[key](a, b, xx)
+				binaryCheck(t, e == nil && f == nil, "rounding errors", key, e, f)
+				binaryCheck(t, slices.EqualFunc(s, w, func(s float32, w float64) bool { return math.Float32bits(s) == math.Float32bits(float32(w)) }), key, s, w)
+			}
+			for _, model := range []string{"margules", "van_laar"} {
+				g, e := wide[model+"_ln_gamma"](a, b, xx)
+				h, f := wide[model+"_gibbs_excess"](a, b, xx)
+				binaryCheck(t, e == nil && f == nil && math.Abs(xx*g[0]+float64((1-xx)*g[1])-h[0]) <= 1e-15, "Gibbs mean", g, h, e, f)
 			}
 		}
 	}
@@ -59,7 +68,7 @@ func TestMargulesLnGammaProperties(t *testing.T) {
 		for _, x := range []float64{0, 0.1, 0.5, 0.9, 1} {
 			l, e := MargulesLnGamma(a, a, x)
 			r, f := MargulesLnGamma(a, a, 1-x)
-			binaryCheck(t, !(e != nil || f != nil || math.Abs(l[0]-r[1]) > 1e-15), "symmetry", l, r)
+			binaryCheck(t, e == nil && f == nil && math.Abs(l[0]-r[1]) <= 1e-15, "symmetry", l, r)
 		}
 	}
 }
@@ -83,21 +92,6 @@ func TestMargulesLnGammaInputOrder(t *testing.T) {
 			for _, ab := range [][2]float64{{0, 1}, {1, 0}, {1, -1}, {-1, 1}} {
 				_, e := call(ab[0], ab[1], math.NaN())
 				checkParameterError(t, e, "a21")
-			}
-		}
-	}
-}
-
-// Given f32 inputs, when all functions run, then outputs round f64 exactly once.
-func TestVanLaarStabilityRounded(t *testing.T) {
-	small, wide := binaryCalls[float32](), binaryCalls[float64]()
-	for key, call := range small {
-		for _, ab := range [][2]float32{{0.8, 1.7}, {-0.4, -1.2}, {0, 0}} {
-			for _, x := range []float32{0, 1e-30, 0.1, 0.3, 0.5, 0.7, 0.9, 1} {
-				s, e := call(ab[0], ab[1], x)
-				w, f := wide[key](float64(ab[0]), float64(ab[1]), float64(x))
-				binaryCheck(t, !(e != nil || f != nil), key, e, f)
-				binaryCheck(t, slices.EqualFunc(s, w, func(s float32, w float64) bool { return math.Float32bits(s) == math.Float32bits(float32(w)) }), key, s, w)
 			}
 		}
 	}
