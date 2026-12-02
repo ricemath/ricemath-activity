@@ -5,13 +5,14 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func docsRead(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,15 +59,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: missing Output", function.Name.Name)
 		}
-		var lines []string
-		for _, line := range strings.Split(output, "\n") {
-			text, found := strings.CutPrefix(strings.TrimSpace(line), "//")
-			if !found {
-				break
-			}
-			lines = append(lines, strings.TrimPrefix(text, " "))
-		}
-		outputs = append(outputs, strings.Join(lines, "\n"))
+		outputs = append(outputs, docsOutputLines(output))
 	}
 	if len(outputs) != 2 {
 		t.Fatalf("marked examples: got %d, want 2", len(outputs))
@@ -82,6 +75,18 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	}
 	want := strings.Join(outputs, "\n")
 	docsCheckOutput(t, guide, marker, output, want)
+}
+
+func docsOutputLines(output string) string {
+	var lines []string
+	for _, line := range strings.Split(output, "\n") {
+		text, found := strings.CutPrefix(strings.TrimSpace(line), "//")
+		if !found {
+			break
+		}
+		lines = append(lines, strings.TrimPrefix(text, " "))
+	}
+	return strings.Join(lines, "\n")
 }
 
 func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
