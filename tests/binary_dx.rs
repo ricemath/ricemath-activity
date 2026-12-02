@@ -75,11 +75,8 @@ fn oracle_rows_and_errors() {
         .counts(),
         (93, 5)
     );
-}
 
-/// Given valid cases, when differentiated, then Gibbs-Duhem and stability limits hold.
-#[test]
-fn gibbs_duhem_and_stability() {
+    // Given valid cases, when differentiated, then Gibbs-Duhem and stability limits hold.
     let cases = common::cases();
     for cid in 501..=505 {
         let c = &cases[&cid];
@@ -99,11 +96,8 @@ fn gibbs_duhem_and_stability() {
     let d = margules_stability(a, a, 0.5).unwrap();
     assert!((d - (1.0 - a / 2.0)).abs() <= 8.0 * f64::EPSILON);
     assert!(d < 0.0);
-}
 
-/// Given f32 inputs, when evaluated, then each output rounds the f64 result once.
-#[test]
-fn f32_is_rounded_f64() {
+    // Given f32 inputs, when evaluated, then each output rounds the f64 result once.
     for key in [
         "margules_ln_gamma_dx",
         "van_laar_ln_gamma_dx",
