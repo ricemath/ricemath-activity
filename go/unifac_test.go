@@ -148,8 +148,8 @@ func TestUnifacWorkLen(t *testing.T) {
 	binaryCheck(t, UnifacWorkLen(2, 3) == 11 && UnifacWorkLen(0, 0) == 0, "3*g+n")
 }
 
-func TestUnifacLnGammaReplayF64(t *testing.T) { unifacReplay(t, "unifac_ln_gamma", UnifacLnGamma[float64], UnifacGibbsExcess[float64], false) }
-func TestUnifacLnGammaReplayF32(t *testing.T) { unifacReplay(t, "unifac_ln_gamma", UnifacLnGamma[float32], UnifacGibbsExcess[float32], false) }
+func TestUnifacLnGammaReplayF64(t *testing.T)     { unifacReplay(t, "unifac_ln_gamma", UnifacLnGamma[float64], UnifacGibbsExcess[float64], false) }
+func TestUnifacLnGammaReplayF32(t *testing.T)     { unifacReplay(t, "unifac_ln_gamma", UnifacLnGamma[float32], UnifacGibbsExcess[float32], false) }
 func TestUnifacGibbsExcessReplayF64(t *testing.T) { unifacReplay(t, "unifac_gibbs_excess", UnifacLnGamma[float64], UnifacGibbsExcess[float64], true) }
 func TestUnifacGibbsExcessReplayF32(t *testing.T) { unifacReplay(t, "unifac_gibbs_excess", UnifacLnGamma[float32], UnifacGibbsExcess[float32], true) }
 
