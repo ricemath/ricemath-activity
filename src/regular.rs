@@ -20,6 +20,10 @@
 //!                 gE / (R t) = (sum_i (xn_i v_i)(dd_i dd_i)) / rt + sum_i xn_i ln(v_i / vbar)
 //! ```
 //!
+//! Derivatives (`spec/regular_dn.yaml`) are row-major `D_ij = s d(ln gamma_i)/d(N_j)` at `N=x`.
+//! Differentiate above: `D_ij = (((-2 v_i) v_j) (dd_i dd_j)) / (rt vbar)`;
+//! Flory-Huggins adds `((v_i-vbar)(v_j-vbar))/(vbar vbar)`. Means keep the sum order above.
+//!
 //! The tolerance factors of the fixtures were measured for this order with a float mirror
 //! (`tools/oracle/formulas.py`).
 
@@ -264,4 +268,81 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
     x: &[T],
 ) -> Result<T, Error> {
     gibbs_excess(v, delta, t, x, true)
+}
+
+/// Scaled mole-amount derivatives of the regular solution activity logarithms.
+/// # Usage
+/// Inputs and units follow [`regular_ln_gamma`]. `out` has exactly `v.len() * v.len()`
+/// entries: `out[i * n + j] = sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
+/// # Errors
+/// [`Error::InvalidInput`] checks `v`, `delta`, `t`, `x`, then `out`, as in [`regular_ln_gamma`].
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+/// `out` is unspecified on error.
+/// # Examples
+/// ```
+/// use ricemath_activity::regular::regular_ln_gamma_dn;
+/// regular_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut [0.0; 4]).unwrap();
+/// ```
+/// # See also
+/// [`regular_flory_huggins_ln_gamma_dn`] includes size entropy derivatives.
+pub fn regular_ln_gamma_dn<T: Float>(
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    write_ln_gamma_dn(v, delta, t, x, out, false)
+}
+/// Scaled mole-amount derivatives including the Flory-Huggins combinatorial term.
+/// # Usage
+/// Inputs, units, zero amounts and the `n*n` output follow [`regular_ln_gamma_dn`].
+/// # Errors
+/// [`Error::InvalidInput`] checks `v`, `delta`, `t`, `x`, then `out`, as in [`regular_ln_gamma_dn`].
+/// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
+/// `out` is unspecified on error.
+/// # Examples
+/// ```
+/// use ricemath_activity::regular::regular_flory_huggins_ln_gamma_dn;
+/// regular_flory_huggins_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut [0.0; 4]).unwrap();
+/// ```
+/// # See also
+/// [`regular_ln_gamma_dn`] gives energetic derivatives alone.
+pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
+) -> Result<(), Error> {
+    write_ln_gamma_dn(v, delta, t, x, out, true)
+}
+/// Differentiate the module formulas, using the same means as the activity logarithms.
+fn write_ln_gamma_dn<T: Float>(
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
+    flory: bool,
+) -> Result<(), Error> {
+    let (t, s) = read_inputs(v, delta, t, x)?;
+    let n = v.len();
+    length("out", out.len(), n.saturating_mul(n), true)?;
+    let (vbar, dbar, rt) = means(v, delta, t, x, s);
+    let denom = value::<f64>(rt * vbar)?;
+    for ((&vi, &di), row) in v.iter().zip(delta).zip(out.chunks_exact_mut(n)) {
+        let vi = vi.to_f64();
+        let ddi = di.to_f64() - dbar;
+        for ((&vj, &dj), slot) in v.iter().zip(delta).zip(row) {
+            let vj = vj.to_f64();
+            let ddj = dj.to_f64() - dbar;
+            let mut result = (((-2.0 * vi) * vj) * (ddi * ddj)) / denom;
+            if flory {
+                result += ((vi - vbar) * (vj - vbar)) / (vbar * vbar);
+            }
+            *slot = value(result)?;
+        }
+    }
+    Ok(())
 }
