@@ -1084,50 +1084,80 @@ mod tests {
                 // SAFETY (all calls below): models, x and buffers are live and disjoint; the core or the null check rejects the call.
                 let mut u = uniquac;
                 u.r_len = 1;
-                expect(&mut |d| keep!(d, unsafe { $ql(&raw const u, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 257, "r", "has the wrong length");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $ql(&raw const u, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) } }), 257, "r", "has the wrong length");
                 let mut g = regular;
                 g.v_len = 0;
-                expect(&mut |d| keep!(d, unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) }), 257, "v", "is too short");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) } }), 257, "v", "is too short");
                 g = regular;
                 g.delta_len = 1;
-                expect(&mut |d| keep!(d, unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) }), 257, "delta", "has the wrong length");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) } }), 257, "delta", "has the wrong length");
                 let mut f = unifac;
                 let b9: [$t; 9] = [0.0, 1.0, 2.0, 3.0, 0.0, 4.0, 5.0, 6.0, 0.0];
                 f.psi.n = 3;
                 f.psi.b = b9.as_ptr();
                 f.psi.b_len = 9;
-                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "psi", "has the wrong length");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) } }), 257, "psi", "has the wrong length");
                 let bad_main = [0, 0, 1, 2, 4];
                 f = unifac;
                 f.groups.main = bad_main.as_ptr();
-                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "main", "each main group index must be below m");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) } }), 257, "main", "each main group index must be below m");
                 let mut bad_nu = nu.clone();
                 bad_nu[0] = 0.5;
                 f = unifac;
                 f.groups.nu = bad_nu.as_ptr();
-                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "nu", "each count must be a whole number");
-                expect(&mut |d| keep!(d, unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, o, 3, d) }), 1281, "out", "has the wrong length");
-                expect(&mut |d| keep!(d, unsafe { $nl(ptr::null(), 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 260, "model", "the pointer is null");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) } }), 257, "nu", "each count must be a whole number");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, o, 3, d) } }), 1281, "out", "has the wrong length");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $nl(ptr::null(), 350.0, x.as_ptr(), 2, w, 17, o, 2, d) } }), 260, "model", "the pointer is null");
                 let mut n = nrtl;
                 n.alpha = ptr::null();
-                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 260, "alpha", "the pointer is null");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $nl(&raw const n, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) } }), 260, "alpha", "the pointer is null");
                 f = unifac;
                 f.psi.b = ptr::null();
-                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 260, "b", "the pointer is null");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) } }), 260, "b", "the pointer is null");
                 // SAFETY: the null output is rejected before any write.
-                expect(&mut |d| unsafe { $nl(&raw const nrtl, 350.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), 2, d) }, 1796, "out", "the pointer is null");
+                expect(&mut |d| {
+                    // SAFETY: model and x are live; the null output is rejected before any write.
+                    unsafe { $nl(&raw const nrtl, 350.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), 2, d) } }, 1796, "out", "the pointer is null");
                 // SAFETY: as above.
-                expect(&mut |d| unsafe { $ug(&raw const unifac, 330.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), d) }, 1796, "out", "the pointer is null");
+                expect(&mut |d| {
+                    // SAFETY: model and x are live; the null output is rejected before any write.
+                    unsafe { $ug(&raw const unifac, 330.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), d) } }, 1796, "out", "the pointer is null");
                 // SAFETY: as above.
-                expect(&mut |d| unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, ptr::null_mut(), 2, d) }, 1284, "out", "the pointer is null");
+                expect(&mut |d| {
+                    // SAFETY: model and x are live; the null output is rejected before any write.
+                    unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, ptr::null_mut(), 2, d) } }, 1284, "out", "the pointer is null");
                 // SAFETY: as above.
-                expect(&mut |d| unsafe { rm_activity_unifac_work_len(2, 3, ptr::null_mut(), d) }, 772, "out", "the pointer is null");
+                expect(&mut |d| {
+                    // SAFETY: model and x are live; the null output is rejected before any write.
+                    unsafe { rm_activity_unifac_work_len(2, 3, ptr::null_mut(), d) } }, 772, "out", "the pointer is null");
                 // Case 142: a tau of -800 overflows the exponential, so the core finds no finite value.
                 let (a142, alpha142) = (fixture("142", "a"), fixture("142", "alpha"));
                 let tau142 = RmActivityInteraction { n: 2, a: a142.as_ptr(), a_len: 4, b: ptr::null(), b_len: 0, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
                 let n142 = RmActivityNrtl { tau: tau142, alpha: alpha142.as_ptr(), alpha_len: 4 };
                 let half: [$t; 2] = [0.5, 0.5];
-                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n142, 300.0, half.as_ptr(), 2, w, 17, o, 2, d) }), 2, "", "the result is not a finite value of the type");
+                expect(&mut |d| keep!(d, {
+                    // SAFETY: model, x and buffers are live and disjoint; the call rejects the input.
+                    unsafe { $nl(&raw const n142, 300.0, half.as_ptr(), 2, w, 17, o, 2, d) } }), 2, "", "the result is not a finite value of the type");
                 // A successful call with the same struct clears every field.
                 let mut detail = RmActivityErrorDetail { code: 7, set: 7, expected: 7, found: 7, index: 7, expected_value: 7.0, found_value: 7.0, field: [0x5a; 32], reason: [0x5a; 128] };
                 // SAFETY: valid model and buffers.
