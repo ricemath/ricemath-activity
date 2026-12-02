@@ -3,7 +3,6 @@ package activity
 // Interaction holds E_ij(t) = ((a_ij + b_ij/t) + e_ij ln(t)) + f_ij t.
 // For t in K, a and e are dimensionless, b is in K, and f is in 1/K.
 // NewInteraction validates caller-owned slices; callers must not modify them afterward.
-// The zero value is not a validated interaction table.
 type Interaction[T Float] struct {
 	n          int
 	a, b, e, f []T
