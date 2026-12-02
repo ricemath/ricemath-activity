@@ -5,14 +5,20 @@
 
 int main(void)
 {
-    const double a[] = {0, -0.3, 0.2, 0}, b[] = {0, -150, -420, 0};
-    const double x[] = {0.4, 0.6}, v[] = {1e-4, 2e-4}, delta[] = {20000, 15000};
+    const double a[] = {0, -0.3, 0.2, 0};
+    const double b[] = {0, -150, -420, 0};
+    const double x[] = {0.4, 0.6};
+    const double v[] = {1e-4, 2e-4};
+    const double delta[] = {20000, 15000};
     const rm_activity_interaction lambda = {2, a, 4, b, 4, NULL, 0, NULL, 0};
     const rm_activity_regular regular = {v, 2, delta, 2};
-    const float af[] = {0, -0.3F, 0.2F, 0}, bf[] = {0, -150, -420, 0};
+    const float af[] = {0, -0.3F, 0.2F, 0};
+    const float bf[] = {0, -150, -420, 0};
     const float xf[] = {0.4F, 0.6F};
     const rm_activity_interaction_f32 lf = {2, af, 4, bf, 4, NULL, 0, NULL, 0};
-    double work[2] = {0}, out[2] = {0}, ge = 0;
+    double work[2] = {0};
+    double out[2] = {0};
+    double ge = 0;
     float gef = 0;
     rm_activity_error_detail d;
     int32_t code;
