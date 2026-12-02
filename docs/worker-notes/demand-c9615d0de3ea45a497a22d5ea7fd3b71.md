@@ -5,3 +5,4 @@ The initial focused race tests pass; the four Go files contain 677 lines. I will
 I replaced duplicate model adapters with one public-API adapter and reused replayValues for derivative bounds; next I will consolidate thermodynamic properties and check formatting and the line budget.
 The first consolidation reduced 677 lines to 513 after formatting. Compilation found a callback-signature mismatch and an unused import; I am fixing those while consolidating fixture dispatch further.
 The shared dispatch now calls all nine public APIs, and property checks use f64 cases while separately checking rounded f32 calls. The formatted total is 465 lines; I am reducing redundant validation and test setup next.
+All focused race tests pass after consolidation. Lint found one oversized test helper; its cache also needs a writable temporary directory. I will split that helper and run the full gate with a temporary lint cache.
