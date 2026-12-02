@@ -7,7 +7,7 @@ func binaryInputs[T Float](a, b, x T, van bool) (float64, float64, float64, erro
 	if !isFinite(b) {
 		return 0, 0, 0, invalid("a21", "must be finite")
 	}
-	if van && !((a == 0 && b == 0) || (a > 0 && b > 0) || (a < 0 && b < 0)) {
+	if van && (a != 0 || b != 0) && (a <= 0 || b <= 0) && (a >= 0 || b >= 0) {
 		return 0, 0, 0, invalid("a21", "parameters must both be zero or nonzero with the same sign")
 	}
 	if !isFinite(x) {

@@ -25,7 +25,6 @@ func binaryCheck(t *testing.T, ok bool, context ...any) {
 	}
 }
 
-// fileOf selects the original fixture for the result type.
 func fileOf[T Float]() string {
 	if is32[T]() {
 		return "values_f32.tsv"
@@ -55,7 +54,6 @@ func number(t *testing.T, field string) float64 {
 	return numbers(t, field)[0]
 }
 
-// cases reads named parameter lists; a missing field has an empty slice.
 func cases(t *testing.T) map[int]replayCase {
 	out := map[int]replayCase{}
 	for _, f := range table(t, "cases.tsv", "case\tfield\tvalues").Rows {
@@ -68,7 +66,6 @@ func cases(t *testing.T) map[int]replayCase {
 	return out
 }
 
-// conv rounds fixture values to the argument type, exactly for fixture inputs.
 func conv[T Float](v []float64) []T {
 	out := make([]T, len(v))
 	for i, x := range v {
@@ -118,10 +115,7 @@ func replay[T Float](t *testing.T, file, key string, f func(replayCase, T, []T) 
 		r.Rows++
 		at := fmt.Sprintf("%s %s case %s t %s x %s i %s", file, key, row[1], row[2], row[3], row[4])
 		c, ok := cs[int(number(t, row[1]))]
-		check(ok, "%s: no case", at)
-		if !ok {
-			continue
-		}
+		binaryCheck(t, ok, at, "no case")
 		x := conv[T](numbers(t, row[3]))
 		if n := c["n"]; len(n) > 0 && row[5] == "-" {
 			check(len(x) == int(n[0]), "%s: composition needs n entries", at)
@@ -133,25 +127,7 @@ func replay[T Float](t *testing.T, file, key string, f func(replayCase, T, []T) 
 			continue
 		}
 		check(e == nil, "%s: unexpected error %v", at, e)
-		want := numbers(t, row[6])
-		bound := number(t, row[8]) * float64(epsilon[T]()) * number(t, row[7])
-		if vector {
-			bound = number(t, row[7]) * number(t, row[8]) * float64(epsilon[T]())
-			check(len(got) == len(want), "%s: output length", at)
-		}
-		for i, o := range want {
-			idx := i
-			if !vector {
-				idx = int(number(t, row[4]))
-			}
-			y := math.NaN()
-			if idx >= 0 && idx < len(got) {
-				y = float64(got[idx])
-			}
-			delta := math.Abs(y - o)
-			r.WorstError = math.Max(r.WorstError, delta)
-			check(delta <= bound, "%s: route O got %g oracle %g error %g bound %g", at, y, o, delta, bound)
-		}
+		r.WorstError = math.Max(r.WorstError, replayValues(t, row, vector, got, at, check))
 	}
 	check(r.Rows > 0, "%s: no rows of %s", file, key)
 	if len(failures) > 0 {
@@ -174,4 +150,28 @@ func TestReplayGuard(t *testing.T) {
 		}, func(f string, a ...any) { messages = append(messages, fmt.Sprintf(f, a...)) })
 		binaryCheck(t, len(messages) == 1 && strings.HasPrefix(messages[0], "failed rows"), messages)
 	}
+}
+
+func replayValues[T Float](t *testing.T, row []string, vector bool, got []T, at string, check func(bool, string, ...any)) float64 {
+	worst := 0.0
+	want := numbers(t, row[6])
+	bound := number(t, row[8]) * float64(epsilon[T]()) * number(t, row[7])
+	if vector {
+		bound = number(t, row[7]) * number(t, row[8]) * float64(epsilon[T]())
+		check(len(got) == len(want), "%s: output length", at)
+	}
+	for i, o := range want {
+		idx := i
+		if !vector {
+			idx = int(number(t, row[4]))
+		}
+		y := math.NaN()
+		if idx >= 0 && idx < len(got) {
+			y = float64(got[idx])
+		}
+		delta := math.Abs(y - o)
+		worst = math.Max(worst, delta)
+		check(delta <= bound, "%s: route O got %g oracle %g error %g bound %g", at, y, o, delta, bound)
+	}
+	return worst
 }
