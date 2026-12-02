@@ -5,6 +5,13 @@ import (
 	"testing"
 )
 
+func binaryCheck(t *testing.T, ok bool, context ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(context...)
+	}
+}
+
 func binaryCalls[T Float]() map[string]func(T, T, T) ([]T, error) {
 	return map[string]func(T, T, T) ([]T, error){
 		"margules_ln_gamma": pairCall(MargulesLnGamma[T]), "margules_gibbs_excess": scalarCall(MargulesGibbsExcess[T]),
@@ -16,28 +23,18 @@ func binaryCalls[T Float]() map[string]func(T, T, T) ([]T, error) {
 
 // Given generated O/S rows, when both types replay, then every bound and error holds.
 func TestReplayBinary(t *testing.T) { replayBinary[float64](t); replayBinary[float32](t) }
+
 func replayBinary[T Float](t *testing.T) {
 	for key, call := range binaryCalls[T]() {
-		file, count, errors := fileOf[T](), 0, 0
-		switch key {
-		case "margules_ln_gamma":
-			count, errors = 93, 5
-		case "margules_gibbs_excess":
-			count, errors = 49, 5
-		case "van_laar_ln_gamma":
-			count, errors = 88, 8
-		case "van_laar_gibbs_excess":
-			count, errors = 48, 8
-		case "margules_ln_gamma_dx", "margules_stability":
-			file, count, errors = "../data/binary_dx"+file[len("values"):], 45, 7
-		default:
-			file, count, errors = "../data/binary_dx"+file[len("values"):], 45, 10
+		file := fileOf[T]()
+		counts := map[string][2]int{"margules_ln_gamma": {93, 5}, "margules_gibbs_excess": {49, 5}, "van_laar_ln_gamma": {88, 8}, "van_laar_gibbs_excess": {48, 8}, "margules_ln_gamma_dx": {45, 7}, "margules_stability": {45, 7}, "van_laar_ln_gamma_dx": {45, 10}, "van_laar_stability": {45, 10}}
+		count := counts[key]
+		if count[0] == 45 {
+			file = "../data/binary_dx" + file[len("values"):]
 		}
 		r := replay[T](t, file, key, func(c replayCase, _ T, x []T) ([]T, error) { return call(T(c["a12"][0]), T(c["a21"][0]), x[0]) })
 		t.Logf("%s %s: %+v", file, key, r)
-		if r.Rows != count || r.ErrorRows != errors {
-			t.Errorf("%s: counts %+v want %d/%d", key, r, count, errors)
-		}
+		binaryCheck(t, r.Rows == count[0] && r.ErrorRows == count[1], key, r, count)
 	}
 }
 
@@ -49,15 +46,11 @@ func TestMargulesLnGammaProperties(t *testing.T) {
 			a, b := ab[0], ab[1]
 			l, e := calls[model[0]](a, b, 0)
 			r, f := calls[model[0]](a, b, 1)
-			if e != nil || f != nil || math.Abs(l[0]-a) > 1e-15 || math.Abs(r[1]-b) > 1e-15 {
-				t.Fatal("dilution", l, r, e, f)
-			}
+			binaryCheck(t, !(e != nil || f != nil || math.Abs(l[0]-a) > 1e-15 || math.Abs(r[1]-b) > 1e-15), "dilution", l, r, e, f)
 			for _, x := range []float64{0, 1e-30, 0.1, 0.5, 0.9, 1} {
 				g, e := calls[model[0]](a, b, x)
 				h, f := calls[model[1]](a, b, x)
-				if e != nil || f != nil || math.Abs(x*g[0]+float64((1-x)*g[1])-h[0]) > 1e-15 {
-					t.Fatal("Gibbs mean", g, h, e, f)
-				}
+				binaryCheck(t, !(e != nil || f != nil || math.Abs(x*g[0]+float64((1-x)*g[1])-h[0]) > 1e-15), "Gibbs mean", g, h, e, f)
 			}
 		}
 	}
@@ -65,9 +58,7 @@ func TestMargulesLnGammaProperties(t *testing.T) {
 		for _, x := range []float64{0, 0.1, 0.5, 0.9, 1} {
 			l, e := MargulesLnGamma(a, a, x)
 			r, f := MargulesLnGamma(a, a, 1-x)
-			if e != nil || f != nil || math.Abs(l[0]-r[1]) > 1e-15 {
-				t.Fatal("symmetry", l, r)
-			}
+			binaryCheck(t, !(e != nil || f != nil || math.Abs(l[0]-r[1]) > 1e-15), "symmetry", l, r)
 		}
 	}
 }
@@ -104,13 +95,9 @@ func TestVanLaarStabilityRounded(t *testing.T) {
 			for _, x := range []float32{0, 1e-30, 0.1, 0.3, 0.5, 0.7, 0.9, 1} {
 				s, e := call(ab[0], ab[1], x)
 				w, f := wide[key](float64(ab[0]), float64(ab[1]), float64(x))
-				if e != nil || f != nil {
-					t.Fatal(key, e, f)
-				}
+				binaryCheck(t, !(e != nil || f != nil), key, e, f)
 				for i := range s {
-					if math.Float32bits(s[i]) != math.Float32bits(float32(w[i])) {
-						t.Fatal(key, s, w)
-					}
+					binaryCheck(t, !(math.Float32bits(s[i]) != math.Float32bits(float32(w[i]))), key, s, w)
 				}
 			}
 		}
@@ -126,21 +113,15 @@ func TestMargulesStabilityOracleProperties(t *testing.T) {
 			for _, f := range []func(float64, float64, float64) ([2]float64, error){MargulesLnGammaDx[float64], VanLaarLnGammaDx[float64]} {
 				d, e := f(a, b, x)
 				bound := 64 * float64(epsilon[float64]()) * math.Max(math.Max(math.Abs(d[0]), math.Abs(d[1])), 1)
-				if e != nil || !(math.Abs(x*d[0]+float64((1-x)*d[1])) <= bound) {
-					t.Fatal("Gibbs-Duhem", d, e)
-				}
+				binaryCheck(t, !(e != nil || !(math.Abs(x*d[0]+float64((1-x)*d[1])) <= bound)), "Gibbs-Duhem", d, e)
 			}
 		}
 		for _, f := range []func(float64, float64, float64) (float64, error){MargulesStability[float64], VanLaarStability[float64]} {
 			d, e := f(a, b, 0)
-			if e != nil || d != 1 {
-				t.Fatal("endpoint", d, e)
-			}
+			binaryCheck(t, !(e != nil || d != 1), "endpoint", d, e)
 		}
 	}
 	a := cs[504]["a12"][0]
 	d, e := MargulesStability(a, a, 0.5)
-	if e != nil || !(d < 0) || math.Abs(d-(1-a/2)) > 8*float64(epsilon[float64]()) {
-		t.Fatal("spinodal", d, e)
-	}
+	binaryCheck(t, !(e != nil || !(d < 0) || math.Abs(d-(1-a/2)) > 8*float64(epsilon[float64]())), "spinodal", d, e)
 }
