@@ -8,3 +8,4 @@ Tests written first; Rust has no direct fixture replay for these types, so repla
 Confirmed tests fail without implementation; implemented validation, accessors, and float conversion helpers. Focused race tests are running.
 
 Groups replay passed for both precisions; Interaction replay initially included group-constructor failures, now restricted to component interaction cases.
+Focused race tests passed for both precisions; running lint and the full gate.
