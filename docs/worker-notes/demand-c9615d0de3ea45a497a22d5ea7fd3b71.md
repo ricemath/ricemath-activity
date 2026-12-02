@@ -3,3 +3,4 @@ Read the approved Rust implementations and tests, then add failing Go tests befo
 Replay both float fixture sets and derivative oracle rows, preserving validation order and errors.
 Run the focused race tests and repository gate; leave changes on disk for the launcher.
 - 2026-12-02T18:14:58Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-c9615d0de3ea45a497a22d5ea7fd3b71.md, go/nrtl_test.go, go/regular_test.go.
+Read model formulas, validation order and Rust property tests; added Go fixture and derivative tests before the implementations, now checking the expected missing-symbol failure.
