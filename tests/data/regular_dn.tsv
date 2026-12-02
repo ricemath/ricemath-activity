@@ -1,8 +1,8 @@
 # generator: tools/oracle/gen_regular_dn.py 1.0; date 2026-12-01; python 3.14.4; mpmath 1.4.1; numpy 2.5.5
 # type: float64; case: tests/fixtures/cases.tsv; t in K; x: mole amounts
-# route O: closed forms at 60 digits; route S: differences of formulas.py at 250 digits, h=1e-150; agreement 1e-40 scale
-# o: row-major n*n comma list; scale=max(max|o|,1); bound=k eps scale; eps=2^-52 (f64), 2^-23 (f32)
-# k: smallest power of two >=16 and >=4 times maximum F64 mirror error in eps scale; f32 rounds mirror
+# O: closed forms, 60 digits; S: formulas.py differences, 250 digits, h=1e-150; agree 1e-40 scale
+# o: row-major n*n; scale=max(max|o|,1); bound=k eps scale; eps=2^-52/2^-23 (f64/f32)
+# k: smallest power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64
 # bad: argument replaced by NaN (out: length 0); error: InvalidInput:<name>
 function	case	t	x	bad	error	o	scale	k
 regular_ln_gamma_dn	401	300	0.0,1.0	-	-	-0.23371416417375337,0.0,0.0,0.0	1.0	64
