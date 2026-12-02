@@ -658,7 +658,7 @@ mod tests {
     }
 
     macro_rules! model_parity {
-        ($test:ident, $t:ty, $nl:ident, $ng:ident, $ql:ident, $qg:ident, $rl:ident, $rg:ident, $fl:ident, $fg:ident, $ul:ident, $ug:ident, $dl:ident, $dg:ident) => {
+        ($d:tt, $test:ident, $t:ty, $nl:ident, $ng:ident, $ql:ident, $qg:ident, $rl:ident, $rg:ident, $fl:ident, $fg:ident, $ul:ident, $ug:ident, $dl:ident, $dg:ident) => {
             #[test]
             fn $test() {
                 let a: [$t; 4] = [0.0, -0.3, 0.2, 0.0];
@@ -674,19 +674,19 @@ mod tests {
                 let core_tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
                 let (mut out, mut expected, mut work) = ([0.0 as $t; 2], [0.0 as $t; 2], [0.0; 17]);
                 macro_rules! logarithms {
-                    ($abi:ident, $model:ident, $temp:expr, $core:expr $(, $scratch:expr)*) => {
-                        $core.unwrap();
+                    ($d abi:ident, $d model:ident, $d temp:expr, $d core:expr $d (, $d scratch:expr)*) => {
+                        $d core.unwrap();
                         // SAFETY: model, arrays and buffers are live, correctly sized and disjoint.
-                        assert_eq!(unsafe { $abi(&raw const $model, $temp, x.as_ptr(), 2, $($scratch, 17,)* out.as_mut_ptr(), 2, ptr::null_mut()) }, 0);
+                        assert_eq!(unsafe { $d abi(&raw const $d model, $d temp, x.as_ptr(), 2, $d ($d scratch, 17,)* out.as_mut_ptr(), 2, ptr::null_mut()) }, 0);
                         assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                     };
                 }
                 macro_rules! energy {
-                    ($abi:ident, $model:ident, $temp:expr, $core:expr $(, $scratch:expr)*) => {
-                        let expected = $core.unwrap();
+                    ($d abi:ident, $d model:ident, $d temp:expr, $d core:expr $d (, $d scratch:expr)*) => {
+                        let expected = $d core.unwrap();
                         let mut out: $t = 42.0;
                         // SAFETY: model and x are readable; scratch and scalar output are disjoint.
-                        assert_eq!(unsafe { $abi(&raw const $model, $temp, x.as_ptr(), 2, $($scratch, 17,)* &raw mut out, ptr::null_mut()) }, 0);
+                        assert_eq!(unsafe { $d abi(&raw const $d model, $d temp, x.as_ptr(), 2, $d ($d scratch, 17,)* &raw mut out, ptr::null_mut()) }, 0);
                         assert_eq!(out.to_bits(), expected.to_bits());
                     };
                 }
@@ -736,8 +736,8 @@ mod tests {
             }
         };
     }
-    model_parity!(models_f64, f64, rm_activity_nrtl_ln_gamma, rm_activity_nrtl_gibbs_excess, rm_activity_uniquac_ln_gamma, rm_activity_uniquac_gibbs_excess, rm_activity_regular_ln_gamma, rm_activity_regular_gibbs_excess, rm_activity_regular_flory_huggins_ln_gamma, rm_activity_regular_flory_huggins_gibbs_excess, rm_activity_unifac_ln_gamma, rm_activity_unifac_gibbs_excess, rm_activity_unifac_dortmund_ln_gamma, rm_activity_unifac_dortmund_gibbs_excess);
-    model_parity!(models_f32, f32, rm_activity_nrtl_ln_gamma_f32, rm_activity_nrtl_gibbs_excess_f32, rm_activity_uniquac_ln_gamma_f32, rm_activity_uniquac_gibbs_excess_f32, rm_activity_regular_ln_gamma_f32, rm_activity_regular_gibbs_excess_f32, rm_activity_regular_flory_huggins_ln_gamma_f32, rm_activity_regular_flory_huggins_gibbs_excess_f32, rm_activity_unifac_ln_gamma_f32, rm_activity_unifac_gibbs_excess_f32, rm_activity_unifac_dortmund_ln_gamma_f32, rm_activity_unifac_dortmund_gibbs_excess_f32);
+    model_parity!($, models_f64, f64, rm_activity_nrtl_ln_gamma, rm_activity_nrtl_gibbs_excess, rm_activity_uniquac_ln_gamma, rm_activity_uniquac_gibbs_excess, rm_activity_regular_ln_gamma, rm_activity_regular_gibbs_excess, rm_activity_regular_flory_huggins_ln_gamma, rm_activity_regular_flory_huggins_gibbs_excess, rm_activity_unifac_ln_gamma, rm_activity_unifac_gibbs_excess, rm_activity_unifac_dortmund_ln_gamma, rm_activity_unifac_dortmund_gibbs_excess);
+    model_parity!($, models_f32, f32, rm_activity_nrtl_ln_gamma_f32, rm_activity_nrtl_gibbs_excess_f32, rm_activity_uniquac_ln_gamma_f32, rm_activity_uniquac_gibbs_excess_f32, rm_activity_regular_ln_gamma_f32, rm_activity_regular_gibbs_excess_f32, rm_activity_regular_flory_huggins_ln_gamma_f32, rm_activity_regular_flory_huggins_gibbs_excess_f32, rm_activity_unifac_ln_gamma_f32, rm_activity_unifac_gibbs_excess_f32, rm_activity_unifac_dortmund_ln_gamma_f32, rm_activity_unifac_dortmund_gibbs_excess_f32);
     #[test]
     fn group_work_length() {
         let mut out = 0;
