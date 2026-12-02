@@ -3,6 +3,7 @@ package activity
 import (
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/ricemath/ricemath-activity-rust/go/internal/fixture"
@@ -10,10 +11,7 @@ import (
 
 func checkParameterError(t *testing.T, err error, name string) {
 	t.Helper()
-	if name == "" {
-		if err != nil {
-			t.Fatal(err)
-		}
+	if name == "" && err == nil {
 		return
 	}
 	var invalid *InvalidInputError
@@ -77,7 +75,7 @@ func TestInteractionReplay(t *testing.T) {
 	replayParameters[float32](t, false)
 }
 
-func replayParameters[T Float](t *testing.T, groups bool) {
+func parameterCases[T Float](t *testing.T) map[string]map[string][]T {
 	t.Helper()
 	table, err := fixture.Read("../tests/fixtures/cases.tsv")
 	if err != nil {
@@ -98,6 +96,12 @@ func replayParameters[T Float](t *testing.T, groups bool) {
 		}
 		cases[row[0]][row[1]] = converted
 	}
+	return cases
+}
+
+func replayParameters[T Float](t *testing.T, groups bool) {
+	t.Helper()
+	cases := parameterCases[T](t)
 	file := "values.tsv"
 	if is32[T]() {
 		file = "values_f32.tsv"
@@ -133,6 +137,13 @@ func replayParameters[T Float](t *testing.T, groups bool) {
 			}
 			bad++
 		} else {
+			names := ",n,a,b,e,f,"
+			if groups {
+				names = ",n,m,r,q,main,nu,"
+			}
+			if strings.HasPrefix(row[5], "InvalidInput:") && strings.Contains(names, ","+strings.TrimPrefix(row[5], "InvalidInput:")+",") {
+				t.Fatalf("case %s: missed %s", id, row[5])
+			}
 			good++
 		}
 	}

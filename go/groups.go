@@ -4,12 +4,10 @@ import "math"
 
 // Groups holds dimensionless UNIFAC R_k, Q_k, main_k and row-major nu_ik.
 // NewGroups validates caller-owned slices; callers must not modify them afterward.
-// The zero value is not a validated group set.
 type Groups[T Float] struct {
-	n, m int
-	r, q []T
-	main []int
-	nu   []T
+	n, m     int
+	r, q, nu []T
+	main     []int
 }
 
 // NewGroups checks n, m, R_k, Q_k, main_k, then whole counts nu_ik, in that order.

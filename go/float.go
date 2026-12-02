@@ -5,18 +5,12 @@ import "math"
 // Conversions and math.Trunc are exact or correctly rounded like Rust's libm
 // operations, including float32 conversions. math.Log uses Go's algorithm rather
 // than libm; evaluation stays in float64 for float32 inputs, with final rounding.
-// These algorithms are compared within the shared fixture tolerances, not bitwise.
 func is32[T Float]() bool {
 	v := 1.0 + 0x1p-30
 	return T(v) == 1
 }
 
-func epsilon[T Float]() T {
-	if is32[T]() {
-		return fromF64[T](0x1p-23)
-	}
-	return fromF64[T](0x1p-52)
-}
+func epsilon[T Float]() T { return fromF64[T](math.Ldexp(1, 1-mantissaDigits[T]())) }
 
 func mantissaDigits[T Float]() int {
 	if is32[T]() {
