@@ -1038,5 +1038,103 @@ mod tests {
         }
         check!(f64); check!(f32);
     }
+    // Check one call with a detail struct that starts as 0x5a bytes and again with a null detail.
+    fn expect(call: &mut dyn FnMut(*mut RmActivityErrorDetail) -> i32, code: i32, field: &str, reason: &str) {
+        let byte = i32::from_ne_bytes([0x5a; 4]);
+        let mut detail = RmActivityErrorDetail { code: byte, set: 0x5a5a_5a5a, expected: !0, found: !0, index: !0, expected_value: 1.0, found_value: 1.0, field: [0x5a; 32], reason: [0x5a; 128] };
+        assert_eq!(call(&raw mut detail), code);
+        let mut expected = zero();
+        expected.code = code;
+        expected.field = detail.field;
+        expected.reason = detail.reason;
+        assert_eq!(detail, expected);
+        text(detail.field, field);
+        text(detail.reason, reason);
+        assert_eq!(call(ptr::null_mut()), code);
+    }
+    macro_rules! detail_values {
+        ($test:ident, $t:ty, $nl:ident, $ug:ident, $rl:ident, $ql:ident) => {
+            #[test]
+            fn $test() {
+                const MARK: $t = 42.0;
+                let (a, b): ([$t; 4], [$t; 4]) = ([0.0, -0.3, 0.2, 0.0], [0.0, -150.0, -420.0, 0.0]);
+                let alpha: [$t; 4] = [0.0, 0.3, 0.3, 0.0];
+                let (r, q, v, delta): ([$t; 2], [$t; 2], [$t; 2], [$t; 2]) = ([2.1, 0.92], [1.97, 1.4], [1e-4, 2e-4], [20000.0, 15000.0]);
+                let x: [$t; 2] = [0.4, 0.6];
+                let tau = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 4, b: b.as_ptr(), b_len: 4, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let nrtl = RmActivityNrtl { tau, alpha: alpha.as_ptr(), alpha_len: 4 };
+                let uniquac = RmActivityUniquac { tau, r: r.as_ptr(), r_len: 2, q: q.as_ptr(), q_len: 2 };
+                let regular = RmActivityRegular { v: v.as_ptr(), v_len: 2, delta: delta.as_ptr(), delta_len: 2 };
+                let fixture = |case: &str, key: &str| -> std::vec::Vec<$t> {
+                    include_str!("../../tests/fixtures/cases.tsv").lines().find_map(|line| {
+                        let mut parts = line.split('\t');
+                        (parts.next() == Some(case) && parts.next() == Some(key)).then(|| parts.next().unwrap().split(',').map(|v| v.parse().unwrap()).collect())
+                    }).unwrap()
+                };
+                let (ur, uq, nu, ub) = (fixture("301", "R"), fixture("301", "Q"), fixture("301", "nu"), fixture("301", "b"));
+                let main = [0, 0, 1, 2, 3];
+                let groups = RmActivityGroups { n: 2, m: 4, r: ur.as_ptr(), r_len: 5, q: uq.as_ptr(), q_len: 5, main: main.as_ptr(), main_len: 5, nu: nu.as_ptr(), nu_len: 10 };
+                let psi = RmActivityInteraction { n: 4, a: ptr::null(), a_len: 0, b: ub.as_ptr(), b_len: 16, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let unifac = RmActivityUnifac { groups, psi };
+                let (mut out, mut work): ([$t; 3], [f64; 17]) = ([MARK; 3], [0.0; 17]);
+                // Each call keeps its output marker; the macro checks that after the call.
+                macro_rules! keep { ($d:ident, $e:expr) => {{ out.fill(MARK); let code = $e; assert!(out.iter().all(|o| o.to_bits() == MARK.to_bits())); code }}; }
+                let w = work.as_mut_ptr();
+                let o = out.as_mut_ptr();
+                // SAFETY (all calls below): models, x and buffers are live and disjoint; the core or the null check rejects the call.
+                let mut u = uniquac;
+                u.r_len = 1;
+                expect(&mut |d| keep!(d, unsafe { $ql(&raw const u, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 257, "r", "has the wrong length");
+                let mut g = regular;
+                g.v_len = 0;
+                expect(&mut |d| keep!(d, unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) }), 257, "v", "is too short");
+                g = regular;
+                g.delta_len = 1;
+                expect(&mut |d| keep!(d, unsafe { $rl(&raw const g, 300.0, x.as_ptr(), 2, o, 2, d) }), 257, "delta", "has the wrong length");
+                let mut f = unifac;
+                f.psi.n = 3;
+                f.psi.b_len = 9;
+                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "psi", "has the wrong length");
+                let bad_main = [0, 0, 1, 2, 4];
+                f = unifac;
+                f.groups.main = bad_main.as_ptr();
+                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "main", "each main group index must be below m");
+                let mut bad_nu = nu.clone();
+                bad_nu[0] = 0.5;
+                f = unifac;
+                f.groups.nu = bad_nu.as_ptr();
+                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 257, "nu", "each count must be a whole number");
+                expect(&mut |d| keep!(d, unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, o, 3, d) }), 1281, "out", "has the wrong length");
+                expect(&mut |d| keep!(d, unsafe { $nl(ptr::null(), 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 260, "model", "the pointer is null");
+                let mut n = nrtl;
+                n.alpha = ptr::null();
+                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n, 350.0, x.as_ptr(), 2, w, 17, o, 2, d) }), 1028 + 256 * 5, "alpha", "the pointer is null");
+                f = unifac;
+                f.psi.b = ptr::null();
+                expect(&mut |d| keep!(d, unsafe { $ug(&raw const f, 330.0, x.as_ptr(), 2, w, 17, o, d) }), 260 + 256 * 9, "b", "the pointer is null");
+                // SAFETY: the null output is rejected before any write.
+                expect(&mut |d| unsafe { $nl(&raw const nrtl, 350.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), 2, d) }, 1796, "out", "the pointer is null");
+                // SAFETY: as above.
+                expect(&mut |d| unsafe { $ug(&raw const unifac, 330.0, x.as_ptr(), 2, w, 17, ptr::null_mut(), d) }, 1796, "out", "the pointer is null");
+                // SAFETY: as above.
+                expect(&mut |d| unsafe { $rl(&raw const regular, 300.0, x.as_ptr(), 2, ptr::null_mut(), 2, d) }, 1284, "out", "the pointer is null");
+                // SAFETY: as above.
+                expect(&mut |d| unsafe { rm_activity_unifac_work_len(2, 3, ptr::null_mut(), d) }, 772, "out", "the pointer is null");
+                // Case 142: a tau of -800 overflows the exponential, so the core finds no finite value.
+                let (a142, alpha142) = (fixture("142", "a"), fixture("142", "alpha"));
+                let tau142 = RmActivityInteraction { n: 2, a: a142.as_ptr(), a_len: 4, b: ptr::null(), b_len: 0, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let n142 = RmActivityNrtl { tau: tau142, alpha: alpha142.as_ptr(), alpha_len: 4 };
+                let half: [$t; 2] = [0.5, 0.5];
+                expect(&mut |d| keep!(d, unsafe { $nl(&raw const n142, 300.0, half.as_ptr(), 2, w, 17, o, 2, d) }), 2, "", "the result is not a finite value of the type");
+                // A successful call with the same struct clears every field.
+                let mut detail = RmActivityErrorDetail { code: 7, set: 7, expected: 7, found: 7, index: 7, expected_value: 7.0, found_value: 7.0, field: [0x5a; 32], reason: [0x5a; 128] };
+                // SAFETY: valid model and buffers.
+                assert_eq!(unsafe { $nl(&raw const nrtl, 350.0, x.as_ptr(), 2, w, 17, o, 2, &raw mut detail) }, 0);
+                assert_eq!(detail, zero());
+            }
+        };
+    }
+    detail_values!(detail_values_f64, f64, rm_activity_nrtl_ln_gamma, rm_activity_unifac_gibbs_excess, rm_activity_regular_ln_gamma, rm_activity_uniquac_ln_gamma);
+    detail_values!(detail_values_f32, f32, rm_activity_nrtl_ln_gamma_f32, rm_activity_unifac_gibbs_excess_f32, rm_activity_regular_ln_gamma_f32, rm_activity_uniquac_ln_gamma_f32);
 
 }
