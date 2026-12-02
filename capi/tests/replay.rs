@@ -5,6 +5,8 @@ use ricemath_activity::{self as core_api, Error, Float, Groups, Interaction};
 use ricemath_activity_capi::*;
 use std::collections::HashMap;
 
+const VALUES: &str = include_str!("../../tests/fixtures/values.tsv");
+const VALUES_F32: &str = include_str!("../../tests/fixtures/values_f32.tsv");
 type Case = HashMap<&'static str, &'static str>;
 fn parse<T: FromStr>(s: &str) -> T
 where
@@ -57,20 +59,14 @@ struct Row {
     t: f64,
     x: Vec<f64>,
 }
+#[rustfmt::skip]
 fn rows(text: &'static str) -> Vec<Row> {
-    lines(text, "function\tcase\tt\tx\ti\terror\to\tscale\tk")
-        .map(|(line, s)| {
-            let f: Vec<_> = s.split('\t').collect();
-            assert_eq!(f.len(), 9);
-            Row {
-                line,
-                key: f[0],
-                case: parse(f[1]),
-                t: if f[2] == "-" { f64::NAN } else { parse(f[2]) },
-                x: list(f[3]),
-            }
-        })
-        .collect()
+    lines(text, "function\tcase\tt\tx\ti\terror\to\tscale\tk").map(|(line, s)| {
+        let f: Vec<_> = s.split('\t').collect();
+        assert_eq!(f.len(), 9);
+        Row { line, key: f[0], case: parse(f[1]),
+            t: if f[2] == "-" { f64::NAN } else { parse(f[2]) }, x: list(f[3]) }
+    }).collect()
 }
 struct Params<T> {
     floats: HashMap<&'static str, Vec<T>>,
@@ -104,14 +100,10 @@ impl<T: Float> Params<T> {
     fn p(&self, k: &str) -> *const T {
         self.floats.get(k).map_or(ptr::null(), Vec::as_ptr)
     }
+    #[rustfmt::skip]
     fn interaction(&self) -> Result<Interaction<'_, T>, Error> {
-        Interaction::new(
-            self.n("pm", self.n("m", self.n("n", 0))),
-            self.v("a"),
-            self.v("b"),
-            self.v("e"),
-            self.v("f"),
-        )
+        Interaction::new(self.n("pm", self.n("m", self.n("n", 0))),
+            self.v("a"), self.v("b"), self.v("e"), self.v("f"))
     }
     #[rustfmt::skip]
     fn wilson(&self) -> RmActivityInteraction<T> {
@@ -137,15 +129,10 @@ impl<T: Float> Params<T> {
         RmActivityRegular { v: self.p("v"), v_len: self.v("v").len(),
             delta: self.p("delta"), delta_len: self.v("delta").len() }
     }
+    #[rustfmt::skip]
     fn groups(&self) -> Result<Groups<'_, T>, Error> {
-        Groups::new(
-            self.n("n", 0),
-            self.n("m", 0),
-            self.v("R"),
-            self.v("Q"),
-            self.main(),
-            self.v("nu"),
-        )
+        Groups::new(self.n("n", 0), self.n("m", 0),
+            self.v("R"), self.v("Q"), self.main(), self.v("nu"))
     }
     #[rustfmt::skip]
     fn unifac(&self) -> RmActivityUnifac<T> {
@@ -372,14 +359,8 @@ fn replay<T: Api>(file: &str, text: &'static str) {
 // Given each named fixture row, calling core and C proves all output bits and explicit error codes.
 #[test]
 fn fixture_replay() {
-    replay::<f64>(
-        "values.tsv",
-        include_str!("../../tests/fixtures/values.tsv"),
-    );
-    replay::<f32>(
-        "values_f32.tsv",
-        include_str!("../../tests/fixtures/values_f32.tsv"),
-    );
+    replay::<f64>("values.tsv", VALUES);
+    replay::<f32>("values_f32.tsv", VALUES_F32);
 }
 // Given a serial baseline, four threads repeat all selected rows three times from distinct starts.
 #[test]
@@ -391,7 +372,7 @@ fn concurrent_replay() {
         "van_laar_ln_gamma",
         "unifac_ln_gamma",
     ];
-    let rows: Vec<_> = rows(include_str!("../../tests/fixtures/values.tsv"))
+    let rows: Vec<_> = rows(VALUES)
         .into_iter()
         .filter(|r| selected.contains(&r.key))
         .collect();
