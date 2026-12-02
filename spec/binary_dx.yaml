@@ -1,0 +1,29 @@
+name: binary_dx
+module: binary
+status: implemented
+row: ACTIVITY-BINARY-DX-AND-STABILITY
+functions: [margules_ln_gamma_dx, van_laar_ln_gamma_dx, margules_stability, van_laar_stability]
+signatures: |
+  pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+  pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+  pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+  pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+summary: "Binary activity logarithm derivatives along x2=1-x1 and stability D=1+x1*d1"
+fixture: ../data/binary_dx.tsv margules_ln_gamma_dx
+formula: "Product rule on Margules; quotient rule on van Laar u,w; operation order in src/binary.rs. Stability uses the f64 derivative before final conversion."
+range_note: "Same inputs as the activity logarithms; endpoints allowed; both van Laar parameters zero gives zero derivatives and stability 1."
+citations:
+  - source: "Margules (1895), van Laar (1910); model equations recalled in src/binary.rs; papers not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Hand derivatives at 60 digits, F64 mirror measures k eps max(max|o|,1); both types and error rows replayed by oracle_rows_and_errors."
+    test: tests/binary_dx.rs
+  - route: S
+    what: "250-digit central difference of formulas.py ln_gamma at h=1e-150; O/S agreement 1e-40 scale; D from S; rows replayed by oracle_rows_and_errors."
+    test: tests/binary_dx.rs
+  - route: P
+    what: "oracle_rows_and_errors checks weighted derivative sum, D(0)=1, symmetric Margules D(0.5)=1-A/2; it also checks rounding bits."
+    test: tests/binary_dx.rs
+types: [f32, f64]
