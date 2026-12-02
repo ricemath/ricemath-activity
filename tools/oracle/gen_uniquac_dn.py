@@ -74,8 +74,7 @@ def generate(date: str) -> None:
         if line.startswith(("#", "case")):
             continue
         cid, field, values = line.split("\t")
-        cases.setdefault(int(cid), {})[field] = [float(v) for v in values.split(",")
-                                               if v != "-"]
+        cases.setdefault(int(cid), {})[field] = [float(v) for v in values.split(",") if v != "-"]
     points = [(201, [v, 1 - v]) for v in (0, 0.3, 1)] + [(201, [3, 7])]
     points += [(202, x) for x in ([1 / 3] * 3, [0.2, 0.3, 0.5], [0, 0.5, 0.5])]
     points += [(205, [1, 2, 3, 4, 5, 6])]
@@ -99,14 +98,12 @@ def generate(date: str) -> None:
               (226, 300, [1, 1], "-", "InvalidInput:work"),
               (227, 300, [1, 1], "-", "InvalidInput:out"), (206, 300, [0.5, 0.5], "-", "NoValue")]
     dest = ROOT / "tests/data"
-    dest.mkdir(exist_ok=True)
     for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
         worst = max(abs((float(np.float32(y)) if narrow else float(y)) - o) / (eps * s)
                     for _, _, _, os, ys, s in rows for o, y in zip(os, ys, strict=True))
         k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
-        versions = f"python {platform.python_version()}; mpmath {mp.__version__}; "
-        lines = [(f"# generator: tools/oracle/gen_uniquac_dn.py 1.0; date {date}; "
-                  f"{versions}numpy {np.__version__}"),
+        lines = [(f"# generator: tools/oracle/gen_uniquac_dn.py 1.0; date {date}; python "
+                  f"{platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}"),
             f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
             "# O: closed form at 60 digits; S: ln_gamma central difference, 1e-150, 250 digits",
             "# row-major; |y-o| <= k eps scale; scale=max(max|o|,1); O/S <= 1e-40 scale",
@@ -114,9 +111,9 @@ def generate(date: str) -> None:
             "function\tcase\tt\tx\tchange\terror\to\tscale\tk",
         ]
         for cid, t, x, os, _, scale in rows:
-            fields = ["uniquac_ln_gamma_dn", str(cid), str(t), ",".join(map(repr, x)), "-", "-",
-                      ",".join(map(repr, os)), repr(scale), str(k)]
-            lines.append("\t".join(fields))
+            lines.append("\t".join(["uniquac_ln_gamma_dn", str(cid), str(t),
+                                    ",".join(map(repr, x)), "-", "-",
+                                    ",".join(map(repr, os)), repr(scale), str(k)]))
         for cid, t, x, change, error in errors:
             lines.append("\t".join(["uniquac_ln_gamma_dn", str(cid), str(t),
                                     ",".join(map(str, x)), change, error, "-", "-", "-"]))
