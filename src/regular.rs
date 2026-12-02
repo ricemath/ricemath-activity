@@ -302,7 +302,11 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 ///
 /// [`regular_flory_huggins_ln_gamma_dn`] includes size entropy derivatives.
 pub fn regular_ln_gamma_dn<T: Float>(
-    v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T],
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
 ) -> Result<(), Error> {
     write_ln_gamma_dn(v, delta, t, x, out, false)
 }
@@ -335,19 +339,29 @@ pub fn regular_ln_gamma_dn<T: Float>(
 ///
 /// [`regular_ln_gamma_dn`] gives energetic derivatives alone.
 pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
-    v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T],
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
 ) -> Result<(), Error> {
     write_ln_gamma_dn(v, delta, t, x, out, true)
 }
 
 /// Differentiate the module formulas, using the same means as the activity logarithms.
 fn write_ln_gamma_dn<T: Float>(
-    v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T], flory: bool,
+    v: &[T],
+    delta: &[T],
+    t: T,
+    x: &[T],
+    out: &mut [T],
+    flory: bool,
 ) -> Result<(), Error> {
     let (t, s) = read_inputs(v, delta, t, x)?;
     let n = v.len();
     let need = n.checked_mul(n).ok_or(Error::InvalidInput {
-        name: "out", reason: "matrix length overflows usize",
+        name: "out",
+        reason: "matrix length overflows usize",
     })?;
     length("out", out.len(), need, true)?;
     let (vbar, dbar, rt) = means(v, delta, t, x, s);
@@ -358,7 +372,9 @@ fn write_ln_gamma_dn<T: Float>(
             let vj = vj.to_f64();
             let ddj = dj.to_f64() - dbar;
             let mut result = (((-2.0 * vi) * vj) * (ddi * ddj)) / (rt * vbar);
-            if flory { result += ((vi - vbar) * (vj - vbar)) / (vbar * vbar); }
+            if flory {
+                result += ((vi - vbar) * (vj - vbar)) / (vbar * vbar);
+            }
             *slot = value(result)?;
         }
     }
