@@ -58,7 +58,7 @@ def generate(date: str) -> None:
         if line.startswith("#") or line.startswith("case"):
             continue
         cid, field, values = line.split("\t")
-        cases.setdefault(int(cid), {})[field] = [float(v) for v in values.split(",")]
+        cases.setdefault(int(cid), {})[field] = [] if values == "-" else [float(v) for v in values.split(",")]
     points = [(101, [v, 1 - v]) for v in (0, 0.3, 0.7, 1)] + [(101, [3, 7])]
     points += [(102, x) for x in ([1/3]*3, [0.2, 0.3, 0.5], [0, 0.5, 0.5])]
     points += [(105, [1, 2, 3, 4, 5, 6])]
@@ -87,8 +87,6 @@ def generate(date: str) -> None:
     dest = ROOT / "tests/data"
     dest.mkdir(exist_ok=True)
     for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
-        worst = max(abs(float(np.float32(y)) if narrow else float(y)) - 0
-                    for _, _, _, _, ys, _ in rows for y in ys)
         worst = max(abs((float(np.float32(y)) if narrow else float(y)) - o) / (eps * s)
                     for _, _, _, os, ys, s in rows for o, y in zip(os, ys, strict=True))
         k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
