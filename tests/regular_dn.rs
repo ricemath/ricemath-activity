@@ -127,3 +127,33 @@ fn oracle_rows_and_errors() {
     .counts();
     assert_eq!(counts, (152, 14));
 }
+
+/// Given overflow or several invalid inputs, when called, then range and order hold.
+#[test]
+fn overflow_and_check_order() {
+    for f in [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn] {
+        assert!(matches!(
+            f(
+                &[1.0_f64; 2],
+                &[0.0, 1.0],
+                f64::MAX,
+                &[1.0; 2],
+                &mut [0.0; 4]
+            ),
+            Err(Error::NoValue { .. })
+        ));
+        assert!(matches!(
+            f(&[], &[], 0.0, &[], &mut []),
+            Err(Error::InvalidInput { name: "v", .. })
+        ));
+        let mut out = [1.0];
+        f(&[1.0], &[1.0], 300.0, &[3.0], &mut out).unwrap();
+        assert!(out[0].abs() < f64::EPSILON);
+    }
+    for f in [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn] {
+        assert!(matches!(
+            f(&[1.0_f32; 2], &[0.0, 1e30], 300.0, &[1.0; 2], &mut [0.0; 4]),
+            Err(Error::NoValue { .. })
+        ));
+    }
+}
