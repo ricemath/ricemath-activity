@@ -8,3 +8,4 @@ The shared dispatch now calls all nine public APIs, and property checks use f64 
 All focused race tests pass after consolidation. Lint found one oversized test helper; its cache also needs a writable temporary directory. I will split that helper and run the full gate with a temporary lint cache.
 I merged regular activity and energy accumulation while retaining each sum and final division order. The Go total is 454 lines; fixture tests are being rerun before further cuts.
 The gate passed its Rust, C, fixture, and documentation checks, then staticcheck could not write its cache outside the workspace. I will rerun with a temporary staticcheck cache; the unified replay now checks exact totals for all three fixture files in both types.
+- 2026-12-02T18:32:05Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: docs/worker-notes/demand-c9615d0de3ea45a497a22d5ea7fd3b71.md, go/nrtl.go, go/nrtl_test.go, go/regular.go, go/regular_test.go.
