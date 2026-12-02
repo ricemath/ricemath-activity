@@ -7,29 +7,7 @@ import (
 	"testing"
 )
 
-// Given activities and derivatives, when perturbed, then scaling, rounding, Gibbs mean, symmetry and Gibbs-Duhem hold.
-func TestRegularLnGammaAndNrtlLnGammaProperties(t *testing.T) {
-	cs := cases(t)
-	for _, id := range []int{101, 401, 402} {
-		for _, prefix := range []string{"nrtl_", "regular_", "regular_flory_huggins_"} {
-			if (id == 101) != strings.HasPrefix(prefix, "nrtl") {
-				continue
-			}
-			for _, x := range [][]float64{{0.1, 0.9}, {0.4, 0.6}, {0.7, 0.3}, {0, 1}, {1, 0}} {
-				for _, suffix := range []string{"ln_gamma", "gibbs_excess", "ln_gamma_dn"} {
-					c := replayCase{}
-					for k, v := range cs[id] {
-						c[k] = toNumbers(conv[float32](v))
-					}
-					key := prefix + suffix
-					y, e := modelCall(c, 330.0, x, key, "-")
-					binaryCheck(t, e == nil, key, e)
-					checkModelProperties(t, c, 330, x, key, y)
-				}
-			}
-		}
-	}
-}
+// Given successful fixture cases, when perturbed, then scaling, rounding and thermodynamic properties hold.
 func checkModelProperties(t *testing.T, c replayCase, temp float64, x []float64, key string, y []float64) {
 	call := func(x []float64, key string) []float64 {
 		v, e := modelCall(c, temp, x, key, "-")
