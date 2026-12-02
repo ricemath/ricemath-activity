@@ -347,4 +347,122 @@ mod tests {
         check!(f64);
         check!(f32);
     }
+    #[test]
+    fn detail_layout() {
+        assert_eq!(size_of::<RmActivityErrorDetail>(), 208);
+        assert_eq!([offset_of!(RmActivityErrorDetail, code), offset_of!(RmActivityErrorDetail, set), offset_of!(RmActivityErrorDetail, expected), offset_of!(RmActivityErrorDetail, found), offset_of!(RmActivityErrorDetail, index), offset_of!(RmActivityErrorDetail, expected_value), offset_of!(RmActivityErrorDetail, found_value), offset_of!(RmActivityErrorDetail, field), offset_of!(RmActivityErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+    }
+    fn zero() -> RmActivityErrorDetail {
+        RmActivityErrorDetail { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] }
+    }
+    fn dirty() -> RmActivityErrorDetail {
+        RmActivityErrorDetail { code: 99, set: 99, expected: 99, found: 99, index: 99, expected_value: 99.0, found_value: 99.0, field: [99; 32], reason: [99; 128] }
+    }
+    fn text<const N: usize>(bytes: [c_char; N], expected: &str) {
+        let bytes = bytes.map(|b| b.to_ne_bytes()[0]);
+        assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
+        assert_eq!(core::str::from_utf8(bytes.get(..expected.len()).unwrap()).unwrap(), expected);
+    }
+    macro_rules! details {
+        ($test:ident, $case:ident, $t:ty, $ml:ident, $vl:ident, $vg:ident, $wl:ident) => {
+            fn $case(case: usize, detail: *mut RmActivityErrorDetail) -> (i32, [$t; 2]) {
+                let (mut out, mut work) = ([42.0; 2], [0.0; 2]);
+                let (a, x): ([$t; 4], [$t; 2]) = ([0.0; 4], [0.3, 0.7]);
+                let table = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: if case == 2 { 3 } else { 4 }, b: ptr::null(), b_len: if case == 4 { 4 } else { 0 }, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let code = match case {
+                    // SAFETY: output and optional detail are live and disjoint.
+                    0 => unsafe { $ml(<$t>::NAN, 0.8, 0.3, out.as_mut_ptr(), detail) },
+                    // SAFETY: output and optional detail are live and disjoint.
+                    1 => unsafe { $vl(1.0, -1.0, 0.5, out.as_mut_ptr(), detail) },
+                    // SAFETY: arrays have their stated lengths; null x is rejected before use.
+                    2..=4 => unsafe { $wl(&raw const table, 350.0, if case == 3 { ptr::null() } else { x.as_ptr() }, 2, work.as_mut_ptr(), 2, out.as_mut_ptr(), 2, detail) },
+                    // SAFETY: output and optional detail are live and disjoint.
+                    _ => unsafe { $vg(<$t>::MAX, <$t>::MAX, 0.3, out.as_mut_ptr(), detail) },
+                };
+                (code, out)
+            }
+            #[test]
+            fn $test() {
+                let cases = [(257, "a12", "must be finite"), (513, "a21", "parameters must both be zero or nonzero with the same sign"), (257, "a", "has the wrong length"), (772, "x", "the pointer is null"), (260, "b", "the pointer is null"), (2, "", "the result is not a finite value of the type")];
+                for (case, (code, field, reason)) in cases.into_iter().enumerate() {
+                    let mut detail = dirty();
+                    let (actual, out) = $case(case, &raw mut detail);
+                    assert_eq!(actual, code);
+                    assert_eq!(out.map(<$t>::to_bits), [42.0; 2].map(<$t>::to_bits));
+                    let mut expected = zero();
+                    expected.code = code;
+                    expected.field = detail.field;
+                    expected.reason = detail.reason;
+                    assert_eq!(detail, expected);
+                    text(detail.field, field);
+                    text(detail.reason, reason);
+                    let (actual, out) = $case(case, ptr::null_mut());
+                    assert_eq!(actual, code);
+                    assert_eq!(out.map(<$t>::to_bits), [42.0; 2].map(<$t>::to_bits));
+                    let mut out = [0.0; 2];
+                    // SAFETY: output and detail are live and disjoint.
+                    assert_eq!(unsafe { $ml(1.0, 0.8, 0.3, out.as_mut_ptr(), &raw mut detail) }, 0);
+                    assert_eq!(detail, zero());
+                }
+            }
+        };
+    }
+    details!(details_f64, case_f64, f64, rm_activity_margules_ln_gamma, rm_activity_van_laar_ln_gamma, rm_activity_van_laar_gibbs_excess, rm_activity_wilson_ln_gamma);
+    details!(details_f32, case_f32, f32, rm_activity_margules_ln_gamma_f32, rm_activity_van_laar_ln_gamma_f32, rm_activity_van_laar_gibbs_excess_f32, rm_activity_wilson_ln_gamma_f32);
+    #[test]
+    fn core_details_and_truncation() {
+        for steps in [0, 200] {
+            let detail = fault_of(&Error::NotConverged { steps }, &[]).detail();
+            let mut expected = zero();
+            expected.code = 3;
+            expected.set = RM_ACTIVITY_DETAIL_FOUND;
+            expected.found = u64::from(steps);
+            assert_eq!(detail, expected);
+        }
+        let detail = fault_of(&Error::InvalidInput { name: "n", reason: "needs at least one row" }, &[&["lambda", "n", "a", "b", "e", "f"], &["t"]]).detail();
+        assert_eq!(detail.code, 257);
+        text(detail.field, "n");
+        for (source, expected) in [("1234567890123456789012345678901", "1234567890123456789012345678901"), ("12345678901234567890123456789012", "1234567890123456789012345678901"), ("1234567890123456789012345678901234567890", "1234567890123456789012345678901"), ("123456789012345678901234567890é", "123456789012345678901234567890")] {
+            let detail = Fault { code: 1, field: source, reason: source, found: None }.detail();
+            text(detail.field, expected);
+            text(detail.reason, source);
+        }
+        for (bit, expected) in [(RM_ACTIVITY_DETAIL_EXPECTED, 1), (RM_ACTIVITY_DETAIL_FOUND, 2), (RM_ACTIVITY_DETAIL_INDEX, 4), (RM_ACTIVITY_DETAIL_EXPECTED_VALUE, 8), (RM_ACTIVITY_DETAIL_FOUND_VALUE, 16)] { assert_eq!(bit, expected); }
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn independent_callers() {
+        std::thread::scope(|scope| {
+            for (case, code, field) in [(0, 257, "a12"), (1, 513, "a21"), (2, 257, "a"), (3, 772, "x")] {
+                scope.spawn(move || {
+                    for call in [case_f64, case_f32_bridge] {
+                        let mut detail = dirty();
+                        assert_eq!(call(case, &raw mut detail).0, code);
+                        assert_eq!(detail.code, code);
+                        text(detail.field, field);
+                    }
+                });
+            }
+        });
+    }
+    #[cfg(feature = "std")]
+    fn case_f32_bridge(case: usize, detail: *mut RmActivityErrorDetail) -> (i32, [f64; 2]) {
+        let (code, out) = case_f32(case, detail);
+        (code, out.map(f64::from))
+    }
+    #[test]
+    fn metadata() {
+        assert_eq!(rm_activity_error_kind(769), 1);
+        for (kind, name) in [(0, "ok"), (1, "invalid_input"), (2, "no_value"), (3, "not_converged"), (4, "null_pointer"), (5, "panic"), (6, "unknown_error"), (99, "unknown")] {
+            // SAFETY: metadata functions return static nul-terminated strings.
+            assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_activity_error_kind_name(kind)) }.to_str().unwrap(), name);
+        }
+        // SAFETY: version returns a static nul-terminated string.
+        assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_activity_version()) }.to_str().unwrap(), ricemath_activity::VERSION);
+        assert_eq!(RM_ACTIVITY_WILSON_WORK, ricemath_activity::WILSON_WORK);
+        assert_eq!(RM_ACTIVITY_NRTL_WORK, ricemath_activity::NRTL_WORK);
+        assert_eq!(RM_ACTIVITY_UNIQUAC_WORK, ricemath_activity::UNIQUAC_WORK);
+        assert_eq!(RM_ACTIVITY_GAS_CONSTANT.to_bits(), ricemath_activity::GAS_CONSTANT.to_bits());
+    }
+
 }
