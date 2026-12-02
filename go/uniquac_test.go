@@ -32,13 +32,10 @@ func uniquacCall[T Float](c replayCase, temp T, x []T, key string) ([]T, error) 
 }
 
 func replayUniquac[T Float](t *testing.T) {
-	for _, item := range []struct {
-		key          string
-		rows, errors int
-	}{{"uniquac_ln_gamma", 269, 23}, {"uniquac_gibbs_excess", 129, 21}} {
-		report := replay(t, fileOf[T](), item.key, func(c replayCase, temp T, x []T) ([]T, error) { return uniquacCall(c, temp, x, item.key) })
-		binaryCheck(t, report.Rows == item.rows && report.ErrorRows == item.errors, item.key, report)
-		t.Logf("%s %s: %+v", fileOf[T](), item.key, report)
+	for key, counts := range map[string][2]int{"uniquac_ln_gamma": {269, 23}, "uniquac_gibbs_excess": {129, 21}} {
+		report := replay(t, fileOf[T](), key, func(c replayCase, temp T, x []T) ([]T, error) { return uniquacCall(c, temp, x, key) })
+		binaryCheck(t, report.Rows == counts[0] && report.ErrorRows == counts[1], key, report)
+		t.Logf("%s %s: %+v", fileOf[T](), key, report)
 	}
 }
 
@@ -46,6 +43,8 @@ func replayUniquac[T Float](t *testing.T) {
 func TestUniquacLnGammaAndUniquacGibbsExcessReplay(t *testing.T) {
 	replayUniquac[float64](t)
 	replayUniquac[float32](t)
+	replayUniquacDn[float64](t)
+	replayUniquacDn[float32](t)
 }
 
 func replayUniquacDn[T Float](t *testing.T) {
@@ -84,12 +83,6 @@ func replayUniquacDn[T Float](t *testing.T) {
 	}
 	binaryCheck(t, report.Rows == 18 && report.ErrorRows == 7, file, report)
 	t.Logf("%s: %+v", file, report)
-}
-
-// Given derivative O/S rows, when replayed, then rounding, scaling and thermodynamic identities hold.
-func TestUniquacLnGammaDnReplayOSAndRounding(t *testing.T) {
-	replayUniquacDn[float64](t)
-	replayUniquacDn[float32](t)
 }
 
 func uniquacDerivativeProperties(t *testing.T, c replayCase, temp float64, x, y []float64) {
@@ -168,7 +161,9 @@ func TestUniquacLnGammaGibbsDuhem(t *testing.T) {
 func TestUniquacLnGammaAmountsScale(t *testing.T) {
 	lg, g := uniquacTernary(t, []float64{0.2, 0.3, 0.5})
 	lg2, g2 := uniquacTernary(t, []float64{0.4, 0.6, 1})
-	binaryCheck(t, slices.Equal(lg, lg2), lg, lg2)
+	for i := range lg {
+		binaryCheck(t, math.Float64bits(lg[i]) == math.Float64bits(lg2[i]), i)
+	}
 	binaryCheck(t, math.Float64bits(g) == math.Float64bits(g2), g, g2)
 }
 
@@ -182,7 +177,7 @@ func TestUniquacLnGammaIdealLimitAndIdealDerivative(t *testing.T) {
 		{replayCase{"n": {3}, "r": {1.4, 1.4, 1.4}, "q": {1.1, 1.1, 1.1}}, []float64{0.2, 0.3, 0.5}, []string{"uniquac_ln_gamma", "uniquac_gibbs_excess"}},
 		{replayCase{"n": {2}, "r": {1, 1}, "q": {1, 1}}, []float64{0.2, 0.8}, []string{"uniquac_ln_gamma_dn"}},
 	} {
-		for _, key := range item.keys {
+		for _, key := range keys {
 			y, e := uniquacCall(item.c, 300.0, item.x, key)
 			binaryCheck(t, e == nil, e)
 			for _, v := range y {
@@ -203,7 +198,9 @@ func TestUniquacLnGammaF32IsRoundedF64(t *testing.T) {
 		small, e := uniquacCall(c, float32(330), x, key)
 		wide, f := uniquacCall(c, 330.0, toNumbers(x), key)
 		binaryCheck(t, e == nil && f == nil, e, f)
-		binaryCheck(t, slices.Equal(small, conv[float32](wide)), key, small, wide)
+		for i, v := range small {
+			binaryCheck(t, math.Float32bits(v) == math.Float32bits(float32(wide[i])), key, i, v, wide[i])
+		}
 	}
 }
 
