@@ -177,6 +177,7 @@ Key prefix `ACTIVITY-`.
 | UNIFAC-DORTMUND | `unifac_dortmund` | UNIFAC-ORIGINAL |
 | ROOT-RE-EXPORTS-AND-VALIDATION-REPORT | Root re-exports, `examples/validation_report.rs`, `docs/validation-report.json`, gate step | all rows above |
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
+| C-LIBRARY-1 to -7 | C library `capi/`: 18 model functions in f64 and f32 and `unifac_work_len`, stateless codes, error details, generated header, `no_std` static library, smoke, replay and thread tests, `docs/c-api.md` | RELEASE-0-1-DRY-RUN |
 
 The six rows without a dependency edit disjoint files (their own module, test and spec file) and run in
 parallel. Only the seed and the report row edit `src/lib.rs` and `tools/gate.sh`; only the seed and the
@@ -186,7 +187,7 @@ release row edit `Cargo.toml`, `README.md`, `PLAN.md` and `CHANGELOG.md`.
 
 Parameter tables after a licence record (scope cut 1); excess enthalpy and temperature derivatives;
 composition derivatives and the stability test; liquid-liquid equilibrium; other UNIFAC variants; electrolyte
-models; route X from `thermo` (MIT) when the owner installs it; C, WebAssembly, Go and Python bindings;
+models; route X from `thermo` (MIT) when the owner installs it; C functions for `bubble_pressure` and `dew_pressure`, WebAssembly, Go and Python bindings;
 calculator pages; units.
 
 ## Not measured or not done in the seed
