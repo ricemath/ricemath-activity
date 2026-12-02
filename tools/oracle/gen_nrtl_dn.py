@@ -1,6 +1,7 @@
 """Generate NRTL composition matrices: closed form O, central difference S, F64 bounds."""
 
 from __future__ import annotations
+
 import argparse
 import math
 import pathlib
@@ -16,12 +17,10 @@ import formulas as fm
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-
 def closed(b: fm.Backend, c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     """Differentiate the module-doc formula, holding tau and G fixed."""
     xn, e, g, ss, cc = fm.nrtl_sums(b, c, t, x)
-    n = len(x)
-    out = []
+    n, out = len(x), []
     for i in range(n):
         for k in range(n):
             ds = [g(k, j) - ss[j] for j in range(n)]
@@ -35,12 +34,10 @@ def closed(b: fm.Backend, c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     return out
 
 
-
 def second(c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     """Route S: central differences of activity logarithms in mole amounts."""
     with mp.workdps(250):
-        h = mp.mpf("1e-150")
-        xs = [mp.mpf(v) for v in x]
+        h, xs = mp.mpf("1e-150"), [mp.mpf(v) for v in x]
         cols = []
         for k in range(len(x)):
             up, down = xs.copy(), xs.copy()
@@ -50,7 +47,6 @@ def second(c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
             d = fm.nrtl_ln_gamma(fm.Mp(), c, t, down)
             cols.append([sum(xs) * (a - z) / (2 * h) for a, z in zip(u, d, strict=True)])
         return [cols[k][i] for i in range(len(x)) for k in range(len(x))]
-
 
 
 def generate(date: str) -> None:
@@ -98,9 +94,8 @@ def generate(date: str) -> None:
                   f"{versions}numpy {np.__version__}"),
             f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
             "# O: closed form at 60 digits; S: ln_gamma central difference, 1e-150, 250 digits",
-            "# O/S agreement <= 1e-40 scale; scale = max(max|o|, 1); row-major matrices",
-            "# bound: |y-o| <= k eps scale; k smallest power of two >= 4 mirror errors, >= 16",
-            "# change: explicit invalid-input mutation applied to the named case",
+            "# row-major; |y-o| <= k eps scale; scale=max(max|o|,1); O/S <= 1e-40 scale",
+            "# k: power of two >= max(16,4 mirror errors); change: invalid-input mutation",
             "function\tcase\tt\tx\tchange\terror\to\tscale\tk",
         ]
         for cid, t, x, os, _, scale in rows:
@@ -111,7 +106,6 @@ def generate(date: str) -> None:
             lines.append("\t".join(["nrtl_ln_gamma_dn", str(cid), str(t),
                                     ",".join(map(str, x)), change, error, "-", "-", "-"]))
         (dest / f"nrtl_dn{suffix}.tsv").write_text("\n".join(lines) + "\n")
-
 
 
 if __name__ == "__main__":
