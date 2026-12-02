@@ -130,6 +130,8 @@ The C library provides 18 model functions in f64 and f32, with the bits of the R
 The functions return stateless error codes with optional caller-owned error details; `unsafe` is used only at the C boundary.
 The library is not published; see [docs/c-api.md](docs/c-api.md).
 
+A pure Go port of every function is in `go/` (package `activity`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Citations and licence
 
 The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
