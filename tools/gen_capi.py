@@ -51,16 +51,13 @@ extern "C" {
  */
 """
 
-
 def fail(item: str) -> None:
     """Reject an unsupported item with its identity in the diagnostic."""
     raise ValueError(item)
 
-
 def snake(name: str) -> str:
     """Convert the boundary's Rust struct names to C typedef names."""
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
-
 
 def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
     """Translate only the documented Rust ABI types."""
@@ -80,7 +77,6 @@ def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
     fail(f"type {rust}")
     return ""
 
-
 def field(text: str, scalar: str, structs: dict[str, bool]) -> str:
     """Translate a named field or parameter, including fixed character arrays."""
     match = re.fullmatch(r"(\w+):\s*(.+)", text.strip())
@@ -93,7 +89,6 @@ def field(text: str, scalar: str, structs: dict[str, bool]) -> str:
         return f"char {name}[{array[1]}]"
     translated = ctype(rust, scalar, structs)
     return translated + ("" if translated.endswith("*") else " ") + name
-
 
 def number(name: str, value: str) -> str:
     """Resolve the four core constant aliases, then require a numeric literal."""
@@ -112,7 +107,6 @@ def number(name: str, value: str) -> str:
     if not re.fullmatch(r"[+-]?\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d[\d_]*)?", value):
         fail(f"constant {name}: {value}")
     return value.replace("_", "")
-
 
 def exports(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
     """Read the ABI macro and require declarations for every export invocation."""
@@ -145,6 +139,25 @@ def exports(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
             declarations.append((name, comment + f"int32_t {name}({', '.join(arguments)});"))
     return declarations
 
+def handwritten(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
+    """Require a declaration for every non-macro no_mangle function."""
+    declarations: list[tuple[str, str]] = []
+    template = source.split("macro_rules! export {", 1)[1].split("\n}", 1)[0]
+    outside = source.replace("macro_rules! export {" + template + "\n}", "")
+    for item in outside.split("#[unsafe(no_mangle)]")[1:]:
+        match = re.match(r'\s*(?:#\[[^\n]+\]\s*)*pub (?:unsafe )?extern "C" fn '
+                         r"(\w+)\(([^)]*)\) -> ([^{]+)\{", item)
+        if not match:
+            fail(f"unreadable no_mangle function {item[:120]}")
+        assert match is not None
+        name, params, result = match.groups()
+        if name not in FIXED and not params.rstrip().endswith("detail: *mut RmActivityErrorDetail"):
+            fail(f"{name}: missing last parameter detail")
+        arguments = [field(p, "double", structs) for p in params.split(",") if p.strip()]
+        result = ctype(result, "double", structs)
+        declarations.append((name, result + ("" if result.endswith("*") else " ") + name
+             + f"({', '.join(arguments) if arguments else 'void'});"))
+    return declarations
 
 def generate(source: str) -> str:
     """Parse every counted boundary item before producing any output."""
@@ -181,23 +194,9 @@ def generate(source: str) -> str:
             emit(alias, f"typedef struct {{ {'; '.join(fields)}; }} {alias};")
     for name, declaration in exports(source, structs):
         emit(name, declaration)
-    template = source.split("macro_rules! export {", 1)[1].split("\n}", 1)[0]
-    outside = source.replace("macro_rules! export {" + template + "\n}", "")
-    for item in outside.split("#[unsafe(no_mangle)]")[1:]:
-        match = re.match(r'\s*(?:#\[[^\n]+\]\s*)*pub (?:unsafe )?extern "C" fn '
-                         r"(\w+)\(([^)]*)\) -> ([^{]+)\{", item)
-        if not match:
-            fail(f"unreadable no_mangle function {item[:120]}")
-        assert match is not None
-        name, params, result = match.groups()
-        if name not in FIXED and not params.rstrip().endswith("detail: *mut RmActivityErrorDetail"):
-            fail(f"{name}: missing last parameter detail")
-        arguments = [field(p, "double", structs) for p in params.split(",") if p.strip()]
-        result = ctype(result, "double", structs)
-        emit(name, result + ("" if result.endswith("*") else " ") + name
-             + f"({', '.join(arguments) if arguments else 'void'});")
+    for name, declaration in handwritten(source, structs):
+        emit(name, declaration)
     return "\n".join([*lines, "#ifdef __cplusplus", "}", "#endif", "#endif", ""])
-
 
 def main() -> int:
     """Write the generated header, or check it without writing anything."""
