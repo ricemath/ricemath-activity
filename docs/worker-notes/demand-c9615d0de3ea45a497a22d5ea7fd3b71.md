@@ -10,3 +10,4 @@ I merged regular activity and energy accumulation while retaining each sum and f
 The gate passed its Rust, C, fixture, and documentation checks, then staticcheck could not write its cache outside the workspace. I will rerun with a temporary staticcheck cache; the unified replay now checks exact totals for all three fixture files in both types.
 - 2026-12-02T18:32:05Z launcher: no commit for 60 s; 609 s elapsed. Files changed so far: docs/worker-notes/demand-c9615d0de3ea45a497a22d5ea7fd3b71.md, go/nrtl.go, go/nrtl_test.go, go/regular.go, go/regular_test.go.
 The four Go files now total 399 lines, down from 677. A full gate run reached GATE GREEN; I am running the final gate after restoring the original scale-dependent derivative property bound.
+Finished: the final gate exits 0 with GATE GREEN, focused race replays pass all 874 base and 49 derivative rows per type, and the four Go files total 399 formatted lines. No git writes, publish, or push commands were run.
