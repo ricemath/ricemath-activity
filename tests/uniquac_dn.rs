@@ -15,7 +15,11 @@ fn eval<T: Float>(
     let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| conv::<T>(&c.get(key)));
     let [r, q] = ["r", "q"].map(|key| conv::<T>(&c.get(key)));
     let tau = Interaction::new(n, &a, &b, &e, &f)?;
-    let work_len = c.get::<usize>("work").first().copied().unwrap_or(UNIQUAC_DN_WORK * n);
+    let work_len = c
+        .get::<usize>("work")
+        .first()
+        .copied()
+        .unwrap_or(UNIQUAC_DN_WORK * n);
     let len = if derivative { n * n } else { n };
     let out_len = c.get::<usize>("out").first().copied().unwrap_or(len);
     let mut work = vec![0.0; work_len];
