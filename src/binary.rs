@@ -236,27 +236,20 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 }
 
 /// The Margules derivatives `[d ln gamma_1/dx1, d ln gamma_2/dx1]`.
-///
 /// # Usage
 ///
-/// Differentiate along `x2 = 1 - x1`. Parameters are finite dimensionless
-/// infinite-dilution logarithms; `x1` is finite in `[0, 1]`, including endpoints.
+/// Differentiate along `x2 = 1 - x1`; inputs follow the module rules, including endpoints.
 /// Each parameter may have either sign independently.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for parameters or composition outside the module input rules.
 /// [`Error::NoValue`] for nonfinite results, including after conversion to `f32`.
-///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::binary::margules_ln_gamma_dx;
 /// assert_eq!(margules_ln_gamma_dx(1.0_f64, 1.0, 0.5).unwrap(), [-1.0, 1.0]);
 /// ```
-///
 /// # See also
-///
 /// [`margules_ln_gamma`] and [`margules_stability`].
 pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
@@ -270,26 +263,20 @@ pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 }
 
 /// The Margules stability function `D = 1 + x1 d ln gamma_1/dx1`.
-///
 /// # Usage
 ///
 /// Use the same parameters and mole fraction as [`margules_ln_gamma_dx`].
 /// `D < 0` indicates a composition inside the spinodal. Pure `x1 = 0` gives 1.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for parameters or composition outside the module input rules.
 /// [`Error::NoValue`] for nonfinite derivatives or stability, including `f32` overflow.
-///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::binary::margules_stability;
 /// assert_eq!(margules_stability(1.0_f64, 1.0, 0.5).unwrap(), 0.5);
 /// ```
-///
 /// # See also
-///
 /// [`margules_ln_gamma_dx`] and [`margules_ln_gamma`].
 pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = margules_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
@@ -297,27 +284,20 @@ pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
 }
 
 /// The van Laar derivatives `[d ln gamma_1/dx1, d ln gamma_2/dx1]`.
-///
 /// # Usage
 ///
-/// Differentiate along `x2 = 1 - x1`. Parameters are finite dimensionless
-/// infinite-dilution logarithms; `x1` is finite in `[0, 1]`, including endpoints.
+/// Differentiate along `x2 = 1 - x1`; inputs follow the module rules, including endpoints.
 /// Parameters must both be zero or nonzero with the same sign.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for parameters or composition outside the module input rules.
 /// [`Error::NoValue`] for nonfinite results, including after conversion to `f32`.
-///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::binary::van_laar_ln_gamma_dx;
 /// assert_eq!(van_laar_ln_gamma_dx(1.0_f64, 1.0, 0.5).unwrap(), [-1.0, 1.0]);
 /// ```
-///
 /// # See also
-///
 /// [`van_laar_ln_gamma`] and [`van_laar_stability`].
 pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
@@ -338,26 +318,20 @@ pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 }
 
 /// The van Laar stability function `D = 1 + x1 d ln gamma_1/dx1`.
-///
 /// # Usage
 ///
 /// Use the same parameters and mole fraction as [`van_laar_ln_gamma_dx`].
 /// `D < 0` indicates a composition inside the spinodal. Pure `x1 = 0` gives 1.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for parameters or composition outside the module input rules.
 /// [`Error::NoValue`] for nonfinite derivatives or stability, including `f32` overflow.
-///
 /// # Examples
 ///
 /// ```
 /// use ricemath_activity::binary::van_laar_stability;
 /// assert_eq!(van_laar_stability(1.0_f64, 1.0, 0.5).unwrap(), 0.5);
 /// ```
-///
 /// # See also
-///
 /// [`van_laar_ln_gamma_dx`] and [`van_laar_ln_gamma`].
 pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = van_laar_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;

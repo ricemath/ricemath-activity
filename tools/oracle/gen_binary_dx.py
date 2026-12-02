@@ -17,7 +17,7 @@ mp = fm.mpmath
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def closed(b: fm.Backend, c: fm.Case, x: float, van: bool) -> list[fm.Num]:
+def closed(b: fm.Backend, c: fm.Case, x: float, *, van: bool) -> list[fm.Num]:
     """Differentiate the module-doc formulas in their stated operation order."""
     a, z, x, y = fm.binary_ab(b, c, [x])
     two = b.num(2.0)
@@ -33,13 +33,33 @@ def closed(b: fm.Backend, c: fm.Case, x: float, van: bool) -> list[fm.Num]:
     return [(two * a) * (u * du), (two * z) * (w * dw)]
 
 
-def second(c: fm.Case, x: float, van: bool) -> list[fm.Num]:
+def second(c: fm.Case, x: float, *, van: bool) -> list[fm.Num]:
     """Central difference of formulas.py logarithms, including the endpoints."""
     with mp.workdps(250):
         h, xx = mp.mpf("1e-150"), mp.mpf(x)
         f = fm.van_laar_ln_gamma if van else fm.margules_ln_gamma
         up, down = f(fm.Mp(), c, 0, [xx + h]), f(fm.Mp(), c, 0, [xx - h])
         return [(u - d) / (2 * h) for u, d in zip(up, down, strict=True)]
+
+
+def reference(c: fm.Case, x: float, *, van: bool, stability: bool, narrow: bool,
+              cid: int) -> tuple[int, float, list[float], list[float], float]:
+    """Verify one O/S point and return the oracle, mirror and scale."""
+    with mp.workdps(60):
+        oracle = closed(fm.Mp(), c, x, van=van)
+    check = second(c, x, van=van)
+    with mp.workdps(60):
+        if any(abs(a - z) > mp.mpf("1e-40") * max(abs(a), 1)
+               for a, z in zip(oracle, check, strict=True)):
+            msg = f"O/S mismatch: {cid} {x}"
+            raise ValueError(msg)
+        mirror = closed(fm.F64(), c, x, van=van)
+        if stability:
+            oracle = [1 + mp.mpf(x) * check[0]]
+            mirror = [1 + np.float64(x) * mirror[0]]
+        os = [float(v) for v in oracle]
+    ys = [float(np.float32(v)) if narrow else float(v) for v in mirror]
+    return cid, x, os, ys, max(1.0, *map(abs, os))
 
 
 def generate(date: str) -> None:
@@ -53,13 +73,13 @@ def generate(date: str) -> None:
                                                if v != "-"]
     for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
         lines = [
-            f"# generator: tools/oracle/gen_binary_dx.py 1.0; {date}; "
-            f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}",
+            (f"# generator: tools/oracle/gen_binary_dx.py 1.0; {date}; "
+            f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}"),
             f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
-            "# O: hand derivatives/60 dps; S: formulas.py ln_gamma diff/250 dps h=1e-150; "
-            "agree 1e-40 scale; stability reference=1+x1*S_1",
-            "# bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23; "
-            "k=least power of 2 >=16 and >=4*max F64 error/(eps scale); f32 rounds F64",
+            ("# O: hand derivatives/60 dps; S: formulas.py ln_gamma diff/250 dps h=1e-150; "
+            "agree 1e-40 scale; stability reference=1+x1*S_1"),
+            ("# bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23; "
+            "k=least power of 2 >=16 and >=4*max F64 error/(eps scale); f32 rounds F64"),
             "function\tcase\tt\tx\tbad\terror\to\tscale\tk",
         ]
         for van in (False, True):
@@ -73,21 +93,8 @@ def generate(date: str) -> None:
                 rows = []
                 for cid, raw in points:
                     x = float(np.float32(raw))
-                    with mp.workdps(60):
-                        oracle = closed(fm.Mp(), cases[cid], x, van)
-                    check = second(cases[cid], x, van)
-                    with mp.workdps(60):
-                        if any(abs(a - z) > mp.mpf("1e-40") * max(abs(a), 1)
-                               for a, z in zip(oracle, check, strict=True)):
-                            msg = f"O/S mismatch: {key} {cid} {x}"
-                            raise ValueError(msg)
-                        mirror = closed(fm.F64(), cases[cid], x, van)
-                        if stability:
-                            oracle = [1 + mp.mpf(x) * check[0]]
-                            mirror = [1 + np.float64(x) * mirror[0]]
-                        os = [float(v) for v in oracle]
-                    ys = [float(np.float32(v)) if narrow else float(v) for v in mirror]
-                    rows.append((cid, x, os, ys, max(1.0, *map(abs, os))))
+                    rows.append(reference(cases[cid], x, van=van, stability=stability,
+                                          narrow=narrow, cid=cid))
                 worst = max(abs(y - o) / (eps * s) for _, _, os, ys, s in rows
                             for o, y in zip(os, ys, strict=True))
                 k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
