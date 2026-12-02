@@ -17,16 +17,9 @@ func rowLen(c replayCase, key string, n int) int {
 // modelCall adapts all nine public APIs to the fixture replay signature.
 func modelCall[T Float](c replayCase, temp T, x []T, key, bad string) ([]T, error) {
 	n := rowLen(c, "n", len(c["v"]))
-	size, w := n, 2*n
-	if strings.HasSuffix(key, "_dn") {
-		size *= n
-	}
-	if bad == "out" {
-		size--
-	}
-	if bad == "work" {
-		w = 0
-	}
+	size := map[bool]int{false: n, true: n * n}[strings.HasSuffix(key, "_dn")]
+	size -= map[bool]int{false: 0, true: 1}[bad == "out"]
+	w := map[bool]int{false: 2 * n, true: 0}[bad == "work"]
 	out, work := make([]T, rowLen(c, "out", size)), make([]float64, rowLen(c, "work", w))
 	a, v, d := conv[T](c["alpha"]), conv[T](c["v"]), conv[T](c["delta"])
 	tau, e := NewInteraction(n, conv[T](c["a"]), conv[T](c["b"]), conv[T](c["e"]), conv[T](c["f"]))
@@ -147,13 +140,7 @@ func checkModelProperties(t *testing.T, c replayCase, temp float64, x []float64,
 }
 
 func checkModelDerivative(t *testing.T, x []float64, key string, y []float64, sum float64, call func([]float64, string) []float64) {
-	largest := math.Abs(slices.MaxFunc(y, func(a, b float64) int {
-		if math.Abs(a) < math.Abs(b) {
-			return -1
-		}
-		return 1
-	}))
-	bound, n := 256*float64(epsilon[float64]())*largest, len(x)
+	n := len(x)
 	for i := range x {
 		row := 0.0
 		for j := range x {
@@ -166,6 +153,6 @@ func checkModelDerivative(t *testing.T, x []float64, key string, y []float64, su
 			u, d := call(up, strings.TrimSuffix(key, "_dn")), call(down, strings.TrimSuffix(key, "_dn"))
 			binaryCheck(t, math.Abs(sum*(u[i]-d[i])/2e-6-y[i*n+j]) < 1e-6, "central difference", key)
 		}
-		binaryCheck(t, math.Abs(row) <= bound, "Gibbs-Duhem", key)
+		binaryCheck(t, math.Abs(row) <= 1e-12, "Gibbs-Duhem", key)
 	}
 }

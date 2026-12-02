@@ -62,11 +62,7 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn, energy bool) er
 		}
 	}
 	if energy {
-		g := acc / rt
-		if flory {
-			g += extra
-		}
-		out[0], e = binaryValue[T](g)
+		out[0], e = binaryValue[T](acc/rt + extra)
 	}
 	return e
 }
