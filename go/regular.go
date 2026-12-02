@@ -2,7 +2,6 @@ package activity
 
 import "math"
 
-
 func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, float64) {
 	vb, vd := 0.0, 0.0
 	for j, a := range x {

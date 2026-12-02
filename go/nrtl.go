@@ -30,10 +30,14 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 			return 0, e
 		}
 		if name == "v" || name == "t" {
-			if e := positiveSlice(name, values); e != nil { return 0, e }
+			if e := positiveSlice(name, values); e != nil {
+				return 0, e
+			}
 		}
 		for _, v := range values {
-			if !isFinite(v) || v < 0 { return 0, invalid(name, "must be finite and at least 0") }
+			if !isFinite(v) || v < 0 {
+				return 0, invalid(name, "must be finite and at least 0")
+			}
 			if name == "x" {
 				sum += float64(v)
 			}
@@ -44,7 +48,6 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	}
 	return sum, nil
 }
-
 
 func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (float64, float64) {
 	e := tau.eval(i, j, t, lt)
