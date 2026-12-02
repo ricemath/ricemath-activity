@@ -8,12 +8,13 @@ import pathlib
 import platform
 import sys
 
-import mpmath as mp
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import formulas as fm
 
+# Share the oracle backend's mpmath module and working-precision context.
+mp = fm.mpmath
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
