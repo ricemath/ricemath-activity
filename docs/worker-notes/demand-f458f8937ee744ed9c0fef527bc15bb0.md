@@ -11,3 +11,5 @@ The first full gate passed lint checks and all Rust tests; it is finishing the e
 - 2026-12-02T07:38:01Z launcher: no commit for 60 s; 1003 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
 - 2026-12-02T07:39:02Z launcher: no commit for 60 s; 1064 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
 - 2026-12-02T07:40:04Z launcher: no commit for 60 s; 1126 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
+Host no-default-features check now passes, as do 11 C library tests without default features. The first gate ended GATE GREEN. Added reason-buffer boundary tests (127/128/long ASCII and a split UTF-8 character) and started the final gate on the complete implementation.
+The final gate found a test-only items-after-statements lint in the added truncation case; replaced the local const with a local binding. The required host check passes again; rerunning the gate after this correction.
