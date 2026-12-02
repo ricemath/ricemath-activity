@@ -5,3 +5,4 @@ Run the focused tests and the project gate; preserve the assigned file scope.
 Read rules and derived both matrices; wrote property tests before implementation.
 Focused test failed as expected: both derivative APIs absent. Implemented APIs and independent generator; next generate data and finish replay.
 Both oracle routes agreed. Focused Rust tests passed (3 tests, 0.01 s); full gate now checking lint and compatibility.
+First gate caught one Rust branch-style lint and Python formatting issues; fixed without weakening lint rules.
