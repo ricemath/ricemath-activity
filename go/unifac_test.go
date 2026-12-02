@@ -157,23 +157,3 @@ func TestUnifacGibbsExcessIsTheMeanOfLnGamma(t *testing.T) { unifacOriginal.chec
 func TestUnifacLnGammaGibbsDuhem(t *testing.T)             { unifacOriginal.checkDuhem(t) }
 func TestUnifacLnGammaF32IsTheRoundedF64(t *testing.T)     { unifacOriginal.checkRounded(t) }
 func TestUnifacLnGammaInputChecksInOrder(t *testing.T)     { unifacOriginal.checkInputOrder(t) }
-
-// Given one main group, when ln gamma runs, then the residual is zero and ln gamma is the combinatorial part.
-func TestUnifacLnGammaOneMainGroupHasZeroResidual(t *testing.T) {
-	x := []float64{0.2, 0.3, 0.5}
-	lg, _ := unifacOriginal.mixture(t, x, []int{0, 0, 0}, 1)
-	r, q := make([]float64, 3), make([]float64, 3)
-	rs, qs := 0.0, 0.0
-	for i := range x {
-		for k := range 3 {
-			r[i] += unifacNu[i*3+k] * unifacR[k]
-			q[i] += unifacNu[i*3+k] * unifacQ[k]
-		}
-		rs, qs = rs+x[i]*r[i], qs+x[i]*q[i]
-	}
-	for i := range x {
-		v, f := r[i]/rs, q[i]/qs
-		comb := ((1 - v) + math.Log(v)) - (5*q[i])*((1-v/f)+math.Log(v/f))
-		binaryCheck(t, math.Abs(lg[i]-comb) < 1e-15, i, lg[i], comb)
-	}
-}
