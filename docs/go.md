@@ -1,7 +1,6 @@
 # Go library
 
-The pure Go package `activity` ports every public function of the Rust crate. It uses only the Go standard library. The package is not
-published. Callers supply all model and group parameters; no published parameter database is included.
+The pure Go package `activity` ports every public Rust function using only the standard library. Callers supply all model and group parameters.
 
 ## Status
 
@@ -19,9 +18,8 @@ published. Callers supply all model and group parameters; no published parameter
 
 ## Use
 
-Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-activity-rust/go`; its package name is `activity`. Until publication,
-use a local clone. Add these lines to your application's `go.mod`, replacing `/path/to/ricemath-activity-rust/go` with the clone's `go/`
-directory:
+Use Go 1.24 or newer. The module `github.com/ricemath/ricemath-activity-rust/go` (package `activity`) is not published.
+Use a clone with this `go.mod` entry, replacing the path with your clone’s `go/` directory:
 
 ```gomod
 require github.com/ricemath/ricemath-activity-rust/go v0.0.0
@@ -35,13 +33,9 @@ Import the package with its name explicit:
 import activity "github.com/ricemath/ricemath-activity-rust/go"
 ```
 
-No C compiler or Rust installation is needed to use this package.
-
 ## API
 
-The type set `Float` accepts `float32`, `float64`, and types with either underlying type. Generic functions infer the type from arguments;
-use `[float32]` or `[float64]` when it cannot be inferred. Computation uses `float64`, with results rounded to the requested type at the
-end.
+The type set `Float` accepts `float32`, `float64` and their underlying types. Generic calls infer the type; otherwise supply `[float32]` or `[float64]`.
 
 | Rust function | Go function |
 |---|---|
@@ -98,34 +92,26 @@ end.
 | `GAS_CONSTANT` | No exported constant; 8.31446261815324 J/(mol K) |
 | Cargo package version | `Version` |
 
-Temperature `t` is finite, positive and in K. Composition `x` is a slice of finite, nonnegative mole amounts with a finite positive sum;
-functions normalize it. Binary `x1` is a mole fraction in [0, 1]. Binary interaction parameters are dimensionless. Volumes are positive, in
-m³/mol; solubility parameters `delta` are nonnegative, in Pa^(1/2). Pressures use the caller's saturation-pressure unit. `LnGamma`,
-`GibbsExcess`, stability and scaled composition derivatives are dimensionless. Excess energy is gE/(R t); multiply by R t for J/mol.
-`LnGammaDx` differentiates with respect to the binary mole fraction; `LnGammaDn` writes sum(x) times the mole-amount derivative in row-major
-order at `out[i*n+k]`.
+Temperature is positive in K; compositions are nonnegative mole amounts, normalized internally. Binary `x1` is a mole fraction in [0, 1].
+Volumes are positive in m³/mol; solubility parameters are nonnegative in Pa^(1/2). Pressures use the caller’s saturation-pressure unit.
+Activity logarithms, gE/(R t), stability and scaled derivatives are dimensionless; multiply excess energy by R t for J/mol.
+`LnGammaDx` differentiates by binary mole fraction; `LnGammaDn` writes sum(x) times the mole-amount derivative at `out[i*n+k]`.
 
-`NewInteraction` checks row-major square tables. Each table is empty (zero) or has n*n finite entries and zero diagonals. Its temperature
-form is `E = ((a + b/t) + e ln(t)) + f t`: `a` and `e` are dimensionless, `b` is in K, and `f` is in 1/K. Wilson uses ln Lambda, NRTL tau,
-UNIQUAC ln tau and UNIFAC ln psi for E. NRTL alpha is dimensionless and nonnegative. UNIQUAC r and q are dimensionless and positive. Group R
-and Q are positive and dimensionless; main-group indices are zero-based, and nu holds nonnegative whole counts in component-major order.
-Each component needs a positive count sum. Constructors retain caller-owned slices; do not modify those slices afterward. Check constructor
-errors before passing parameter pointers to a model.
+`NewInteraction` takes row-major square tables: empty means zero; otherwise n*n finite entries and zero diagonals.
+Its form is `E = ((a + b/t) + e ln(t)) + f t`: a and e are dimensionless, b is in K, f is in 1/K.
+E means ln Lambda for Wilson, tau for NRTL, ln tau for UNIQUAC and ln psi for UNIFAC. Constructors retain slices; do not modify them.
+NRTL alpha is nonnegative; UNIQUAC r and q and group R and Q are positive. These parameters are dimensionless.
+Group main indices are zero-based; nu contains nonnegative whole counts in component-major order, with a positive sum per component.
 
-Callers supply scratch and output slices. Wilson, NRTL and UNIQUAC need at least n, 2*n and n `float64` scratch entries respectively, for
-either result type. Both UNIFAC variants need `UnifacWorkLen(n, g)` entries (3*g+n), including for excess energy. `DewPressure` needs n
-scratch entries of the result type and takes a callback like `BubblePressure`. Ordinary coefficient output has exactly n entries;
-`LnGammaDn` output has n*n entries. Binary functions return a two-entry array. Output is unspecified after an error. Keep mutable work and
-outputs disjoint from inputs and each other. Concurrent calls need separate mutable buffers.
+Supply separate scratch and output slices. Wilson, NRTL and UNIQUAC need n, 2*n and n `float64` scratch entries respectively.
+Both UNIFAC variants need `UnifacWorkLen(n, g)` entries (3*g+n), including for excess energy. Dew pressure needs n result-type scratch entries.
+Coefficient output has n entries; `LnGammaDn` has n*n; binary functions return two entries. Outputs are unspecified on error.
 
 ## Errors
 
-Every fallible function returns an `error`; nil means success. The three sentinels are `ErrInvalidInput`, `ErrNoValue` and
-`ErrNotConverged`. Use `errors.Is` to test an error kind, including through wrapping with `%w`. Use `errors.As` to recover
-`*InvalidInputError` (Name and Reason), `*NoValueError` (Reason), or `*NotConvergedError` (Steps). Validation reports the first invalid
-argument in signature order; constructors check parameter fields before model calls.
-
-The typed errors use the same text templates as Rust's `Display`:
+Fallible functions return `error`, nil on success. Use `errors.Is` with `ErrInvalidInput`, `ErrNoValue` or `ErrNotConverged`, including wrapped errors.
+Use `errors.As` for `*InvalidInputError` (Name, Reason), `*NoValueError` (Reason) or `*NotConvergedError` (Steps).
+Typed errors have Rust’s `Display` text:
 
 | Kind | Text |
 |---|---|
@@ -133,29 +119,21 @@ The typed errors use the same text templates as Rust's `Display`:
 | No finite result or intermediate value | `no value: {reason}` |
 | Iteration limit | `not converged after {steps} steps` |
 
-Sentinel text alone is `invalid input`, `no value` or `not converged`; use the typed error for details. The checked error example below
-shows both inspection methods.
+Sentinels alone say `invalid input`, `no value` or `not converged`; use typed errors for details.
 
 ## Results and bits
 
-The Go functions take the steps of the Rust code in the same order. Go's `math` transcendental functions do not use the Rust `libm`
-algorithms. Go also computes the `float32` functions in `float64`, then rounds the output, as Rust does. A Go result can differ from Rust in
-the last bits: results are not bit-identical. The Go tests hold every fixture result within its row's tolerance, with the same bounds as the
-Rust tests. These fixture checks are not an error bound for all inputs.
-
-Products that feed a sum are written `T(x*y) + z`, where T is the computation type (`float64` inside the models), so no architecture fuses
-them into an FMA. Explicit conversion forces the product's rounding before addition.
+Go follows the Rust computation steps, but Go’s `math` transcendental functions differ from the Rust `libm` algorithms.
+Both compute `float32` functions in `float64`, then round. Results can differ in the last bits; they are not bit-identical.
+Go tests hold every fixture result within its row’s tolerance, with the same bounds as Rust tests; this is not a bound for all inputs.
+Products feeding a sum use `T(x*y) + z` (T is the computation type), forcing product rounding so no architecture fuses an FMA.
 
 ## Tests
 
-Tests replay `tests/fixtures/cases.tsv`, `values.tsv` and `values_f32.tsv` (the latter two are also under `tests/fixtures/`), plus
-`tests/data/binary_dx.tsv`, `binary_dx_f32.tsv`, `nrtl_dn.tsv`, `nrtl_dn_f32.tsv`, `regular_dn.tsv`, `regular_dn_f32.tsv`, `uniquac_dn.tsv`
-and `uniquac_dn_f32.tsv` (all under `tests/data/`). Fixtures come from the repository generators; tests do not change their values or
-tolerances. Property tests cover model identities and edge cases.
-
-Run the full repository gate from the root with `nice -n 10 tools/gate.sh`. Its Go steps run these commands from `go/`; optional lint tools
-are used when installed. `golangci-lint` reads `go/.golangci.yml` from that working directory. The module has no third-party dependencies
-and no go.sum.
+Tests replay `tests/fixtures/{cases,values,values_f32}.tsv` and `tests/data/{binary_dx,nrtl_dn,regular_dn,uniquac_dn}.tsv`,
+plus each `tests/data/` file’s `_f32.tsv` counterpart. Values and tolerances come from the repository generators.
+Run `nice -n 10 tools/gate.sh` from the root. Its Go commands below run from `go/`; optional lint tools run when installed.
+`golangci-lint` reads `go/.golangci.yml`. No third-party modules or go.sum are used.
 
 ```sh
 go build ./...
@@ -174,20 +152,14 @@ CGO_ENABLED=0 GOOS=linux GOARCH=s390x go build ./...
 CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...
 ```
 
-The big-endian linux/s390x check is a build and vet check, not a runtime test. If no C compiler is installed, the gate runs tests without
-the race detector. To check just this guide and its five executable examples, run from the root:
-
-```sh
-cd go && go test -race -run 'Example|Docs' -v ./...
-```
+Check the guide with `cd go && go test -race -run 'Example|Docs' -v ./...`. The s390x check builds and vets; it does not run.
+Without a C compiler, the gate tests without the race detector.
 
 ## Example
 
-These blocks are the marked bodies of `ExampleMargulesLnGamma` and `Example_errors` in [go/example_test.go](../go/example_test.go). Put
-either body inside a function with the `activity` import above and `fmt`; the error example also needs `errors`. The other executable
-examples show NRTL derivatives, UNIFAC scratch sizing and UNIQUAC coefficients. The examples use the first successful `values.tsv` row of
-their model; derivative and scratch sizing use the corresponding NRTL and UNIFAC value rows because `values.tsv` has no derivative or
-scratch-length rows. The error example uses the first Wilson NoValue row. These are invented test inputs.
+The marked bodies of [go/example_test.go](../go/example_test.go) need the import above and `fmt`; the error example also needs `errors`.
+All examples use invented inputs: the first successful model row of `values.tsv` (also for NRTL derivatives and UNIFAC sizing),
+and the first Wilson NoValue row for errors. The other examples show NRTL derivatives, UNIFAC scratch sizing and UNIQUAC.
 
 ```go
 // First successful Margules row: case 501.
@@ -216,8 +188,6 @@ if errors.As(err, &detail) {
 	fmt.Printf("reason: %s\n", detail.Reason)
 }
 ```
-
-The combined output of the two marked examples is checked against this block.
 
 <!-- expected output of go/example_test.go -->
 ```text
