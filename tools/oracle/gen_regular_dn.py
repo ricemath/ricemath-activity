@@ -6,11 +6,13 @@ import pathlib
 import platform
 import sys
 
-import mpmath as mp
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import formulas as fm
+
+# Share the oracle backend's mpmath context for both validation routes.
+mp = fm.mpmath
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KEYS = ("regular_ln_gamma_dn", "regular_flory_huggins_ln_gamma_dn")
