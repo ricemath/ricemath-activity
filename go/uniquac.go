@@ -41,6 +41,7 @@ func uniquacChecked[T Float](r, q []T, n int, t T, x []T) (uniquacTerms, error) 
 func uniquacTheta[T Float](q, x []T, u uniquacTerms, j int) float64 {
 	return ((float64(x[j]) / u.s) * float64(q[j])) / u.qbar
 }
+
 func uniquacTau[T Float](tau *Interaction[T], u uniquacTerms, i, j int) float64 {
 	return math.Exp(tau.eval(i, j, u.t, u.lnT))
 }
