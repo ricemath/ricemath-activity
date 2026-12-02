@@ -278,6 +278,131 @@ pub fn uniquac_ln_gamma<T: Float>(
     Ok(())
 }
 
+/// `f64` scratch entries per component for [`uniquac_ln_gamma_dn`]: one `T_i` (`n` in all).
+///
+/// The slice must hold at least [`UNIQUAC_DN_WORK`] `* n` entries.
+///
+/// # Errors
+///
+/// This constant does not fail. [`uniquac_ln_gamma_dn`] returns [`Error::InvalidInput`]
+/// when `work` is shorter than [`UNIQUAC_DN_WORK`] `* n`.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::uniquac::UNIQUAC_DN_WORK;
+/// assert_eq!(UNIQUAC_DN_WORK * 2, 2);
+/// ```
+pub const UNIQUAC_DN_WORK: usize = 1;
+
+/// `s d(theta_j)/dN_k = (delta_jk q_j - theta_j q_k) / qbar`.
+fn d_theta<T: Float>(q: &[T], x: &[T], terms: &Terms, j: usize, k: usize) -> f64 {
+    let first = if j == k { entry(q, j) } else { 0.0 };
+    (first - theta(q, x, terms, j) * entry(q, k)) / terms.q_bar
+}
+
+/// `s d(T_i)/dN_k = sum_j d(theta_j)/dN_k tau_ji`.
+fn d_segment<T: Float>(
+    tau: &Interaction<'_, T>,
+    q: &[T],
+    x: &[T],
+    terms: &Terms,
+    i: usize,
+    k: usize,
+) -> f64 {
+    let mut acc = 0.0;
+    for (j, _) in x.iter().enumerate() {
+        acc += d_theta(q, x, terms, j, k) * tau_of(tau, j, i, terms);
+    }
+    acc
+}
+
+/// `s d(ln gamma_i)/dN_k`: the chain rule on `comb_i + res_i`.
+fn d_ln_gamma_at<T: Float>(
+    r: &[T],
+    q: &[T],
+    tau: &Interaction<'_, T>,
+    x: &[T],
+    work: &[f64],
+    terms: &Terms,
+    (i, k): (usize, usize),
+) -> f64 {
+    let (phi, th) = ratios(r, q, terms, i);
+    let area_i = entry(q, i);
+    let d_phi = -phi * ((entry(r, k) - terms.r_bar) / terms.r_bar);
+    let d_th = -th * ((entry(q, k) - terms.q_bar) / terms.q_bar);
+    let d_big_l = parameter_l(entry(r, k), entry(q, k)) - terms.sum_ell;
+    let d_comb = ((d_phi / phi + (5.0 * area_i) * (d_th / th - d_phi / phi))
+        - d_phi * terms.sum_ell)
+        - phi * d_big_l;
+    let mut acc = d_segment(tau, q, x, terms, i, k) / stored(work, i);
+    for (j, _) in x.iter().enumerate() {
+        let big_t = stored(work, j);
+        let tau_ij = tau_of(tau, i, j, terms);
+        let first = (d_theta(q, x, terms, j, k) * tau_ij) / big_t;
+        let second = ((theta(q, x, terms, j) * tau_ij) * d_segment(tau, q, x, terms, j, k))
+            / (big_t * big_t);
+        acc += first - second;
+    }
+    d_comb - area_i * acc
+}
+
+/// The matrix `s d(ln gamma_i)/d(N_j)` of the UNIQUAC model at `N = x`, row-major.
+///
+/// # Usage
+///
+/// Use this for the composition derivatives of [`uniquac_ln_gamma`], for example in a
+/// stability test. The inputs are those of [`uniquac_ln_gamma`]; `t` is fixed and
+/// `s = sum(x)`. `work` needs at least [`UNIQUAC_DN_WORK`]` * n` f64 entries and `out`
+/// has exactly `n * n` entries: `out[i * n + j]` is `s d(ln gamma_i)/d(N_j)`. The chain
+/// rule is applied to the module-doc formula with `tau` fixed and
+/// `s d(xn_m)/dN_k = delta_mk - xn_m`, so
+/// `s d(theta_j)/dN_k = (delta_jk q_j - theta_j q_k) / qbar`; no step divides by `x_i`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for the same `r`, `q`, `t` and `x` faults as
+/// [`uniquac_ln_gamma`], then for short `work` (name `work`), then for `out` whose
+/// length is not `n * n` (name `out`). [`Error::NoValue`] for a nonfinite result or one
+/// outside the output type's range. `out` is unspecified on error.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::{uniquac::uniquac_ln_gamma_dn, Interaction};
+/// let tau = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
+/// let (mut work, mut out) = ([0.0; 2], [1.0; 4]);
+/// uniquac_ln_gamma_dn(&[1.0; 2], &[1.0; 2], &tau, 300.0, &[0.4, 0.6], &mut work, &mut out)
+///     .unwrap();
+/// assert_eq!(out, [0.0; 4]); // r = q = 1 and no interaction: ideal
+/// ```
+///
+/// # See also
+///
+/// [`uniquac_ln_gamma`] returns the activity logarithms themselves.
+/// [`uniquac_gibbs_excess`] returns the excess energy.
+pub fn uniquac_ln_gamma_dn<T: Float>(
+    r: &[T],
+    q: &[T],
+    tau: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let n = tau.count();
+    let (t, s) = checked(r, q, n, t, x)?;
+    length("work", work.len(), UNIQUAC_DN_WORK * n, false)?;
+    length("out", out.len(), n * n, true)?;
+    let terms = terms_of(r, q, t, x, s);
+    store_segments(tau, q, x, &terms, work);
+    for (index, slot) in out.iter_mut().enumerate() {
+        let pair = (index / n, index % n);
+        *slot = value(d_ln_gamma_at(r, q, tau, x, work, &terms, pair))?;
+    }
+    Ok(())
+}
+
 /// The excess Gibbs energy of the UNIQUAC model, as `gE / (R t)` (no unit).
 ///
 /// # Usage
