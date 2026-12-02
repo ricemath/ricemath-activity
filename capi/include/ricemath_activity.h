@@ -69,6 +69,9 @@ typedef struct { size_t n; size_t m; const double *r; size_t r_len; const double
 typedef struct { size_t n; size_t m; const float *r; size_t r_len; const float *q; size_t q_len; const size_t *main; size_t main_len; const float *nu; size_t nu_len; } rm_activity_groups_f32;
 typedef struct { rm_activity_groups groups; rm_activity_interaction psi; } rm_activity_unifac;
 typedef struct { rm_activity_groups_f32 groups; rm_activity_interaction_f32 psi; } rm_activity_unifac_f32;
+int32_t rm_activity_error_kind(int32_t code);
+const char *rm_activity_error_kind_name(int32_t kind);
+const char *rm_activity_version(void);
 /* Margules activity logarithms (no unit). */
 int32_t rm_activity_margules_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_margules_ln_gamma_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
@@ -123,9 +126,6 @@ int32_t rm_activity_unifac_dortmund_ln_gamma_f32(const rm_activity_unifac_f32 *m
 /* Dortmund UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K. */
 int32_t rm_activity_unifac_dortmund_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_dortmund_gibbs_excess_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
-int32_t rm_activity_error_kind(int32_t code);
-const char *rm_activity_error_kind_name(int32_t kind);
-const char *rm_activity_version(void);
 int32_t rm_activity_unifac_work_len(size_t n, size_t g, size_t *out, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
