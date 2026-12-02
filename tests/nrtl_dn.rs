@@ -1,10 +1,8 @@
 //! Composition derivatives: generated routes O/S and thermodynamic route P.
 mod common;
 use common::{Case, conv};
-use ricemath_activity::Interaction;
-use ricemath_activity::nrtl::nrtl_ln_gamma;
-use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
-use ricemath_activity::{Error, Float};
+use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma, nrtl_ln_gamma_dn};
+use ricemath_activity::{Error, Float, Interaction};
 fn eval<T: Float>(
     c: &Case,
     t: T,
@@ -24,11 +22,7 @@ fn eval<T: Float>(
         "alpha_nan" => alpha[1] = T::from_f64(f64::NAN),
         _ => {}
     }
-    let work_len = if change == "work" {
-        0
-    } else {
-        NRTL_DN_WORK * n
-    };
+    let work_len = usize::from(change != "work") * NRTL_DN_WORK * n;
     let work_len = c.get::<usize>("work").first().copied().unwrap_or(work_len);
     let len = if derivative { n * n } else { n };
     let out_len = if change == "out" { len - 1 } else { len };
