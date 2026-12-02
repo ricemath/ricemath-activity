@@ -51,13 +51,10 @@ pub const NRTL_DN_WORK: usize = 2;
 /// # Examples
 /// ```
 /// use ricemath_activity::{Interaction, nrtl::nrtl_ln_gamma_dn};
-/// # fn main() -> Result<(), ricemath_activity::Error> {
-/// let tau = Interaction::new(1, &[0.0_f64], &[], &[], &[])?;
+/// let tau = Interaction::new(1, &[0.0_f64], &[], &[], &[]).unwrap();
 /// let mut out = [1.0];
-/// nrtl_ln_gamma_dn(&tau, &[0.0], 300.0, &[1.0], &mut [0.0; 2], &mut out)?;
+/// nrtl_ln_gamma_dn(&tau, &[0.0], 300.0, &[1.0], &mut [0.0; 2], &mut out).unwrap();
 /// assert_eq!(out, [0.0]);
-/// # Ok(())
-/// # }
 /// ```
 ///
 /// # See also

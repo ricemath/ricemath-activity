@@ -1,7 +1,6 @@
 """Generate NRTL composition matrices: closed form O, central difference S, F64 bounds."""
 
 from __future__ import annotations
-
 import argparse
 import math
 import pathlib
@@ -15,6 +14,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import formulas as fm
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+
 
 
 def closed(b: fm.Backend, c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
@@ -35,6 +35,7 @@ def closed(b: fm.Backend, c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     return out
 
 
+
 def second(c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
     """Route S: central differences of activity logarithms in mole amounts."""
     with mp.workdps(250):
@@ -49,6 +50,7 @@ def second(c: fm.Case, t: float, x: list[float]) -> list[fm.Num]:
             d = fm.nrtl_ln_gamma(fm.Mp(), c, t, down)
             cols.append([sum(xs) * (a - z) / (2 * h) for a, z in zip(u, d, strict=True)])
         return [cols[k][i] for i in range(len(x)) for k in range(len(x))]
+
 
 
 def generate(date: str) -> None:
@@ -109,6 +111,7 @@ def generate(date: str) -> None:
             lines.append("\t".join(["nrtl_ln_gamma_dn", str(cid), str(t),
                                     ",".join(map(str, x)), change, error, "-", "-", "-"]))
         (dest / f"nrtl_dn{suffix}.tsv").write_text("\n".join(lines) + "\n")
+
 
 
 if __name__ == "__main__":

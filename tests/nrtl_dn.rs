@@ -85,9 +85,10 @@ fn replay<T: Float>(text: &str) {
         }
         let x64: Vec<_> = x.iter().map(|v| v.to_f64()).collect();
         let exact = eval(c, t.to_f64(), &x64, "-", true).unwrap();
-        for (a, b) in out.iter().zip(exact) {
+        for (a, &b) in out.iter().zip(&exact) {
             assert_eq!(a.to_f64().to_bits(), T::from_f64(b).to_f64().to_bits());
         }
+        properties(c, t.to_f64(), &x64, &exact);
     }
     assert_eq!(counts, (21, 8));
 }
@@ -100,44 +101,27 @@ fn replay_o_s_and_rounding() {
         common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| eval(c, t, x, "-", false)).counts();
     assert_eq!(counts, (286, 22));
 }
-#[test]
-fn symmetry_gibbs_duhem_and_central_difference() {
-    let cases = common::cases();
-    for (cid, x) in [
-        (101, vec![0.3, 0.7]),
-        (102, vec![0.2, 0.3, 0.5]),
-        (105, vec![1.0; 6]),
-        (140, vec![0.3, 0.7]),
-        (141, vec![3.0, 7.0]),
-        (101, vec![0.0, 1.0]),
-        (102, vec![1.0, 0.0, 0.0]),
-    ] {
-        let c = &cases[&cid];
-        let out = eval(c, 330.0, &x, "-", true).unwrap();
-        let n = x.len();
-        let s: f64 = x.iter().sum();
-        let max = out.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
-        let bound = 256.0 * f64::EPSILON * max;
-        for i in 0..n {
-            let row: f64 = (0..n).map(|j| x[j] / s * out[i * n + j]).sum();
-            let col: f64 = (0..n).map(|j| x[j] / s * out[j * n + i]).sum();
-            assert!(
-                row.abs() <= bound && col.abs() <= bound,
-                "{cid}: {row} {col}"
-            );
-            for j in 0..n {
-                assert!((out[i * n + j] - out[j * n + i]).abs() <= bound);
-                if x[j] == 0.0 {
-                    continue;
-                }
-                let (mut up, mut down) = (x.clone(), x.clone());
-                up[j] += 1e-6;
-                down[j] -= 1e-6;
-                let u = eval(c, 330.0, &up, "-", false).unwrap();
-                let d = eval(c, 330.0, &down, "-", false).unwrap();
-                let numeric = s * (u[i] - d[i]) / 2e-6;
-                assert!((numeric - out[i * n + j]).abs() <= 1e-6);
+fn properties(c: &Case, t: f64, x: &[f64], out: &[f64]) {
+    let n = x.len();
+    let s: f64 = x.iter().sum();
+    let max = out.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
+    let bound = 256.0 * f64::EPSILON * max;
+    for i in 0..n {
+        let row: f64 = (0..n).map(|j| x[j] / s * out[i * n + j]).sum();
+        let col: f64 = (0..n).map(|j| x[j] / s * out[j * n + i]).sum();
+        assert!(row.abs() <= bound && col.abs() <= bound, "{row} {col}");
+        for j in 0..n {
+            assert!((out[i * n + j] - out[j * n + i]).abs() <= bound);
+            if x[j] == 0.0 {
+                continue;
             }
+            let (mut up, mut down) = (x.to_vec(), x.to_vec());
+            up[j] += 1e-6;
+            down[j] -= 1e-6;
+            let u = eval(c, t, &up, "-", false).unwrap();
+            let d = eval(c, t, &down, "-", false).unwrap();
+            let numeric = s * (u[i] - d[i]) / 2e-6;
+            assert!((numeric - out[i * n + j]).abs() <= 1e-6);
         }
     }
 }
