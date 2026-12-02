@@ -45,18 +45,24 @@ def second(c: fm.Case, x: list[float], *, flory: bool) -> list[fm.Num]:
         return [columns[j][i] for i in range(len(x)) for j in range(len(x))]
 
 
+def read_cases() -> dict[int, fm.Case]:
+    """Read only the three invented cases used here."""
+    cases: dict[int, fm.Case] = {i: {} for i in (401, 402, 405)}
+    for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
+        if line.startswith(("#", "case")):
+            continue
+        cid, field, values = line.split("\t")
+        if int(cid) in cases:
+            cases[int(cid)][field] = [float(v) for v in values.split(",")]
+    return cases
+
+
 def main() -> None:
     """Read invented cases, validate both routes, measure bounds and write both types."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
-    cases: dict[int, fm.Case] = {i: {} for i in (401, 402, 405)}
-    for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
-        if line.startswith("#") or line.startswith("case"):
-            continue
-        cid, field, values = line.split("\t")
-        if int(cid) in cases:
-            cases[int(cid)][field] = [float(v) for v in values.split(",")]
+    cases = read_cases()
     binary = [[a, float(np.float32(1 - np.float32(a)))] for a in (0, 1e-8, 0.3, 1)]
     points = {
         401: [*binary, [3, 7]],
@@ -88,11 +94,13 @@ def main() -> None:
     for bits in (64, 32):
         ks = {key: max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst[key, bits])))) for key in KEYS}
         lines = [
-            f"# generator: tools/oracle/gen_regular_dn.py 1.0; date {args.date}; python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}",
+            f"# generator: tools/oracle/gen_regular_dn.py 1.0; date {args.date}; "
+            f"python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}",
             f"# type: float{bits}; case: tests/fixtures/cases.tsv; t in K; x: mole amounts",
-            "# route O: closed forms at 60 digits; route S: differences of formulas.py at 250 digits, h=1e-150; agreement 1e-40 scale",
-            "# o: row-major n*n comma list; scale=max(max|o|,1); bound=k eps scale; eps=2^-52 (f64), 2^-23 (f32)",
-            "# k: smallest power of two >=16 and >=4 times maximum F64 mirror error in eps scale; f32 rounds mirror",
+            "# O: closed forms, 60 digits; S: formulas.py differences, 250 digits, "
+            "h=1e-150; agree 1e-40 scale",
+            "# o: row-major n*n; scale=max(max|o|,1); bound=k eps scale; eps=2^-52/2^-23 (f64/f32)",
+            "# k: smallest power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64",
             "# bad: argument replaced by NaN (out: length 0); error: InvalidInput:<name>",
             "function\tcase\tt\tx\tbad\terror\to\tscale\tk",
         ]
@@ -101,8 +109,10 @@ def main() -> None:
             values = ",".join(repr(float(v)) for v in oracle)
             lines.append(f"{key}\t{cid}\t300\t{amounts}\t-\t-\t{values}\t{scale!r}\t{ks[key]}")
         for key in KEYS:
-            for bad in ("v", "delta", "t", "x", "out"):
-                lines.append(f"{key}\t401\t300\t0.5,0.5\t{bad}\tInvalidInput:{bad}\t-\t-\t-")
+            lines.extend(
+                f"{key}\t401\t300\t0.5,0.5\t{bad}\tInvalidInput:{bad}\t-\t-\t-"
+                for bad in ("v", "delta", "t", "x", "out")
+            )
         path = ROOT / "tests/data" / ("regular_dn.tsv" if bits == 64 else "regular_dn_f32.tsv")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(lines) + "\n")

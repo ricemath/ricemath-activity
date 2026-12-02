@@ -126,12 +126,7 @@ fn replay<T: Float>(text: &str) {
         } else {
             regular_ln_gamma_dn(&v, &d, t, &x, &mut out)
         };
-        if f[5] != "-" {
-            errors += 1;
-            assert!(
-                matches!(result, Err(Error::InvalidInput {name, ..}) if Some(name) == f[5].strip_prefix("InvalidInput:"))
-            );
-        } else {
+        if f[5] == "-" {
             good += 1;
             result.unwrap();
             let expected: Vec<f64> = f[6].split(',').map(|v| v.parse().unwrap()).collect();
@@ -144,6 +139,11 @@ fn replay<T: Float>(text: &str) {
                     "{line}: {got:?} {want}"
                 );
             }
+        } else {
+            errors += 1;
+            assert!(
+                matches!(result, Err(Error::InvalidInput {name, ..}) if Some(name) == f[5].strip_prefix("InvalidInput:"))
+            );
         }
     }
     assert_eq!((good, errors), (18, 10));
