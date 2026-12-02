@@ -278,10 +278,9 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 /// # Usage
 /// Inputs and units follow [`regular_ln_gamma`]. `out` has exactly `v.len() * v.len()`
 /// entries: `out[i * n + j] = sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
-/// Zero amounts are allowed; scaling all amounts leaves the matrix unchanged.
 /// # Errors
 /// [`Error::InvalidInput`] for invalid `v`, `delta`, `t`, or `x`, as for
-/// [`regular_ln_gamma`], checked in that order, then for an incorrect `out` length.
+/// [`regular_ln_gamma`], in that order, then for an incorrect `out` length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
 /// # Examples
@@ -304,12 +303,9 @@ pub fn regular_ln_gamma_dn<T: Float>(
 }
 /// Scaled mole-amount derivatives including the Flory-Huggins combinatorial term.
 /// # Usage
-/// Inputs, units and row-major output follow [`regular_ln_gamma_dn`].
-/// `out[i * n + j]` is `sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
-/// `out` has exactly `v.len() * v.len()` entries; zero amounts are allowed.
+/// Inputs, units, zero amounts and the `n*n` output follow [`regular_ln_gamma_dn`].
 /// # Errors
-/// [`Error::InvalidInput`] for invalid `v`, `delta`, `t`, or `x`, as for
-/// [`regular_flory_huggins_ln_gamma`], in that order, then for an incorrect `out` length.
+/// [`Error::InvalidInput`] checks `v`, `delta`, `t`, `x`, then `out`, as in [`regular_ln_gamma_dn`].
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
 /// # Examples
@@ -341,19 +337,16 @@ fn write_ln_gamma_dn<T: Float>(
 ) -> Result<(), Error> {
     let (t, s) = read_inputs(v, delta, t, x)?;
     let n = v.len();
-    let need = n.checked_mul(n).ok_or(Error::InvalidInput {
-        name: "out",
-        reason: "matrix length overflows usize",
-    })?;
-    length("out", out.len(), need, true)?;
+    length("out", out.len(), n.saturating_mul(n), true)?;
     let (vbar, dbar, rt) = means(v, delta, t, x, s);
+    let denom = value::<f64>(rt * vbar)?;
     for ((&vi, &di), row) in v.iter().zip(delta).zip(out.chunks_exact_mut(n)) {
         let vi = vi.to_f64();
         let ddi = di.to_f64() - dbar;
         for ((&vj, &dj), slot) in v.iter().zip(delta).zip(row) {
             let vj = vj.to_f64();
             let ddj = dj.to_f64() - dbar;
-            let mut result = (((-2.0 * vi) * vj) * (ddi * ddj)) / (rt * vbar);
+            let mut result = (((-2.0 * vi) * vj) * (ddi * ddj)) / denom;
             if flory {
                 result += ((vi - vbar) * (vj - vbar)) / (vbar * vbar);
             }

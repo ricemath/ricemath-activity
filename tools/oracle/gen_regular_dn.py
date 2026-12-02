@@ -64,11 +64,8 @@ def main() -> None:
     args = parser.parse_args()
     cases = read_cases()
     binary = [[a, float(np.float32(1 - np.float32(a)))] for a in (0, 1e-8, 0.3, 1)]
-    points = {
-        401: [*binary, [3, 7]],
-        402: [[1 / 3] * 3, [0.2, 0.3, 0.5], [0, 0.5, 0.5]],
-        405: [[1] * 5],
-    }
+    points = {401: [*binary, [3, 7]],
+              402: [[1/3]*3, [0.2, 0.3, 0.5], [0, 0.5, 0.5]], 405: [[1]*5]}
     records = []
     worst = {(key, bits): 0.0 for key in KEYS for bits in (32, 64)}
     for flory, key in enumerate(KEYS):
@@ -79,45 +76,32 @@ def main() -> None:
                     oracle = closed(fm.Mp(), cases[cid], x, flory=bool(flory))
                 check = second(cases[cid], x, flory=bool(flory))
                 scale = max(1.0, *(float(abs(v)) for v in oracle))
-                if any(
-                    abs(a - b) > mp.mpf("1e-40") * scale for a, b in zip(oracle, check, strict=True)
-                ):
+                err_s = max(abs(a-b) for a, b in zip(oracle, check, strict=True))
+                if err_s > mp.mpf("1e-40") * scale:
                     raise ArithmeticError(key, cid, x)
                 mirror = closed(fm.F64(), cases[cid], x, flory=bool(flory))
                 for bits in (32, 64):
                     ys = [float(np.float32(v)) if bits == 32 else float(v) for v in mirror]
                     err = max(abs(y - float(o)) for y, o in zip(ys, oracle, strict=True))
-                    worst[key, bits] = max(
-                        worst[key, bits], err / (2 ** (-23 if bits == 32 else -52) * scale)
-                    )
+                    eps = 2**(-23 if bits == 32 else -52)
+                    worst[key, bits] = max(worst[key, bits], err / (eps * scale))
                 records.append((key, cid, x, oracle, scale))
     for bits in (64, 32):
         ks = {key: max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst[key, bits])))) for key in KEYS}
-        lines = [
-            (
-                f"# generator: tools/oracle/gen_regular_dn.py 1.0; date {args.date}; "
-                f"python {platform.python_version()}; "
-                f"mpmath {mp.__version__}; numpy {np.__version__}"
-            ),
-            f"# type: float{bits}; case: tests/fixtures/cases.tsv; t in K; x: mole amounts",
-            (
-                "# O: closed forms, 60 digits; S: formulas.py differences, 250 digits, "
-                "h=1e-150; agree 1e-40 scale"
-            ),
-            "# o: row-major n*n; scale=max(max|o|,1); bound=k eps scale; eps=2^-52/2^-23 (f64/f32)",
-            "# k: smallest power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64",
-            "# bad: argument replaced by NaN (out: length 0); error: InvalidInput:<name>",
-            "function\tcase\tt\tx\tbad\terror\to\tscale\tk",
-        ]
+        versions = f"Python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}"
+        lines = [f"# generator: tools/oracle/gen_regular_dn.py 1.0; {args.date}; {versions}",
+                 f"# float{bits}; cases: tests/fixtures/cases.tsv; t: K; x: mole amounts; o: row-major n*n",
+                 "# O: 60-digit closed forms; S: formulas.py differences, 250 digits, h=1e-150; agree 1e-40 scale",
+                 "# bound: k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32)",
+                 "# k: smallest power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64",
+                 "# bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>",
+                 "function\tcase\tt\tx\tbad\terror\to\tscale\tk"]
         for key, cid, x, oracle, scale in records:
             amounts = ",".join(map(repr, x))
             values = ",".join(repr(float(v)) for v in oracle)
             lines.append(f"{key}\t{cid}\t300\t{amounts}\t-\t-\t{values}\t{scale!r}\t{ks[key]}")
-        for key in KEYS:
-            lines.extend(
-                f"{key}\t401\t300\t0.5,0.5\t{bad}\tInvalidInput:{bad}\t-\t-\t-"
-                for bad in ("v", "delta", "t", "x", "out")
-            )
+        lines.extend(f"{key}\t401\t300\t0.5,0.5\t{bad}\tInvalidInput:{bad}\t-\t-\t-"
+                     for key in KEYS for bad in ("v", "delta", "t", "x", "out"))
         path = ROOT / "tests/data" / ("regular_dn.tsv" if bits == 64 else "regular_dn_f32.tsv")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(lines) + "\n")
