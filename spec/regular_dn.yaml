@@ -1,0 +1,24 @@
+name: regular_dn
+module: regular
+status: implemented
+row: ACTIVITY-COMPOSITION-DERIVATIVES-REGULAR
+functions: [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn]
+signatures: |
+  pub fn regular_ln_gamma_dn<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "Scaled mole-amount derivatives of regular solution activity logarithms"
+fixture: ../data/regular_dn.tsv regular_ln_gamma_dn
+formula: "D_ij = -2 v_i v_j dd_i dd_j / (R t vbar); Flory-Huggins adds (v_i-vbar)(v_j-vbar)/vbar^2; derived from src/regular.rs"
+range_note: "v positive; delta nonnegative; t positive; finite nonnegative x with positive finite sum; n*n outputs"
+citations:
+  - source: "Hildebrand and Scott; Flory (1942); Huggins (1942); model equations recalled in module docs"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/regular_dn.rs
+  - route: S
+    test: tests/regular_dn.rs
+  - route: P
+    test: tests/regular_dn.rs
+types: [f32, f64]
