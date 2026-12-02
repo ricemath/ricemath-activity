@@ -91,7 +91,7 @@ def main() -> None:
         versions = f"Python {platform.python_version()}; mp {mp.__version__}; np {np.__version__}"
         lines = [f"# generator: tools/oracle/gen_regular_dn.py 1.0; {args.date}; {versions}",
                  f"# float{bits}; tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n",
-                 "# O: closed/60 digits; S: formulas.py diff/250 digits, h=1e-150; agree 1e-40 scale",
+                 "# O: 60 digits; S: formulas.py diff/250 digits, h=1e-150; agree 1e-40 scale",
                  "# bound: k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32)",
                  "# k: least power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64",
                  "# bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>",
