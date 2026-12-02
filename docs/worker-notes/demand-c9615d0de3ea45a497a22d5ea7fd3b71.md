@@ -3,3 +3,4 @@ I will preserve the model operations, validation order, and fixture and property
 I will check the focused Go tests and the declared project gate, without git writes.
 The initial focused race tests pass; the four Go files contain 677 lines. I will consolidate model dispatch and replay/property checks, preserving fixture counts and validation order.
 I replaced duplicate model adapters with one public-API adapter and reused replayValues for derivative bounds; next I will consolidate thermodynamic properties and check formatting and the line budget.
+The first consolidation reduced 677 lines to 513 after formatting. Compilation found a callback-signature mismatch and an unused import; I am fixing those while consolidating fixture dispatch further.
