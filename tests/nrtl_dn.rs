@@ -1,13 +1,11 @@
 //! Composition derivatives: generated routes O/S and thermodynamic route P.
 mod common;
-
 use common::{Case, conv};
 use ricemath_activity::Interaction;
 use ricemath_activity::nrtl::nrtl_ln_gamma;
 use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
 use ricemath_activity::{Error, Float};
-
-fn evaluate<T: Float>(
+fn eval<T: Float>(
     c: &Case,
     t: T,
     x: &[T],
@@ -44,11 +42,9 @@ fn evaluate<T: Float>(
     }
     Ok(out)
 }
-
 fn numbers(s: &str) -> Vec<f64> {
     s.split(',').map(|v| v.parse().unwrap()).collect()
 }
-
 fn replay<T: Float>(text: &str) {
     let cases = common::cases();
     let mut counts = (0, 0);
@@ -59,7 +55,7 @@ fn replay<T: Float>(text: &str) {
         let c = &cases[&f[1].parse().unwrap()];
         let t = T::from_f64(f[2].parse().unwrap());
         let x = conv::<T>(&numbers(f[3]));
-        let got = evaluate(c, t, &x, f[4], true);
+        let got = eval(c, t, &x, f[4], true);
         counts.0 += 1;
         if f[5] != "-" {
             counts.1 += 1;
@@ -83,35 +79,27 @@ fn replay<T: Float>(text: &str) {
             assert!((y.to_f64() - o).abs() <= bound, "{line}: {y:?} vs {o}");
         }
         let doubled: Vec<_> = x.iter().map(|v| T::from_f64(2.0 * v.to_f64())).collect();
-        let scaled = evaluate(c, t, &doubled, "-", true).unwrap();
+        let scaled = eval(c, t, &doubled, "-", true).unwrap();
         for (a, b) in out.iter().zip(scaled) {
             assert_eq!(a.to_f64().to_bits(), b.to_f64().to_bits());
         }
-        let exact = evaluate(
-            c,
-            t.to_f64(),
-            &x.iter().map(|v| v.to_f64()).collect::<Vec<_>>(),
-            "-",
-            true,
-        )
-        .unwrap();
+        let x64: Vec<_> = x.iter().map(|v| v.to_f64()).collect();
+        let exact = eval(c, t.to_f64(), &x64, "-", true).unwrap();
         for (a, b) in out.iter().zip(exact) {
             assert_eq!(a.to_f64().to_bits(), T::from_f64(b).to_f64().to_bits());
         }
     }
     assert_eq!(counts, (21, 8));
 }
-
 #[test]
 fn replay_o_s_and_rounding() {
     replay::<f64>(include_str!("data/nrtl_dn.tsv"));
     replay::<f32>(include_str!("data/nrtl_dn_f32.tsv"));
     // Exercise shared replay on the activity function used by numerical route P.
     let counts =
-        common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| evaluate(c, t, x, "-", false)).counts();
+        common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| eval(c, t, x, "-", false)).counts();
     assert_eq!(counts, (286, 22));
 }
-
 #[test]
 fn symmetry_gibbs_duhem_and_central_difference() {
     let cases = common::cases();
@@ -125,7 +113,7 @@ fn symmetry_gibbs_duhem_and_central_difference() {
         (102, vec![1.0, 0.0, 0.0]),
     ] {
         let c = &cases[&cid];
-        let out = evaluate(c, 330.0, &x, "-", true).unwrap();
+        let out = eval(c, 330.0, &x, "-", true).unwrap();
         let n = x.len();
         let s: f64 = x.iter().sum();
         let max = out.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
@@ -145,27 +133,18 @@ fn symmetry_gibbs_duhem_and_central_difference() {
                 let (mut up, mut down) = (x.clone(), x.clone());
                 up[j] += 1e-6;
                 down[j] -= 1e-6;
-                let u = evaluate(c, 330.0, &up, "-", false).unwrap();
-                let d = evaluate(c, 330.0, &down, "-", false).unwrap();
+                let u = eval(c, 330.0, &up, "-", false).unwrap();
+                let d = eval(c, 330.0, &down, "-", false).unwrap();
                 let numeric = s * (u[i] - d[i]) / 2e-6;
                 assert!((numeric - out[i * n + j]).abs() <= 1e-6);
             }
         }
     }
 }
-
 #[test]
 fn ideal_derivative() {
     let tau = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
-    let mut out = [1.0; 4];
-    nrtl_ln_gamma_dn(
-        &tau,
-        &[0.3; 4],
-        300.0,
-        &[0.0, 1.0],
-        &mut [0.0; NRTL_DN_WORK * 2],
-        &mut out,
-    )
-    .unwrap();
+    let (mut out, mut work) = ([1.0; 4], [0.0; NRTL_DN_WORK * 2]);
+    nrtl_ln_gamma_dn(&tau, &[0.3; 4], 300.0, &[0.0, 1.0], &mut work, &mut out).unwrap();
     assert!(out.iter().all(|v| *v == 0.0));
 }

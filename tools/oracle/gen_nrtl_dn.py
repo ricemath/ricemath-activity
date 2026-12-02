@@ -58,9 +58,8 @@ def generate(date: str) -> None:
         if line.startswith(("#", "case")):
             continue
         cid, field, values = line.split("\t")
-        cases.setdefault(int(cid), {})[field] = (
-            [] if values == "-" else [float(v) for v in values.split(",")]
-        )
+        cases.setdefault(int(cid), {})[field] = [float(v) for v in values.split(",")
+                                               if v != "-"]
     points = [(101, [v, 1 - v]) for v in (0, 0.3, 0.7, 1)] + [(101, [3, 7])]
     points += [(102, x) for x in ([1 / 3] * 3, [0.2, 0.3, 0.5], [0, 0.5, 0.5])]
     points += [(105, [1, 2, 3, 4, 5, 6])]
@@ -74,9 +73,8 @@ def generate(date: str) -> None:
         check = second(cases[cid], t, x)
         with mp.workdps(60):
             scale = max(1, *[abs(v) for v in oracle])
-            if any(
-                abs(a - z) > mp.mpf("1e-40") * scale for a, z in zip(oracle, check, strict=True)
-            ):
+            if any(abs(a - z) > mp.mpf("1e-40") * scale
+                   for a, z in zip(oracle, check, strict=True)):
                 msg = f"O/S mismatch: {cid} {x}"
                 raise ValueError(msg)
         rows.append((cid, t, x, [float(v) for v in oracle],
@@ -90,18 +88,12 @@ def generate(date: str) -> None:
     dest = ROOT / "tests/data"
     dest.mkdir(exist_ok=True)
     for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
-        worst = max(
-            abs((float(np.float32(y)) if narrow else float(y)) - o) / (eps * s)
-            for _, _, _, os, ys, s in rows
-            for o, y in zip(os, ys, strict=True)
-        )
+        worst = max(abs((float(np.float32(y)) if narrow else float(y)) - o) / (eps * s)
+                    for _, _, _, os, ys, s in rows for o, y in zip(os, ys, strict=True))
         k = max(16, 2 ** math.ceil(math.log2(max(1, 4 * worst))))
-        lines = [
-            (
-                f"# generator: tools/oracle/gen_nrtl_dn.py 1.0; date {date}; "
-                f"python {platform.python_version()}; mpmath {mp.__version__}; "
-                f"numpy {np.__version__}"
-            ),
+        versions = f"python {platform.python_version()}; mpmath {mp.__version__}; "
+        lines = [(f"# generator: tools/oracle/gen_nrtl_dn.py 1.0; date {date}; "
+                  f"{versions}numpy {np.__version__}"),
             f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
             "# O: closed form at 60 digits; S: ln_gamma central difference, 1e-150, 250 digits",
             "# O/S agreement <= 1e-40 scale; scale = max(max|o|, 1); row-major matrices",
