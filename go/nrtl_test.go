@@ -14,7 +14,6 @@ func rowLen(c replayCase, key string, n int) int {
 	return n
 }
 
-// modelCall adapts all nine public APIs to the fixture replay signature.
 func modelCall[T Float](c replayCase, temp T, x []T, key, bad string) ([]T, error) {
 	n := rowLen(c, "n", len(c["v"]))
 	size := map[bool]int{false: n, true: n * n}[strings.HasSuffix(key, "_dn")]
@@ -54,7 +53,6 @@ func modelCall[T Float](c replayCase, temp T, x []T, key, bad string) ([]T, erro
 	return out, e
 }
 
-// Given O/S fixtures, when all nine APIs run in both types, then bounds and error names hold.
 func replayModels[T Float](t *testing.T) {
 	cs := cases(t)
 	for name, count := range map[string][2]int{"values": {874, 95}, "nrtl_dn": {21, 8}, "regular_dn": {28, 10}} {
@@ -103,7 +101,6 @@ func toNumbers[T Float](x []T) []float64 {
 	return out
 }
 
-// Given successful fixture cases, when perturbed, then scaling, rounding and thermodynamic properties hold.
 func checkModelProperties(t *testing.T, c replayCase, temp float64, x []float64, key string, y []float64) {
 	call := func(x []float64, key string) []float64 {
 		v, e := modelCall(c, temp, x, key, "-")
@@ -140,19 +137,19 @@ func checkModelProperties(t *testing.T, c replayCase, temp float64, x []float64,
 }
 
 func checkModelDerivative(t *testing.T, x []float64, key string, y []float64, sum float64, call func([]float64, string) []float64) {
-	n := len(x)
+	n, bound := len(x), 256*float64(epsilon[float64]())*math.Max(math.Abs(slices.Min(y)), math.Abs(slices.Max(y)))
 	for i := range x {
-		row := 0.0
+		row, col := 0.0, 0.0
 		for j := range x {
-			row += x[j] / sum * y[i*n+j]
+			row, col = row+x[j]/sum*y[i*n+j], col+x[j]/sum*y[j*n+i]
 			if x[j] < 1e-6 {
 				continue
 			}
 			up, down := slices.Clone(x), slices.Clone(x)
 			up[j], down[j] = up[j]+1e-6, down[j]-1e-6
 			u, d := call(up, strings.TrimSuffix(key, "_dn")), call(down, strings.TrimSuffix(key, "_dn"))
-			binaryCheck(t, math.Abs(sum*(u[i]-d[i])/2e-6-y[i*n+j]) < 1e-6, "central difference", key)
+			binaryCheck(t, math.Abs(sum*(u[i]-d[i])/2e-6-y[i*n+j]) < 1e-6 && math.Abs(y[i*n+j]-y[j*n+i]) <= bound, "central difference", key)
 		}
-		binaryCheck(t, math.Abs(row) <= 1e-12, "Gibbs-Duhem", key)
+		binaryCheck(t, math.Abs(row) <= bound && math.Abs(col) <= bound, "Gibbs-Duhem", key)
 	}
 }
