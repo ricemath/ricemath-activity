@@ -18,10 +18,11 @@ type (
 	}
 )
 
-type replayTester interface {
-	Helper()
-	Errorf(string, ...any)
-	Fatalf(string, ...any)
+func binaryCheck(t *testing.T, ok bool, context ...any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(context...)
+	}
 }
 
 // fileOf selects the original fixture for the result type.
@@ -32,29 +33,22 @@ func fileOf[T Float]() string {
 	return "values.tsv"
 }
 
-func replayMust[V any](t replayTester, v V, e error) V {
-	t.Helper()
-	if e != nil {
-		t.Fatalf("fixture: %v", e)
-	}
-	return v
-}
-
-func table(t replayTester, file, columns string) *fixture.Table {
+func table(t *testing.T, file, columns string) *fixture.Table {
 	v, e := fixture.Read("../tests/fixtures/" + file)
-	v = replayMust(t, v, e)
+	binaryCheck(t, e == nil, e)
 	if strings.Join(v.Columns, "\t") != columns {
 		t.Fatalf("%s: column line", file)
 	}
 	return v
 }
 
-func numbers(t replayTester, field string) []float64 {
+func numbers(t *testing.T, field string) []float64 {
 	v, e := fixture.Floats(field, ",")
-	return replayMust(t, v, e)
+	binaryCheck(t, e == nil, e)
+	return v
 }
 
-func number(t replayTester, field string) float64 {
+func number(t *testing.T, field string) float64 {
 	if field == "-" {
 		field = "NaN"
 	}
@@ -62,7 +56,7 @@ func number(t replayTester, field string) float64 {
 }
 
 // cases reads named parameter lists; a missing field has an empty slice.
-func cases(t replayTester) map[int]replayCase {
+func cases(t *testing.T) map[int]replayCase {
 	out := map[int]replayCase{}
 	for _, f := range table(t, "cases.tsv", "case\tfield\tvalues").Rows {
 		id := int(number(t, f[0]))
@@ -103,7 +97,7 @@ func errorMatches(want string, got error) bool {
 // Route O uses |y-o| <= k*eps*scale, including exact zero and NaN rejection.
 // Route S agrees in the generator. Check n entries, error kind/name, and aggregate all failures.
 // Derivative tables contain output vectors and use scale*k*eps.
-func replay[T Float](t replayTester, file, key string, f func(replayCase, T, []T) ([]T, error)) replayReport {
+func replay[T Float](t *testing.T, file, key string, f func(replayCase, T, []T) ([]T, error), errorf ...func(string, ...any)) replayReport {
 	t.Helper()
 	cs := cases(t)
 	r := replayReport{}
@@ -162,29 +156,23 @@ func replay[T Float](t replayTester, file, key string, f func(replayCase, T, []T
 	}
 	check(r.Rows > 0, "%s: no rows of %s", file, key)
 	if len(failures) > 0 {
-		t.Errorf("failed rows: %d\n%s", len(failures), strings.Join(failures, "\n"))
+		report := t.Errorf
+		if len(errorf) > 0 {
+			report = errorf[0]
+		}
+		report("failed rows: %d\n%s", len(failures), strings.Join(failures, "\n"))
 	}
 	return r
 }
 
-type replayCapture struct{ messages []string }
-
-func (c *replayCapture) Helper() {}
-func (c *replayCapture) Errorf(f string, a ...any) {
-	c.messages = append(c.messages, fmt.Sprintf(f, a...))
-}
-func (c *replayCapture) Fatalf(f string, a ...any) { panic(fmt.Sprintf(f, a...)) }
-
 // Given wrong outputs or no rows, when replayed, then one aggregate error starts with failed rows.
 func TestReplayGuard(t *testing.T) {
 	for _, key := range []string{"margules_ln_gamma", "missing_function"} {
-		sink := &replayCapture{}
-		replay[float64](sink, fileOf[float64](), key, func(c replayCase, _ float64, x []float64) ([]float64, error) {
+		var messages []string
+		replay[float64](t, fileOf[float64](), key, func(c replayCase, _ float64, x []float64) ([]float64, error) {
 			v, e := MargulesLnGamma(c["a12"][0], c["a21"][0], x[0])
 			return []float64{v[0] * (1 + 1e-6), v[1] * (1 + 1e-6)}, e
-		})
-		if len(sink.messages) != 1 || !strings.HasPrefix(sink.messages[0], "failed rows") {
-			t.Fatal(sink.messages)
-		}
+		}, func(f string, a ...any) { messages = append(messages, fmt.Sprintf(f, a...)) })
+		binaryCheck(t, len(messages) == 1 && strings.HasPrefix(messages[0], "failed rows"), messages)
 	}
 }
