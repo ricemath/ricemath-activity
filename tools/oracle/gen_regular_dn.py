@@ -96,7 +96,8 @@ def main() -> None:
         lines = [
             (
                 f"# generator: tools/oracle/gen_regular_dn.py 1.0; date {args.date}; "
-                f"python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}"
+                f"python {platform.python_version()}; "
+                f"mpmath {mp.__version__}; numpy {np.__version__}"
             ),
             f"# type: float{bits}; case: tests/fixtures/cases.tsv; t in K; x: mole amounts",
             (
