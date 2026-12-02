@@ -1,9 +1,4 @@
-# generator: tools/oracle/gen_regular_dn.py 1.0; 2026-12-01; Python 3.14.4; mp 1.4.1; np 2.5.5
-# float32; tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n
-# O: 60 digits; S: formulas.py diff/250 digits, h=1e-150; agree 1e-40 scale
-# bound: k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32)
-# k: least power of two >=16, >=4*max mirror error/(eps scale); f32 rounds F64
-# bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>
+# generator: tools/oracle/gen_regular_dn.py 1.0; 2026-12-01; Python 3.14.4; mp 1.4.1; np 2.5.5; float32; tests/fixtures/cases.tsv; t: K; x: amounts; o: row-major n*n; O: closed/60 dps; S: formulas.py diff/250 digits h=1e-150, agree 1e-40 scale; bound=k eps scale; scale=max(max|o|,1); eps=2^-52/2^-23 (f64/f32); k=least power of 2 >=16 and >=4*max F64 error/(eps scale), f32 rounds F64; bad: replace argument by NaN (out: length 0); error: InvalidInput:<name>
 function	case	t	x	bad	error	o	scale	k
 regular_ln_gamma_dn	401	300	0.0,1.0	-	-	-0.23371416417375337,0.0,0.0,0.0	1.0	16
 regular_ln_gamma_dn	401	300	9.99999993922529e-09,1.0	-	-	-0.2337141607701698,2.3371415934977877e-09,2.3371415934977877e-09,-2.3371415792938776e-17	1.0	16
