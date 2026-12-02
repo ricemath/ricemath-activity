@@ -2,9 +2,6 @@ package activity
 
 import "math"
 
-func regularInputs[T Float](v, d []T, t T, x []T) (float64, error) {
-	return modelInputs(len(v), []string{"v", "delta", "t", "x"}, v, d, []T{t}, x)
-}
 
 func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, float64) {
 	vb, vd := 0.0, 0.0
@@ -17,7 +14,7 @@ func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, f
 }
 
 func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn bool) error {
-	s, e := regularInputs(v, d, t, x)
+	s, e := modelInputs(len(v), []string{"v", "delta", "t", "x"}, v, d, []T{t}, x)
 	if e != nil {
 		return e
 	}
@@ -64,7 +61,7 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn bool) error {
 }
 
 func regularEnergy[T Float](v, d []T, t T, x []T, flory bool) (T, error) {
-	s, e := regularInputs(v, d, t, x)
+	s, e := modelInputs(len(v), []string{"v", "delta", "t", "x"}, v, d, []T{t}, x)
 	if e != nil {
 		return 0, e
 	}
