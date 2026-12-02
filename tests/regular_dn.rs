@@ -5,60 +5,12 @@ use ricemath_activity::regular::{
     regular_ln_gamma_dn,
 };
 use ricemath_activity::{Error, Float};
-
 fn eval<T: Float>(v: &[T], d: &[T], t: T, x: &[T], flory: bool) -> Vec<T> {
     let mut out = vec![T::from_f64(0.0); v.len() * v.len()];
-    if flory {
-        regular_flory_huggins_ln_gamma_dn(v, d, t, x, &mut out)
-    } else {
-        regular_ln_gamma_dn(v, d, t, x, &mut out)
-    }
-    .unwrap();
+    let f = [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn][usize::from(flory)];
+    f(v, d, t, x, &mut out).unwrap();
     out
 }
-
-/// Given finite mole amounts, when differentiated, then both weighted sums vanish.
-#[test]
-fn symmetry_gibbs_duhem_and_scale() {
-    let cases = common::cases();
-    for id in [401, 402, 405] {
-        let c = &cases[&id];
-        let (v, d) = (c.get::<f64>("v"), c.get::<f64>("delta"));
-        for pure in [false, true] {
-            let mut x = vec![1.0; v.len()];
-            if pure {
-                x.fill(0.0);
-                x[0] = 1.0;
-            }
-            for flory in [false, true] {
-                let a = eval(&v, &d, 300.0, &x, flory);
-                let b = eval(
-                    &v,
-                    &d,
-                    300.0,
-                    &x.iter().map(|v| v * 2.0).collect::<Vec<_>>(),
-                    flory,
-                );
-                let n = v.len();
-                let bound = 64.0 * f64::EPSILON * a.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
-                for i in 0..n {
-                    let mut row = 0.0;
-                    let mut col = 0.0;
-                    for j in 0..n {
-                        assert!((a[i * n + j] - a[j * n + i]).abs() <= bound);
-                        row += x[j] / x.iter().sum::<f64>() * a[i * n + j];
-                        col += x[j] / x.iter().sum::<f64>() * a[j * n + i];
-                    }
-                    assert!(row.abs() <= bound && col.abs() <= bound);
-                }
-                for (a, b) in a.iter().zip(b) {
-                    assert_eq!(a.to_bits(), b.to_bits());
-                }
-            }
-        }
-    }
-}
-
 /// Given interior amounts, when perturbed by 1e-6, then numerical derivatives agree.
 #[test]
 fn central_difference_and_rounding() {
@@ -79,11 +31,7 @@ fn central_difference_and_rounding() {
             up[j] += 1e-6;
             down[j] -= 1e-6;
             let (mut u, mut l) = ([0.0; 3], [0.0; 3]);
-            let f = if flory {
-                regular_flory_huggins_ln_gamma
-            } else {
-                regular_ln_gamma
-            };
+            let f = [regular_ln_gamma, regular_flory_huggins_ln_gamma][usize::from(flory)];
             f(&v, &d, 300.0, &up, &mut u).unwrap();
             f(&v, &d, 300.0, &down, &mut l).unwrap();
             for i in 0..3 {
@@ -92,7 +40,6 @@ fn central_difference_and_rounding() {
         }
     }
 }
-
 /// Given the generated O/S agreement rows, when replayed, then every bound and error holds.
 fn replay<T: Float>(text: &str) {
     let cases = common::cases();
@@ -121,14 +68,32 @@ fn replay<T: Float>(text: &str) {
         }
         let flory = f[0] == "regular_flory_huggins_ln_gamma_dn";
         assert!(flory || f[0] == "regular_ln_gamma_dn");
-        let result = if flory {
-            regular_flory_huggins_ln_gamma_dn(&v, &d, t, &x, &mut out)
-        } else {
-            regular_ln_gamma_dn(&v, &d, t, &x, &mut out)
-        };
+        let call = [regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn][usize::from(flory)];
+        let result = call(&v, &d, t, &x, &mut out);
         if f[5] == "-" {
             good += 1;
             result.unwrap();
+            let scaled: Vec<_> = x.iter().map(|v| T::from_f64(2.0 * v.to_f64())).collect();
+            let b = eval(&v, &d, t, &scaled, flory);
+            let bound = 64.0
+                * T::EPSILON.to_f64()
+                * out.iter().fold(0.0_f64, |m, v| m.max(v.to_f64().abs()));
+            let sum: f64 = x.iter().map(|v| v.to_f64()).sum();
+            for i in 0..n {
+                let row: f64 = (0..n)
+                    .map(|j| x[j].to_f64() / sum * out[i * n + j].to_f64())
+                    .sum();
+                let col: f64 = (0..n)
+                    .map(|j| x[j].to_f64() / sum * out[j * n + i].to_f64())
+                    .sum();
+                assert!(row.abs() <= bound && col.abs() <= bound);
+                for j in 0..n {
+                    assert!((out[i * n + j].to_f64() - out[j * n + i].to_f64()).abs() <= bound);
+                }
+            }
+            for (a, b) in out.iter().zip(b) {
+                assert_eq!(a.to_f64().to_bits(), b.to_f64().to_bits());
+            }
             let expected: Vec<f64> = f[6].split(',').map(|v| v.parse().unwrap()).collect();
             assert_eq!(expected.len(), n * n);
             let bound =
@@ -148,7 +113,6 @@ fn replay<T: Float>(text: &str) {
     }
     assert_eq!((good, errors), (18, 10));
 }
-
 #[test]
 fn oracle_rows_and_errors() {
     replay::<f64>(include_str!("data/regular_dn.tsv"));

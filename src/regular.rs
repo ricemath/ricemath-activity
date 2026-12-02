@@ -275,31 +275,23 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 }
 
 /// Scaled mole-amount derivatives of the regular solution activity logarithms.
-///
 /// # Usage
-///
 /// Inputs and units follow [`regular_ln_gamma`]. `out` has exactly `v.len() * v.len()`
 /// entries: `out[i * n + j] = sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
 /// Zero amounts are allowed; scaling all amounts leaves the matrix unchanged.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for invalid `v`, `delta`, `t`, or `x`, as for
 /// [`regular_ln_gamma`], checked in that order, then for an incorrect `out` length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::regular::regular_ln_gamma_dn;
 /// let mut out = [0.0; 4];
 /// regular_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut out).unwrap();
 /// assert!(out.iter().all(|v| *v == 0.0));
 /// ```
-///
 /// # See also
-///
 /// [`regular_flory_huggins_ln_gamma_dn`] includes size entropy derivatives.
 pub fn regular_ln_gamma_dn<T: Float>(
     v: &[T],
@@ -310,33 +302,24 @@ pub fn regular_ln_gamma_dn<T: Float>(
 ) -> Result<(), Error> {
     write_ln_gamma_dn(v, delta, t, x, out, false)
 }
-
 /// Scaled mole-amount derivatives including the Flory-Huggins combinatorial term.
-///
 /// # Usage
-///
 /// Inputs, units and row-major output follow [`regular_ln_gamma_dn`].
 /// `out[i * n + j]` is `sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
 /// `out` has exactly `v.len() * v.len()` entries; zero amounts are allowed.
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] for invalid `v`, `delta`, `t`, or `x`, as for
 /// [`regular_flory_huggins_ln_gamma`], in that order, then for an incorrect `out` length.
 /// [`Error::NoValue`] for a nonfinite result or one outside the output type's range.
 /// `out` is unspecified on error.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::regular::regular_flory_huggins_ln_gamma_dn;
 /// let mut out = [0.0; 4];
 /// regular_flory_huggins_ln_gamma_dn(&[1e-4_f64; 2], &[20_000.0; 2], 300.0, &[3.0, 7.0], &mut out).unwrap();
 /// assert!(out.iter().all(|v| *v == 0.0));
 /// ```
-///
 /// # See also
-///
 /// [`regular_ln_gamma_dn`] gives energetic derivatives alone.
 pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
     v: &[T],
@@ -347,7 +330,6 @@ pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
 ) -> Result<(), Error> {
     write_ln_gamma_dn(v, delta, t, x, out, true)
 }
-
 /// Differentiate the module formulas, using the same means as the activity logarithms.
 fn write_ln_gamma_dn<T: Float>(
     v: &[T],
