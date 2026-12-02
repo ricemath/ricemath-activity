@@ -17,21 +17,6 @@ mp = fm.mpmath
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def closed(b: fm.Backend, c: fm.Case, x: float, *, van: bool) -> list[fm.Num]:
-    """Differentiate the module-doc formulas in their stated operation order."""
-    a, z, x, y = fm.binary_ab(b, c, [x])
-    two = b.num(2.0)
-    if not van:
-        p, q = two * (z - a), two * (a - z)
-        return [(-two * y) * (a + p * x) + (y * y) * p,
-                (two * x) * (z + q * y) - (x * x) * q]
-    if a == z == 0:
-        return [b.num(0.0), b.num(0.0)]
-    d, dd = a * x + z * y, a - z
-    u, w = (z * y) / d, (a * x) / d
-    du, dw = (-z - u * dd) / d, (a - w * dd) / d
-    return [(two * a) * (u * du), (two * z) * (w * dw)]
-
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--date", required=True)
@@ -66,8 +51,25 @@ for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
             for cid, raw in points:
                 x = float(np.float32(raw))
                 c = cases[cid]
+                # Evaluate one operation order with the existing O and F64 backends.
+                evaluated = []
                 with mp.workdps(60):
-                    oracle = closed(fm.Mp(), c, x, van=van)
+                    for backend in (fm.Mp(), fm.F64()):
+                        a, z, xx, y = fm.binary_ab(backend, c, [x])
+                        two = backend.num(2.0)
+                        if not van:
+                            p, q = two * (z - a), two * (a - z)
+                            derivatives = [(-two * y) * (a + p * xx) + (y * y) * p,
+                                           (two * xx) * (z + q * y) - (xx * xx) * q]
+                        elif a == z == 0:
+                            derivatives = [backend.num(0.0), backend.num(0.0)]
+                        else:
+                            d, dd = a * xx + z * y, a - z
+                            u, w = (z * y) / d, (a * xx) / d
+                            du, dw = (-z - u * dd) / d, (a - w * dd) / d
+                            derivatives = [(two * a) * (u * du), (two * z) * (w * dw)]
+                        evaluated.append(derivatives)
+                oracle, mirror = evaluated
                 # Route S uses only the existing logarithm formulas, including endpoints.
                 with mp.workdps(250):
                     h, xx = mp.mpf("1e-150"), mp.mpf(x)
@@ -80,7 +82,6 @@ for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
                            for a, z in zip(oracle, check, strict=True)):
                         msg = f"O/S mismatch: {c} {x}"
                         raise ValueError(msg)
-                    mirror = closed(fm.F64(), c, x, van=van)
                     if stability:
                         oracle = [1 + mp.mpf(x) * check[0]]
                         mirror = [1 + np.float64(x) * mirror[0]]
