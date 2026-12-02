@@ -81,6 +81,11 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		t.Fatal("guide has no closing output fence")
 	}
 	want := strings.Join(outputs, "\n")
+	docsCheckOutput(t, guide, marker, output, want)
+}
+
+func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
+	t.Helper()
 	if output != want {
 		gotLines, wantLines := strings.Split(output, "\n"), strings.Split(want, "\n")
 		firstLine := strings.Count(guide[:strings.Index(guide, marker)+len(marker)], "\n") + 1

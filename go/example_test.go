@@ -3,6 +3,8 @@ package activity_test
 import (
 	"errors"
 	"fmt"
+
+	activity "github.com/ricemath/ricemath-activity-rust/go"
 )
 
 func ExampleMargulesLnGamma() {
@@ -15,8 +17,9 @@ func ExampleMargulesLnGamma() {
 	}
 	fmt.Printf("margules ln_gamma: %.10g %.10g\n", gamma[0], gamma[1])
 	// docs:end
+
 	// Output:
-	// pending
+	// margules ln_gamma: 1.200000048 0
 }
 
 func ExampleNrtlLnGammaDn() {
@@ -36,14 +39,14 @@ func ExampleNrtlLnGammaDn() {
 	}
 	fmt.Printf("nrtl ln_gamma_dn: %.10g %.10g %.10g %.10g\n", out[0], out[1], out[2], out[3])
 	// Output:
-	// pending
+	// nrtl ln_gamma_dn: 4.987550091 0 -2.220446049e-16 0
 }
 
 func ExampleUnifacWorkLen() {
 	// First successful UNIFAC value row: case 301, n = 2, g = 5.
 	fmt.Printf("unifac work length: %d\n", activity.UnifacWorkLen(2, 5))
 	// Output:
-	// pending
+	// unifac work length: 17
 }
 
 func ExampleUniquacLnGamma() {
@@ -64,7 +67,7 @@ func ExampleUniquacLnGamma() {
 	}
 	fmt.Printf("uniquac ln_gamma: %.10g %.10g\n", out[0], out[1])
 	// Output:
-	// pending
+	// uniquac ln_gamma: 5.002625335 0
 }
 
 func Example_errors() {
@@ -85,6 +88,8 @@ func Example_errors() {
 		fmt.Printf("reason: %s\n", detail.Reason)
 	}
 	// docs:end
+
 	// Output:
-	// pending
+	// no value: true
+	// reason: result is not finite
 }
