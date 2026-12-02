@@ -28,6 +28,87 @@ use crate::interaction::Interaction;
 /// no unit. The slice must hold at least [`NRTL_WORK`] `* n` entries.
 pub const NRTL_WORK: usize = 2;
 
+/// Scratch entries per component for [`nrtl_ln_gamma_dn`]: `S_j`, then `C_j`.
+pub const NRTL_DN_WORK: usize = 2;
+
+/// Composition derivatives `s * d(ln gamma_i) / dN_k` at `N = x`, with `t` fixed.
+///
+/// # Usage
+///
+/// Arguments have the units and input rules of [`nrtl_ln_gamma`]. Set `n = tau.count()`;
+/// `work` needs at least `NRTL_DN_WORK * n` entries and `out` exactly `n * n` entries.
+/// The dimensionless matrix is row-major: `out[i * n + k]`. Zero amounts are allowed.
+/// With `xn = x / s`, the chain rule gives `s d xn_j/dN_k = delta_jk - xn_j`,
+/// `ds_j = G_kj - S_j`, `dc_j = tau_kj G_kj - C_j`, and
+/// `dr_j = (dc_j - (C_j/S_j) ds_j)/S_j` for `r_j = C_j/S_j`.
+/// Each entry starts at `dr_i`, then adds the differentiated `j` terms in index order:
+/// `dw_j = ((delta_jk-xn_j) G_ij - ((xn_j G_ij)/S_j) ds_j)/S_j`,
+/// `dw_j (tau_ij-r_j) - ((xn_j G_ij)/S_j) dr_j`. All arithmetic is in `f64`.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] checks `alpha`, `t`, `x` as in [`nrtl_ln_gamma`],
+/// then `work` (too short), then `out` (length not `n * n`), in that order.
+/// [`Error::NoValue`] means a nonfinite intermediate or result, including overflow
+/// when rounding to `f32`. On this error, `out` is unspecified.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::{Interaction, nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn}};
+/// # fn main() -> Result<(), ricemath_activity::Error> {
+/// let tau = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[])?;
+/// let mut out = [1.0; 4];
+/// nrtl_ln_gamma_dn(&tau, &[0.0; 4], 300.0, &[0.0, 1.0],
+///     &mut [0.0; NRTL_DN_WORK * 2], &mut out)?;
+/// assert_eq!(out, [0.0; 4]);
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # See also
+///
+/// [`nrtl_ln_gamma`] evaluates the activity logarithms; [`nrtl_gibbs_excess`]
+/// evaluates the mixture excess energy; [`Interaction::new`] checks coefficients.
+pub fn nrtl_ln_gamma_dn<T: Float>(
+    tau: &Interaction<'_, T>,
+    alpha: &[T],
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let n = tau.count();
+    let (t, s) = checked(tau, alpha, t, x)?;
+    length("work", work.len(), NRTL_DN_WORK * n, false)?;
+    length("out", out.len(), n * n, true)?;
+    let ln_t = libm::log(t);
+    store_sums(tau, alpha, t, ln_t, x, s, work);
+    for (index, slot) in out.iter_mut().enumerate() {
+        let (i, k) = (index / n, index % n);
+        let derivative = |j| {
+            let (e, g) = tau_g(tau, alpha, k, j, t, ln_t);
+            let den = stored(work, j);
+            let num = stored(work, n + j);
+            let ds = g - den;
+            (ds, ((e * g - num) - (num / den) * ds) / den)
+        };
+        let mut acc = derivative(i).1;
+        for (j, &xj) in x.iter().enumerate() {
+            let xn = xj.to_f64() / s;
+            let (e, g) = tau_g(tau, alpha, i, j, t, ln_t);
+            let den = stored(work, j);
+            let weight = (xn * g) / den;
+            let (ds, dr) = derivative(j);
+            let delta = f64::from(j == k);
+            let dw = ((delta - xn) * g - weight * ds) / den;
+            acc += dw * (e - stored(work, n + j) / den) - weight * dr;
+        }
+        *slot = value(acc)?;
+    }
+    Ok(())
+}
+
 /// Checks `alpha` (length `n * n`, then each entry finite and at least 0).
 fn check_alpha<T: Float>(alpha: &[T], n: usize) -> Result<(), Error> {
     length("alpha", alpha.len(), n * n, true)?;
