@@ -93,10 +93,9 @@ func errorMatches(want string, got error) bool {
 	return want == "NoValue" && errors.Is(got, ErrNoValue)
 }
 
-// replay accepts the shared case/temperature/composition shape for later models.
-// Route O uses |y-o| <= k*eps*scale, including exact zero and NaN rejection.
-// Route S agrees in the generator. Check n entries, error kind/name, and aggregate all failures.
-// Derivative tables contain output vectors and use scale*k*eps.
+// replay checks case/temperature/composition calls: |y-o| <= k*eps*scale, including zero and NaN.
+// Route S agrees in the generator; check n entries and error kind/name, aggregating all failures.
+// Derivative vectors use scale*k*eps; WorstError is the absolute error.
 func replay[T Float](t *testing.T, file, key string, f func(replayCase, T, []T) ([]T, error), errorf ...func(string, ...any)) replayReport {
 	t.Helper()
 	cs := cases(t)
@@ -150,7 +149,7 @@ func replay[T Float](t *testing.T, file, key string, f func(replayCase, T, []T) 
 				y = float64(got[idx])
 			}
 			delta := math.Abs(y - o)
-			r.WorstError = math.Max(r.WorstError, delta/(float64(epsilon[T]())*number(t, row[7])))
+			r.WorstError = math.Max(r.WorstError, delta)
 			check(delta <= bound, "%s: route O got %g oracle %g error %g bound %g", at, y, o, delta, bound)
 		}
 	}
