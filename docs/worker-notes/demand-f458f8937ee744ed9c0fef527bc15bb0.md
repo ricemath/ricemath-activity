@@ -8,3 +8,4 @@ Focused tests pass (13 tests). f32 maximum Gibbs inputs produce a finite result,
 The first full gate passed lint checks and all Rust tests; it is finishing the embedded build. Added the hosted panic-runtime link within capi/src/lib.rs so the explicitly required no-default-features host check can complete.
 - 2026-12-02T07:35:58Z launcher: no commit for 60 s; 880 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
 - 2026-12-02T07:36:59Z launcher: no commit for 60 s; 941 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
+- 2026-12-02T07:38:01Z launcher: no commit for 60 s; 1003 s elapsed. Files changed so far: AGENTS.md, capi/src/lib.rs, docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
