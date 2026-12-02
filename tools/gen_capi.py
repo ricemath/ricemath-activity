@@ -104,7 +104,7 @@ def number(name: str, value: str) -> str:
         if module is None:
             fail(f"constant {name}: {value}")
         source = (ROOT / f"src/{module}.rs").read_text(encoding="utf-8")
-        match = re.search(rf"^pub const {core}: \w+ = ([^;]+);", source, re.M)
+        match = re.search(rf"^pub const {core}: \w+ = ([^;]+);", source, re.MULTILINE)
         if not match:
             fail(f"constant {name}: {value}")
         assert match is not None
@@ -112,6 +112,38 @@ def number(name: str, value: str) -> str:
     if not re.fullmatch(r"[+-]?\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d[\d_]*)?", value):
         fail(f"constant {name}: {value}")
     return value.replace("_", "")
+
+
+def exports(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
+    """Read the ABI macro and require declarations for every export invocation."""
+    declarations: list[tuple[str, str]] = []
+    abi = source.split("macro_rules! abi {", 1)[1].split("\n}", 1)[0]
+    kinds = dict(re.findall(r"\((\w+), \$t:ty\) => \{ ([^}]+) \};", abi))
+    template = source.split("macro_rules! export {", 1)[1].split("\n}", 1)[0]
+    detail = re.search(r", (detail: \*mut RmActivityErrorDetail)\) -> i32", template)
+    export_pattern = r'export!\("([^"\n]+)", (\w+), (\w+), \(([^)]*)\), .+\);'
+    for line in source.splitlines():
+        if not line.startswith('export!("'):
+            continue
+        match = re.fullmatch(export_pattern, line)
+        if not match:
+            fail(f"unreadable export {line}")
+        assert match is not None
+        doc, name64, name32, params = match.groups()
+        if not detail:
+            fail(f"{name64}: missing last parameter detail")
+        assert detail is not None
+        for name, scalar in ((name64, "double"), (name32, "float")):
+            arguments = []
+            for param in params.split(","):
+                parts = param.strip().split(": ")
+                if len(parts) != 2 or parts[1] not in kinds:
+                    fail(f"{name}: unknown parameter kind {param.strip()}")
+                arguments.append(field(f"{parts[0]}: {kinds[parts[1]]}", scalar, structs))
+            arguments.append(field(detail[1], scalar, structs))
+            comment = f"/* {doc} */\n" if scalar == "double" else ""
+            declarations.append((name, comment + f"int32_t {name}({', '.join(arguments)});"))
+    return declarations
 
 
 def generate(source: str) -> str:
@@ -127,7 +159,7 @@ def generate(source: str) -> str:
         names.add(name)
         lines.append(declaration)
 
-    constants = re.findall(r"^pub const (RM_ACTIVITY_\w+): (\w+) = ([^;]+);$", source, re.M)
+    constants = re.findall(r"^pub const (RM_ACTIVITY_\w+): (\w+) = ([^;]+);$", source, re.MULTILINE)
     if len(constants) != source.count("pub const RM_ACTIVITY_"):
         fail("unreadable pub const RM_ACTIVITY_ line")
     for name, rust, value in constants:
@@ -147,32 +179,9 @@ def generate(source: str) -> str:
             fields = [field(f.removeprefix("pub "), scalar, structs)
                       for f in (f.strip() for f in body.rstrip(",").split(","))]
             emit(alias, f"typedef struct {{ {'; '.join(fields)}; }} {alias};")
-    abi = source.split("macro_rules! abi {", 1)[1].split("\n}", 1)[0]
-    kinds = dict(re.findall(r"\((\w+), \$t:ty\) => \{ ([^}]+) \};", abi))
+    for name, declaration in exports(source, structs):
+        emit(name, declaration)
     template = source.split("macro_rules! export {", 1)[1].split("\n}", 1)[0]
-    detail = re.search(r", (detail: \*mut RmActivityErrorDetail)\) -> i32", template)
-    export_pattern = r'export!\("([^"\n]+)", (\w+), (\w+), \(([^)]*)\), .+\);'
-    for line in source.splitlines():
-        if not line.startswith('export!("'):
-            continue
-        match = re.fullmatch(export_pattern, line)
-        if not match:
-            fail(f"unreadable export {line}")
-        assert match is not None
-        doc, name64, name32, params = match.groups()
-        if not detail:
-            fail(f"{name64}: missing last parameter detail")
-        assert detail is not None
-        lines.append(f"/* {doc} */")
-        for name, scalar in ((name64, "double"), (name32, "float")):
-            arguments = []
-            for param in params.split(","):
-                parts = param.strip().split(": ")
-                if len(parts) != 2 or parts[1] not in kinds:
-                    fail(f"{name}: unknown parameter kind {param.strip()}")
-                arguments.append(field(f"{parts[0]}: {kinds[parts[1]]}", scalar, structs))
-            arguments.append(field(detail[1], scalar, structs))
-            emit(name, f"int32_t {name}({', '.join(arguments)});")
     outside = source.replace("macro_rules! export {" + template + "\n}", "")
     for item in outside.split("#[unsafe(no_mangle)]")[1:]:
         match = re.match(r'\s*(?:#\[[^\n]+\]\s*)*pub (?:unsafe )?extern "C" fn '
