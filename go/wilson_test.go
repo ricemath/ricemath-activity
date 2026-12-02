@@ -137,8 +137,11 @@ func TestWilsonLnGammaInputChecks(t *testing.T) {
 		w, o int
 		name string
 	}{
-		{300, []float64{1, 1}, 2, 2, ""}, {0, []float64{-1, 1}, 0, 0, "t"},
-		{300, []float64{-1, 1}, 0, 0, "x"}, {300, []float64{1, 1}, 1, 0, "work"}, {300, []float64{1, 1}, 2, 1, "out"},
+		{300, []float64{1, 1}, 2, 2, ""},
+		{0, []float64{-1, 1}, 0, 0, "t"},
+		{300, []float64{-1, 1}, 0, 0, "x"},
+		{300, []float64{1, 1}, 1, 0, "work"},
+		{300, []float64{1, 1}, 2, 1, "out"},
 	} {
 		err = WilsonLnGamma(&lambda, c.temp, c.x, make([]float64, c.w), make([]float64, c.o))
 		binaryCheck(t, c.name == "" && err == nil || errorMatches("InvalidInput:"+c.name, err), c, err)
