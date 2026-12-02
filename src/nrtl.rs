@@ -28,6 +28,76 @@ use crate::interaction::Interaction;
 /// no unit. The slice must hold at least [`NRTL_WORK`] `* n` entries.
 pub const NRTL_WORK: usize = 2;
 
+/// Scratch entries per component for [`nrtl_ln_gamma_dn`]: `S_j`, then `C_j`.
+pub const NRTL_DN_WORK: usize = 2;
+
+/// Row-major matrix `s * d(ln gamma_i)/dN_k` at `N = x`, fixed temperature.
+///
+/// # Usage
+/// Same inputs as [`nrtl_ln_gamma`]; `out` holds exactly `n*n` entries and
+/// `work` at least `NRTL_DN_WORK*n`. Zero mole amounts are allowed.
+/// Chain rule: `s d xn_j/dN_k = delta_jk-xn_j`, `ds_j = G_kj-S_j`,
+/// `dc_j = tau_kj G_kj-C_j`, `dr_j = (dc_j-(C_j/S_j)ds_j)/S_j`.
+/// Each entry starts at `dr_i`, then adds `dw_j(tau_ij-C_j/S_j)-w_j dr_j`
+/// in index order, where `w_j = (xn_j G_ij)/S_j` and
+/// `dw_j = ((delta_jk-xn_j)G_ij-w_j ds_j)/S_j`. Arithmetic is in `f64`.
+///
+/// # Errors
+/// [`Error::InvalidInput`] checks `alpha`, `t`, `x` as in [`nrtl_ln_gamma`],
+/// then `work` (too short), then `out` (length not `n*n`). [`Error::NoValue`]
+/// means a nonfinite intermediate or result, including rounding to `f32`.
+/// On this error, `out` is unspecified.
+///
+/// # Examples
+/// ```
+/// use ricemath_activity::{Interaction, nrtl::nrtl_ln_gamma_dn};
+/// let tau = Interaction::new(1, &[0.0_f64], &[], &[], &[]).unwrap();
+/// let mut out = [1.0];
+/// nrtl_ln_gamma_dn(&tau, &[0.0], 300.0, &[1.0], &mut [0.0; 2], &mut out).unwrap();
+/// assert_eq!(out, [0.0]);
+/// ```
+///
+/// # See also
+/// [`nrtl_ln_gamma`] gives activities; [`nrtl_gibbs_excess`] gives excess energy.
+pub fn nrtl_ln_gamma_dn<T: Float>(
+    tau: &Interaction<'_, T>,
+    alpha: &[T],
+    t: T,
+    x: &[T],
+    work: &mut [f64],
+    out: &mut [T],
+) -> Result<(), Error> {
+    let n = tau.count();
+    let (t, s) = checked(tau, alpha, t, x)?;
+    length("work", work.len(), NRTL_DN_WORK * n, false)?;
+    length("out", out.len(), n * n, true)?;
+    let ln_t = libm::log(t);
+    store_sums(tau, alpha, t, ln_t, x, s, work);
+    for (index, slot) in out.iter_mut().enumerate() {
+        let (i, k) = (index / n, index % n);
+        let derivative = |j| {
+            let (e, g) = tau_g(tau, alpha, k, j, t, ln_t);
+            let den = stored(work, j);
+            let num = stored(work, n + j);
+            let ds = g - den;
+            (ds, ((e * g - num) - (num / den) * ds) / den)
+        };
+        let mut acc = derivative(i).1;
+        for (j, &xj) in x.iter().enumerate() {
+            let xn = xj.to_f64() / s;
+            let (e, g) = tau_g(tau, alpha, i, j, t, ln_t);
+            let den = stored(work, j);
+            let weight = (xn * g) / den;
+            let (ds, dr) = derivative(j);
+            let delta = f64::from(j == k);
+            let dw = ((delta - xn) * g - weight * ds) / den;
+            acc += dw * (e - stored(work, n + j) / den) - weight * dr;
+        }
+        *slot = value(acc)?;
+    }
+    Ok(())
+}
+
 /// Checks `alpha` (length `n * n`, then each entry finite and at least 0).
 fn check_alpha<T: Float>(alpha: &[T], n: usize) -> Result<(), Error> {
     length("alpha", alpha.len(), n * n, true)?;
