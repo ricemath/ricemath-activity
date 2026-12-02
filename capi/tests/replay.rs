@@ -314,10 +314,11 @@ fn replay<T: Api>(file: &str, text: &'static str) {
     let mut seen = HashMap::new();
     let mut failures = Vec::new();
     for row in rows(text) {
-        let Some((got, want, equal)) = check::<T>(&row, &cases[&row.case]) else {
+        if !NAMES.contains(&row.key) {
             skipped += 1;
             continue;
-        };
+        }
+        let (got, want, equal) = check::<T>(&row, &cases[&row.case]).unwrap();
         total += 1;
         invalid += usize::from(want & 255 == 1);
         no_value += usize::from(want == 2);
