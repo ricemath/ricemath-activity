@@ -1,0 +1,113 @@
+package activity
+
+import (
+	"math"
+	"slices"
+	"testing"
+)
+
+func binaryCalls[T Float]() map[string]func(T, T, T) ([]T, error) {
+	return map[string]func(T, T, T) ([]T, error){
+		"margules_ln_gamma": pairCall(MargulesLnGamma[T]), "margules_gibbs_excess": scalarCall(MargulesGibbsExcess[T]),
+		"van_laar_ln_gamma": pairCall(VanLaarLnGamma[T]), "van_laar_gibbs_excess": scalarCall(VanLaarGibbsExcess[T]),
+		"margules_ln_gamma_dx": pairCall(MargulesLnGammaDx[T]), "margules_stability": scalarCall(MargulesStability[T]),
+		"van_laar_ln_gamma_dx": pairCall(VanLaarLnGammaDx[T]), "van_laar_stability": scalarCall(VanLaarStability[T]),
+	}
+}
+
+// Given generated O/S rows, when both types replay, then every bound and error holds.
+func TestReplayBinary(t *testing.T) { replayBinary[float64](t); replayBinary[float32](t) }
+
+func replayBinary[T Float](t *testing.T) {
+	for key, call := range binaryCalls[T]() {
+		file := fileOf[T]()
+		counts := map[string][2]int{"margules_ln_gamma": {93, 5}, "margules_gibbs_excess": {49, 5}, "van_laar_ln_gamma": {88, 8}, "van_laar_gibbs_excess": {48, 8}, "margules_ln_gamma_dx": {45, 7}, "margules_stability": {45, 7}, "van_laar_ln_gamma_dx": {45, 10}, "van_laar_stability": {45, 10}}
+		count := counts[key]
+		if count[0] == 45 {
+			file = "../data/binary_dx" + file[len("values"):]
+		}
+		r := replay[T](t, file, key, func(c replayCase, _ T, x []T) ([]T, error) { return call(T(c["a12"][0]), T(c["a21"][0]), x[0]) })
+		t.Logf("%s %s: %+v", file, key, r)
+		binaryCheck(t, r.Rows == count[0] && r.ErrorRows == count[1], key, r, count)
+	}
+}
+
+// Given valid parameters, when models run, then dilution, Gibbs mean and symmetry hold.
+func TestMargulesLnGammaProperties(t *testing.T) {
+	wide, small := binaryCalls[float64](), binaryCalls[float32]()
+	for _, ab := range [][2]float32{{0.8, 1.7}, {-0.4, -1.2}, {0, 0}} {
+		a, b := float64(ab[0]), float64(ab[1])
+		for _, model := range []string{"margules", "van_laar"} {
+			l, e := wide[model+"_ln_gamma"](a, b, 0)
+			r, f := wide[model+"_ln_gamma"](a, b, 1)
+			binaryCheck(t, e == nil && f == nil && math.Abs(l[0]-a) <= 1e-15 && math.Abs(r[1]-b) <= 1e-15, "dilution", l, r, e, f)
+		}
+		for _, x := range []float32{0, 1e-30, 0.1, 0.3, 0.5, 0.7, 0.9, 1} {
+			xx := float64(x)
+			for key, call := range small {
+				s, e := call(ab[0], ab[1], x)
+				w, f := wide[key](a, b, xx)
+				binaryCheck(t, e == nil && f == nil, "rounding errors", key, e, f)
+				binaryCheck(t, slices.EqualFunc(s, w, func(s float32, w float64) bool { return math.Float32bits(s) == math.Float32bits(float32(w)) }), key, s, w)
+			}
+			for _, model := range []string{"margules", "van_laar"} {
+				g, e := wide[model+"_ln_gamma"](a, b, xx)
+				h, f := wide[model+"_gibbs_excess"](a, b, xx)
+				binaryCheck(t, e == nil && f == nil && math.Abs(float64(xx*g[0])+float64((1-xx)*g[1])-h[0]) <= 1e-15, "Gibbs mean", g, h, e, f)
+			}
+		}
+	}
+	for _, a := range []float64{-1.2, 0, 0.8} {
+		for _, x := range []float64{0, 0.1, 0.5, 0.9, 1} {
+			l, e := MargulesLnGamma(a, a, x)
+			r, f := MargulesLnGamma(a, a, 1-x)
+			binaryCheck(t, e == nil && f == nil && math.Abs(l[0]-r[1]) <= 1e-15, "symmetry", l, r)
+		}
+	}
+}
+
+// Given invalid inputs, when any function runs, then the first argument error wins.
+func TestMargulesLnGammaInputOrder(t *testing.T) {
+	for key, call := range binaryCalls[float64]() {
+		for _, bad := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+			_, e := call(bad, bad, bad)
+			checkParameterError(t, e, "a12")
+			_, e = call(1, bad, bad)
+			checkParameterError(t, e, "a21")
+			_, e = call(1, 2, bad)
+			checkParameterError(t, e, "x1")
+		}
+		for _, bad := range []float64{-0.1, 1.1} {
+			_, e := call(1, 2, bad)
+			checkParameterError(t, e, "x1")
+		}
+		if key[:3] == "van" {
+			for _, ab := range [][2]float64{{0, 1}, {1, 0}, {1, -1}, {-1, 1}} {
+				_, e := call(ab[0], ab[1], math.NaN())
+				checkParameterError(t, e, "a21")
+			}
+		}
+	}
+}
+
+// Given derivative cases, when differentiated, then Gibbs-Duhem and spinodal limits hold.
+func TestMargulesStabilityOracleProperties(t *testing.T) {
+	cs := cases(t)
+	for id := 501; id <= 505; id++ {
+		a, b := cs[id]["a12"][0], cs[id]["a21"][0]
+		for _, x := range []float64{0, 0.1, 0.3, 0.5, 0.7, 0.9, 1} {
+			for _, f := range []func(float64, float64, float64) ([2]float64, error){MargulesLnGammaDx[float64], VanLaarLnGammaDx[float64]} {
+				d, e := f(a, b, x)
+				bound := 64 * float64(epsilon[float64]()) * math.Max(math.Max(math.Abs(d[0]), math.Abs(d[1])), 1)
+				binaryCheck(t, e == nil && math.Abs(float64(x*d[0])+float64((1-x)*d[1])) <= bound, "Gibbs-Duhem", d, e)
+			}
+		}
+		for _, f := range []func(float64, float64, float64) (float64, error){MargulesStability[float64], VanLaarStability[float64]} {
+			d, e := f(a, b, 0)
+			binaryCheck(t, e == nil && d == 1, "endpoint", d, e)
+		}
+	}
+	a := cs[504]["a12"][0]
+	d, e := MargulesStability(a, a, 0.5)
+	binaryCheck(t, e == nil && d < 0 && math.Abs(d-(1-a/2)) <= 8*float64(epsilon[float64]()), "spinodal", d, e)
+}
