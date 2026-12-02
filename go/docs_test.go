@@ -72,41 +72,27 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 
 func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
 	t.Helper()
-	if output != want {
-		gotLines, wantLines := strings.Split(output, "\n"), strings.Split(want, "\n")
-		firstLine := strings.Count(guide[:strings.Index(guide, marker)+len(marker)], "\n") + 1
-		for i := range max(len(gotLines), len(wantLines)) {
-			got, expected := "<missing>", "<missing>"
-			if i < len(gotLines) {
-				got = gotLines[i]
-			}
-			if i < len(wantLines) {
-				expected = wantLines[i]
-			}
-			if got != expected {
-				t.Errorf("../docs/go.md:%d: got %q, want %q", firstLine+i, got, expected)
-			}
-		}
+	if output == want {
+		return
 	}
+	gotLines, wantLines := strings.Split(output, "\n"), strings.Split(want, "\n")
+	firstLine := strings.Count(guide[:strings.Index(guide, marker)+len(marker)], "\n") + 1
+	i := 0
+	for i < min(len(gotLines), len(wantLines)) && gotLines[i] == wantLines[i] {
+		i++
+	}
+	t.Errorf("../docs/go.md:%d: output differs at line %d; got %q, want %q", firstLine+i, i+1, output, want)
 }
 
 // Given the existing Rust-to-Go map, every Go function must appear in the API table.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	guide := docsRead(t, "../docs/go.md")
-	source := docsRead(t, "wilson_test.go")
-	_, source, found := strings.Cut(source, "func TestEveryRustFunctionHasAGoFunction(")
-	if !found {
-		t.Fatal("missing Rust-to-Go function test")
+	pattern := `(?s)func TestEveryRustFunctionHasAGoFunction\(.*?ports := map\[string\]any\{(.*?)\n\t}`
+	ports := regexp.MustCompile(pattern).FindStringSubmatch(docsRead(t, "wilson_test.go"))
+	if len(ports) != 2 {
+		t.Fatal("missing Rust-to-Go ports map")
 	}
-	_, source, found = strings.Cut(source, "ports := map[string]any{")
-	if !found {
-		t.Fatal("missing ports map")
-	}
-	source, _, found = strings.Cut(source, "\n\t}")
-	if !found {
-		t.Fatal("missing ports map closing brace")
-	}
-	entries := regexp.MustCompile(`"[a-z_]+": ([A-Za-z]+)(?:\[float64\])?,`).FindAllStringSubmatch(source, -1)
+	entries := regexp.MustCompile(`"[a-z_]+": ([A-Za-z]+)(?:\[float64\])?,`).FindAllStringSubmatch(ports[1], -1)
 	if len(entries) != 29 {
 		t.Fatalf("function map: got %d entries, want 29", len(entries))
 	}

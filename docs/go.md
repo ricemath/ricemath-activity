@@ -23,15 +23,10 @@ Use a clone with this `go.mod` entry, replacing the path with your clone’s `go
 
 ```gomod
 require github.com/ricemath/ricemath-activity-rust/go v0.0.0
-
 replace github.com/ricemath/ricemath-activity-rust/go => /path/to/ricemath-activity-rust/go
 ```
 
-Import the package with its name explicit:
-
-```go
-import activity "github.com/ricemath/ricemath-activity-rust/go"
-```
+Import with `import activity "github.com/ricemath/ricemath-activity-rust/go"`.
 
 ## API
 
