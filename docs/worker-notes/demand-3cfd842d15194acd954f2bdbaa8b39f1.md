@@ -1,3 +1,4 @@
-# Worker notes: demand-3cfd842d15194acd954f2bdbaa8b39f1
-
-- 2026-12-02T17:33:57Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+Implement the Go float helpers, Groups, and Interaction from the permitted Rust sources.
+Write Go tests first, including fixture replay and validation-order coverage.
+Keep changes to the five task files plus this required worker note.
+Run the focused race tests and project gate; the launcher handles commits.
