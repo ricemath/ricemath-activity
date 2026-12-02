@@ -6,13 +6,6 @@ import (
 	"testing"
 )
 
-func binaryCheck(t *testing.T, ok bool, context ...any) {
-	t.Helper()
-	if !ok {
-		t.Fatal(context...)
-	}
-}
-
 func binaryCalls[T Float]() map[string]func(T, T, T) ([]T, error) {
 	return map[string]func(T, T, T) ([]T, error){
 		"margules_ln_gamma": pairCall(MargulesLnGamma[T]), "margules_gibbs_excess": scalarCall(MargulesGibbsExcess[T]),
@@ -106,15 +99,15 @@ func TestMargulesStabilityOracleProperties(t *testing.T) {
 			for _, f := range []func(float64, float64, float64) ([2]float64, error){MargulesLnGammaDx[float64], VanLaarLnGammaDx[float64]} {
 				d, e := f(a, b, x)
 				bound := 64 * float64(epsilon[float64]()) * math.Max(math.Max(math.Abs(d[0]), math.Abs(d[1])), 1)
-				binaryCheck(t, !(e != nil || !(math.Abs(x*d[0]+float64((1-x)*d[1])) <= bound)), "Gibbs-Duhem", d, e)
+				binaryCheck(t, e == nil && math.Abs(x*d[0]+float64((1-x)*d[1])) <= bound, "Gibbs-Duhem", d, e)
 			}
 		}
 		for _, f := range []func(float64, float64, float64) (float64, error){MargulesStability[float64], VanLaarStability[float64]} {
 			d, e := f(a, b, 0)
-			binaryCheck(t, !(e != nil || d != 1), "endpoint", d, e)
+			binaryCheck(t, e == nil && d == 1, "endpoint", d, e)
 		}
 	}
 	a := cs[504]["a12"][0]
 	d, e := MargulesStability(a, a, 0.5)
-	binaryCheck(t, !(e != nil || !(d < 0) || math.Abs(d-(1-a/2)) > 8*float64(epsilon[float64]())), "spinodal", d, e)
+	binaryCheck(t, e == nil && d < 0 && math.Abs(d-(1-a/2)) <= 8*float64(epsilon[float64]()), "spinodal", d, e)
 }
