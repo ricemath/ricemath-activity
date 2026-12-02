@@ -53,7 +53,7 @@ func TestMargulesLnGammaProperties(t *testing.T) {
 			for _, model := range []string{"margules", "van_laar"} {
 				g, e := wide[model+"_ln_gamma"](a, b, xx)
 				h, f := wide[model+"_gibbs_excess"](a, b, xx)
-				binaryCheck(t, e == nil && f == nil && math.Abs(xx*g[0]+float64((1-xx)*g[1])-h[0]) <= 1e-15, "Gibbs mean", g, h, e, f)
+				binaryCheck(t, e == nil && f == nil && math.Abs(float64(xx*g[0])+float64((1-xx)*g[1])-h[0]) <= 1e-15, "Gibbs mean", g, h, e, f)
 			}
 		}
 	}
@@ -99,7 +99,7 @@ func TestMargulesStabilityOracleProperties(t *testing.T) {
 			for _, f := range []func(float64, float64, float64) ([2]float64, error){MargulesLnGammaDx[float64], VanLaarLnGammaDx[float64]} {
 				d, e := f(a, b, x)
 				bound := 64 * float64(epsilon[float64]()) * math.Max(math.Max(math.Abs(d[0]), math.Abs(d[1])), 1)
-				binaryCheck(t, e == nil && math.Abs(x*d[0]+float64((1-x)*d[1])) <= bound, "Gibbs-Duhem", d, e)
+				binaryCheck(t, e == nil && math.Abs(float64(x*d[0])+float64((1-x)*d[1])) <= bound, "Gibbs-Duhem", d, e)
 			}
 		}
 		for _, f := range []func(float64, float64, float64) (float64, error){MargulesStability[float64], VanLaarStability[float64]} {
