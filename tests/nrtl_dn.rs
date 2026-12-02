@@ -3,8 +3,8 @@ mod common;
 
 use common::{Case, conv};
 use ricemath_activity::Interaction;
+use ricemath_activity::nrtl::nrtl_ln_gamma;
 use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
-use ricemath_activity::nrtl::{NRTL_WORK, nrtl_ln_gamma};
 use ricemath_activity::{Error, Float};
 
 fn evaluate<T: Float>(
@@ -26,16 +26,17 @@ fn evaluate<T: Float>(
         "alpha_nan" => alpha[1] = T::from_f64(f64::NAN),
         _ => {}
     }
-    let mut work = vec![
-        0.0;
-        if change == "work" {
-            0
-        } else {
-            NRTL_DN_WORK * n
-        }
-    ];
+    let work_len = if change == "work" {
+        0
+    } else {
+        NRTL_DN_WORK * n
+    };
+    let work_len = c.get::<usize>("work").first().copied().unwrap_or(work_len);
     let len = if derivative { n * n } else { n };
-    let mut out = vec![T::from_f64(0.0); if change == "out" { len - 1 } else { len }];
+    let out_len = if change == "out" { len - 1 } else { len };
+    let out_len = c.get::<usize>("out").first().copied().unwrap_or(out_len);
+    let mut work = vec![0.0; work_len];
+    let mut out = vec![T::from_f64(0.0); out_len];
     if derivative {
         nrtl_ln_gamma_dn(&tau, &alpha, t, x, &mut work, &mut out)?;
     } else {
@@ -106,22 +107,8 @@ fn replay_o_s_and_rounding() {
     replay::<f64>(include_str!("data/nrtl_dn.tsv"));
     replay::<f32>(include_str!("data/nrtl_dn_f32.tsv"));
     // Exercise shared replay on the activity function used by numerical route P.
-    let counts = common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| {
-        let n = c.get::<usize>("n")[0];
-        let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| conv::<f64>(&c.get(key)));
-        let tau = Interaction::new(n, &a, &b, &e, &f)?;
-        let mut work = vec![
-            0.0;
-            c.get::<usize>("work")
-                .first()
-                .copied()
-                .unwrap_or(NRTL_WORK * n)
-        ];
-        let mut out = vec![0.0; c.get::<usize>("out").first().copied().unwrap_or(n)];
-        nrtl_ln_gamma(&tau, &c.get::<f64>("alpha"), t, x, &mut work, &mut out)?;
-        Ok(out)
-    })
-    .counts();
+    let counts =
+        common::replay::<f64, _>("nrtl_ln_gamma", |c, t, x| evaluate(c, t, x, "-", false)).counts();
     assert_eq!(counts, (286, 22));
 }
 

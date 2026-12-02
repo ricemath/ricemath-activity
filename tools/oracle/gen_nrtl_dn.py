@@ -79,31 +79,14 @@ def generate(date: str) -> None:
             ):
                 msg = f"O/S mismatch: {cid} {x}"
                 raise ValueError(msg)
-        rows.append(
-            (
-                cid,
-                t,
-                x,
-                [float(v) for v in oracle],
-                closed(fm.F64(), cases[cid], t, x),
-                float(scale),
-            )
-        )
-    errors = [
-        (101, 300, [1, 1], change, f"InvalidInput:{name}")
-        for change, name in (
-            ("alpha_short", "alpha"),
-            ("alpha_negative", "alpha"),
-            ("alpha_nan", "alpha"),
-            ("work", "work"),
-            ("out", "out"),
-        )
-    ]
-    errors += [
-        (101, 0, [1, 1], "-", "InvalidInput:t"),
-        (101, 300, [0, 0], "-", "InvalidInput:x"),
-        (142, 300, [0.5, 0.5], "-", "NoValue"),
-    ]
+        rows.append((cid, t, x, [float(v) for v in oracle],
+                     closed(fm.F64(), cases[cid], t, x), float(scale)))
+    errors = [(101, 300, [1, 1], change, f"InvalidInput:{name}")
+              for change, name in (("alpha_short", "alpha"), ("alpha_negative", "alpha"),
+                                   ("alpha_nan", "alpha"), ("work", "work"), ("out", "out"))]
+    errors += [(101, 0, [1, 1], "-", "InvalidInput:t"),
+               (101, 300, [0, 0], "-", "InvalidInput:x"),
+               (142, 300, [0.5, 0.5], "-", "NoValue")]
     dest = ROOT / "tests/data"
     dest.mkdir(exist_ok=True)
     for narrow, suffix, eps in ((False, "", 2**-52), (True, "_f32", 2**-23)):
@@ -116,7 +99,8 @@ def generate(date: str) -> None:
         lines = [
             (
                 f"# generator: tools/oracle/gen_nrtl_dn.py 1.0; date {date}; "
-                f"python {platform.python_version()}; mpmath {mp.__version__}; numpy {np.__version__}"
+                f"python {platform.python_version()}; mpmath {mp.__version__}; "
+                f"numpy {np.__version__}"
             ),
             f"# type: {'float32' if narrow else 'float64'}; inputs rounded to float32",
             "# O: closed form at 60 digits; S: ln_gamma central difference, 1e-150, 250 digits",
@@ -126,34 +110,12 @@ def generate(date: str) -> None:
             "function\tcase\tt\tx\tchange\terror\to\tscale\tk",
         ]
         for cid, t, x, os, _, scale in rows:
-            fields = [
-                "nrtl_ln_gamma_dn",
-                str(cid),
-                str(t),
-                ",".join(map(repr, x)),
-                "-",
-                "-",
-                ",".join(map(repr, os)),
-                repr(scale),
-                str(k),
-            ]
+            fields = ["nrtl_ln_gamma_dn", str(cid), str(t), ",".join(map(repr, x)), "-", "-",
+                      ",".join(map(repr, os)), repr(scale), str(k)]
             lines.append("\t".join(fields))
         for cid, t, x, change, error in errors:
-            lines.append(
-                "\t".join(
-                    [
-                        "nrtl_ln_gamma_dn",
-                        str(cid),
-                        str(t),
-                        ",".join(map(str, x)),
-                        change,
-                        error,
-                        "-",
-                        "-",
-                        "-",
-                    ]
-                )
-            )
+            lines.append("\t".join(["nrtl_ln_gamma_dn", str(cid), str(t),
+                                    ",".join(map(str, x)), change, error, "-", "-", "-"]))
         (dest / f"nrtl_dn{suffix}.tsv").write_text("\n".join(lines) + "\n")
 
 
