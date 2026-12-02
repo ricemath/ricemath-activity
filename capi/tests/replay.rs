@@ -1,39 +1,76 @@
 //! Bitwise C fixture replay and concurrent calls with independent caller buffers.
 #![cfg(test)]
 use core::{ptr, str::FromStr};
-use std::collections::HashMap;
 use ricemath_activity::{self as core_api, Error, Float, Groups, Interaction};
 use ricemath_activity_capi::*;
+use std::collections::HashMap;
 
 type Case = HashMap<&'static str, &'static str>;
-fn parse<T: FromStr>(s: &str) -> T where T::Err: core::fmt::Debug {
-    s.parse().unwrap_or_else(|e| panic!("bad fixture value {s:?}: {e:?}"))
+fn parse<T: FromStr>(s: &str) -> T
+where
+    T::Err: core::fmt::Debug,
+{
+    s.parse()
+        .unwrap_or_else(|e| panic!("bad fixture value {s:?}: {e:?}"))
 }
-fn list<T: FromStr>(s: &str) -> Vec<T> where T::Err: core::fmt::Debug {
-    if s == "-" { vec![] } else { s.split(',').map(parse).collect() }
+fn list<T: FromStr>(s: &str) -> Vec<T>
+where
+    T::Err: core::fmt::Debug,
+{
+    if s == "-" {
+        vec![]
+    } else {
+        s.split(',').map(parse).collect()
+    }
 }
 fn lines(text: &'static str, header: &str) -> impl Iterator<Item = (usize, &'static str)> {
-    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
+    let mut lines = text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| !l.starts_with('#'));
     assert_eq!(lines.next().map(|(_, l)| l), Some(header));
     lines.map(|(n, l)| (n + 1, l))
 }
 fn cases() -> HashMap<usize, Case> {
     let mut cases = HashMap::<usize, Case>::new();
-    for (_, line) in lines(include_str!("../../tests/fixtures/cases.tsv"), "case\tfield\tvalues") {
+    for (_, line) in lines(
+        include_str!("../../tests/fixtures/cases.tsv"),
+        "case\tfield\tvalues",
+    ) {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 3);
-        assert!(cases.entry(parse(f[0])).or_default().insert(f[1], f[2]).is_none());
+        assert!(
+            cases
+                .entry(parse(f[0]))
+                .or_default()
+                .insert(f[1], f[2])
+                .is_none()
+        );
     }
     cases
 }
 #[derive(Debug)]
-struct Row { line: usize, key: &'static str, case: usize, t: f64, x: Vec<f64> }
+struct Row {
+    line: usize,
+    key: &'static str,
+    case: usize,
+    t: f64,
+    x: Vec<f64>,
+}
 fn rows(text: &'static str) -> Vec<Row> {
-    lines(text, "function\tcase\tt\tx\ti\terror\to\tscale\tk").map(|(line, s)| {
-        let f: Vec<_> = s.split('\t').collect();
-        assert_eq!(f.len(), 9);
-        Row { line, key: f[0], case: parse(f[1]), t: if f[2] == "-" { f64::NAN } else { parse(f[2]) }, x: list(f[3]) }
-    }).collect()
+    lines(text, "function\tcase\tt\tx\ti\terror\to\tscale\tk")
+        .map(|(line, s)| {
+            let f: Vec<_> = s.split('\t').collect();
+            assert_eq!(f.len(), 9);
+            Row {
+                line,
+                key: f[0],
+                case: parse(f[1]),
+                t: if f[2] == "-" { f64::NAN } else { parse(f[2]) },
+                x: list(f[3]),
+            }
+        })
+        .collect()
 }
 struct Params<T> {
     floats: HashMap<&'static str, Vec<T>>,
@@ -51,39 +88,97 @@ impl<T: Float> Params<T> {
         }
         Self { floats, integers }
     }
-    fn v(&self, k: &str) -> &[T] { self.floats.get(k).map_or(&[], Vec::as_slice) }
-    fn n(&self, k: &str, default: usize) -> usize {
-        self.integers.get(k).and_then(|v| v.first()).copied().unwrap_or(default)
+    fn v(&self, k: &str) -> &[T] {
+        self.floats.get(k).map_or(&[], Vec::as_slice)
     }
-    fn main(&self) -> &[usize] { self.integers.get("main").map_or(&[], Vec::as_slice) }
+    fn n(&self, k: &str, default: usize) -> usize {
+        self.integers
+            .get(k)
+            .and_then(|v| v.first())
+            .copied()
+            .unwrap_or(default)
+    }
+    fn main(&self) -> &[usize] {
+        self.integers.get("main").map_or(&[], Vec::as_slice)
+    }
     fn p(&self, k: &str) -> *const T {
         self.floats.get(k).map_or(ptr::null(), |v| v.as_ptr())
     }
     fn interaction(&self) -> Result<Interaction<'_, T>, Error> {
-        Interaction::new(self.n("pm", self.n("m", self.n("n", 0))), self.v("a"), self.v("b"), self.v("e"), self.v("f"))
+        Interaction::new(
+            self.n("pm", self.n("m", self.n("n", 0))),
+            self.v("a"),
+            self.v("b"),
+            self.v("e"),
+            self.v("f"),
+        )
     }
     fn wilson(&self) -> RmActivityInteraction<T> {
-        RmActivityInteraction { n: self.n("pm", self.n("m", self.n("n", 0))),
-            a: self.p("a"), a_len: self.v("a").len(), b: self.p("b"), b_len: self.v("b").len(),
-            e: self.p("e"), e_len: self.v("e").len(), f: self.p("f"), f_len: self.v("f").len() }
+        RmActivityInteraction {
+            n: self.n("pm", self.n("m", self.n("n", 0))),
+            a: self.p("a"),
+            a_len: self.v("a").len(),
+            b: self.p("b"),
+            b_len: self.v("b").len(),
+            e: self.p("e"),
+            e_len: self.v("e").len(),
+            f: self.p("f"),
+            f_len: self.v("f").len(),
+        }
     }
     fn nrtl(&self) -> RmActivityNrtl<T> {
-        RmActivityNrtl { tau: self.wilson(), alpha: self.p("alpha"), alpha_len: self.v("alpha").len() }
+        RmActivityNrtl {
+            tau: self.wilson(),
+            alpha: self.p("alpha"),
+            alpha_len: self.v("alpha").len(),
+        }
     }
     fn uniquac(&self) -> RmActivityUniquac<T> {
-        RmActivityUniquac { tau: self.wilson(), r: self.p("r"), r_len: self.v("r").len(), q: self.p("q"), q_len: self.v("q").len() }
+        RmActivityUniquac {
+            tau: self.wilson(),
+            r: self.p("r"),
+            r_len: self.v("r").len(),
+            q: self.p("q"),
+            q_len: self.v("q").len(),
+        }
     }
     fn regular(&self) -> RmActivityRegular<T> {
-        RmActivityRegular { v: self.p("v"), v_len: self.v("v").len(), delta: self.p("delta"), delta_len: self.v("delta").len() }
+        RmActivityRegular {
+            v: self.p("v"),
+            v_len: self.v("v").len(),
+            delta: self.p("delta"),
+            delta_len: self.v("delta").len(),
+        }
     }
     fn groups(&self) -> Result<Groups<'_, T>, Error> {
-        Groups::new(self.n("n", 0), self.n("m", 0), self.v("R"), self.v("Q"), self.main(), self.v("nu"))
+        Groups::new(
+            self.n("n", 0),
+            self.n("m", 0),
+            self.v("R"),
+            self.v("Q"),
+            self.main(),
+            self.v("nu"),
+        )
     }
     fn unifac(&self) -> RmActivityUnifac<T> {
-        RmActivityUnifac { groups: RmActivityGroups { n: self.n("n", 0), m: self.n("m", 0),
-            r: self.p("R"), r_len: self.v("R").len(), q: self.p("Q"), q_len: self.v("Q").len(),
-            main: self.integers.get("main").map_or(ptr::null(), |v| v.as_ptr()), main_len: self.main().len(),
-            nu: self.p("nu"), nu_len: self.v("nu").len() }, psi: self.wilson() }
+        RmActivityUnifac {
+            groups: RmActivityGroups {
+                n: self.n("n", 0),
+                m: self.n("m", 0),
+                r: self.p("R"),
+                r_len: self.v("R").len(),
+                q: self.p("Q"),
+                q_len: self.v("Q").len(),
+                main: self
+                    .integers
+                    .get("main")
+                    .map_or(ptr::null(), |v| v.as_ptr()),
+                main_len: self.main().len(),
+                nu: self.p("nu"),
+                nu_len: self.v("nu").len(),
+            },
+            psi: self.wilson(),
+        }
     }
 }
 // Explicit C parameter positions, independent of the binding's error encoder.
@@ -96,23 +191,63 @@ fn expected(error: &Error, family: &str, mode: &str) -> i32 {
     };
     let fields: &[(&str, i32)] = match family {
         "binary" => &[("a12", 0), ("a21", 1), ("x1", 2)],
-        "wilson" => &[("lambda", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0)],
-        "nrtl" => &[("model", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0), ("alpha", 0)],
-        "uniquac" => &[("model", 0), ("n", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0), ("r", 0), ("q", 0)],
+        "wilson" => &[
+            ("lambda", 0),
+            ("n", 0),
+            ("a", 0),
+            ("b", 0),
+            ("e", 0),
+            ("f", 0),
+        ],
+        "nrtl" => &[
+            ("model", 0),
+            ("n", 0),
+            ("a", 0),
+            ("b", 0),
+            ("e", 0),
+            ("f", 0),
+            ("alpha", 0),
+        ],
+        "uniquac" => &[
+            ("model", 0),
+            ("n", 0),
+            ("a", 0),
+            ("b", 0),
+            ("e", 0),
+            ("f", 0),
+            ("r", 0),
+            ("q", 0),
+        ],
         "regular" => &[("model", 0), ("v", 0), ("delta", 0)],
-        "unifac" => &[("model", 0), ("n", 0), ("m", 0), ("r", 0), ("q", 0), ("main", 0), ("nu", 0), ("psi", 0), ("a", 0), ("b", 0), ("e", 0), ("f", 0)],
+        "unifac" => &[
+            ("model", 0),
+            ("n", 0),
+            ("m", 0),
+            ("r", 0),
+            ("q", 0),
+            ("main", 0),
+            ("nu", 0),
+            ("psi", 0),
+            ("a", 0),
+            ("b", 0),
+            ("e", 0),
+            ("f", 0),
+        ],
         _ => panic!("unknown family {family}"),
     };
-    let pos = fields.iter().find_map(|&(s, p)| (s == name).then_some(p)).or_else(|| {
-        match (family, mode, name) {
+    let pos = fields
+        .iter()
+        .find_map(|&(s, p)| (s == name).then_some(p))
+        .or_else(|| match (family, mode, name) {
             ("binary", _, _) => None,
-            (_, _, "t") => Some(1), (_, _, "x") => Some(2),
+            (_, _, "t") => Some(1),
+            (_, _, "x") => Some(2),
             (_, "vector" | "scalar_work", "work") => Some(4),
             ("regular", "regular_vector", "out") => Some(4),
             (_, "vector", "out") => Some(6),
             _ => None,
-        }
-    }).unwrap_or_else(|| panic!("unmapped {family}/{mode} error {name}"));
+        })
+        .unwrap_or_else(|| panic!("unmapped {family}/{mode} error {name}"));
     1 + 256 * (pos + 1)
 }
 #[rustfmt::skip]
@@ -189,7 +324,16 @@ macro_rules! table {
 }
 trait Api: Float {
     fn bits(self) -> u64;
-    fn call(row: &Row, case: &Case) -> Option<(Result<Vec<Self>, Error>, i32, Vec<Self>, &'static str, &'static str)>;
+    fn call(
+        row: &Row,
+        case: &Case,
+    ) -> Option<(
+        Result<Vec<Self>, Error>,
+        i32,
+        Vec<Self>,
+        &'static str,
+        &'static str,
+    )>;
 }
 #[rustfmt::skip]
 macro_rules! select { (wide, $wide:ident, $narrow:ident) => { $wide }; (narrow, $wide:ident, $narrow:ident) => { $narrow }; }
@@ -216,7 +360,7 @@ macro_rules! dispatch {
                     let len = match mode { "pair" => 2, "vector" | "regular_vector" => p.n("out", n), _ => 1 };
                     let mut o = vec![Self::from_f64(-12345.0); len];
                     let mut co = o.clone();
-                    let _ = (&mut cw, &mut co, &mut w);
+                    let _ = (t, &mut cw, &mut co, &mut w);
                     let detail = ptr::null_mut();
                     let c = select!($which, $wide, $narrow);
                     let (result, code) = invoke!($family, $mode, core_api::$module::$name, c, p, t, x, cw, co, w, o, detail);
@@ -229,19 +373,32 @@ macro_rules! dispatch {
 table!(dispatch);
 
 #[derive(Debug, PartialEq, Eq)]
-struct Outcome { code: i32, bits: Vec<u64> }
+struct Outcome {
+    code: i32,
+    bits: Vec<u64>,
+}
 fn check<T: Api>(row: &Row, case: &Case) -> Option<(Outcome, i32, bool)> {
     let (result, code, out, family, mode) = T::call(row, case)?;
     let bits: Vec<_> = out.iter().copied().map(T::bits).collect();
     let (want, equal) = match result {
-        Ok(values) => (0, values.into_iter().map(T::bits).collect::<Vec<_>>() == bits),
+        Ok(values) => (
+            0,
+            values.into_iter().map(T::bits).collect::<Vec<_>>() == bits,
+        ),
         Err(error) => {
             let keep = matches!(mode, "scalar" | "scalar_work" | "pair");
-            (expected(&error, family, mode), !keep || out.iter().all(|v| v.bits() == T::from_f64(-12345.0).bits()))
+            (
+                expected(&error, family, mode),
+                !keep || out.iter().all(|v| v.bits() == T::from_f64(-12345.0).bits()),
+            )
         }
     };
     // Error arrays have no output contract, so neither replay nor threads compare their bits.
-    let bits = if code != 0 && matches!(mode, "vector" | "regular_vector") { vec![] } else { bits };
+    let bits = if code != 0 && matches!(mode, "vector" | "regular_vector") {
+        vec![]
+    } else {
+        bits
+    };
     Some((Outcome { code, bits }, want, equal))
 }
 fn replay<T: Api>(file: &str, text: &'static str) {
@@ -250,42 +407,79 @@ fn replay<T: Api>(file: &str, text: &'static str) {
     let mut seen = HashMap::new();
     let mut failures = Vec::new();
     for row in rows(text) {
-        let Some((got, want, equal)) = check::<T>(&row, &cases[&row.case]) else { skipped += 1; continue; };
+        let Some((got, want, equal)) = check::<T>(&row, &cases[&row.case]) else {
+            skipped += 1;
+            continue;
+        };
         total += 1;
         invalid += usize::from(want & 255 == 1);
         no_value += usize::from(want == 2);
         *seen.entry(row.key).or_insert(0) += 1;
         if got.code != want || !equal {
-            if failures.len() < 20 { failures.push(format!("{file}:{} {} case {}: C {}, core {want}, bits equal {equal}", row.line, row.key, row.case, got.code)); }
+            if failures.len() < 20 {
+                failures.push(format!(
+                    "{file}:{} {} case {}: C {}, core {want}, bits equal {equal}",
+                    row.line, row.key, row.case, got.code
+                ));
+            }
         }
     }
-    println!("{file}: {total} replayed rows ({} errors: {invalid} InvalidInput, {no_value} NoValue); {skipped} skipped", invalid + no_value);
+    println!(
+        "{file}: {total} replayed rows ({} errors: {invalid} InvalidInput, {no_value} NoValue); {skipped} skipped",
+        invalid + no_value
+    );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!((total, invalid, no_value), (2424, 267, 10));
-    for name in NAMES { assert!(seen.contains_key(name), "{file}: no rows of {name}"); }
+    for name in NAMES {
+        assert!(seen.contains_key(name), "{file}: no rows of {name}");
+    }
 }
 // Given each named fixture row, calling core and C proves all output bits and explicit error codes.
 #[test]
 fn fixture_replay() {
-    replay::<f64>("values.tsv", include_str!("../../tests/fixtures/values.tsv"));
-    replay::<f32>("values_f32.tsv", include_str!("../../tests/fixtures/values_f32.tsv"));
+    replay::<f64>(
+        "values.tsv",
+        include_str!("../../tests/fixtures/values.tsv"),
+    );
+    replay::<f32>(
+        "values_f32.tsv",
+        include_str!("../../tests/fixtures/values_f32.tsv"),
+    );
 }
 // Given a serial baseline, four threads repeat all selected rows three times from distinct starts.
 #[test]
 fn concurrent_replay() {
     let cases = cases();
-    let selected = ["wilson_ln_gamma", "nrtl_gibbs_excess", "van_laar_ln_gamma", "unifac_ln_gamma"];
-    let rows: Vec<_> = rows(include_str!("../../tests/fixtures/values.tsv")).into_iter().filter(|r| selected.contains(&r.key)).collect();
-    let baseline: Vec<_> = rows.iter().map(|r| {
-        let (out, want, equal) = check::<f64>(r, &cases[&r.case]).unwrap();
-        assert_eq!(out.code, want, "{r:?}");
-        assert!(equal, "{r:?}");
-        out
-    }).collect();
+    let selected = [
+        "wilson_ln_gamma",
+        "nrtl_gibbs_excess",
+        "van_laar_ln_gamma",
+        "unifac_ln_gamma",
+    ];
+    let rows: Vec<_> = rows(include_str!("../../tests/fixtures/values.tsv"))
+        .into_iter()
+        .filter(|r| selected.contains(&r.key))
+        .collect();
+    let baseline: Vec<_> = rows
+        .iter()
+        .map(|r| {
+            let (out, want, equal) = check::<f64>(r, &cases[&r.case]).unwrap();
+            assert_eq!(out.code, want, "{r:?}");
+            assert!(equal, "{r:?}");
+            out
+        })
+        .collect();
     assert!(baseline.iter().any(|o| o.code & 255 == 1));
     assert!(baseline.iter().any(|o| o.code == 2));
-    for name in selected { assert!(rows.iter().any(|r| r.key == name)); }
-    println!("threads: {} rows, {} InvalidInput, {} NoValue; 4 threads, 3 rounds", rows.len(), baseline.iter().filter(|o| o.code & 255 == 1).count(), baseline.iter().filter(|o| o.code == 2).count());
+    for name in selected {
+        assert!(rows.iter().any(|r| r.key == name));
+    }
+    println!(
+        "threads: {} rows, {} InvalidInput, {} NoValue; 4 threads, 3 rounds",
+        rows.len(),
+        baseline.iter().filter(|o| o.code & 255 == 1).count(),
+        baseline.iter().filter(|o| o.code == 2).count()
+    );
     std::thread::scope(|scope| {
         for start in 0..4 {
             let (rows, cases, baseline) = (&rows, &cases, &baseline);
