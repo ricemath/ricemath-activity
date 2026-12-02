@@ -306,6 +306,7 @@ macro_rules! dispatch {
                     // A second call on fresh inputs and outputs with a null detail must give the same code.
                     let (mut w2, mut o2) = (vec![0.0; w.len()], vec![Self::from_f64(-12345.0); o.len()]);
                     let (mut cw2, mut co2) = (w2.clone(), o2.clone());
+                    let _ = (&mut cw2, &mut co2, &mut w2, &mut o2);
                     let null_detail = ptr::null_mut();
                     let (again, null_code) = invoke!($family, $mode, core_api::$module::$name, c, p, t, x, cw2, co2, w2, o2, null_detail);
                     let _: &Result<Vec<Self>, Error> = &again;
