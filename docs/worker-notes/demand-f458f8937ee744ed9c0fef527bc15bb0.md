@@ -4,3 +4,4 @@ Preserve core error codes and outputs; add the fixed C metadata functions and co
 Validate with focused C library tests, no-default-features check, and tools/gate.sh.
 - 2026-12-02T07:30:55Z launcher: no commit for 60 s; 577 s elapsed. Files changed so far: docs/worker-notes/demand-f458f8937ee744ed9c0fef527bc15bb0.md.
 Regression tests failed on the missing struct and ABI additions as required. Implemented compact faults, details, metadata, and macro-based argument changes; next compile and resolve strict lint findings.
+Focused tests pass (13 tests). f32 maximum Gibbs inputs produce a finite result, so that test preserves core parity rather than expecting the f64 overflow. Host no-default-features check exposed the existing missing panic runtime for staticlib/cdylib; investigating an in-scope boundary fix while the gate runs.
