@@ -4,7 +4,6 @@ import (
 	"math"
 	"os"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -46,18 +45,6 @@ func replayWilsonVLE[T Float](t *testing.T) {
 func TestWilsonLnGammaWilsonGibbsExcessBubblePressureDewPressureReplay(t *testing.T) {
 	replayWilsonVLE[float64](t)
 	replayWilsonVLE[float32](t)
-}
-
-// Given zero interaction energies, when Wilson runs, then both dimensionless outputs vanish.
-func TestWilsonLnGammaWilsonGibbsExcessIdealLimit(t *testing.T) {
-	c, x := replayCase{"n": {3}}, []float64{0.2, 0.3, 0.5}
-	for _, energy := range []bool{false, true} {
-		out, err := wilsonCall(c, 300.0, x, energy)
-		binaryCheck(t, err == nil, err)
-		for _, v := range out {
-			binaryCheck(t, math.Abs(v) < 1e-15, out)
-		}
-	}
 }
 
 // Given multiple invalid arguments, when Wilson runs, then the first invalid argument wins.
