@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -112,51 +113,26 @@ func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
 // Given the existing Rust-to-Go map, every Go function must appear in the API table.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	guide := docsRead(t, "../docs/go.md")
-	file, err := parser.ParseFile(token.NewFileSet(), "wilson_test.go", docsRead(t, "wilson_test.go"), 0)
-	if err != nil {
-		t.Fatal(err)
+	source := docsRead(t, "wilson_test.go")
+	_, source, found := strings.Cut(source, "func TestEveryRustFunctionHasAGoFunction(")
+	if !found {
+		t.Fatal("missing Rust-to-Go function test")
 	}
-	count := 0
-	for _, declaration := range file.Decls {
-		function, ok := declaration.(*ast.FuncDecl)
-		if !ok || function.Name.Name != "TestEveryRustFunctionHasAGoFunction" {
-			continue
+	_, source, found = strings.Cut(source, "ports := map[string]any{")
+	if !found {
+		t.Fatal("missing ports map")
+	}
+	source, _, found = strings.Cut(source, "\n\t}")
+	if !found {
+		t.Fatal("missing ports map closing brace")
+	}
+	entries := regexp.MustCompile(`"[a-z_]+": ([A-Za-z]+)(?:\[float64\])?,`).FindAllStringSubmatch(source, -1)
+	if len(entries) != 29 {
+		t.Fatalf("function map: got %d entries, want 29", len(entries))
+	}
+	for _, entry := range entries {
+		if !strings.Contains(guide, "`"+entry[1]+"`") {
+			t.Errorf("guide lacks %s", entry[1])
 		}
-		ast.Inspect(function.Body, func(node ast.Node) bool {
-			assignment, ok := node.(*ast.AssignStmt)
-			if !ok || len(assignment.Lhs) != 1 || len(assignment.Rhs) != 1 {
-				return true
-			}
-			name, ok := assignment.Lhs[0].(*ast.Ident)
-			if !ok || name.Name != "ports" {
-				return true
-			}
-			ports, ok := assignment.Rhs[0].(*ast.CompositeLit)
-			if !ok {
-				t.Fatal("ports is not a map literal")
-			}
-			for _, element := range ports.Elts {
-				pair, ok := element.(*ast.KeyValueExpr)
-				if !ok {
-					t.Fatal("ports entry has no key")
-				}
-				value := pair.Value
-				if generic, ok := value.(*ast.IndexExpr); ok {
-					value = generic.X
-				}
-				identifier, ok := value.(*ast.Ident)
-				if !ok {
-					t.Fatal("ports entry has no function name")
-				}
-				if !strings.Contains(guide, "`"+identifier.Name+"`") {
-					t.Errorf("guide lacks %s", identifier.Name)
-				}
-				count++
-			}
-			return false
-		})
-	}
-	if count != 29 {
-		t.Fatalf("function map: got %d entries, want 29", count)
 	}
 }
