@@ -657,4 +657,108 @@ mod tests {
         assert_eq!(RM_ACTIVITY_GAS_CONSTANT.to_bits(), ricemath_activity::GAS_CONSTANT.to_bits());
     }
 
+    macro_rules! model_parity {
+        ($test:ident, $t:ty, $nl:ident, $ng:ident, $ql:ident, $qg:ident, $rl:ident, $rg:ident, $fl:ident, $fg:ident, $ul:ident, $ug:ident, $dl:ident, $dg:ident) => {
+            #[test]
+            fn $test() {
+                let a: [$t; 4] = [0.0, -0.3, 0.2, 0.0];
+                let b: [$t; 4] = [0.0, -150.0, -420.0, 0.0];
+                let alpha: [$t; 4] = [0.0, 0.3, 0.3, 0.0];
+                let (r, q): ([$t; 2], [$t; 2]) = ([2.1, 0.92], [1.97, 1.4]);
+                let (v, delta): ([$t; 2], [$t; 2]) = ([1e-4, 2e-4], [20000.0, 15000.0]);
+                let x: [$t; 2] = [0.4, 0.6];
+                let tau = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 4, b: b.as_ptr(), b_len: 4, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let nrtl = RmActivityNrtl { tau, alpha: alpha.as_ptr(), alpha_len: 4 };
+                let uniquac = RmActivityUniquac { tau, r: r.as_ptr(), r_len: 2, q: q.as_ptr(), q_len: 2 };
+                let regular = RmActivityRegular { v: v.as_ptr(), v_len: 2, delta: delta.as_ptr(), delta_len: 2 };
+                let core_tau = Interaction::new(2, &a, &b, &[], &[]).unwrap();
+                let (mut out, mut expected, mut work) = ([0.0 as $t; 2], [0.0 as $t; 2], [0.0; 17]);
+                macro_rules! logarithms {
+                    ($abi:ident, $model:ident, $temp:expr, $core:expr $(, $scratch:expr)*) => {
+                        $core.unwrap();
+                        // SAFETY: model, arrays and buffers are live, correctly sized and disjoint.
+                        assert_eq!(unsafe { $abi(&raw const $model, $temp, x.as_ptr(), 2, $($scratch, 17,)* out.as_mut_ptr(), 2, ptr::null_mut()) }, 0);
+                        assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                    };
+                }
+                macro_rules! energy {
+                    ($abi:ident, $model:ident, $temp:expr, $core:expr $(, $scratch:expr)*) => {
+                        let expected = $core.unwrap();
+                        let mut out: $t = 42.0;
+                        // SAFETY: model and x are readable; scratch and scalar output are disjoint.
+                        assert_eq!(unsafe { $abi(&raw const $model, $temp, x.as_ptr(), 2, $($scratch, 17,)* &raw mut out, ptr::null_mut()) }, 0);
+                        assert_eq!(out.to_bits(), expected.to_bits());
+                    };
+                }
+                logarithms!($nl, nrtl, 350.0, ricemath_activity::nrtl_ln_gamma(&core_tau, &alpha, 350.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($ng, nrtl, 350.0, ricemath_activity::nrtl_gibbs_excess(&core_tau, &alpha, 350.0, &x));
+                logarithms!($ql, uniquac, 350.0, ricemath_activity::uniquac_ln_gamma(&r, &q, &core_tau, 350.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($qg, uniquac, 350.0, ricemath_activity::uniquac_gibbs_excess(&r, &q, &core_tau, 350.0, &x));
+                logarithms!($rl, regular, 300.0, ricemath_activity::regular_ln_gamma(&v, &delta, 300.0, &x, &mut expected));
+                energy!($rg, regular, 300.0, ricemath_activity::regular_gibbs_excess(&v, &delta, 300.0, &x));
+                logarithms!($fl, regular, 300.0, ricemath_activity::regular_flory_huggins_ln_gamma(&v, &delta, 300.0, &x, &mut expected));
+                energy!($fg, regular, 300.0, ricemath_activity::regular_flory_huggins_gibbs_excess(&v, &delta, 300.0, &x));
+                let values = |key| -> std::vec::Vec<$t> {
+                    include_str!("../../tests/fixtures/cases.tsv").lines().find_map(|line| {
+                        let mut parts = line.split('\t');
+                        (parts.next() == Some("301") && parts.next() == Some(key)).then(|| parts.next().unwrap().split(',').map(|v| v.parse().unwrap()).collect())
+                    }).unwrap()
+                };
+                let (r, q, nu, b) = (values("R"), values("Q"), values("nu"), values("b"));
+                let main = [0, 0, 1, 2, 3];
+                let groups = RmActivityGroups { n: 2, m: 4, r: r.as_ptr(), r_len: 5, q: q.as_ptr(), q_len: 5, main: main.as_ptr(), main_len: 5, nu: nu.as_ptr(), nu_len: 10 };
+                let psi = RmActivityInteraction { n: 4, a: ptr::null(), a_len: 0, b: b.as_ptr(), b_len: 16, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let mut unifac = RmActivityUnifac { groups, psi };
+                let core_groups = ricemath_activity::Groups::new(2, 4, &r, &q, &main, &nu).unwrap();
+                let core_psi = Interaction::new(4, &[], &b, &[], &[]).unwrap();
+                logarithms!($ul, unifac, 330.0, ricemath_activity::unifac_ln_gamma(&core_groups, &core_psi, 330.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($ug, unifac, 330.0, ricemath_activity::unifac_gibbs_excess(&core_groups, &core_psi, 330.0, &x, &mut work), work.as_mut_ptr());
+                logarithms!($dl, unifac, 330.0, ricemath_activity::unifac_dortmund_ln_gamma(&core_groups, &core_psi, 330.0, &x, &mut work, &mut expected), work.as_mut_ptr());
+                energy!($dg, unifac, 330.0, ricemath_activity::unifac_dortmund_gibbs_excess(&core_groups, &core_psi, 330.0, &x, &mut work), work.as_mut_ptr());
+                let mut invalid = nrtl;
+                invalid.alpha_len = 3;
+                let mut scalar: $t = 42.0;
+                let mut detail = dirty();
+                for details in [&raw mut detail, ptr::null_mut()] {
+                    // SAFETY: readable model and x, disjoint scalar and optional detail output.
+                    assert_eq!(unsafe { $ng(&raw const invalid, 350.0, x.as_ptr(), 2, &raw mut scalar, details) }, 257);
+                }
+                assert_eq!(scalar.to_bits(), (42.0 as $t).to_bits());
+                text(detail.field, "alpha"); text(detail.reason, "has the wrong length");
+                // SAFETY: work contains the single advertised element; the core rejects its length.
+                assert_eq!(unsafe { $ul(&raw const unifac, 330.0, x.as_ptr(), 2, work.as_mut_ptr(), 1, out.as_mut_ptr(), 2, ptr::null_mut()) }, 1281);
+                unifac.groups.main = ptr::null();
+                for details in [&raw mut detail, ptr::null_mut()] {
+                    // SAFETY: missing main is rejected before any slices are created, even with null x.
+                    assert_eq!(unsafe { $ug(&raw const unifac, 330.0, ptr::null(), 2, work.as_mut_ptr(), 17, &raw mut scalar, details) }, 260);
+                }
+                text(detail.field, "main"); text(detail.reason, "the pointer is null");
+            }
+        };
+    }
+    model_parity!(models_f64, f64, rm_activity_nrtl_ln_gamma, rm_activity_nrtl_gibbs_excess, rm_activity_uniquac_ln_gamma, rm_activity_uniquac_gibbs_excess, rm_activity_regular_ln_gamma, rm_activity_regular_gibbs_excess, rm_activity_regular_flory_huggins_ln_gamma, rm_activity_regular_flory_huggins_gibbs_excess, rm_activity_unifac_ln_gamma, rm_activity_unifac_gibbs_excess, rm_activity_unifac_dortmund_ln_gamma, rm_activity_unifac_dortmund_gibbs_excess);
+    model_parity!(models_f32, f32, rm_activity_nrtl_ln_gamma_f32, rm_activity_nrtl_gibbs_excess_f32, rm_activity_uniquac_ln_gamma_f32, rm_activity_uniquac_gibbs_excess_f32, rm_activity_regular_ln_gamma_f32, rm_activity_regular_gibbs_excess_f32, rm_activity_regular_flory_huggins_ln_gamma_f32, rm_activity_regular_flory_huggins_gibbs_excess_f32, rm_activity_unifac_ln_gamma_f32, rm_activity_unifac_gibbs_excess_f32, rm_activity_unifac_dortmund_ln_gamma_f32, rm_activity_unifac_dortmund_gibbs_excess_f32);
+    #[test]
+    fn group_work_length() {
+        let mut out = 0;
+        // SAFETY: out is writable and detail is optional.
+        assert_eq!(unsafe { rm_activity_unifac_work_len(2, 3, &raw mut out, ptr::null_mut()) }, 0);
+        assert_eq!(out, 11);
+    }
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn model_layouts() {
+        macro_rules! check {
+            ($t:ty) => {
+                assert_eq!([size_of::<RmActivityNrtl<$t>>(), size_of::<RmActivityUniquac<$t>>(), size_of::<RmActivityRegular<$t>>(), size_of::<RmActivityGroups<$t>>(), size_of::<RmActivityUnifac<$t>>()], [88, 104, 32, 80, 152]);
+                assert_eq!([offset_of!(RmActivityNrtl<$t>, tau), offset_of!(RmActivityNrtl<$t>, alpha), offset_of!(RmActivityNrtl<$t>, alpha_len)], [0, 72, 80]);
+                assert_eq!([offset_of!(RmActivityUniquac<$t>, tau), offset_of!(RmActivityUniquac<$t>, r), offset_of!(RmActivityUniquac<$t>, r_len), offset_of!(RmActivityUniquac<$t>, q), offset_of!(RmActivityUniquac<$t>, q_len)], [0, 72, 80, 88, 96]);
+                assert_eq!([offset_of!(RmActivityRegular<$t>, v), offset_of!(RmActivityRegular<$t>, v_len), offset_of!(RmActivityRegular<$t>, delta), offset_of!(RmActivityRegular<$t>, delta_len)], [0, 8, 16, 24]);
+                assert_eq!([offset_of!(RmActivityGroups<$t>, n), offset_of!(RmActivityGroups<$t>, m), offset_of!(RmActivityGroups<$t>, r), offset_of!(RmActivityGroups<$t>, r_len), offset_of!(RmActivityGroups<$t>, q), offset_of!(RmActivityGroups<$t>, q_len), offset_of!(RmActivityGroups<$t>, main), offset_of!(RmActivityGroups<$t>, main_len), offset_of!(RmActivityGroups<$t>, nu), offset_of!(RmActivityGroups<$t>, nu_len)], [0, 8, 16, 24, 32, 40, 48, 56, 64, 72]);
+                assert_eq!([offset_of!(RmActivityUnifac<$t>, groups), offset_of!(RmActivityUnifac<$t>, psi)], [0, 80]);
+            };
+        }
+        check!(f64); check!(f32);
+    }
+
 }
