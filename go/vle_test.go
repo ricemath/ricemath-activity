@@ -102,14 +102,13 @@ func TestBubblePressureDewPressureNonfiniteAndIterationLimit(t *testing.T) {
 		}
 		return nil
 	}
-	for _, f := range []func([]float64, []float64) error{fail, bad} {
-		_, a := BubblePressure([]float64{1, 1}, []float64{1, 1}, f, out)
-		_, b := DewPressure([]float64{1, 1}, []float64{1, 1}, f, work, out)
-		if a == sentinel {
-			binaryCheck(t, b == sentinel, a, b)
-		} else {
-			binaryCheck(t, errors.Is(a, ErrNoValue) && errors.Is(b, ErrNoValue), a, b)
-		}
+	for _, c := range []struct {
+		callback func([]float64, []float64) error
+		want     error
+	}{{fail, sentinel}, {bad, ErrNoValue}} {
+		_, a := BubblePressure([]float64{1, 1}, []float64{1, 1}, c.callback, out)
+		_, b := DewPressure([]float64{1, 1}, []float64{1, 1}, c.callback, work, out)
+		binaryCheck(t, errors.Is(a, c.want) && errors.Is(b, c.want), a, b)
 	}
 	calls := 0
 	oscillate := func(_, lg []float64) error {
