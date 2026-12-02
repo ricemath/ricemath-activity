@@ -13,11 +13,8 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	sum := 0.0
 	for i, values := range fields {
 		name := names[i]
-		need := map[string]int{"v": n, "delta": n, "x": n, "alpha": n * n, "t": 1}[name]
-		if name == "v" && n == 0 {
-			return 0, invalid("v", "is too short")
-		}
-		if e := modelLength(name, len(values), need, true); e != nil {
+		need := map[string]int{"v": max(n, 1), "delta": n, "x": n, "alpha": n * n, "t": 1}[name]
+		if e := modelLength(name, len(values), need, name != "v"); e != nil {
 			return 0, e
 		}
 		if name == "v" || name == "t" {
