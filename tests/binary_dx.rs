@@ -25,24 +25,33 @@ fn replay<T: Float>(text: &str) {
         let a = T::from_f64(c.get::<f64>("a12")[0]);
         let b = T::from_f64(c.get::<f64>("a21")[0]);
         let x = T::from_f64(f[3].parse().unwrap());
-        let index = ["margules_ln_gamma_dx", "van_laar_ln_gamma_dx",
-                     "margules_stability", "van_laar_stability"]
-            .iter().position(|key| *key == f[0]).unwrap();
+        let index = [
+            "margules_ln_gamma_dx",
+            "van_laar_ln_gamma_dx",
+            "margules_stability",
+            "van_laar_stability",
+        ]
+        .iter()
+        .position(|key| *key == f[0])
+        .unwrap();
         let got = call(f[0], a, b, x);
         if f[5] == "-" {
             counts[index].0 += 1;
             let got = got.unwrap();
             let want: Vec<f64> = f[6].split(',').map(|v| v.parse().unwrap()).collect();
             assert_eq!(got.len(), want.len());
-            let bound = f[7].parse::<f64>().unwrap() * f[8].parse::<f64>().unwrap()
-                * T::EPSILON.to_f64();
+            let bound =
+                f[7].parse::<f64>().unwrap() * f[8].parse::<f64>().unwrap() * T::EPSILON.to_f64();
             for (y, o) in got.iter().zip(want) {
                 assert!((y.to_f64() - o).abs() <= bound, "{line}: {y:?} != {o}");
             }
         } else {
             counts[index].1 += 1;
-            assert!(matches!(got, Err(Error::InvalidInput {name, ..})
-                if Some(name) == f[5].strip_prefix("InvalidInput:")), "{line}: {got:?}");
+            assert!(
+                matches!(got, Err(Error::InvalidInput {name, ..})
+                if Some(name) == f[5].strip_prefix("InvalidInput:")),
+                "{line}: {got:?}"
+            );
         }
     }
     assert_eq!(counts, [(38, 7), (35, 10), (38, 7), (35, 10)]);
@@ -54,10 +63,18 @@ fn oracle_rows_and_errors() {
     replay::<f64>(include_str!("data/binary_dx.tsv"));
     replay::<f32>(include_str!("data/binary_dx_f32.tsv"));
     // Exercise the shared replay helper with the existing binary baseline as well.
-    assert_eq!(common::replay::<f64, _>("margules_ln_gamma", |c, _, x| {
-        Ok(ricemath_activity::binary::margules_ln_gamma(
-            c.get::<f64>("a12")[0], c.get::<f64>("a21")[0], x[0])?.to_vec())
-    }).counts(), (93, 5));
+    assert_eq!(
+        common::replay::<f64, _>("margules_ln_gamma", |c, _, x| {
+            Ok(ricemath_activity::binary::margules_ln_gamma(
+                c.get::<f64>("a12")[0],
+                c.get::<f64>("a21")[0],
+                x[0],
+            )?
+            .to_vec())
+        })
+        .counts(),
+        (93, 5)
+    );
 }
 
 /// Given valid cases, when differentiated, then Gibbs-Duhem and stability limits hold.
@@ -87,8 +104,12 @@ fn gibbs_duhem_and_stability() {
 /// Given f32 inputs, when evaluated, then each output rounds the f64 result once.
 #[test]
 fn f32_is_rounded_f64() {
-    for key in ["margules_ln_gamma_dx", "van_laar_ln_gamma_dx",
-                "margules_stability", "van_laar_stability"] {
+    for key in [
+        "margules_ln_gamma_dx",
+        "van_laar_ln_gamma_dx",
+        "margules_stability",
+        "van_laar_stability",
+    ] {
         for cid in 501..=505 {
             let c = &common::cases()[&cid];
             let a = common::conv::<f32>(&c.get("a12"))[0];
