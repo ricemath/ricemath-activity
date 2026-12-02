@@ -101,3 +101,11 @@
 | `tools/lint/` | Lint standard v1 |
 | `spec/` | One spec per module |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+Every fallible C function takes a caller-owned detail struct last; null is allowed.
+`rm_activity_error_kind`, `rm_activity_error_kind_name` and `rm_activity_version` omit it.
+`Fault` carries compact errors; `finish` writes the entire detail struct once, without reading it.
+Outputs are written on success before details; success clears every detail field.
+The code identifies the C parameter; `field` retains the core field name.
+No error state is stored between calls; use a separate struct for each call in progress.
