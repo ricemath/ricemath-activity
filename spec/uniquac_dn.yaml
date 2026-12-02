@@ -1,0 +1,26 @@
+name: uniquac_dn
+module: uniquac
+status: implemented
+row: ACTIVITY-COMPOSITION-DERIVATIVES-UNIQUAC
+functions: [uniquac_ln_gamma_dn]
+signatures: |
+  pub fn uniquac_ln_gamma_dn<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+summary: "UNIQUAC composition matrix s d ln gamma_i / d N_j, row-major, fixed t"
+fixture: ../data/uniquac_dn.tsv uniquac_ln_gamma_dn
+formula: "Chain rule on the UNIQUAC module-doc formula: s d xn_m/dN_k = delta_mk - xn_m; s d S_j/dN_k = G_kj - S_j; s d C_j/dN_k = tau_kj G_kj - C_j; differentiate C_i/S_i and the j sum."
+range_note: "Same alpha, t, x rules as uniquac_ln_gamma; work at least UNIQUAC_DN_WORK*n; out exactly n*n; zero mole amounts allowed."
+citations:
+  - source: "Renon and Prausnitz (1968), model equations recalled in src/uniquac.rs; paper not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Closed form at 60 digits, measured F64 mirror k eps max(max|o|,1); replay both types and all error rows."
+    test: tests/uniquac_dn.rs
+  - route: S
+    what: "250 digit central difference of formulas.uniquac_ln_gamma, step 1e-150; generator rejects disagreement above 1e-40 scale."
+    test: tests/uniquac_dn.rs
+  - route: P
+    what: "Symmetry; both weighted null sums; amount scaling in bits; tau zero; f32 rounding; 1e-6 central difference."
+    test: tests/uniquac_dn.rs
+types: [f32, f64]
