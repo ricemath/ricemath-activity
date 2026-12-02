@@ -50,8 +50,8 @@ func TestErrors(t *testing.T) {
 func TestFixtureTables(t *testing.T) {
 	for _, tc := range []struct { file string; rows int; header string }{
 		{"cases.tsv", 407, "case\tfield\tvalues"},
-		{"values.tsv", 2651, "key\tcase\tt\tx\ti\to\tk\terror"},
-		{"values_f32.tsv", 2643, "key\tcase\tt\tx\ti\to\tk\terror"},
+		{"values.tsv", 2651, "function\tcase\tt\tx\ti\terror\to\tscale\tk"},
+		{"values_f32.tsv", 2643, "function\tcase\tt\tx\ti\terror\to\tscale\tk"},
 	} {
 		table, err := fixture.Read("../tests/fixtures/"+tc.file)
 		if err != nil { t.Fatal(err) }
