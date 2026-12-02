@@ -2,6 +2,7 @@ package activity
 
 import (
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -96,9 +97,7 @@ func TestVanLaarStabilityRounded(t *testing.T) {
 				s, e := call(ab[0], ab[1], x)
 				w, f := wide[key](float64(ab[0]), float64(ab[1]), float64(x))
 				binaryCheck(t, !(e != nil || f != nil), key, e, f)
-				for i := range s {
-					binaryCheck(t, !(math.Float32bits(s[i]) != math.Float32bits(float32(w[i]))), key, s, w)
-				}
+				binaryCheck(t, slices.EqualFunc(s, w, func(s float32, w float64) bool { return math.Float32bits(s) == math.Float32bits(float32(w)) }), key, s, w)
 			}
 		}
 	}

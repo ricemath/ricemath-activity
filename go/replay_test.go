@@ -54,10 +54,14 @@ func numbers(t replayTester, field string) []float64 {
 }
 
 func number(t replayTester, field string) float64 {
+	v, _, e := fixture.Float(field)
+	if e != nil {
+		t.Fatalf("bad number: %v", e)
+	}
 	if field == "-" {
 		return math.NaN()
 	}
-	return numbers(t, field)[0]
+	return v
 }
 
 // cases reads named parameter lists; a missing field has an empty slice.
