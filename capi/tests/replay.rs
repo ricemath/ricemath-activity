@@ -8,22 +8,13 @@ use std::collections::HashMap;
 const VALUES: &str = include_str!("../../tests/fixtures/values.tsv");
 const VALUES_F32: &str = include_str!("../../tests/fixtures/values_f32.tsv");
 type Case = HashMap<&'static str, &'static str>;
-fn parse<T: FromStr>(s: &str) -> T
-where
-    T::Err: core::fmt::Debug,
-{
-    s.parse()
-        .unwrap_or_else(|e| panic!("bad fixture value {s:?}: {e:?}"))
+#[rustfmt::skip]
+fn parse<T: FromStr>(s: &str) -> T where T::Err: core::fmt::Debug {
+    s.parse().unwrap_or_else(|e| panic!("bad fixture value {s:?}: {e:?}"))
 }
-fn list<T: FromStr>(s: &str) -> Vec<T>
-where
-    T::Err: core::fmt::Debug,
-{
-    if s == "-" {
-        vec![]
-    } else {
-        s.split(',').map(parse).collect()
-    }
+#[rustfmt::skip]
+fn list<T: FromStr>(s: &str) -> Vec<T> where T::Err: core::fmt::Debug {
+    if s == "-" { vec![] } else { s.split(',').map(parse).collect() }
 }
 fn lines(text: &'static str, header: &str) -> impl Iterator<Item = (usize, &'static str)> {
     let mut lines = text
@@ -33,21 +24,13 @@ fn lines(text: &'static str, header: &str) -> impl Iterator<Item = (usize, &'sta
     assert_eq!(lines.next().map(|(_, l)| l), Some(header));
     lines.map(|(n, l)| (n + 1, l))
 }
+#[rustfmt::skip]
 fn cases() -> HashMap<usize, Case> {
     let mut cases = HashMap::<usize, Case>::new();
-    for (_, line) in lines(
-        include_str!("../../tests/fixtures/cases.tsv"),
-        "case\tfield\tvalues",
-    ) {
+    for (_, line) in lines(include_str!("../../tests/fixtures/cases.tsv"), "case\tfield\tvalues") {
         let f: Vec<_> = line.split('\t').collect();
         assert_eq!(f.len(), 3);
-        assert!(
-            cases
-                .entry(parse(f[0]))
-                .or_default()
-                .insert(f[1], f[2])
-                .is_none()
-        );
+        assert!(cases.entry(parse(f[0])).or_default().insert(f[1], f[2]).is_none());
     }
     cases
 }
