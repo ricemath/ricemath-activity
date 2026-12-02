@@ -28,10 +28,8 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn, energy bool) er
 	}
 	vb, db, rt := regularMeans(v, d, t, x, s)
 	den := rt * vb
-	if dn {
-		if _, e = binaryValue[float64](den); e != nil {
-			return e
-		}
+	if dn && !isFinite(den) {
+		return &NoValueError{Reason: "result is not finite"}
 	}
 	acc, extra := 0.0, 0.0
 	for k := range size {
