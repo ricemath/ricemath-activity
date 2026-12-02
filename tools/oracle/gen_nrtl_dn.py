@@ -64,8 +64,7 @@ def generate(date: str) -> None:
     points += [(cid, x) for cid in (140, 141) for x in ([0.3, 0.7], [0, 1])]
     rows = []
     for cid, raw in points:
-        x = [float(np.float32(v)) for v in raw]
-        t = 330.0 if cid == 102 else 300.0
+        t, x = (330.0 if cid == 102 else 300.0), [float(np.float32(v)) for v in raw]
         with mp.workdps(60):
             oracle = closed(fm.Mp(), cases[cid], t, x)
         check = second(cases[cid], t, x)
