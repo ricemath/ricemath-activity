@@ -32,12 +32,17 @@ func fileOf[T Float]() string {
 	return "values.tsv"
 }
 
-func table(t replayTester, file, columns string) *fixture.Table {
+func replayMust[V any](t replayTester, v V, e error) V {
 	t.Helper()
-	v, e := fixture.Read("../tests/fixtures/" + file)
 	if e != nil {
-		t.Fatalf("%s: %v", file, e)
+		t.Fatalf("fixture: %v", e)
 	}
+	return v
+}
+
+func table(t replayTester, file, columns string) *fixture.Table {
+	v, e := fixture.Read("../tests/fixtures/" + file)
+	v = replayMust(t, v, e)
 	if strings.Join(v.Columns, "\t") != columns {
 		t.Fatalf("%s: column line", file)
 	}
@@ -45,23 +50,15 @@ func table(t replayTester, file, columns string) *fixture.Table {
 }
 
 func numbers(t replayTester, field string) []float64 {
-	t.Helper()
 	v, e := fixture.Floats(field, ",")
-	if e != nil {
-		t.Fatalf("bad value %q: %v", field, e)
-	}
-	return v
+	return replayMust(t, v, e)
 }
 
 func number(t replayTester, field string) float64 {
-	v, _, e := fixture.Float(field)
-	if e != nil {
-		t.Fatalf("bad number: %v", e)
-	}
 	if field == "-" {
-		return math.NaN()
+		field = "NaN"
 	}
-	return v
+	return numbers(t, field)[0]
 }
 
 // cases reads named parameter lists; a missing field has an empty slice.
