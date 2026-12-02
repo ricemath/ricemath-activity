@@ -168,7 +168,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"wilson_ln_gamma": WilsonLnGamma[float64], "wilson_gibbs_excess": WilsonGibbsExcess[float64],
 	}
 	names := map[string]bool{}
-	declaration := regexp.MustCompile(`(?m)^pub (?:const )?fn ([a-z_]+)`)
+	declaration := regexp.MustCompile(`(?m)^pub (?:const )?fn ([A-Za-z_][A-Za-z0-9_]*)`)
 	for _, module := range []string{"binary", "nrtl", "regular", "unifac", "unifac_dortmund", "uniquac", "vle", "wilson"} {
 		source, err := fs.ReadFile(os.DirFS("../src"), module+".rs")
 		binaryCheck(t, err == nil, err)
