@@ -192,9 +192,8 @@ def generate(source: str) -> str:
             fields = [field(f.removeprefix("pub "), scalar, structs)
                       for f in (f.strip() for f in body.rstrip(",").split(","))]
             emit(alias, f"typedef struct {{ {'; '.join(fields)}; }} {alias};")
-    for name, declaration in exports(source, structs):
-        emit(name, declaration)
-    for name, declaration in handwritten(source, structs):
+    declarations = exports(source, structs) + handwritten(source, structs)
+    for name, declaration in sorted(declarations, key=lambda item: source.index(item[0])):
         emit(name, declaration)
     return "\n".join([*lines, "#ifdef __cplusplus", "}", "#endif", "#endif", ""])
 
