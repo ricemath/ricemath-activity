@@ -1,5 +1,10 @@
 //! Stateless C bindings for activity models.
 #![cfg_attr(not(feature = "std"), no_std)]
+use core::ffi::c_char;
+// Hosted static and dynamic libraries use the platform panic runtime.
+// Freestanding targets keep the no_std panic handler below.
+#[cfg(all(not(feature = "std"), not(target_os = "none")))]
+extern crate std;
 use ricemath_activity::{Error, Float, Interaction, binary, wilson};
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -24,6 +29,118 @@ pub const RM_ACTIVITY_NULL_POINTER: i32 = 4;
 pub const RM_ACTIVITY_PANIC: i32 = 5;
 /// A core error variant unknown to this version.
 pub const RM_ACTIVITY_UNKNOWN_ERROR: i32 = 6;
+/// Wilson scratch values per component.
+pub const RM_ACTIVITY_WILSON_WORK: usize = ricemath_activity::WILSON_WORK;
+/// NRTL scratch values per component.
+pub const RM_ACTIVITY_NRTL_WORK: usize = ricemath_activity::NRTL_WORK;
+/// UNIQUAC scratch values per component.
+pub const RM_ACTIVITY_UNIQUAC_WORK: usize = ricemath_activity::UNIQUAC_WORK;
+/// Molar gas constant in J/(mol K).
+pub const RM_ACTIVITY_GAS_CONSTANT: f64 = ricemath_activity::GAS_CONSTANT;
+/// The expected count is valid.
+pub const RM_ACTIVITY_DETAIL_EXPECTED: u32 = 1;
+/// The found count is valid.
+pub const RM_ACTIVITY_DETAIL_FOUND: u32 = 2;
+/// The index is valid.
+pub const RM_ACTIVITY_DETAIL_INDEX: u32 = 4;
+/// The expected floating value is valid.
+pub const RM_ACTIVITY_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The found floating value is valid.
+pub const RM_ACTIVITY_DETAIL_FOUND_VALUE: u32 = 16;
+/// Caller-owned error details, shared by both floating types; unset numbers are zero.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmActivityErrorDetail {
+    /// Encoded error code, or zero on success.
+    pub code: i32,
+    /// Bit mask identifying valid numeric fields.
+    pub set: u32,
+    /// Expected count when its bit is set.
+    pub expected: u64,
+    /// Found count or iteration steps when its bit is set.
+    pub found: u64,
+    /// Index when its bit is set.
+    pub index: u64,
+    /// Expected value when its bit is set.
+    pub expected_value: f64,
+    /// Found value when its bit is set.
+    pub found_value: f64,
+    /// Core field name, nul-terminated UTF-8.
+    pub field: [c_char; 32],
+    /// Reason, nul-terminated UTF-8.
+    pub reason: [c_char; 128],
+}
+const ZERO_DETAIL: RmActivityErrorDetail = RmActivityErrorDetail {
+    code: 0,
+    set: 0,
+    expected: 0,
+    found: 0,
+    index: 0,
+    expected_value: 0.0,
+    found_value: 0.0,
+    field: [0; 32],
+    reason: [0; 128],
+};
+/// Compact failure carried until the C boundary writes caller-owned details.
+#[derive(Clone, Copy, Debug)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    found: Option<u64>,
+}
+impl Fault {
+    /// Produce zero-filled details with UTF-8 text truncated before the final nul.
+    #[must_use]
+    pub fn detail(&self) -> RmActivityErrorDetail {
+        let mut detail = ZERO_DETAIL;
+        detail.code = self.code;
+        if let Some(found) = self.found {
+            detail.set = RM_ACTIVITY_DETAIL_FOUND;
+            detail.found = found;
+        }
+        copy_text(self.field, &mut detail.field);
+        copy_text(self.reason, &mut detail.reason);
+        detail
+    }
+}
+fn copy_text(text: &str, out: &mut [c_char]) {
+    let mut end = text.len().min(out.len().saturating_sub(1));
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    for (slot, byte) in out.iter_mut().zip(text.bytes().take(end)) {
+        *slot = c_char::from_ne_bytes([byte]);
+    }
+}
+/// Decode the low-byte error kind from an encoded code.
+// SAFETY: this symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_activity_error_kind(code: i32) -> i32 {
+    code & 255
+}
+/// Return a static nul-terminated UTF-8 name for an error kind.
+// SAFETY: this symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_activity_error_kind_name(kind: i32) -> *const c_char {
+    match kind {
+        0 => c"ok",
+        1 => c"invalid_input",
+        2 => c"no_value",
+        3 => c"not_converged",
+        4 => c"null_pointer",
+        5 => c"panic",
+        6 => c"unknown_error",
+        _ => c"unknown",
+    }
+    .as_ptr()
+}
+/// Return the static nul-terminated library version.
+// SAFETY: this symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+pub extern "C" fn rm_activity_version() -> *const c_char {
+    concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
+}
 fn at(kind: i32, position: Option<usize>) -> i32 {
     position
         .and_then(|p| i32::try_from(p).ok())
@@ -45,6 +162,26 @@ pub fn error_code(e: &Error, params: &[&[&str]]) -> i32 {
         _ => RM_ACTIVITY_UNKNOWN_ERROR,
     }
 }
+/// Encode a core error and retain its original field, reason or iteration count.
+#[must_use]
+pub fn fault_of(e: &Error, params: &[&[&str]]) -> Fault {
+    let mut fault = Fault {
+        code: error_code(e, params),
+        field: "",
+        reason: "",
+        found: None,
+    };
+    match e {
+        Error::InvalidInput { name, reason } => {
+            fault.field = name;
+            fault.reason = reason;
+        }
+        Error::NoValue { reason } => fault.reason = reason,
+        Error::NotConverged { steps } => fault.found = Some(u64::from(*steps)),
+        _ => {}
+    }
+    fault
+}
 fn guard(f: impl FnOnce() -> Result<(), Error>) -> Result<Result<(), Error>, ()> {
     #[cfg(feature = "std")]
     {
@@ -55,15 +192,38 @@ fn guard(f: impl FnOnce() -> Result<(), Error>) -> Result<Result<(), Error>, ()>
         Ok(f())
     }
 }
-fn run(nulls: &[bool], params: &[&[&str]], f: impl FnOnce() -> Result<(), Error>) -> i32 {
-    if let Some(p) = nulls.iter().position(|&v| v) {
-        return at(RM_ACTIVITY_NULL_POINTER, Some(p));
+fn run(
+    nulls: &[Option<&'static str>],
+    params: &[&[&str]],
+    f: impl FnOnce() -> Result<(), Error>,
+) -> Result<(), Fault> {
+    if let Some((p, &Some(field))) = nulls.iter().enumerate().find(|(_, v)| v.is_some()) {
+        return Err(Fault {
+            code: at(RM_ACTIVITY_NULL_POINTER, Some(p)),
+            field,
+            reason: "the pointer is null",
+            found: None,
+        });
     }
     match guard(f) {
-        Ok(Ok(())) => RM_ACTIVITY_OK,
-        Ok(Err(e)) => error_code(&e, params),
-        Err(()) => RM_ACTIVITY_PANIC,
+        Ok(result) => result.map_err(|e| fault_of(&e, params)),
+        Err(()) => Err(Fault {
+            code: RM_ACTIVITY_PANIC,
+            field: "",
+            reason: "the library had an internal error",
+            found: None,
+        }),
     }
+}
+fn finish(result: Result<(), Fault>, detail: *mut RmActivityErrorDetail) -> i32 {
+    let value = result.map_or_else(|fault| fault.detail(), |()| ZERO_DETAIL);
+    if !detail.is_null() {
+        // SAFETY: export's caller guarantees one writable, disjoint detail struct.
+        unsafe {
+            detail.write(value);
+        }
+    }
+    value.code
 }
 unsafe fn put<V: Into<O>, O>(out: *mut O, result: Result<V, Error>) -> Result<(), Error> {
     let value = result?;
@@ -116,16 +276,27 @@ pub struct RmActivityInteraction<T> {
     /// Number of f coefficients.
     pub f_len: usize,
 }
-unsafe fn missing<T>(p: *const RmActivityInteraction<T>) -> bool {
+trait Missing {
+    fn missing(&self) -> Option<&'static str>;
+}
+impl<T> Missing for RmActivityInteraction<T> {
+    fn missing(&self) -> Option<&'static str> {
+        [
+            (self.a.is_null(), self.a_len, "a"),
+            (self.b.is_null(), self.b_len, "b"),
+            (self.e.is_null(), self.e_len, "e"),
+            (self.f.is_null(), self.f_len, "f"),
+        ]
+        .into_iter()
+        .find_map(|(null, len, name)| (null && len != 0).then_some(name))
+    }
+}
+unsafe fn missing<M: Missing>(p: *const M, name: &'static str) -> Option<&'static str> {
     if p.is_null() {
-        return true;
+        return Some(name);
     }
     // SAFETY: caller supplies a readable aligned table whenever it is nonnull.
-    let p = unsafe { &*p };
-    (p.a.is_null() && p.a_len != 0)
-        || (p.b.is_null() && p.b_len != 0)
-        || (p.e.is_null() && p.e_len != 0)
-        || (p.f.is_null() && p.f_len != 0)
+    unsafe { &*p }.missing()
 }
 unsafe fn interaction<'a, T: Float>(
     p: *const RmActivityInteraction<T>,
@@ -189,11 +360,11 @@ macro_rules! abi {
 }
 #[rustfmt::skip]
 macro_rules! null {
-    (val, $a:ident) => { false };
-    (len, $a:ident) => { false };
+    (val, $a:ident) => { None };
+    (len, $a:ident) => { None };
     // SAFETY: the C caller guarantees a readable table when nonnull.
-    (table, $a:ident) => { unsafe { missing($a) } };
-    ($kind:ident, $a:ident) => { $a.is_null() };
+    (table, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
+    ($kind:ident, $a:ident) => { $a.is_null().then_some(stringify!($a)) };
 }
 #[rustfmt::skip]
 macro_rules! names {
@@ -212,14 +383,16 @@ macro_rules! export {
         /// Nonnull pointers must be aligned and valid for their stated lengths (pair: two,
         /// scalar output: one). Inputs must remain readable during the call. Mutable
         /// buffers must be exclusive and disjoint from inputs, tables, and each other.
+        /// `detail` is null or writable for one struct and overlaps no other parameter
+        /// (not checked). Use one struct for each call in progress.
         /// All slice sizes in bytes must fit `isize::MAX` within a single allocation.
         // SAFETY: each exported symbol has a unique name and the documented C ABI.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($a: abi!($kind, $t)),*) -> i32 {
-            run(&[$(null!($kind, $a)),*], &[$(names!($kind, $a)),*], || {
+        pub unsafe extern "C" fn $name($($a: abi!($kind, $t)),*, detail: *mut RmActivityErrorDetail) -> i32 {
+            finish(run(&[$(null!($kind, $a)),*], &[$(names!($kind, $a)),*], || {
                 // SAFETY: nulls were checked; remaining pointer requirements are the caller's contract.
                 unsafe { $body }
-            })
+            }), detail)
         }
     };
 }
@@ -246,20 +419,20 @@ mod tests {
             fn $test() {
                 let (a12, a21, x1): ($t, $t, $t) = (1.2, 0.7, 0.3);
                 let mut pair: [$t; 2] = [0.0; 2];
-                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$ml, $vl];
+                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t, *mut RmActivityErrorDetail) -> i32; 2] = [$ml, $vl];
                 let cores: [fn($t, $t, $t) -> Result<[$t; 2], Error>; 2] = [binary::margules_ln_gamma, binary::van_laar_ln_gamma];
                 for (abi, core) in abis.into_iter().zip(cores) {
                     // SAFETY: pair is writable for two values.
-                    let code = unsafe { abi(a12, a21, x1, pair.as_mut_ptr()) };
+                    let code = unsafe { abi(a12, a21, x1, pair.as_mut_ptr(), ptr::null_mut()) };
                     assert_eq!(code, 0);
                     assert_eq!(pair.map(<$t>::to_bits), core(a12, a21, x1).unwrap().map(<$t>::to_bits));
                 }
                 let mut out: $t = 0.0;
-                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t) -> i32; 2] = [$mg, $vg];
+                let abis: [unsafe extern "C" fn($t, $t, $t, *mut $t, *mut RmActivityErrorDetail) -> i32; 2] = [$mg, $vg];
                 let cores: [fn($t, $t, $t) -> Result<$t, Error>; 2] = [binary::margules_gibbs_excess, binary::van_laar_gibbs_excess];
                 for (abi, core) in abis.into_iter().zip(cores) {
                     // SAFETY: out is writable for one value.
-                    let code = unsafe { abi(a12, a21, x1, &raw mut out) };
+                    let code = unsafe { abi(a12, a21, x1, &raw mut out, ptr::null_mut()) };
                     assert_eq!(code, 0);
                     assert_eq!(out.to_bits(), core(a12, a21, x1).unwrap().to_bits());
                 }
@@ -270,11 +443,11 @@ mod tests {
                 let (mut work, mut expected) = ([0.0; 2], [0.0; 2]);
                 wilson::wilson_ln_gamma(&core, 350.0, &x, &mut work, &mut expected).unwrap();
                 // SAFETY: arrays are live, correctly sized, and disjoint.
-                let code = unsafe { $wl(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+                let code = unsafe { $wl(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2, ptr::null_mut()) };
                 assert_eq!(code, 0);
                 assert_eq!(pair.map(<$t>::to_bits), expected.map(<$t>::to_bits));
                 // SAFETY: table and x are readable; out is disjoint and writable.
-                let code = unsafe { $wg(&raw const table, 350.0, x.as_ptr(), 2, &raw mut out) };
+                let code = unsafe { $wg(&raw const table, 350.0, x.as_ptr(), 2, &raw mut out, ptr::null_mut()) };
                 assert_eq!(code, 0);
                 assert_eq!(out.to_bits(), wilson::wilson_gibbs_excess(&core, 350.0, &x).unwrap().to_bits());
             }
@@ -289,33 +462,33 @@ mod tests {
         let a = [0.0; 4];
         let mut table = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: 3, b: ptr::null(), b_len: 0, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
         // SAFETY: pair holds two writable values; NaN is checked by the core.
-        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, pair.as_mut_ptr()) };
+        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, pair.as_mut_ptr(), ptr::null_mut()) };
         assert_eq!(code, 257);
         assert_eq!(pair.map(f64::to_bits), [42.0_f64.to_bits(); 2]);
         // SAFETY: all pointers refer to live disjoint arrays of the stated lengths.
-        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2, ptr::null_mut()) };
         assert_eq!(code, 257);
         table.a_len = 4;
         // SAFETY: work holds at least the one stated element.
-        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 1, pair.as_mut_ptr(), 2) };
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 1, pair.as_mut_ptr(), 2, ptr::null_mut()) };
         assert_eq!(code, 1281);
         table.b_len = 4;
         // SAFETY: the null table field is rejected before slice creation.
-        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, x.as_ptr(), 2, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2, ptr::null_mut()) };
         assert_eq!(code, 260);
         // SAFETY: both nulls are rejected, with the table parameter first.
-        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, 350.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2, ptr::null_mut()) };
         assert_eq!(code, 260);
         table.b_len = 0;
         // SAFETY: null x is rejected even with zero length and invalid t.
-        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, -1.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2) };
+        let code = unsafe { rm_activity_wilson_ln_gamma(&raw const table, -1.0, ptr::null(), 0, work.as_mut_ptr(), 2, pair.as_mut_ptr(), 2, ptr::null_mut()) };
         assert_eq!(code, 772);
         // SAFETY: null output is rejected before the NaN input is checked.
-        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, ptr::null_mut()) };
+        let code = unsafe { rm_activity_margules_ln_gamma(f64::NAN, 1.0, 0.3, ptr::null_mut(), ptr::null_mut()) };
         assert_eq!(code, 1028);
         let mut out = 42.0;
         // SAFETY: scalar out is valid; overflow is reported without a write.
-        let code = unsafe { rm_activity_van_laar_gibbs_excess(f64::MAX, f64::MAX, 0.3, &raw mut out) };
+        let code = unsafe { rm_activity_van_laar_gibbs_excess(f64::MAX, f64::MAX, 0.3, &raw mut out, ptr::null_mut()) };
         assert_eq!(code, 2);
         assert_eq!(out.to_bits(), 42.0_f64.to_bits());
     }
@@ -327,13 +500,16 @@ mod tests {
         assert_eq!(error_code(&e, &[&["a"], &["a"]]), 257);
         assert_eq!(error_code(&e, &[&["x"]]), 1);
         assert_eq!(at(1, Some(usize::MAX)), 1);
-        assert_eq!(run(&[], &[], || Ok(())), 0);
-        assert_eq!(run(&[], &[], || Err(e)), 1);
+        assert_eq!(finish(run(&[], &[], || Ok(())), ptr::null_mut()), 0);
+        assert_eq!(finish(run(&[], &[], || Err(e)), ptr::null_mut()), 1);
     }
     #[cfg(feature = "std")]
     #[test]
     fn panic_is_caught() {
-        assert_eq!(run(&[], &[], || std::panic::panic_any("boundary test")), 5);
+        let mut detail = dirty();
+        assert_eq!(finish(run(&[], &[], || std::panic::panic_any("boundary test")), &raw mut detail), 5);
+        text(detail.field, "");
+        text(detail.reason, "the library had an internal error");
     }
     #[cfg(target_pointer_width = "64")]
     #[test]
@@ -347,4 +523,138 @@ mod tests {
         check!(f64);
         check!(f32);
     }
+    #[test]
+    fn detail_layout() {
+        assert_eq!(size_of::<RmActivityErrorDetail>(), 208);
+        assert_eq!([offset_of!(RmActivityErrorDetail, code), offset_of!(RmActivityErrorDetail, set), offset_of!(RmActivityErrorDetail, expected), offset_of!(RmActivityErrorDetail, found), offset_of!(RmActivityErrorDetail, index), offset_of!(RmActivityErrorDetail, expected_value), offset_of!(RmActivityErrorDetail, found_value), offset_of!(RmActivityErrorDetail, field), offset_of!(RmActivityErrorDetail, reason)], [0, 4, 8, 16, 24, 32, 40, 48, 80]);
+    }
+    fn zero() -> RmActivityErrorDetail {
+        RmActivityErrorDetail { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128] }
+    }
+    fn dirty() -> RmActivityErrorDetail {
+        RmActivityErrorDetail { code: 99, set: 99, expected: 99, found: 99, index: 99, expected_value: 99.0, found_value: 99.0, field: [99; 32], reason: [99; 128] }
+    }
+    fn text<const N: usize>(bytes: [c_char; N], expected: &str) {
+        let bytes = bytes.map(|b| u8::from_ne_bytes(b.to_ne_bytes()));
+        assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
+        assert_eq!(core::str::from_utf8(bytes.get(..expected.len()).unwrap()).unwrap(), expected);
+    }
+    macro_rules! details {
+        ($test:ident, $case:ident, $t:ty, $ml:ident, $vl:ident, $vg:ident, $wl:ident) => {
+            fn $case(case: usize, detail: *mut RmActivityErrorDetail) -> (i32, [$t; 2]) {
+                let (mut out, mut work) = ([42.0; 2], [0.0; 2]);
+                let (a, x): ([$t; 4], [$t; 2]) = ([0.0; 4], [0.3, 0.7]);
+                let table = RmActivityInteraction { n: 2, a: a.as_ptr(), a_len: if case == 2 { 3 } else { 4 }, b: ptr::null(), b_len: if case == 4 { 4 } else { 0 }, e: ptr::null(), e_len: 0, f: ptr::null(), f_len: 0 };
+                let code = match case {
+                    // SAFETY: output and optional detail are live and disjoint.
+                    0 => unsafe { $ml(<$t>::NAN, 0.8, 0.3, out.as_mut_ptr(), detail) },
+                    // SAFETY: output and optional detail are live and disjoint.
+                    1 => unsafe { $vl(1.0, -1.0, 0.5, out.as_mut_ptr(), detail) },
+                    // SAFETY: arrays have their stated lengths; null x is rejected before use.
+                    2..=4 => unsafe { $wl(&raw const table, 350.0, if case == 3 { ptr::null() } else { x.as_ptr() }, 2, work.as_mut_ptr(), 2, out.as_mut_ptr(), 2, detail) },
+                    // SAFETY: output and optional detail are live and disjoint.
+                    _ => unsafe { $vg(<$t>::MAX, <$t>::MAX, 0.3, out.as_mut_ptr(), detail) },
+                };
+                (code, out)
+            }
+            #[test]
+            fn $test() {
+                let cases = [(257, "a12", "must be finite"), (513, "a21", "parameters must both be zero or nonzero with the same sign"), (257, "a", "has the wrong length"), (772, "x", "the pointer is null"), (260, "b", "the pointer is null"), (2, "", "the result is not a finite value of the type")];
+                for (case, (code, field, reason)) in cases.into_iter().enumerate().take(if size_of::<$t>() == 4 { 5 } else { 6 }) {
+                    let mut detail = dirty();
+                    let (actual, out) = $case(case, &raw mut detail);
+                    assert_eq!(actual, code);
+                    assert_eq!(out.map(<$t>::to_bits), [42.0; 2].map(<$t>::to_bits));
+                    let mut expected = zero();
+                    expected.code = code;
+                    expected.field = detail.field;
+                    expected.reason = detail.reason;
+                    assert_eq!(detail, expected);
+                    text(detail.field, field);
+                    text(detail.reason, reason);
+                    let (actual, out) = $case(case, ptr::null_mut());
+                    assert_eq!(actual, code);
+                    assert_eq!(out.map(<$t>::to_bits), [42.0; 2].map(<$t>::to_bits));
+                    let mut out = [0.0; 2];
+                    // SAFETY: output and detail are live and disjoint.
+                    assert_eq!(unsafe { $ml(1.0, 0.8, 0.3, out.as_mut_ptr(), &raw mut detail) }, 0);
+                    assert_eq!(detail, zero());
+                }
+            }
+        };
+    }
+    details!(details_f64, case_f64, f64, rm_activity_margules_ln_gamma, rm_activity_van_laar_ln_gamma, rm_activity_van_laar_gibbs_excess, rm_activity_wilson_ln_gamma);
+    details!(details_f32, case_f32, f32, rm_activity_margules_ln_gamma_f32, rm_activity_van_laar_ln_gamma_f32, rm_activity_van_laar_gibbs_excess_f32, rm_activity_wilson_ln_gamma_f32);
+    #[test]
+    fn finite_f32_maximum() {
+        let mut detail = dirty();
+        let (code, out) = case_f32(5, &raw mut detail);
+        assert_eq!(code, 0);
+        assert_eq!(detail, zero());
+        assert_eq!(out.first().unwrap().to_bits(), binary::van_laar_gibbs_excess(f32::MAX, f32::MAX, 0.3).unwrap().to_bits());
+        assert_eq!(case_f32(5, ptr::null_mut()).0, 0);
+    }
+    #[test]
+    fn core_details_and_truncation() {
+        for steps in [0, 200] {
+            let detail = fault_of(&Error::NotConverged { steps }, &[]).detail();
+            let mut expected = zero();
+            expected.code = 3;
+            expected.set = RM_ACTIVITY_DETAIL_FOUND;
+            expected.found = u64::from(steps);
+            assert_eq!(detail, expected);
+        }
+        let detail = fault_of(&Error::InvalidInput { name: "n", reason: "needs at least one row" }, &[&["lambda", "n", "a", "b", "e", "f"], &["t"]]).detail();
+        assert_eq!(detail.code, 257);
+        text(detail.field, "n");
+        for (source, expected) in [("1234567890123456789012345678901", "1234567890123456789012345678901"), ("12345678901234567890123456789012", "1234567890123456789012345678901"), ("1234567890123456789012345678901234567890", "1234567890123456789012345678901"), ("123456789012345678901234567890é", "123456789012345678901234567890")] {
+            let detail = Fault { code: 1, field: source, reason: source, found: None }.detail();
+            text(detail.field, expected);
+            text(detail.reason, source);
+        }
+        let prefix = "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456";
+        for source in [concat!("123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456", "7"), concat!("123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456", "78"), concat!("123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456", "78901234567890123456789012345678901234")] {
+            let detail = Fault { code: 1, field: "", reason: source, found: None }.detail();
+            text(detail.reason, source.get(..127).unwrap());
+        }
+        let detail = Fault { code: 1, field: "", reason: concat!("123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456", "é"), found: None }.detail();
+        text(detail.reason, prefix);
+        for (bit, expected) in [(RM_ACTIVITY_DETAIL_EXPECTED, 1), (RM_ACTIVITY_DETAIL_FOUND, 2), (RM_ACTIVITY_DETAIL_INDEX, 4), (RM_ACTIVITY_DETAIL_EXPECTED_VALUE, 8), (RM_ACTIVITY_DETAIL_FOUND_VALUE, 16)] { assert_eq!(bit, expected); }
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn independent_callers() {
+        std::thread::scope(|scope| {
+            for (case, code, field) in [(0, 257, "a12"), (1, 513, "a21"), (2, 257, "a"), (3, 772, "x")] {
+                scope.spawn(move || {
+                    for call in [case_f64, case_f32_bridge] {
+                        let mut detail = dirty();
+                        assert_eq!(call(case, &raw mut detail).0, code);
+                        assert_eq!(detail.code, code);
+                        text(detail.field, field);
+                    }
+                });
+            }
+        });
+    }
+    #[cfg(feature = "std")]
+    fn case_f32_bridge(case: usize, detail: *mut RmActivityErrorDetail) -> (i32, [f64; 2]) {
+        let (code, out) = case_f32(case, detail);
+        (code, out.map(f64::from))
+    }
+    #[test]
+    fn metadata() {
+        assert_eq!(rm_activity_error_kind(769), 1);
+        for (kind, name) in [(0, "ok"), (1, "invalid_input"), (2, "no_value"), (3, "not_converged"), (4, "null_pointer"), (5, "panic"), (6, "unknown_error"), (99, "unknown")] {
+            // SAFETY: metadata functions return static nul-terminated strings.
+            assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_activity_error_kind_name(kind)) }.to_str().unwrap(), name);
+        }
+        // SAFETY: version returns a static nul-terminated string.
+        assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_activity_version()) }.to_str().unwrap(), ricemath_activity::VERSION);
+        assert_eq!(RM_ACTIVITY_WILSON_WORK, ricemath_activity::WILSON_WORK);
+        assert_eq!(RM_ACTIVITY_NRTL_WORK, ricemath_activity::NRTL_WORK);
+        assert_eq!(RM_ACTIVITY_UNIQUAC_WORK, ricemath_activity::UNIQUAC_WORK);
+        assert_eq!(RM_ACTIVITY_GAS_CONSTANT.to_bits(), ricemath_activity::GAS_CONSTANT.to_bits());
+    }
+
 }
