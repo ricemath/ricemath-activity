@@ -32,6 +32,22 @@ for my $type (qw(f64 f32)) {
     );
 }
 
+# Given a changed reference column, when compared, then no mismatch is ignored.
+for my $type (qw(f64 f32)) {
+    my ($success) = grep { $_->[1] eq $type && $_->[6] == 0 } @{$rows};
+    my ($failure) = grep { $_->[1] eq $type && $_->[6] == 1 } @{$rows};
+    for my $column ( 5, 6, 7 ) {
+        my @changed = @{ $column == 7 ? $failure : $success };
+        if ( $column == 5 ) {
+            my $last = substr $changed[5], -1, 1;
+            substr $changed[5], -1, 1, $last eq '0' ? '1' : '0';
+        }
+        elsif ( $column == 6 ) { $changed[6]++ }
+        else                   { $changed[7] = 'wrong_field' }
+        ok( defined Replay::compare_call( \@changed ), "$type detects changed column $column" );
+    }
+}
+
 # Given no results variable, when the test starts, then it fails naming that variable.
 {
     local $ENV{RICEMATH_ACTIVITY_RESULTS} = undef;
