@@ -39,8 +39,8 @@ for my $type (qw(f64 f32)) {
     for my $column ( 5, 6, 7 ) {
         my @changed = @{ $column == 7 ? $failure : $success };
         if ( $column == 5 ) {
-            my $last = substr $changed[5], -1, 1;
-            substr $changed[5], -1, 1, $last eq '0' ? '1' : '0';
+            my $digit = substr $changed[5], -1, 1;
+            substr $changed[5], -1, 1, $digit eq '0' ? '1' : '0';
         }
         elsif ( $column == 6 ) { $changed[6]++ }
         else                   { $changed[7] = 'wrong_field' }
