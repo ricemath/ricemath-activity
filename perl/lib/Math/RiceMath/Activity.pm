@@ -68,37 +68,21 @@ Derivative matrices are row-major C<sum(x) * d(ln gamma_i)/dN_j>.
 =head1 FUNCTIONS
 
 C<margules_ln_gamma(a12 a21 x1)>, C<margules_ln_gamma_f32(a12 a21 x1)>
-
 C<margules_gibbs_excess(a12 a21 x1)>, C<margules_gibbs_excess_f32(a12 a21 x1)>
-
 C<van_laar_ln_gamma(a12 a21 x1)>, C<van_laar_ln_gamma_f32(a12 a21 x1)>
-
 C<van_laar_gibbs_excess(a12 a21 x1)>, C<van_laar_gibbs_excess_f32(a12 a21 x1)>
-
 C<margules_ln_gamma_dx(a12 a21 x1)>, C<margules_ln_gamma_dx_f32(a12 a21 x1)>
-
 C<margules_stability(a12 a21 x1)>, C<margules_stability_f32(a12 a21 x1)>
-
 C<van_laar_ln_gamma_dx(a12 a21 x1)>, C<van_laar_ln_gamma_dx_f32(a12 a21 x1)>
-
 C<van_laar_stability(a12 a21 x1)>, C<van_laar_stability_f32(a12 a21 x1)>
-
 C<nrtl_ln_gamma_dn(tau alpha t x work out)>, C<nrtl_ln_gamma_dn_f32(tau alpha t x work out)>
-
 C<nrtl_ln_gamma(tau alpha t x work out)>, C<nrtl_ln_gamma_f32(tau alpha t x work out)>
-
 C<nrtl_gibbs_excess(tau alpha t x)>, C<nrtl_gibbs_excess_f32(tau alpha t x)>
-
 C<regular_ln_gamma(v delta t x out)>, C<regular_ln_gamma_f32(v delta t x out)>
-
 C<regular_gibbs_excess(v delta t x)>, C<regular_gibbs_excess_f32(v delta t x)>
-
 C<regular_flory_huggins_ln_gamma(v delta t x out)>, C<regular_flory_huggins_ln_gamma_f32(v delta t x out)>
-
 C<regular_flory_huggins_gibbs_excess(v delta t x)>, C<regular_flory_huggins_gibbs_excess_f32(v delta t x)>
-
 C<regular_ln_gamma_dn(v delta t x out)>, C<regular_ln_gamma_dn_f32(v delta t x out)>
-
 C<regular_flory_huggins_ln_gamma_dn(v delta t x out)>, C<regular_flory_huggins_ln_gamma_dn_f32(v delta t x out)>
 
 =head1 ERRORS

@@ -1,8 +1,8 @@
 package Math::RiceMath::Activity::FFI;
-## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
-package Math::RiceMath::Activity::FFI::Detail;
 use strict;
 use warnings;
+## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
+package Math::RiceMath::Activity::FFI::Detail;
 use FFI::Platypus::Record;
 record_layout_1(
     qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
@@ -12,8 +12,6 @@ record_layout_1(
 );
 
 package Math::RiceMath::Activity::FFI::Nrtl;
-use strict;
-use warnings;
 use FFI::Platypus::Record;
 record_layout_1(
     qw(size_t n opaque a size_t a_len opaque b size_t b_len
@@ -21,14 +19,10 @@ record_layout_1(
 );
 
 package Math::RiceMath::Activity::FFI::Regular;
-use strict;
-use warnings;
 use FFI::Platypus::Record;
 record_layout_1(qw(opaque v size_t v_len opaque delta size_t delta_len));
 
 package Math::RiceMath::Activity::FFI;
-use strict;
-use warnings;
 use File::Basename qw(dirname);
 use File::Spec;
 use FFI::Platypus;
@@ -42,8 +36,7 @@ sub library {
     my $suffix   = $^O eq 'darwin' ? 'dylib' : 'so';
     my $fallback = File::Spec->rel2abs(
         File::Spec->catfile(
-            dirname(__FILE__), ('..') x 5,
-            'target', 'release',
+            dirname(__FILE__), qw(.. .. .. .. .. target release),
             "libricemath_activity_capi.$suffix"
         )
     );
@@ -55,9 +48,8 @@ sub library {
                 . ( defined $override ? $override : '(unset)' )
                 . "; fallback=$fallback" );
     }
-    my $loaded = FFI::Platypus->new( api => 2 );
-    $loaded->lib($path);
-    $ffi = $loaded;
+    $ffi = FFI::Platypus->new( api => 2 );
+    $ffi->lib($path);
     return $ffi;
 }
 
