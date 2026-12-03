@@ -6,22 +6,7 @@ from enum import IntEnum
 from ._native import LIB, Detail
 
 ErrorKind = IntEnum(
-    "ErrorKind",
-    dict(
-        zip(
-            [
-                "OK",
-                "INVALID_INPUT",
-                "NO_VALUE",
-                "NOT_CONVERGED",
-                "NULL_POINTER",
-                "PANIC",
-                "UNKNOWN_ERROR",
-            ],
-            range(7),
-            strict=True,
-        )
-    ),
+    "ErrorKind", {LIB.rm_activity_error_kind_name(code).decode().upper(): code for code in range(7)}
 )
 
 
@@ -40,21 +25,14 @@ class ActivityError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-ERRORS = (ActivityError,) + tuple(
-    type(name, (ActivityError, base), {})
-    for name, base in zip(
-        [
-            "InvalidInputError",
-            "NoValueError",
-            "NotConvergedError",
-            "NullPointerError",
-            "PanicError",
-            "UnknownError",
-        ],
-        (ValueError, ArithmeticError, ArithmeticError, ValueError, RuntimeError, RuntimeError),
-        strict=True,
-    )
-)
+ERRORS = [ActivityError]
+for _kind, _base in zip(
+    list(ErrorKind)[1:],
+    (ValueError, ArithmeticError, ArithmeticError, ValueError, RuntimeError, RuntimeError),
+    strict=True,
+):
+    _name = _kind.name.title().replace("_", "").removesuffix("Error") + "Error"
+    ERRORS.append(type(_name, (ActivityError, _base), {}))
 globals().update((kind.__name__, kind) for kind in ERRORS[1:])
 
 

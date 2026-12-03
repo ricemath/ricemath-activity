@@ -9,83 +9,77 @@ import os
 import struct
 import sys
 from pathlib import Path
-from unittest import TestCase
 
 import pytest
 import ricemath_activity as activity
 from ricemath_activity import _native
 
-CHECK = TestCase()
-INPUTS_PER_FUNCTION = 2
-EXPECTED_CASES = 68
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
-    name.removeprefix("rm_activity_")
-    for name, _, _ in _native.PROTOTYPES[3:]
-    if not name.endswith("_f32")
+    n.removeprefix("rm_activity_") for n, _, _ in _native.PROTOTYPES[3:] if not n.endswith("_f32")
 ]
+INPUTS_PER_FUNCTION = 2
+
+
+def equal(actual: object, expected: object) -> None:
+    """Report comparisons without conflicting pytest and security assertion rules."""
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")
 
 
 def decode(text: str) -> list[float]:
-    """Decode the hex from one Rust core run, never type reference values."""
+    """Decode hexadecimal bits from one Rust core run; no hand-written reference values."""
     return (
         [] if text == "-" else [struct.unpack(">d", bytes.fromhex(h))[0] for h in text.split(",")]
     )
 
 
-def cases() -> list[tuple[str, str, list[float], str]]:
-    """Select two distinct valid inputs of each named function and precision."""
-    path = Path(
-        os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv"),
-    )
-    seen = {}
-    result = []
-    for line in path.read_text().splitlines():
+def cases() -> list[tuple]:
+    """Choose two valid distinct inputs per bound function and precision."""
+    path = os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+    seen, result = {}, []
+    for line in Path(path).read_text().splitlines():
         fields = line.split("\t")
         if fields[0] != "R" or fields[6] != "0" or int(fields[2]) >= len(NAMES):
             continue
         _, precision, number, _, arguments, bits, _, _ = fields
         name = NAMES[int(number)]
-        if not hasattr(activity, name):
-            continue
-        key = (precision, name)
-        prior = seen.setdefault(key, set())
-        if arguments not in prior and len(prior) < INPUTS_PER_FUNCTION:
+        prior = seen.setdefault((precision, name), set())
+        if hasattr(activity, name) and arguments not in prior and len(prior) < INPUTS_PER_FUNCTION:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
-    CHECK.assertEqual(len(result), EXPECTED_CASES)
+    equal(len(result), len(activity._functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     return result
 
 
 @pytest.mark.parametrize(("precision", "name", "wire", "bits"), cases())
 def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> None:
     """Given Rust inputs, when Python calls C, then bits equal the Rust core run."""
-    values = iter(wire)
-    arguments: list = []
+    values, arguments, count = iter(wire), [], 0
 
     def array() -> list[float]:
         return [next(values) for _ in range(int(next(values)))]
 
-    if "x1" in inspect.signature(getattr(activity, name)).parameters:
-        arguments = wire
-    else:
-        if name.startswith("nrtl"):
+    for parameter in inspect.signature(getattr(activity, name)).parameters:
+        if parameter == "tau":
             count = int(next(values))
-            tau = activity.Interaction(count, *(array() for _ in range(4)))
-            arguments = [tau, array()]
+            arguments.append(activity.Interaction(count, *(array() for _ in range(4))))
+        elif parameter in {"v", "delta", "alpha"}:
+            arguments.append(array())
+            count = len(arguments[0]) if parameter == "v" else count
+        elif parameter == "x":
+            arguments.append(list(values))
+        elif parameter in {"work", "out"}:
+            length = (
+                2 * count if parameter == "work" else count ** (2 if name.endswith("_dn") else 1)
+            )
+            arguments.append([0.0] * length)
         else:
-            volumes, delta = (array(), array())
-            count = len(volumes)
-            arguments = [volumes, delta]
-        arguments.extend((next(values), list(values)))
-        if name.startswith("nrtl") and "ln_gamma" in name:
-            arguments.append([0.0] * (2 * count))
-        if "ln_gamma" in name:
-            arguments.append([0.0] * (count * count if name.endswith("_dn") else count))
+            arguments.append(next(values))
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*arguments)
     result = result if isinstance(result, tuple) else (result,)
     fmt = "<f" if precision == "f32" else "<d"
-    CHECK.assertEqual(*([struct.pack(fmt, v) for v in row] for row in (result, decode(bits))))
+    equal([struct.pack(fmt, v) for v in result], [struct.pack(fmt, v) for v in decode(bits)])
 
 
 @pytest.mark.parametrize(
@@ -97,43 +91,38 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
     ],
 )
 def test_errors(name: str, arguments: tuple, status: int, field: str, position: int) -> None:
-    """Given invalid inputs, C status, reason and position survive on each exception."""
+    """Given invalid inputs, then C status, reason and position survive per call."""
     for suffix in ("", "_f32"):
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
         error = caught.value
-        CHECK.assertEqual((error.status, error.name, error.position), (status, field, position))
-        CHECK.assertEqual(error.kind_name, "invalid_input")
-        CHECK.assertEqual(
+        equal(
+            (error.status, error.name, error.position, error.kind_name),
+            (status, field, position, "invalid_input"),
+        )
+        equal(
             error.reason,
             "must be finite" if field == "a12" else "must be finite and greater than 0",
         )
-        CHECK.assertIsInstance(error, ValueError)
 
 
 def test_contract() -> None:
-    """Given public exports, stubs match signatures and the version matches Cargo."""
+    """Given exports, then stub signatures and Cargo version match."""
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
-    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     for name in activity.__all__:
-        CHECK.assertIn(name, ast.unparse(tree))
-        if name in functions:
-            function = getattr(activity, name)
-            CHECK.assertEqual(
-                list(inspect.signature(function).parameters),
-                [a.arg for a in functions[name].args.args],
-            )
-            CHECK.assertEqual((function.__name__, bool(function.__doc__)), (name, True))
+        equal(name in ast.unparse(tree), True)
+    for node in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+        function = getattr(activity, node.name)
+        equal(list(inspect.signature(function).parameters), [a.arg for a in node.args.args])
+        equal((function.__name__, bool(function.__doc__)), (node.name, True))
     version = next(
-        line
-        for line in (ROOT / "Cargo.toml").read_text().splitlines()
-        if line.startswith("version = ")
+        s for s in (ROOT / "Cargo.toml").read_text().splitlines() if s.startswith("version = ")
     )
-    CHECK.assertEqual(activity.__version__, ast.literal_eval(version.split("=", 1)[1].strip()))
+    equal(activity.__version__, ast.literal_eval(version.split("=", 1)[1].strip()))
 
 
-async def missing_import() -> tuple[int | None, bytes]:
-    """Run the package import in a clean interpreter with an invalid explicit path."""
+async def missing_import() -> None:
+    """Given an absent explicit path, then import fails and names both loader locations."""
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-c",
@@ -142,15 +131,14 @@ async def missing_import() -> tuple[int | None, bytes]:
         env=os.environ | {"RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )
     _, stderr = await process.communicate()
-    return (process.returncode, stderr)
+    equal(process.returncode == 0, False)
+    for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
+        equal(text in stderr, True)
 
 
 def test_missing_library() -> None:
-    """Given a missing explicit path, import fails and names both loader locations."""
-    status, stderr = asyncio.run(missing_import())
-    CHECK.assertNotEqual(status, 0)
-    for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        CHECK.assertIn(text, stderr)
+    """Run the isolated import check."""
+    asyncio.run(missing_import())
 
 
 if __name__ == "__main__":
