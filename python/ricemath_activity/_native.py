@@ -13,16 +13,9 @@ class LibraryNotFoundError(OSError):
 
 
 def load() -> c.CDLL:
-    """Load the explicit path, or the platform's repository release build.
-
-    Raises:
-        LibraryNotFoundError: The selected library cannot be loaded.
-
-    """
-    filename = {
-        "darwin": "libricemath_activity_capi.dylib",
-        "win32": "ricemath_activity_capi.dll",
-    }.get(sys.platform, "libricemath_activity_capi.so")
+    """Load the explicit path or release build; raise LibraryNotFoundError if unavailable."""
+    extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
+    filename = ("" if sys.platform == "win32" else "lib") + "ricemath_activity_capi." + extension
     default = Path(__file__).resolve().parents[2] / "target/release" / filename
     explicit = os.environ.get("RICEMATH_ACTIVITY_LIB")
     try:

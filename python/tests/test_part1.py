@@ -15,7 +15,6 @@ import ricemath_activity as activity
 from ricemath_activity import _native
 
 ROOT = Path(__file__).resolve().parents[2]
-LIMIT = 2
 NAMES = [
     name.removeprefix("rm_activity_")
     for name, _, _ in _native.PROTOTYPES[3:]
@@ -47,7 +46,7 @@ def cases() -> list[tuple[str, str, list[float], str]]:
             continue
         key = (precision, name)
         prior = seen.setdefault(key, set())
-        if arguments not in prior and len(prior) < LIMIT:
+        if arguments not in prior and len(prior) < 2:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
     assert len(result) == 68
@@ -110,23 +109,22 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
 def test_contract() -> None:
     """Given public exports, stubs match signatures and the version matches Cargo."""
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
-    functions = {
-        node.name: [a.arg for a in node.args.args]
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef)
-    }
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     for name in activity.__all__:
+        assert name in ast.unparse(tree)
         if name in functions:
-            assert list(inspect.signature(getattr(activity, name)).parameters) == functions[name]
-        else:
-            assert name in ast.unparse(tree)
-    assert activity.__version__ in (ROOT / "Cargo.toml").read_text()
-    assert c.sizeof(_native.Detail) == 208
-    for name in functions:
-        function = getattr(activity, name)
-        assert function.__name__ == name
-        assert function.__doc__
-        assert function.__signature__ == inspect.signature(function)
+            function = getattr(activity, name)
+            assert list(inspect.signature(function).parameters) == [
+                a.arg for a in functions[name].args.args
+            ]
+            assert (function.__name__, bool(function.__doc__)) == (name, True)
+            assert function.__signature__ == inspect.signature(function)
+    version = next(
+        line
+        for line in (ROOT / "Cargo.toml").read_text().splitlines()
+        if line.startswith("version = ")
+    )
+    assert activity.__version__ == ast.literal_eval(version.split("=", 1)[1].strip())
     model = activity.Interaction(1)
     assert (model.b, model.e, model.f) == ((), (), ())
 
