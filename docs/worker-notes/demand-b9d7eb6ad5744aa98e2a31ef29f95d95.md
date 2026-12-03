@@ -10,3 +10,4 @@ Native result stream generated; reducing repeated declarations while retaining e
 Added 68 distinct valid-input bit checks, six module/precision error checks, stub/version and subprocess loader tests.
 All 68 bit comparisons pass. Corrected error expectations to the core reason; resolving strict lint without suppressions.
 73 focused tests pass in 0.63 s; remaining strict lint is the forbidden package-marker path. Full gate is running.
+Final focused run confirms package behavior and formatting. Strict ALL lint requires an unlisted __init__.py; current formatted implementation exceeds 400 lines, so owner scope/limit decisions are required.
