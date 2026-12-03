@@ -179,6 +179,7 @@ Key prefix `ACTIVITY-`.
 | RELEASE-0-1-DRY-RUN | README table, CHANGELOG, PLAN status, version 0.1.0, `docs/release-checklist-0.1.md` (the owner publishes) | report row |
 | C-LIBRARY-1 to -7 | C library `capi/`: 18 model functions in f64 and f32 and `unifac_work_len`, stateless codes, error details, generated header, `no_std` static library, smoke, replay and thread tests, `docs/c-api.md` | RELEASE-0-1-DRY-RUN |
 | ACTIVITY-WASM-1 to -4 | WebAssembly `wasm/`: 29 numbered module calls in f64 and f32, JavaScript wrapper and types, gate build and fixture replay, `docs/wasm.md` and example | C-LIBRARY-1 to -7 |
+| PYTHON-1 to -4 | Python ctypes binding, typed API, equal-bit fixture replay and thread tests, checked example and `docs/python.md` (not published; no wheel) | C-LIBRARY-1 to -7 |
 
 The six rows without a dependency edit disjoint files (their own module, test and spec file) and run in
 parallel. Only the seed and the report row edit `src/lib.rs` and `tools/gate.sh`; only the seed and the

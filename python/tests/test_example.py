@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Keep the runnable example and public API documentation in agreement."""
 
-import subprocess
+import asyncio
 import sys
 from pathlib import Path
 
@@ -15,23 +15,18 @@ def expected_output(path: Path, example: str) -> str:
     document = path.read_text(encoding="utf-8")
     marker = f"<!-- expected output of {example} -->\n```text\n"
     output, closing, _ = document.split(marker, 1)[1].partition("```\n")
-    assert closing and output.strip()
+    assert closing
+    assert output.strip()
     return output
 
 
 def test_example_matches_document_and_c() -> None:
     """Given the example, when run, then its output equals both documented blocks."""
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "python/examples/example.py")],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    stdout, stderr = asyncio.run(run_example())
     expected = expected_output(ROOT / "docs/python.md", "python/examples/example.py")
-    assert result.stdout == expected
+    assert stdout == expected
     assert expected == expected_output(ROOT / "docs/c-api.md", "capi/examples/example.c")
-    assert not result.stderr
+    assert not stderr
 
 
 def test_document_covers_public_api() -> None:
@@ -43,3 +38,21 @@ def test_document_covers_public_api() -> None:
     table = document.split("## API\n", 1)[1].split("## Threads\n", 1)[0]
     for name in activity.__all__:
         assert any(line.startswith(f"| `{name}` |") for line in table.splitlines()), name
+
+
+async def run_example() -> tuple[str, str]:
+    """Execute the checked repository example with a bounded subprocess wait."""
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        str(ROOT / "python/examples/example.py"),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=10)
+    except TimeoutError:
+        process.kill()
+        await process.wait()
+        raise
+    assert process.returncode == 0, stderr.decode()
+    return stdout.decode(), stderr.decode()
