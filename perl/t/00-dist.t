@@ -15,7 +15,7 @@ find(
     -d 'perl' ? 'perl' : '.',
 );
 open my $mh, '<', ( -d 'perl' ? 'perl/MANIFEST' : 'MANIFEST' ) or die "MANIFEST: $!";
-my %listed = map { chomp; ( $_ => 1 ) } grep { /\S/xms } <$mh>;
+my %listed = map { chomp; ( $_ => 1 ) } grep {/\S/xms} <$mh>;
 close $mh or die "close: $!";
 
 my @unlisted = grep { !$listed{$_} } sort keys %on_disk;
