@@ -1,9 +1,8 @@
 //! Native results of every fixture row through the numbered wire call (see docs/wasm.md).
 //!
-//! Stdout has one `R` line per replayed row (tab separated: type, function number, case,
-//! arguments, results as 16 hex digits of `to_bits`, status, detail field or `-`) and a last
-//! line `END <count>`. A row that the wire cannot state (a mutated argument, or a work or
-//! output slice that the module allocates itself) is counted on stderr and has no line.
+//! Stdout: one `R` line per row (type, function, case, arguments, results as 16 hex digits of
+//! `to_bits`, status, detail or `-`), then `END <count>`. Rows the wire cannot state (a mutated
+//! argument, or a work or output slice that the module allocates) are counted on stderr.
 use core::fmt::Write as _;
 use ricemath_activity::Error;
 use ricemath_activity_wasm::{FUNCTION_NAMES, Fault, call};
@@ -181,17 +180,15 @@ fn one_call(ty: &str, function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
 }
 
 /// The function 18 has no fixture row: three calls of its own, from the sizes of the cases.
-fn own_rows(text: &mut String) -> Result<usize, String> {
-    let mut count = 0;
+fn own_rows(text: &mut String) -> Result<(), String> {
     for ty in ["f64", "f32"] {
         for (n, g) in [(1.0, 1.0), (2.0, 2.0), (6.0, 9.0)] {
             let mut out = Vec::new();
             one_call(ty, 18, &[n, g], &mut out).map_err(|e| format!("function 18: {e:?}"))?;
             let _ = writeln!(text, "R\t{ty}\t18\t0\t{}\t{}\t0\t-", hex(&[n, g]), hex(&out));
-            count += 1;
         }
     }
-    Ok(count)
+    Ok(())
 }
 
 fn run() -> Result<(), String> {
@@ -246,7 +243,8 @@ fn run() -> Result<(), String> {
             count += 1;
         }
     }
-    count += own_rows(&mut text)?;
+    own_rows(&mut text)?;
+    count += 6;
     if bad > 0 {
         return Err(format!("{bad} rows with a wrong status"));
     }
@@ -256,11 +254,9 @@ fn run() -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    run().map_or_else(
-        |why| {
-            note(&format!("fixture_results: {why}"));
-            ExitCode::FAILURE
-        },
-        |()| ExitCode::SUCCESS,
-    )
+    if let Err(why) = run() {
+        note(&format!("fixture_results: {why}"));
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
 }
