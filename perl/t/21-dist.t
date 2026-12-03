@@ -29,6 +29,7 @@ my $in_perl = -d 'perl';
 my $source  = File::Spec->rel2abs( $in_perl ? 'perl' : q{.} );
 my $temp    = tempdir( CLEANUP => 1 );
 my $copy    = "$temp/perl";
+make_path($copy);
 
 find(
     {   no_chdir => 1,
