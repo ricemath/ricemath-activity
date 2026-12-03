@@ -58,13 +58,16 @@ for body, name in re.findall(r"typedef struct \{ (.*?) \} (\w+);", HEADER):
 Detail = TYPES["rm_activity_error_detail"]
 STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items()}
 PROTOTYPES = []
+PARAMETERS = {}
 LIB = load()
 for result, name, params in re.findall(
     r"^(int32_t |const char \*)(rm_activity_\w+)\((.*?)\);",
     HEADER,
     re.MULTILINE,
 ):
-    arguments = [] if params == "void" else [declaration(p)[1] for p in params.split(", ")]
+    fields = [] if params == "void" else [declaration(p) for p in params.split(", ")]
+    PARAMETERS[name] = [p for p, _ in fields]
+    arguments = [kind for _, kind in fields]
     restype = c.c_int32 if result.strip() == "int32_t" else c.c_char_p
     PROTOTYPES.append((name, arguments, restype))
     function = getattr(LIB, name)

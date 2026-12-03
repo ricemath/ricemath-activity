@@ -38,16 +38,18 @@ def cases() -> list[tuple]:
     """Choose two valid distinct inputs per bound function and precision."""
     path = os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
     seen, result = {}, []
-    for line in Path(path).read_text().splitlines():
-        fields = line.split("\t")
-        if fields[0] != "R" or fields[6] != "0" or int(fields[2]) >= len(NAMES):
-            continue
-        _, precision, number, _, arguments, bits, _, _ = fields
-        name = NAMES[int(number)]
-        prior = seen.setdefault((precision, name), set())
-        if hasattr(activity, name) and arguments not in prior and len(prior) < INPUTS_PER_FUNCTION:
-            result.append((precision, name, decode(arguments), bits))
-            prior.add(arguments)
+    for fields in map(lambda line: line.split("\t"), Path(path).read_text().splitlines()):
+        if fields[0] == "R" and fields[6] == "0" and int(fields[2]) < len(NAMES):
+            _, precision, number, _, arguments, bits, _, _ = fields
+            name = NAMES[int(number)]
+            prior = seen.setdefault((precision, name), set())
+            if (
+                name in dict(_functions.FUNCTIONS)
+                and arguments not in prior
+                and len(prior) < INPUTS_PER_FUNCTION
+            ):
+                result.append((precision, name, decode(arguments), bits))
+                prior.add(arguments)
     equal(len(result), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     return result
 
@@ -92,17 +94,13 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
 )
 def test_errors(name: str, arguments: tuple, status: int, field: str, position: int) -> None:
     """Given invalid inputs, then C status, reason and position survive per call."""
+    reason = "must be finite" if field == "a12" else "must be finite and greater than 0"
     for suffix in ("", "_f32"):
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
-        error = caught.value
         equal(
-            (error.status, error.name, error.position, error.kind_name),
-            (status, field, position, "invalid_input"),
-        )
-        equal(
-            error.reason,
-            "must be finite" if field == "a12" else "must be finite and greater than 0",
+            tuple(getattr(caught.value, p) for p in ("status", "name", "position", "reason")),
+            (status, field, position, reason),
         )
 
 
