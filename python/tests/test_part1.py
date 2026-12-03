@@ -18,14 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 2
 NAMES = [
     name.removeprefix("rm_activity_")
-    for name, _, _ in _native.PROTOTYPES
+    for name, _, _ in _native.PROTOTYPES[3:]
     if not name.endswith("_f32")
-    and name
-    not in {
-        "rm_activity_error_kind",
-        "rm_activity_error_kind_name",
-        "rm_activity_version",
-    }
 ]
 
 
@@ -136,6 +130,13 @@ def test_contract() -> None:
             verify(name in ast.unparse(tree), expected=True)
     verify(activity.__version__ in (ROOT / "Cargo.toml").read_text(), expected=True)
     verify(c.sizeof(_native.Detail), 208)
+    for name in functions:
+        function = getattr(activity, name)
+        verify(function.__name__, name)
+        verify(bool(function.__doc__), expected=True)
+        verify(function.__signature__, inspect.signature(function))
+    model = activity.Interaction(1)
+    verify((model.b, model.e, model.f), ((), (), ()))
 
 
 async def missing_import() -> tuple[int | None, bytes]:

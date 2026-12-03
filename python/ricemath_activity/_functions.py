@@ -3,18 +3,24 @@
 
 import ctypes as c
 from collections.abc import Callable, Sequence
-from dataclasses import make_dataclass
+from dataclasses import dataclass
 from inspect import Parameter, Signature
 
 from ._errors import check
 from ._native import LIB, PROTOTYPES, STRUCTS, Detail
 
 
-Interaction = make_dataclass(
-    "Interaction",
-    [("n", int)] + [(p, Sequence[float], ()) for p in ("a", "b", "e", "f")],
-    frozen=True,
-)
+@dataclass(frozen=True)
+class Interaction:
+    """Caller-provided row-major coefficients; omitted arrays are empty."""
+
+    n: int
+    a: Sequence[float] = ()
+    b: Sequence[float] = ()
+    e: Sequence[float] = ()
+    f: Sequence[float] = ()
+
+
 FUNCTIONS = [
     (
         name.removeprefix("rm_activity_"),
@@ -86,8 +92,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
         return tuple(out) if "ln_gamma" in name else out[0]
 
     invoke.__dict__.update(__signature__=signature)
-    setattr(invoke, "__name__", name + suffix)
-    setattr(invoke, "__doc__", f"Compute {name}; native errors raise ActivityError.")
+    invoke.__name__, invoke.__doc__ = name + suffix, f"Compute {name}; errors raise ActivityError."
     return invoke
 
 
