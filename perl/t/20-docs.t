@@ -30,7 +30,7 @@ is( $perl_block, slurp($script), 'the perl block equals perl/examples/example.pl
 # Given the marker, when the example runs, then each output line equals the document line.
 my ($expected) = $doc =~ m{\Q$marker\E\n+```text\n(.*?)^```\n}xms;
 ok( defined $expected, 'the document has the marker and a text block' );
-my $pid = open3( my $in, my $out, undef, $^X, "-I$lib", $script );
+my $pid = open3( '<&STDIN', my $out, undef, $^X, "-I$lib", $script );
 my $got = do { local $/ = undef; <$out> };
 waitpid $pid, 0;
 $got //= q{};
