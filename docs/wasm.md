@@ -3,7 +3,7 @@
 | Part | Status |
 |---|---|
 | 1: numbered module calls | Implemented; native tests cover all 29 functions in both types |
-| 2: JavaScript wrapper | Planned |
+| 2: JavaScript wrapper | done |
 | 3: gate, types and fixture replay | Planned |
 | 4: wrapper documentation and example | Planned |
 ## Module ABI
@@ -91,3 +91,47 @@ For a VLE callback, x in the host import is the numeric byte address of an f64 f
 ln_gamma entries in place, then returns 0; any other return gives core NoValue. The slot
 selects the host callback. The host must refresh its memory view, must not retain the frame,
 and must not reenter the module. The frame exists only for the synchronous callback.
+
+## JavaScript wrapper
+
+`wasm/js/activity.js` is an ES module for Node 22 and browsers (types: `activity.d.ts`).
+It has no import, no `require` and no network access, and computes nothing.
+
+| Export | Meaning |
+|---|---|
+| `STATUS` | Frozen C error kinds (`OK` 0 … `UNKNOWN_ERROR` 6) and `BAD_CALL: 100` |
+| `ActivityError` | `extends Error`; `status` (C code), `code` (kind name), `input` (detail field), `reason` |
+| `load(source, callbacks?)` | `source` is an `ArrayBuffer`, typed array or `WebAssembly.Module`; resolves to exactly `version`, `exports`, `functionNames`, `f64`, `f32` |
+
+A function number is the index of its name in `functionNames`. `callbacks[slot]` is a
+host function for VLE: it takes the composition array and returns the ln_gamma values.
+`f64` and `f32` have `call(name, args)` and one camelCase member per function, made
+from one table. `args` is an object keyed by the argument names, or a raw list of slots.
+In the argument names, a list is sent with its length slot and `x` is the rest of the
+list. An unknown name throws status 100 and makes no module call. Every result is a
+frozen object; its fields are `ln_gamma`, `gibbs_excess`, `derivatives`, `stability`,
+`work_len` (a `bigint` above 2^53), or `pressure` with `y` or `x`.
+
+| Member | Function | Argument names |
+|---|---|---|
+| `margulesLnGamma`, `margulesGibbsExcess`, `margulesLnGammaDx`, `margulesStability`, and the `vanLaar` ones | the same name in snake case | `a12, a21, x1` |
+| `wilsonLnGamma`, `wilsonGibbsExcess` | `wilson_*` | `n, a, b, e, f, t, x` |
+| `nrtlLnGamma`, `nrtlGibbsExcess`, `nrtlLnGammaDn` | `nrtl_*` | `n, a, b, e, f, alpha, t, x` |
+| `uniquacLnGamma`, `uniquacGibbsExcess`, `uniquacLnGammaDn` | `uniquac_*` | `r, q, n, a, b, e, f, t, x` |
+| `regular*`, `regularFloryHuggins*` (also `Dn`) | `regular_*` | `v, delta, t, x` |
+| `unifac*`, `unifacDortmund*` | `unifac_*` | `n, m, r, q, main, nu, psiN, a, b, e, f, t, x` |
+| `unifacWorkLen` | `unifac_work_len` | `n, g` |
+| `bubblePressure`, `dewPressure` | `bubble_pressure`, `dew_pressure` | `psat, x` (or `y`), `slot` |
+
+```js
+import { readFile } from 'node:fs/promises';
+import { load, ActivityError } from './wasm/js/activity.js';
+
+const m = await load(await readFile('ricemath_activity_wasm.wasm'));
+console.log(m.f64.margulesLnGamma({ a12: 0.7, a21: 1.3, x1: 0.3 }).ln_gamma);
+try {
+  m.f64.margulesGibbsExcess({ a12: 0.7, a21: 1.3, x1: -1 });
+} catch (e) {
+  if (e instanceof ActivityError) console.log(e.status, e.code, e.input);
+}
+```
