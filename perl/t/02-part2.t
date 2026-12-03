@@ -73,7 +73,7 @@ for my $line (@rows) {
     is( pack( $format, @{$actual} ), pack( $format, @{$expected} ), "$name input $case Rust bits" );
     $counts{$name}++;
 }
-open my $pod, '<', 'perl/lib/Math/RiceMath/Activity.pm' or croak "POD: $!";
+open my $pod, '<', $INC{'Math/RiceMath/Activity.pm'} or croak "POD: $!";
 my $text = do { local $/ = undef; <$pod> };
 close $pod or croak "close: $!";
 is( scalar @Math::RiceMath::Activity::EXPORT_OK, 34, '17 functions in both precisions' );
