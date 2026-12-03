@@ -1,21 +1,19 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Exceptions retain the complete details of their own native call."""
 
-import re
 from enum import IntEnum
 
-from ._native import HEADER, LIB, Detail
+from ._native import LIB, Detail
 
 ErrorKind = IntEnum(
     "ErrorKind",
-    {
-        name: int(value)
-        for name, value in re.findall(
-            r"^#define RM_ACTIVITY_(OK|INVALID_INPUT|NO_VALUE|NOT_CONVERGED|NULL_POINTER|PANIC|UNKNOWN_ERROR) (\d+)$",
-            HEADER,
-            re.MULTILINE,
+    dict(
+        zip(
+            ["OK", "INVALID_INPUT", "NO_VALUE", "NOT_CONVERGED", "NULL_POINTER", "PANIC", "UNKNOWN_ERROR"],
+            range(7),
+            strict=True,
         )
-    },
+    ),
 )
 
 
@@ -34,18 +32,21 @@ class ActivityError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-ERRORS = (ActivityError,) + tuple(
-    type(name, (ActivityError, *parents), {})
-    for name, parents in (
-        ("InvalidInputError", (ValueError,)),
-        ("NoValueError", (ArithmeticError,)),
-        ("NotConvergedError", (ArithmeticError,)),
-        ("NullPointerError", (ValueError,)),
-        ("PanicError", ()),
-        ("UnknownError", ()),
-    )
+InvalidInputError = type("InvalidInputError", (ActivityError, ValueError), {})
+NoValueError = type("NoValueError", (ActivityError, ArithmeticError), {})
+NotConvergedError = type("NotConvergedError", (ActivityError, ArithmeticError), {})
+NullPointerError = type("NullPointerError", (ActivityError, ValueError), {})
+PanicError = type("PanicError", (ActivityError,), {})
+UnknownError = type("UnknownError", (ActivityError,), {})
+ERRORS = (
+    ActivityError,
+    InvalidInputError,
+    NoValueError,
+    NotConvergedError,
+    NullPointerError,
+    PanicError,
+    UnknownError,
 )
-globals().update((kind.__name__, kind) for kind in ERRORS[1:])
 
 
 def check(code: int, detail: Detail) -> None:
