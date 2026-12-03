@@ -1,3 +1,5 @@
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::Activity
@@ -23,3 +25,5 @@ if ( ref $error && $error->isa('Math::RiceMath::Activity::Error') ) {
 else {
     print "no error\n";
 }
+
+1;

@@ -78,6 +78,8 @@ A `## no critic` comment must name one policy and give a reason:
 ## Example
 
 ```perl
+package main;
+
 use strict;
 use warnings;
 use Math::RiceMath::Activity
@@ -103,6 +105,8 @@ if ( ref $error && $error->isa('Math::RiceMath::Activity::Error') ) {
 else {
     print "no error\n";
 }
+
+1;
 ```
 
 <!-- expected output of perl/examples/example.pl -->
