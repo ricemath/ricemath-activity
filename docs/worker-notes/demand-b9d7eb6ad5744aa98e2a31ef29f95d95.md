@@ -9,3 +9,4 @@ Full gate stopped because staticcheck tried to write outside the checkout. Retry
 Reduced repeated ABI and function tables. Current implementation remains above the 400-line total budget; continuing reductions without dropping required coverage.
 All Python behavior remains covered; the full gate has passed Go lint and race tests and is running cross builds. Total line budget is still unresolved.
 Final review: typing and dead-code reports are clean; ctypes reads the generated ABI header and function tables retain all 17 named functions and f32 twins. The remaining blocker is the 400-line total cap.
+Budget accounting: Python files total 455 lines, down from 621; C exports and gate additions also count toward the task cap. No coverage was removed to claim compliance.
