@@ -117,30 +117,40 @@ for my $call (@bad) {
 # Given two valid VLE inputs, when a nested Margules callback runs, then bits
 # match one direct Rust core run of bubble_pressure/dew_pressure with that callback.
 my @vle = (
-    [ split( / /xms, 'f64 0.3 false 4034e8ffa0dce9fe,3fcdb03e6de7a953,3fe893f0648615ab' ) ],
-    [ split( / /xms, 'f64 0.3 true 40340c5ca887fe6e,3fde676ac825e487,3fe0cc4a9bed0dbc' ) ],
-    [ split( / /xms, 'f64 0.1 false 40350d4e3f41d21d,3fbe6d55e18ca6a0,3fec325543ce6b2c' ) ],
-    [ split( / /xms, 'f64 0.1 true 4034f8620c14836d,3fb446b2a53f5a86,3fed7729ab5814af' ) ],
-    [ split( / /xms, 'f32 0.3 false 4034e8ffa0000000,3fcdb03ea0000000,3fe893f060000000' ) ],
-    [ split( / /xms, 'f32 0.3 true 40340c5ca0000000,3fde676620000000,3fe0cc4d00000000' ) ],
-    [ split( / /xms, 'f32 0.1 false 40350d4e40000000,3fbe6d5620000000,3fec325540000000' ) ],
-    [ split( / /xms, 'f32 0.1 true 4034f86200000000,3fb446b4e0000000,3fed772960000000' ) ],
+    [ split( /\s+/xms, 'f64 0.3 false 4034e8ffa0dce9fe,3fcdb03e6de7a953,3fe893f0648615ab' ) ],
+    [ split( /\s+/xms, 'f64 0.3 true 40340c5ca887fe6e,3fde676ac825e487,3fe0cc4a9bed0dbc' ) ],
+    [ split( /\s+/xms, 'f64 0.1 false 40350d4e3f41d21d,3fbe6d55e18ca6a0,3fec325543ce6b2c' ) ],
+    [ split( /\s+/xms, 'f64 0.1 true 4034f8620c14836d,3fb446b2a53f5a86,3fed7729ab5814af' ) ],
+    [ split( /\s+/xms, 'f32 0.3 false 4034e8ffa0000000,3fcdb03ea0000000,3fe893f060000000' ) ],
+    [ split( /\s+/xms, 'f32 0.3 true 40340c5ca0000000,3fde676620000000,3fe0cc4d00000000' ) ],
+    [ split( /\s+/xms, 'f32 0.1 false 40350d4e40000000,3fbe6d5620000000,3fec325540000000' ) ],
+    [ split( /\s+/xms, 'f32 0.1 true 4034f86200000000,3fb446b4e0000000,3fed772960000000' ) ],
 );
-for my $row (@vle) {
-    my ( $type, $first, $dew, $bits ) = @{$row};
-    my $suffix   = $type eq 'f32' ? '_f32' : q{};
-    my $name     = ( $dew eq 'true' ? 'dew_pressure' : 'bubble_pressure' ) . $suffix;
-    my $model    = Math::RiceMath::Activity->can( 'margules_ln_gamma' . $suffix );
-    my $callback = sub { my ( $x, $lg ) = @_; @{$lg} = @{ $model->( 1.2, 0.8, $x->[0] ) }; return };
-    my $out      = [ 0, 0 ];
-    my @args     = ( [ 10.1, 20.3 ], [ $first, 1 - $first ], $callback );
-    push @args, [ 0, 0 ] if $dew eq 'true';
-    push @args, $out;
-    my $pressure = Math::RiceMath::Activity->can($name)->(@args);
-    my @expected = map { unpack 'd>', pack 'H*', $_ } split /,/xms, $bits;
-    my $format   = $type eq 'f32' ? 'f*' : 'd*';
-    is( pack( $format, $pressure, @{$out} ), pack( $format, @expected ), "$name Rust bits $first" );
+
+sub vle_bits {
+    for my $row (@vle) {
+        my ( $type, $first, $dew, $bits ) = @{$row};
+        my $suffix = $type eq 'f32' ? '_f32' : q{};
+        my $name   = ( $dew eq 'true' ? 'dew_pressure' : 'bubble_pressure' ) . $suffix;
+        my $model  = Math::RiceMath::Activity->can( 'margules_ln_gamma' . $suffix );
+        my $callback
+            = sub { my ( $x, $lg ) = @_; @{$lg} = @{ $model->( 1.2, 0.8, $x->[0] ) }; return };
+        my $out  = [ 0, 0 ];
+        my @args = ( [ 10.1, 20.3 ], [ $first, 1 - $first ], $callback );
+        push @args, [ 0, 0 ] if $dew eq 'true';
+        push @args, $out;
+        my $pressure = Math::RiceMath::Activity->can($name)->(@args);
+        my @expected = map { unpack 'd>', pack 'H*', $_ } split /,/xms, $bits;
+        my $format   = $type eq 'f32' ? 'f*' : 'd*';
+        is( pack( $format, $pressure, @{$out} ),
+            pack( $format, @expected ),
+            "$name Rust bits $first"
+        );
+    }
+
+    return;
 }
+vle_bits();
 
 # Given a callback that dies, when either VLE call returns, then rethrow its exact
 # exception, including object identity; subsequent calls must have no saved error.
@@ -149,7 +159,9 @@ sub callback_errors {
         for my $suffix ( q{}, '_f32' ) {
             my $call = Math::RiceMath::Activity->can( $base . $suffix );
             for my $exception ( "callback failed\n", bless( [], 'CallbackFailure' ) ) {
-                my @args = ( [ 10, 20 ], [ 0.4, 0.6 ], sub { croak $exception } );
+                my @args = (
+                    [ 10, 20 ], [ 0.4, 0.6 ], sub { die $exception }    ## no critic (ErrorHandling::RequireCarping) -- Exercise exact callback exception rethrow.
+                );
                 push @args, [ 0, 0 ] if $base eq 'dew_pressure';
                 push @args, [ 0, 0 ];
                 is( dies { $call->(@args) }, $exception, 'callback exception unchanged' );
@@ -166,6 +178,7 @@ sub callback_errors {
         }
     }
 
+    return;
 }
 callback_errors();
 
