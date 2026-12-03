@@ -11,3 +11,5 @@ Gate stopped at Go staticcheck because its default cache directory is read-only;
 Writable-cache gate retry is running; implementation and tests remain unchanged after the passing focused run.
 Writable-cache retry passed staticcheck and golangci-lint with zero issues; Go race tests and later binding steps remain.
 Go race tests passed for core and cgo packages; cross-platform Go builds now running with writable caches.
+Go cross builds and WebAssembly checks passed, including 5700 fixture rows with equal bits; final Python and Perl gate steps running.
+Complete: full tools/gate.sh exited 0 and ended GATE GREEN with writable XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/. Python: 137 passed in 0.64 seconds; Perl checks passed. Added four nonideal callback roundtrip cases; no further source changes needed.
