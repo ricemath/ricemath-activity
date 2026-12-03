@@ -1,7 +1,0 @@
-ACTIVITY-WASM-3: fix gate failures (fmt, clippy too_many_lines, END line parse)
-
-fixture_results.rs formatted and run() split; replay.mjs reads the
-space-separated END line. Gate: GATE GREEN; wasm replay 5700 fixture rows
-with equal bits, 94 rows not stated on the wire.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
