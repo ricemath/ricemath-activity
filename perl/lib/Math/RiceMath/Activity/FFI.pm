@@ -109,7 +109,9 @@ sub model_record {
 }
 
 sub binding {
-    my ( $name, $family, $scalar, $pair, $f32 ) = @_;
+    my ( $name, $scalar, $f32 ) = @_;
+    my $family = $name =~ /_nrtl_/xms ? 'nrtl' : $name =~ /_regular_/xms ? 'regular' : 'binary';
+    $name .= '_f32' if $f32;
     my $type  = $f32                ? 'float'         : 'double';
     my @types = $family eq 'binary' ? ( ($type) x 3 ) : ( 'opaque', $type, 'opaque', 'size_t' );
     push @types, 'opaque', 'size_t' if $family eq 'nrtl' && !$scalar;
@@ -118,12 +120,12 @@ sub binding {
     push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
     my $native;
     return sub {
-        $native //= library()->function( "rm_activity_$name", \@types, 'sint32' );
+        $native //= library()->function( $name, \@types, 'sint32' );
         my @args = @_;
         my ( @keep, @call );
         my $format = $f32 ? 'f' : 'd';
         my ( $out, $work, $work_buffer );
-        if ( $family eq 'binary' ) { @call = @args; $out = [ (0) x ( $pair ? 2 : 1 ) ] }
+        if ( $family eq 'binary' ) { @call = @args; $out = [ (0) x ( $scalar ? 1 : 2 ) ] }
         else {
             my ( $first, $parameters, $t, $x, @tail ) = @args;
             my $model = model_record( $family, $first, $parameters, $format, \@keep );
