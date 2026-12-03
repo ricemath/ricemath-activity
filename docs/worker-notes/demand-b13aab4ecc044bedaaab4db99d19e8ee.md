@@ -9,3 +9,7 @@ Removed two duplicate function definitions; callback exception checks now share 
 Refurb completed successfully with no findings; rerunning focused tests and checking the net budget.
 Consolidated marshaling and callback tests; 132 tests pass with the same modeled inputs and additional exception cases.
 Configured Ruff check/format and Refurb pass; beginning tools/gate.sh.
+Gate passed Rust formatting, Clippy, lint checks, workspace tests, validation report, and no_std tests; continuing remaining binding checks.
+Gate reached Go lint, then staticcheck could not write its default cache in the read-only home directory.
+Restored the pre-existing Interaction declaration to avoid an unnecessary part 1 change and create budget margin.
+Rerunning gate with XDG_CACHE_HOME under target, without changing gate configuration.

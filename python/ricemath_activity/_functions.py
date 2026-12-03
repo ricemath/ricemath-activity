@@ -5,23 +5,21 @@ import ast
 import ctypes as c
 import logging
 from collections.abc import Callable, MutableSequence, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, make_dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
 
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
-
-@dataclass(frozen=True)
-class Interaction:
-    """Caller-owned interaction coefficients in Rust parameter order."""
-
-    n: int
-    a: Sequence[float] = ()
-    b: Sequence[float] = ()
-    e: Sequence[float] = ()
-    f: Sequence[float] = ()
+Interaction = make_dataclass(
+    "Interaction",
+    [
+        ("n", int),
+        *((p, Sequence[float], field(default=())) for p in ("a", "b", "e", "f")),
+    ],
+    frozen=True,
+)
 
 
 @dataclass(frozen=True)
