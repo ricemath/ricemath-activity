@@ -14,17 +14,72 @@ use std::process::ExitCode;
 type Cases = HashMap<(usize, String), Vec<f64>>;
 
 const FILES: [(&str, &str, bool, bool); 11] = [
-    ("f64", include_str!("../../tests/fixtures/values.tsv"), false, false),
-    ("f32", include_str!("../../tests/fixtures/values_f32.tsv"), true, false),
-    ("f64", include_str!("../../tests/data/binary_dx.tsv"), false, true),
-    ("f32", include_str!("../../tests/data/binary_dx_f32.tsv"), true, true),
-    ("f64", include_str!("../../tests/data/nrtl_dn.tsv"), false, true),
-    ("f32", include_str!("../../tests/data/nrtl_dn_f32.tsv"), true, true),
-    ("f64", include_str!("../../tests/data/regular_dn.tsv"), false, true),
-    ("f32", include_str!("../../tests/data/regular_dn_f32.tsv"), true, true),
-    ("f64", include_str!("../../tests/data/uniquac_dn.tsv"), false, true),
-    ("f32", include_str!("../../tests/data/uniquac_dn_f32.tsv"), true, true),
-    ("f64", include_str!("../../tests/fixtures/cases.tsv"), false, false),
+    (
+        "f64",
+        include_str!("../../tests/fixtures/values.tsv"),
+        false,
+        false,
+    ),
+    (
+        "f32",
+        include_str!("../../tests/fixtures/values_f32.tsv"),
+        true,
+        false,
+    ),
+    (
+        "f64",
+        include_str!("../../tests/data/binary_dx.tsv"),
+        false,
+        true,
+    ),
+    (
+        "f32",
+        include_str!("../../tests/data/binary_dx_f32.tsv"),
+        true,
+        true,
+    ),
+    (
+        "f64",
+        include_str!("../../tests/data/nrtl_dn.tsv"),
+        false,
+        true,
+    ),
+    (
+        "f32",
+        include_str!("../../tests/data/nrtl_dn_f32.tsv"),
+        true,
+        true,
+    ),
+    (
+        "f64",
+        include_str!("../../tests/data/regular_dn.tsv"),
+        false,
+        true,
+    ),
+    (
+        "f32",
+        include_str!("../../tests/data/regular_dn_f32.tsv"),
+        true,
+        true,
+    ),
+    (
+        "f64",
+        include_str!("../../tests/data/uniquac_dn.tsv"),
+        false,
+        true,
+    ),
+    (
+        "f32",
+        include_str!("../../tests/data/uniquac_dn_f32.tsv"),
+        true,
+        true,
+    ),
+    (
+        "f64",
+        include_str!("../../tests/fixtures/cases.tsv"),
+        false,
+        false,
+    ),
 ];
 
 fn note(text: &str) {
@@ -32,11 +87,16 @@ fn note(text: &str) {
 }
 
 fn num(s: &str) -> Result<f64, String> {
-    s.parse::<f64>().map_err(|e| format!("bad number {s:?}: {e}"))
+    s.parse::<f64>()
+        .map_err(|e| format!("bad number {s:?}: {e}"))
 }
 
 fn list(s: &str) -> Result<Vec<f64>, String> {
-    if s == "-" { Ok(Vec::new()) } else { s.split(',').map(num).collect() }
+    if s == "-" {
+        Ok(Vec::new())
+    } else {
+        s.split(',').map(num).collect()
+    }
 }
 
 fn cases() -> Result<Cases, String> {
@@ -45,7 +105,9 @@ fn cases() -> Result<Cases, String> {
     for line in text.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let f: Vec<&str> = line.split('\t').collect();
         if let [id, name, values] = f[..] {
-            let id = id.parse::<usize>().map_err(|e| format!("case {id:?}: {e}"))?;
+            let id = id
+                .parse::<usize>()
+                .map_err(|e| format!("case {id:?}: {e}"))?;
             out.insert((id, name.to_string()), list(values)?);
         } else {
             return Err(format!("bad case row {line:?}"));
@@ -68,7 +130,10 @@ struct Row<'a> {
 
 impl Row<'_> {
     fn get(&self, name: &str) -> Vec<f64> {
-        self.cases.get(&(self.id, name.to_string())).cloned().unwrap_or_default()
+        self.cases
+            .get(&(self.id, name.to_string()))
+            .cloned()
+            .unwrap_or_default()
     }
     fn one(&self, name: &str) -> f64 {
         self.get(name).first().copied().unwrap_or(f64::NAN)
@@ -117,7 +182,11 @@ impl Row<'_> {
                 for name in ["R", "Q", "main", "nu"] {
                     self.list(&mut o, name);
                 }
-                let pm = self.get("pm").first().copied().unwrap_or_else(|| self.one("m"));
+                let pm = self
+                    .get("pm")
+                    .first()
+                    .copied()
+                    .unwrap_or_else(|| self.one("m"));
                 self.table(&mut o, pm);
                 self.tail(&mut o);
             }
@@ -186,14 +255,24 @@ fn run() -> Result<(), String> {
                 return Err(format!("unknown function in {line:?}"));
             };
             let function = u32::try_from(function).map_err(|e| e.to_string())?;
-            if (*mutated && change != "-") || error == "InvalidInput:work" || error == "InvalidInput:out" {
+            if (*mutated && change != "-")
+                || error == "InvalidInput:work"
+                || error == "InvalidInput:out"
+            {
                 skipped += 1;
                 continue;
             }
             let id = id.parse::<usize>().map_err(|e| format!("{line:?}: {e}"))?;
             let x = list(x)?;
-            let row = Row { cases: &all, id, t: if t == "-" { f64::NAN } else { num(t)? }, x: &x };
-            let args = row.args(function).ok_or_else(|| format!("no arguments for {line:?}"))?;
+            let row = Row {
+                cases: &all,
+                id,
+                t: if t == "-" { f64::NAN } else { num(t)? },
+                x: &x,
+            };
+            let args = row
+                .args(function)
+                .ok_or_else(|| format!("no arguments for {line:?}"))?;
             let mut out = Vec::new();
             let result = one_call(ty, function, &args, &mut out);
             let vle = matches!(function, 27 | 28);
@@ -221,7 +300,12 @@ fn run() -> Result<(), String> {
             if let Some(seen) = usize::try_from(function).ok().and_then(|i| seen.get_mut(i)) {
                 *seen = true;
             }
-            let _ = writeln!(text, "R\t{ty}\t{function}\t{id}\t{}\t{}\t{code}\t{detail}", hex(&args), hex(&out));
+            let _ = writeln!(
+                text,
+                "R\t{ty}\t{function}\t{id}\t{}\t{}\t{code}\t{detail}",
+                hex(&args),
+                hex(&out)
+            );
             count += 1;
         }
     }
@@ -230,17 +314,29 @@ fn run() -> Result<(), String> {
         for (n, g) in [(1.0_f64, 1.0_f64), (2.0, 2.0), (6.0, 9.0)] {
             let mut out = Vec::new();
             one_call(ty, 18, &[n, g], &mut out).map_err(|e| format!("function 18: {e:?}"))?;
-            let _ = writeln!(text, "R\t{ty}\t18\t0\t{}\t{}\t0\t-", hex(&[n, g]), hex(&out));
+            let _ = writeln!(
+                text,
+                "R\t{ty}\t18\t0\t{}\t{}\t0\t-",
+                hex(&[n, g]),
+                hex(&out)
+            );
             count += 1;
         }
     }
     seen[18] = true;
     if bad > 0 || seen.iter().any(|s| !s) {
-        return Err(format!("{bad} wrong rows; every function seen: {}", seen.iter().all(|s| *s)));
+        return Err(format!(
+            "{bad} wrong rows; every function seen: {}",
+            seen.iter().all(|s| *s)
+        ));
     }
-    note(&format!("fixture_results: {count} rows, {skipped} rows not stated on the wire"));
+    note(&format!(
+        "fixture_results: {count} rows, {skipped} rows not stated on the wire"
+    ));
     let _ = writeln!(text, "END {count}");
-    std::io::stdout().write_all(text.as_bytes()).map_err(|e| e.to_string())
+    std::io::stdout()
+        .write_all(text.as_bytes())
+        .map_err(|e| e.to_string())
 }
 
 fn main() -> ExitCode {
