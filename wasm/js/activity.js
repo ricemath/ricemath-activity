@@ -31,6 +31,17 @@ export class ActivityError extends Error {
   }
 }
 
+/**
+ * @typedef {{member: string, name: string, args: string[], results: string[]}} Entry
+ * @typedef {ArrayLike<number> & Iterable<number>} NumberList
+ * @typedef {Record<string, number | NumberList>} NamedArgs
+ * @typedef {NumberList | NamedArgs | null | undefined} CallArgs
+ * @typedef {Readonly<Record<string, number | bigint | readonly number[]>>} Result
+ * @typedef {(name: string, args?: CallArgs) => Result} Call
+ * @typedef {(args: CallArgs) => Result} Method
+ * @typedef {{call: Call, [member: string]: Call | Method}} Precision
+ */
+
 // Argument tokens: `name` is one slot, `name[]` is a length slot and its values,
 // `name...` is the rest of the list. Results: `name` one slot, `name[]` the rest,
 // `name#` an integer slot.
@@ -83,12 +94,13 @@ const TWO53 = 2 ** 53;
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
  * @param {Array<(composition: number[]) => ArrayLike<number>>} [callbacks]
  *   Host callbacks by slot: composition in, ln_gamma out.
- * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: string[], f64: object, f32: object}>}
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: object, f32: object}>}
  */
 export async function load(source, callbacks = []) {
-  /** @type {WebAssembly.Memory | undefined} */
+  /** @type {WebAssembly.Memory} */
   let memory;
   const env = {
+    /** @param {number} slot @param {number} address */
     rm_activity_host_call(slot, address) {
       try {
         const host = callbacks[slot];
@@ -107,10 +119,13 @@ export async function load(source, callbacks = []) {
   };
   const instance = source instanceof WebAssembly.Module
     ? await WebAssembly.instantiate(source, { env })
-    : (await WebAssembly.instantiate(source, { env })).instance;
+    : (await WebAssembly.instantiate(/** @type {BufferSource} */ (source), { env })).instance;
   const x = instance.exports;
-  memory = x.memory;
-  const e = (name) => x[`rm_activity_wasm_${name}`];
+  // The module exports its linear memory and numeric wire functions.
+  memory = /** @type {WebAssembly.Memory} */ (x.memory);
+  /** @param {string} name */
+  const e = (name) => /** @type {(...args: number[]) => number} */ (x[`rm_activity_wasm_${name}`]);
+  /** @param {number} address */
   const text = (address) => {
     const bytes = new Uint8Array(memory.buffer);
     let end = address;
@@ -122,12 +137,14 @@ export async function load(source, callbacks = []) {
     Array.from({ length: count }, (_, i) => text(e('function_name')(i))),
   );
 
+  /** @param {number} status */
   const fail = (status) => {
     let input = '';
     let reason = '';
     if (status !== STATUS.BAD_CALL) {
       const at = e('error_ptr')();
       const bytes = new Uint8Array(memory.buffer, at, DETAIL_SIZE);
+      /** @param {number} from @param {number} size */
       const field = (from, size) => {
         const part = bytes.subarray(from, from + size);
         const end = part.indexOf(0);
@@ -139,19 +156,24 @@ export async function load(source, callbacks = []) {
     return new ActivityError(status, text(e('status_name')(status)), input, reason);
   };
 
-  /** Flatten named arguments to wire slots. */
+  /**
+   * Flatten named arguments to wire slots.
+   * @param {Entry} entry
+   * @param {NamedArgs} args
+   */
   const flatten = (entry, args) => {
     const slots = [];
+    /** @param {string} why */
     const bad = (why) => new ActivityError(STATUS.BAD_CALL, 'bad_call', '', why);
     for (const token of entry.args) {
       const key = token.replace(/(\[\]|\.\.\.)$/, '');
       const value = args[key];
       if (token.endsWith('[]')) {
         if (!Array.isArray(value) && !ArrayBuffer.isView(value)) throw bad(`${key} must be a list`);
-        slots.push(value.length, ...value);
+        slots.push(/** @type {NumberList} */ (value).length, .../** @type {NumberList} */ (value));
       } else if (token.endsWith('...')) {
         if (!Array.isArray(value) && !ArrayBuffer.isView(value)) throw bad(`${key} must be a list`);
-        slots.push(...value);
+        slots.push(.../** @type {NumberList} */ (value));
       } else {
         if (typeof value !== 'number') throw bad(`${key} must be a number`);
         slots.push(value);
@@ -160,7 +182,13 @@ export async function load(source, callbacks = []) {
     return slots;
   };
 
+  /**
+   * @param {Entry} entry
+   * @param {number[]} values
+   * @param {(index: number) => bigint} bits
+   */
   const decode = (entry, values, bits) => {
+    /** @type {Record<string, number | bigint | readonly number[]>} */
     const result = {};
     let at = 0;
     for (const token of entry.results) {
@@ -179,12 +207,14 @@ export async function load(source, callbacks = []) {
     return Object.freeze(result);
   };
 
+  /** @param {string} callName */
   const precision = (callName) => {
+    /** @type {Call} */
     const run = (name, args) => {
       const number = functionNames.indexOf(name);
       const entry = TABLE.find((t) => t.name === name);
       if (number < 0 || !entry) throw new ActivityError(STATUS.BAD_CALL, 'bad_call', '', `unknown function ${name}`);
-      const slots = Array.isArray(args) || ArrayBuffer.isView(args) ? Array.from(args) : flatten(entry, args ?? {});
+      const slots = Array.isArray(args) || ArrayBuffer.isView(args) ? Array.from(/** @type {NumberList} */ (args)) : flatten(entry, /** @type {NamedArgs} */ (args ?? {}));
       const at = e('args')(slots.length);
       if (at === 0 && slots.length > 0) throw fail(STATUS.BAD_CALL);
       new Float64Array(memory.buffer, at, slots.length).set(slots);
@@ -193,11 +223,13 @@ export async function load(source, callbacks = []) {
       const ptr = e('result_ptr')();
       const length = e('result_len')();
       const values = Array.from(new Float64Array(memory.buffer, ptr, length));
+      /** @param {number} i */
       const bits = (i) => new BigUint64Array(memory.buffer.slice(ptr, ptr + length * 8))[i];
       return decode(entry, values, bits);
     };
+    /** @type {Precision} */
     const api = { call: run };
-    for (const entry of TABLE) api[entry.member] = (args) => run(entry.name, args);
+    for (const entry of TABLE) api[entry.member] = (/** @type {CallArgs} */ args) => run(entry.name, args);
     return Object.freeze(api);
   };
 
