@@ -80,7 +80,8 @@ The following table names the 26 functions before the `rm_activity_` prefix.
 The 25 model functions each have an `_f32` form; `unifac_work_len` is shared.
 Parameter order below omits only the final `detail`. A pointer's `_len` counts
 entries, not bytes. `out` for `ln_gamma` holds one result per component (two for binary
-models); scalar `out` holds one value. Array `out_len` must equal `n`.
+models); scalar `out` holds one value. Array `out_len` must equal `n`, or `n * n`
+for the row-major composition derivative matrix `ln_gamma_dn`.
 
 | Function | C parameters before `detail` | Output / units |
 |---|---|---|
@@ -103,11 +104,22 @@ models); scalar `out` holds one value. Array `out_len` must equal `n`.
 | `unifac_dortmund_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
 | `unifac_dortmund_gibbs_excess` | `model, t, x, x_len, work, work_len, out` | gE/(R t), dimensionless |
 | `unifac_work_len` | `n, g, out` | scratch count in a `size_t`, 3 * g + n |
+| `margules_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
+| `margules_stability` | `a12, a21, x1, out` | stability D, dimensionless |
+| `van_laar_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
+| `van_laar_stability` | `a12, a21, x1, out` | stability D, dimensionless |
+| `nrtl_ln_gamma_dn` | `model, t, x, x_len, work, work_len, out, out_len` | n * n derivatives with respect to mole amounts |
+| `regular_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
+| `regular_flory_huggins_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
 
 For Wilson, NRTL and UNIQUAC `ln_gamma`, the minimum scratch length is respectively
 `RM_ACTIVITY_WILSON_WORK * n` (n), `RM_ACTIVITY_NRTL_WORK * n` (2n), and
 `RM_ACTIVITY_UNIQUAC_WORK * n` (n). Both UNIFAC models need
 `rm_activity_unifac_work_len(n, g, &length, detail)` entries for either result.
+NRTL `ln_gamma_dn` also needs `2 * n` scratch entries. Its output, and the regular
+solution derivative outputs, store `d ln gamma_i / d N_j` at index `i * n + j`,
+using the caller's mole amounts. Binary `ln_gamma_dx` differentiates with respect to
+the mole fraction `x1`; stability returns `1 + x1 * d ln gamma_1 / d x1`.
 The other functions have no scratch parameter. `bubble_pressure` and `dew_pressure`
 have no C function because their argument is a Rust closure. `Interaction` and
 `Groups` methods have no C function; callers supply the values in the structs.
