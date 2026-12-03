@@ -8,6 +8,8 @@ import inspect
 import os
 import struct
 import sys
+from itertools import groupby, islice
+from operator import itemgetter
 from pathlib import Path
 
 import pytest
@@ -34,29 +36,29 @@ def decode(text: str) -> list[float]:
     )
 
 
-def cases() -> list[tuple]:
-    """Choose two valid distinct inputs per bound function and precision."""
-    path = os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
-    seen, result = {}, []
-    for fields in (line.split("\t") for line in Path(path).read_text().splitlines()):
-        if fields[0] == "R" and fields[6] == "0" and int(fields[2]) < len(NAMES):
-            _, precision, number, _, arguments, bits, _, _ = fields
-            name = NAMES[int(number)]
-            prior = seen.setdefault((precision, name), set())
-            if (
-                name in dict(_functions.FUNCTIONS)
-                and arguments not in prior
-                and len(prior) < INPUTS_PER_FUNCTION
-            ):
-                result.append((precision, name, decode(arguments), bits))
-                prior.add(arguments)
-    equal(len(result), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
-    return result
+RESULTS = Path(
+    os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+)
+ROWS = {
+    tuple(row[p] for p in (1, 2, 4)): row
+    for row in (line.split("\t") for line in RESULTS.read_text().splitlines())
+    if row[0] == "R"
+    and row[6] == "0"
+    and int(row[2]) < len(NAMES)
+    and NAMES[int(row[2])] in dict(_functions.FUNCTIONS)
+}
+CASES = [
+    row
+    for _, group in groupby(sorted(ROWS.values(), key=itemgetter(1, 2)), key=itemgetter(1, 2))
+    for row in islice(group, INPUTS_PER_FUNCTION)
+]
 
 
-@pytest.mark.parametrize(("precision", "name", "wire", "bits"), cases())
-def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> None:
+@pytest.mark.parametrize("row", CASES)
+def test_core_bits(row: list[str]) -> None:
     """Given Rust inputs, when Python calls C, then bits equal the Rust core run."""
+    _, precision, number, _, wire, bits, _, _ = row
+    wire, name = decode(wire), NAMES[int(number)]
     values, arguments, count = iter(wire), [], 0
 
     def array() -> list[float]:
@@ -106,6 +108,7 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
 
 def test_contract() -> None:
     """Given exports, then stub signatures and Cargo version match."""
+    equal(len(CASES), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
     for name in activity.__all__:
         equal(name in ast.unparse(tree), expected=True)
@@ -117,6 +120,7 @@ def test_contract() -> None:
         s for s in (ROOT / "Cargo.toml").read_text().splitlines() if s.startswith("version = ")
     )
     equal(activity.__version__, ast.literal_eval(version.split("=", 1)[1].strip()))
+    asyncio.run(missing_import())
 
 
 async def missing_import() -> None:
@@ -132,11 +136,6 @@ async def missing_import() -> None:
     equal(process.returncode == 0, expected=False)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
         equal(text in stderr, expected=True)
-
-
-def test_missing_library() -> None:
-    """Run the isolated import check."""
-    asyncio.run(missing_import())
 
 
 if __name__ == "__main__":

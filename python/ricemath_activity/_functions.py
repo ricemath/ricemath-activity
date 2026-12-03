@@ -4,24 +4,21 @@
 import ast
 import ctypes as c
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import field, make_dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
 
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, Detail
 
-
-@dataclass(frozen=True)
-class Interaction:
-    """Caller-provided row-major coefficients; omitted arrays are empty."""
-
-    n: int
-    a: Sequence[float] = ()
-    b: Sequence[float] = ()
-    e: Sequence[float] = ()
-    f: Sequence[float] = ()
-
+Interaction = make_dataclass(
+    "Interaction",
+    [
+        ("n", int),
+        *((p, Sequence[float], field(default=())) for p in ("a", "b", "e", "f")),
+    ],
+    frozen=True,
+)
 
 # The shipped signatures are the single table of public names and Rust parameter order.
 FUNCTIONS = [
