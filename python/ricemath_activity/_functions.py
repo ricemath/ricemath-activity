@@ -50,7 +50,7 @@ FUNCTIONS = [
 def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dict) -> list:
     """Retain native model structs and coefficient buffers for one call."""
     scalar = c.c_float if suffix else c.c_double
-    storage = []
+    storage, model = [], None
 
     def interaction(model: Interaction) -> c.Structure:
         coefficients = [(scalar * len(v))(*v) for v in (model.a, model.b, model.e, model.f)]
@@ -90,7 +90,7 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
             len(arrays["delta"]),
         )
         values["model"] = c.byref(model)
-    return [*storage, locals().get("model")]
+    return [*storage, model]
 
 
 def callback_wrapper(function: Callable, failures: list) -> Callable:
