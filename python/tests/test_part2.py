@@ -141,15 +141,10 @@ def test_model_callback_roundtrip(suffix: str, amount: float) -> None:
         calls.append(tuple(x))
         getattr(activity, "wilson_ln_gamma" + suffix)(model, 350.0, x, model_work, out)
 
-    liquid, vapor, recovered = [amount, 1.0 - amount], [0.0, 0.0], [0.0, 0.0]
-    bubble = getattr(activity, "bubble_pressure" + suffix)([20.0, 80.0], liquid, wilson, vapor)
-    dew = getattr(activity, "dew_pressure" + suffix)(
-        [20.0, 80.0],
-        vapor,
-        wilson,
-        phase_work,
-        recovered,
-    )
+    psat, liquid = [20.0, 80.0], [amount, 1.0 - amount]
+    vapor, recovered = [0.0, 0.0], [0.0, 0.0]
+    bubble = getattr(activity, "bubble_pressure" + suffix)(psat, liquid, wilson, vapor)
+    dew = getattr(activity, "dew_pressure" + suffix)(psat, vapor, wilson, phase_work, recovered)
     tolerance = 1e-5 if suffix else 1e-12
     equal(dew, pytest.approx(bubble, rel=tolerance))
     equal(recovered, pytest.approx(liquid, abs=tolerance))

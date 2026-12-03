@@ -113,13 +113,8 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             for p, v in bound.items()
             if isinstance(v, Sequence)
         }
-        out = arrays.get(
-            "out",
-            (c.c_size_t if name == "unifac_work_len" else scalar)
-            * (2 if "ln_gamma" in name else 1),
-        )
-        if isinstance(out, type):
-            out = out()
+        output_type = c.c_size_t if name == "unifac_work_len" else scalar
+        out = arrays.get("out", (output_type * (2 if "ln_gamma" in name else 1))())
         values = bound | arrays | {"out": out, "detail": c.byref(detail)}
         storage = marshal_model(name, suffix, bound, arrays, values)
         failures = []
