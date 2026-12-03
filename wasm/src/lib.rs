@@ -62,7 +62,7 @@ fn bounded(n: usize, m: usize) -> Result<usize, Fault> {
     n.checked_mul(m).filter(|v| *v <= MAX).ok_or_else(bad)
 }
 #[rustfmt::skip]
-macro_rules! table { ($reader:ident, $table:ident) => { let n = $reader.integer()?; let [a, b, e, f] = [ $reader.slice::<T>()?, $reader.slice()?, $reader.slice()?, $reader.slice()?, ]; let $table = Interaction::new(n, &a, &b, &e, &f)?; }; }
+macro_rules! table { ($reader:ident, $table:ident) => { let n = $reader.integer()?; n.checked_mul(n).ok_or_else(bad)?; let [a, b, e, f] = [ $reader.slice::<T>()?, $reader.slice()?, $reader.slice()?, $reader.slice()?, ]; let $table = Interaction::new(n, &a, &b, &e, &f)?; }; }
 #[rustfmt::skip]
 macro_rules! result { ($out:ident, $value:expr) => { $out.extend($value.into_iter().map(Float::to_f64)) }; }
 /// Call a numbered function with owned scratch space and no model equations.
@@ -100,14 +100,15 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> 
         24 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
         25 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_flory_huggins_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
         26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        27 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(psat.len())?; let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
-        28 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(psat.len())?; let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
+        27 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
+        28 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
         _ => return Err(bad()),
     }
     Ok(())
 }
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
+// SAFETY: the synchronous host import obeys the callback frame contract below.
 unsafe extern "C" {
     fn rm_activity_host_call(slot: u32, x: f64) -> f64;
 }
@@ -210,8 +211,8 @@ mod tests {
         check::<T>(24, &[2.0, 0.0001, 0.0002, 2.0, 18000.0, 21000.0, 310.1, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);4]; regular::regular_ln_gamma_dn(&v,&delta,t,&x,&mut expected).unwrap(); expected });
         check::<T>(25, &[2.0, 0.0001, 0.0002, 2.0, 18000.0, 21000.0, 310.1, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);4]; regular::regular_flory_huggins_ln_gamma_dn(&v,&delta,t,&x,&mut expected).unwrap(); expected });
         check::<T>(26, &[&[2.0, 1.1, 1.7, 2.0, 0.9, 1.3][..], table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &{ let mut expected = vec![T::from_f64(0.0);4]; uniquac::uniquac_ln_gamma_dn(&r,&q,&interaction,t,&x,&mut work,&mut expected).unwrap(); expected });
-        check::<T>(27, &[2.0, 10.1, 20.3, 7.0, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::bubble_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut expected).unwrap(); expected.insert(0,pressure); expected });
-        check::<T>(28, &[2.0, 10.1, 20.3, 7.0, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::dew_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut [T::from_f64(0.0);2],&mut expected).unwrap(); expected.insert(0,pressure); expected });
+        check::<T>(27, &[2.0, 10.1, 20.3, 2.0, 0.3, 0.7, 7.0], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::bubble_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut expected).unwrap(); expected.insert(0,pressure); expected });
+        check::<T>(28, &[2.0, 10.1, 20.3, 2.0, 0.3, 0.7, 7.0], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::dew_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut [T::from_f64(0.0);2],&mut expected).unwrap(); expected.insert(0,pressure); expected });
     }
     #[test]
     fn integer_slots_and_count_edges() {
@@ -238,7 +239,7 @@ mod tests {
                 (10,vec![1.0,-0.1,1.0,18000.0,310.0,1.0],257,"v"),
                 (14,vec![1.0,1.0,1.0,1.1,1.0,0.9,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0],513,"t"),
                 (16,vec![1.0,1.0,1.0,1.1,1.0,0.9,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0,0.0,0.0,1.0],513,"t"),
-                (27,vec![1.0,-1.0,7.0,1.0],257,"psat"),
+                (27,vec![1.0,-1.0,1.0,1.0,7.0],257,"psat"),
             ] {
                 STATE.with(|s| { let mut s=s.borrow_mut(); s.args=args; s.out=vec![123.0]; });
                 assert_eq!(if f32 { run::<f32>(function) } else { run::<f64>(function) },code);
