@@ -1,32 +1,39 @@
 package Math::RiceMath::Activity::FFI;
 use strict;
 use warnings;
-## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
-package Math::RiceMath::Activity::FFI::Detail;
-use FFI::Platypus::Record;
-record_layout_1(
-    qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
-        double expected_value double found_value),
-    'string(32)'  => 'field',
-    'string(128)' => 'reason'
-);
 
-package Math::RiceMath::Activity::FFI::Nrtl;
-use FFI::Platypus::Record;
-record_layout_1(
-    qw(size_t n opaque a size_t a_len opaque b size_t b_len
-        opaque e size_t e_len opaque f size_t f_len opaque alpha size_t alpha_len)
-);
+sub records {
+    require FFI::Platypus::Record;
+    ## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
+    {
 
-package Math::RiceMath::Activity::FFI::Regular;
-use FFI::Platypus::Record;
-record_layout_1(qw(opaque v size_t v_len opaque delta size_t delta_len));
+        package Math::RiceMath::Activity::FFI::Detail;
+        FFI::Platypus::Record::record_layout_1(
+            qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+                double expected_value double found_value),
+            'string(32)'  => 'field',
+            'string(128)' => 'reason'
+        );
+    }
+    {
 
-package Math::RiceMath::Activity::FFI;
+        package Math::RiceMath::Activity::FFI::Nrtl;
+        FFI::Platypus::Record::record_layout_1(
+            qw(size_t n opaque a size_t a_len opaque b size_t b_len
+                opaque e size_t e_len opaque f size_t f_len opaque alpha size_t alpha_len)
+        );
+    }
+    {
+
+        package Math::RiceMath::Activity::FFI::Regular;
+        FFI::Platypus::Record::record_layout_1(
+            qw(opaque v size_t v_len opaque delta size_t delta_len));
+    }
+    return;
+}
+
 use File::Basename qw(dirname);
 use File::Spec;
-use FFI::Platypus;
-use FFI::Platypus::Buffer qw(scalar_to_buffer);
 use Math::RiceMath::Activity::Error;
 my $ffi;
 my @classes = qw(UnknownError InvalidInput NoValue NotConverged NullPointer Panic UnknownError);
@@ -48,8 +55,12 @@ sub library {
                 . ( defined $override ? $override : '(unset)' )
                 . "; fallback=$fallback" );
     }
-    $ffi = FFI::Platypus->new( api => 2 );
-    $ffi->lib($path);
+    require FFI::Platypus;
+    require FFI::Platypus::Buffer;
+    records();
+    my $loaded = FFI::Platypus->new( api => 2 );
+    $loaded->lib($path);
+    $ffi = $loaded;
     return $ffi;
 }
 
@@ -59,7 +70,7 @@ sub buffer {
 
     # Even empty C slices require a nonnull address.
     $keep->[-1] = "\0" if !length $keep->[-1];
-    my ($pointer) = scalar_to_buffer( $keep->[-1] );
+    my ($pointer) = FFI::Platypus::Buffer::scalar_to_buffer( $keep->[-1] );
     return $pointer;
 }
 
@@ -133,7 +144,7 @@ sub binding {
 
             # Keep the record alive until the native call returns.
             push @keep, ${$model};
-            ( $call[0] ) = scalar_to_buffer( $keep[-1] );
+            ( $call[0] ) = FFI::Platypus::Buffer::scalar_to_buffer( $keep[-1] );
             if ( defined $work ) {
                 push @call, buffer( $work, 'd', \@keep ), scalar @{$work};
                 $work_buffer = $#keep;
