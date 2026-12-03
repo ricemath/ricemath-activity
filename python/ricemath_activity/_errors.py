@@ -7,15 +7,13 @@ from ._native import LIB, Detail
 
 ErrorKind = IntEnum(
     "ErrorKind",
-    {
-        "OK": 0,
-        "INVALID_INPUT": 1,
-        "NO_VALUE": 2,
-        "NOT_CONVERGED": 3,
-        "NULL_POINTER": 4,
-        "PANIC": 5,
-        "UNKNOWN_ERROR": 6,
-    },
+    dict(
+        zip(
+            ("OK INVALID_INPUT NO_VALUE NOT_CONVERGED NULL_POINTER PANIC UNKNOWN_ERROR").split(),
+            range(7),
+            strict=True,
+        )
+    ),
 )
 
 

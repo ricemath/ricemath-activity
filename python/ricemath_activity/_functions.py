@@ -28,8 +28,10 @@ for _prefix, _names, _params in (
     ("nrtl", "ln_gamma_dn ln_gamma gibbs_excess", "tau alpha t x"),
     (
         "regular",
-        "ln_gamma gibbs_excess flory_huggins_ln_gamma "
-        "flory_huggins_gibbs_excess ln_gamma_dn flory_huggins_ln_gamma_dn",
+        (
+            "ln_gamma gibbs_excess flory_huggins_ln_gamma "
+            "flory_huggins_gibbs_excess ln_gamma_dn flory_huggins_ln_gamma_dn"
+        ),
         "v delta t x",
     ),
 ):
