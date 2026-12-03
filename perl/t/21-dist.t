@@ -14,7 +14,8 @@ use Test2::V0;
 
 sub run_capture {
     my (@cmd) = @_;
-    my $pid = eval { open3( my $in, my $out, undef, @cmd ) } or return q{};
+    my ( $in, $out );
+    my $pid = eval { open3( $in, $out, undef, @cmd ) } or return q{};
     local $/ = undef;
     my $text = <$out>;
     waitpid $pid, 0;
