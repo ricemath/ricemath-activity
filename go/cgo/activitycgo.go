@@ -2,78 +2,90 @@
 
 package activitycgo
 
-/*
-#cgo CFLAGS: -I${SRCDIR}/../../capi/include
-#cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_activity_capi.a -ldl -lpthread -lm
-#include "ricemath_activity.h"
-// Model structs cross the Go boundary by value; their pointers refer only to numeric arrays.
-static int32_t invoke(int op, double t, double a, double b,
- rm_activity_unifac u, const double *p, size_t np, const double *q, size_t nq,
- const double *x, size_t nx, double *w, size_t nw, double *out, size_t no,
- rm_activity_error_detail *d) {
- rm_activity_nrtl nr = {u.psi, p, np};
- rm_activity_uniquac uq = {u.psi, p, np, q, nq};
- rm_activity_regular rg = {p, np, q, nq};
- switch (op) {
- case 0: return rm_activity_margules_ln_gamma(a, b, t, out, d);
- case 1: return rm_activity_margules_gibbs_excess(a, b, t, out, d);
- case 2: return rm_activity_van_laar_ln_gamma(a, b, t, out, d);
- case 3: return rm_activity_van_laar_gibbs_excess(a, b, t, out, d);
- case 4: return rm_activity_wilson_ln_gamma(&u.psi, t, x, nx, w, nw, out, no, d);
- case 5: return rm_activity_wilson_gibbs_excess(&u.psi, t, x, nx, out, d);
- case 6: return rm_activity_nrtl_ln_gamma(&nr, t, x, nx, w, nw, out, no, d);
- case 7: return rm_activity_nrtl_gibbs_excess(&nr, t, x, nx, out, d);
- case 8: return rm_activity_uniquac_ln_gamma(&uq, t, x, nx, w, nw, out, no, d);
- case 9: return rm_activity_uniquac_gibbs_excess(&uq, t, x, nx, out, d);
- case 10: return rm_activity_regular_ln_gamma(&rg, t, x, nx, out, no, d);
- case 11: return rm_activity_regular_gibbs_excess(&rg, t, x, nx, out, d);
- case 12: return rm_activity_regular_flory_huggins_ln_gamma(&rg, t, x, nx, out, no, d);
- case 13: return rm_activity_regular_flory_huggins_gibbs_excess(&rg, t, x, nx, out, d);
- case 14: return rm_activity_unifac_ln_gamma(&u, t, x, nx, w, nw, out, no, d);
- case 15: return rm_activity_unifac_gibbs_excess(&u, t, x, nx, w, nw, out, d);
- case 16: return rm_activity_unifac_dortmund_ln_gamma(&u, t, x, nx, w, nw, out, no, d);
- case 17: return rm_activity_unifac_dortmund_gibbs_excess(&u, t, x, nx, w, nw, out, d);
- default: return RM_ACTIVITY_UNKNOWN_ERROR;
- }
-}
-static int32_t invoke_f32(int op, float t, float a, float b,
- rm_activity_unifac_f32 u, const float *p, size_t np, const float *q, size_t nq,
- const float *x, size_t nx, double *w, size_t nw, float *out, size_t no,
- rm_activity_error_detail *d) {
- rm_activity_nrtl_f32 nr = {u.psi, p, np};
- rm_activity_uniquac_f32 uq = {u.psi, p, np, q, nq};
- rm_activity_regular_f32 rg = {p, np, q, nq};
- switch (op) {
- case 0: return rm_activity_margules_ln_gamma_f32(a, b, t, out, d);
- case 1: return rm_activity_margules_gibbs_excess_f32(a, b, t, out, d);
- case 2: return rm_activity_van_laar_ln_gamma_f32(a, b, t, out, d);
- case 3: return rm_activity_van_laar_gibbs_excess_f32(a, b, t, out, d);
- case 4: return rm_activity_wilson_ln_gamma_f32(&u.psi, t, x, nx, w, nw, out, no, d);
- case 5: return rm_activity_wilson_gibbs_excess_f32(&u.psi, t, x, nx, out, d);
- case 6: return rm_activity_nrtl_ln_gamma_f32(&nr, t, x, nx, w, nw, out, no, d);
- case 7: return rm_activity_nrtl_gibbs_excess_f32(&nr, t, x, nx, out, d);
- case 8: return rm_activity_uniquac_ln_gamma_f32(&uq, t, x, nx, w, nw, out, no, d);
- case 9: return rm_activity_uniquac_gibbs_excess_f32(&uq, t, x, nx, out, d);
- case 10: return rm_activity_regular_ln_gamma_f32(&rg, t, x, nx, out, no, d);
- case 11: return rm_activity_regular_gibbs_excess_f32(&rg, t, x, nx, out, d);
- case 12: return rm_activity_regular_flory_huggins_ln_gamma_f32(&rg, t, x, nx, out, no, d);
- case 13: return rm_activity_regular_flory_huggins_gibbs_excess_f32(&rg, t, x, nx, out, d);
- case 14: return rm_activity_unifac_ln_gamma_f32(&u, t, x, nx, w, nw, out, no, d);
- case 15: return rm_activity_unifac_gibbs_excess_f32(&u, t, x, nx, w, nw, out, d);
- case 16: return rm_activity_unifac_dortmund_ln_gamma_f32(&u, t, x, nx, w, nw, out, no, d);
- case 17: return rm_activity_unifac_dortmund_gibbs_excess_f32(&u, t, x, nx, w, nw, out, d);
- default: return RM_ACTIVITY_UNKNOWN_ERROR;
- }
-}
-*/
-import "C"
-
 import (
+	/*
+	   #cgo CFLAGS: -I${SRCDIR}/../../capi/include
+	   #cgo LDFLAGS: ${SRCDIR}/../../target/release/libricemath_activity_capi.a -ldl -lpthread -lm
+	   #include "ricemath_activity.h"
+	   // Model structs cross the Go boundary by value; their pointers refer only to numeric arrays.
+	   static int32_t invoke(int op, double t, double a, double b,
+
+	   	 rm_activity_unifac u, const double *p, size_t np, const double *q, size_t nq,
+	   	 const double *x, size_t nx, double *w, size_t nw, double *out, size_t no,
+	   	 rm_activity_error_detail *d) {
+	   	 rm_activity_nrtl nr = {u.psi, p, np};
+	   	 rm_activity_uniquac uq = {u.psi, p, np, q, nq};
+	   	 rm_activity_regular rg = {p, np, q, nq};
+	   	 switch (op) {
+	   	 case 0: return rm_activity_margules_ln_gamma(a, b, t, out, d);
+	   	 case 1: return rm_activity_margules_gibbs_excess(a, b, t, out, d);
+	   	 case 2: return rm_activity_van_laar_ln_gamma(a, b, t, out, d);
+	   	 case 3: return rm_activity_van_laar_gibbs_excess(a, b, t, out, d);
+	   	 case 4: return rm_activity_wilson_ln_gamma(&u.psi, t, x, nx, w, nw, out, no, d);
+	   	 case 5: return rm_activity_wilson_gibbs_excess(&u.psi, t, x, nx, out, d);
+	   	 case 6: return rm_activity_nrtl_ln_gamma(&nr, t, x, nx, w, nw, out, no, d);
+	   	 case 7: return rm_activity_nrtl_gibbs_excess(&nr, t, x, nx, out, d);
+	   	 case 8: return rm_activity_uniquac_ln_gamma(&uq, t, x, nx, w, nw, out, no, d);
+	   	 case 9: return rm_activity_uniquac_gibbs_excess(&uq, t, x, nx, out, d);
+	   	 case 10: return rm_activity_regular_ln_gamma(&rg, t, x, nx, out, no, d);
+	   	 case 11: return rm_activity_regular_gibbs_excess(&rg, t, x, nx, out, d);
+	   	 case 12: return rm_activity_regular_flory_huggins_ln_gamma(&rg, t, x, nx, out, no, d);
+	   	 case 13: return rm_activity_regular_flory_huggins_gibbs_excess(&rg, t, x, nx, out, d);
+	   	 case 14: return rm_activity_unifac_ln_gamma(&u, t, x, nx, w, nw, out, no, d);
+	   	 case 15: return rm_activity_unifac_gibbs_excess(&u, t, x, nx, w, nw, out, d);
+	   	 case 16: return rm_activity_unifac_dortmund_ln_gamma(&u, t, x, nx, w, nw, out, no, d);
+	   	 case 17: return rm_activity_unifac_dortmund_gibbs_excess(&u, t, x, nx, w, nw, out, d);
+	   	 default: return RM_ACTIVITY_UNKNOWN_ERROR;
+	   	 }
+	   	}
+
+	   static int32_t invoke_f32(int op, float t, float a, float b,
+
+	   	 rm_activity_unifac_f32 u, const float *p, size_t np, const float *q, size_t nq,
+	   	 const float *x, size_t nx, double *w, size_t nw, float *out, size_t no,
+	   	 rm_activity_error_detail *d) {
+	   	 rm_activity_nrtl_f32 nr = {u.psi, p, np};
+	   	 rm_activity_uniquac_f32 uq = {u.psi, p, np, q, nq};
+	   	 rm_activity_regular_f32 rg = {p, np, q, nq};
+	   	 switch (op) {
+	   	 case 0: return rm_activity_margules_ln_gamma_f32(a, b, t, out, d);
+	   	 case 1: return rm_activity_margules_gibbs_excess_f32(a, b, t, out, d);
+	   	 case 2: return rm_activity_van_laar_ln_gamma_f32(a, b, t, out, d);
+	   	 case 3: return rm_activity_van_laar_gibbs_excess_f32(a, b, t, out, d);
+	   	 case 4: return rm_activity_wilson_ln_gamma_f32(&u.psi, t, x, nx, w, nw, out, no, d);
+	   	 case 5: return rm_activity_wilson_gibbs_excess_f32(&u.psi, t, x, nx, out, d);
+	   	 case 6: return rm_activity_nrtl_ln_gamma_f32(&nr, t, x, nx, w, nw, out, no, d);
+	   	 case 7: return rm_activity_nrtl_gibbs_excess_f32(&nr, t, x, nx, out, d);
+	   	 case 8: return rm_activity_uniquac_ln_gamma_f32(&uq, t, x, nx, w, nw, out, no, d);
+	   	 case 9: return rm_activity_uniquac_gibbs_excess_f32(&uq, t, x, nx, out, d);
+	   	 case 10: return rm_activity_regular_ln_gamma_f32(&rg, t, x, nx, out, no, d);
+	   	 case 11: return rm_activity_regular_gibbs_excess_f32(&rg, t, x, nx, out, d);
+	   	 case 12: return rm_activity_regular_flory_huggins_ln_gamma_f32(&rg, t, x, nx, out, no, d);
+	   	 case 13: return rm_activity_regular_flory_huggins_gibbs_excess_f32(&rg, t, x, nx, out, d);
+	   	 case 14: return rm_activity_unifac_ln_gamma_f32(&u, t, x, nx, w, nw, out, no, d);
+	   	 case 15: return rm_activity_unifac_gibbs_excess_f32(&u, t, x, nx, w, nw, out, d);
+	   	 case 16: return rm_activity_unifac_dortmund_ln_gamma_f32(&u, t, x, nx, w, nw, out, no, d);
+	   	 case 17: return rm_activity_unifac_dortmund_gibbs_excess_f32(&u, t, x, nx, w, nw, out, d);
+	   	 default: return RM_ACTIVITY_UNKNOWN_ERROR;
+	   	 }
+	   	}
+	*/
+	"C"
 	"fmt"
 	"strings"
+	"unsafe"
 
 	activity "github.com/ricemath/ricemath-activity-rust/go"
 )
+
+// pointer supplies a nonnull, aligned numeric address even for an empty slice.
+// C borrows it only for the duration of the call and always receives the actual length.
+func pointer[T any](v []T) unsafe.Pointer {
+	if len(v) == 0 {
+		return unsafe.Pointer(new(T))
+	}
+	return unsafe.Pointer(&v[0])
+}
 
 type request[T activity.Float] struct {
 	interaction  *activity.Interaction[T]
@@ -114,7 +126,8 @@ func result(code C.int32_t, d *C.rm_activity_error_detail, op int) error {
 }
 
 func execute[T activity.Float](op int, r request[T]) error {
-	if sizeOf[T]() == 4 {
+	var z T
+	if unsafe.Sizeof(z) == 4 {
 		return execute32(op, r)
 	}
 	return execute64(op, r)
