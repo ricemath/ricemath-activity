@@ -23,13 +23,6 @@ NAMES = [
 ]
 
 
-def verify(actual: object, expected: object) -> None:
-    """Compare observables without conflicting assertion lints."""
-    if actual != expected:
-        message = f"{actual!r} != {expected!r}"
-        raise AssertionError(message)
-
-
 def decode(text: str) -> list[float]:
     """Decode the hex from one Rust core run, never type reference values."""
     return (
@@ -57,7 +50,7 @@ def cases() -> list[tuple[str, str, list[float], str]]:
         if arguments not in prior and len(prior) < LIMIT:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
-    verify(len(result), 68)
+    assert len(result) == 68
     return result
 
 
@@ -89,7 +82,7 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*arguments)
     result = result if isinstance(result, tuple) else (result,)
     fmt = "<f" if precision == "f32" else "<d"
-    verify([struct.pack(fmt, v) for v in result], [struct.pack(fmt, v) for v in decode(bits)])
+    assert [struct.pack(fmt, v) for v in result] == [struct.pack(fmt, v) for v in decode(bits)]
 
 
 @pytest.mark.parametrize(
@@ -106,13 +99,12 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
         error = caught.value
-        verify((error.status, error.name, error.position), (status, field, position))
-        verify(error.kind_name, "invalid_input")
-        verify(
-            error.reason,
-            "must be finite" if field == "a12" else "must be finite and greater than 0",
+        assert (error.status, error.name, error.position) == (status, field, position)
+        assert error.kind_name == "invalid_input"
+        assert error.reason == (
+            "must be finite" if field == "a12" else "must be finite and greater than 0"
         )
-        verify(isinstance(error, ValueError), expected=True)
+        assert isinstance(error, ValueError)
 
 
 def test_contract() -> None:
@@ -125,18 +117,18 @@ def test_contract() -> None:
     }
     for name in activity.__all__:
         if name in functions:
-            verify(list(inspect.signature(getattr(activity, name)).parameters), functions[name])
+            assert list(inspect.signature(getattr(activity, name)).parameters) == functions[name]
         else:
-            verify(name in ast.unparse(tree), expected=True)
-    verify(activity.__version__ in (ROOT / "Cargo.toml").read_text(), expected=True)
-    verify(c.sizeof(_native.Detail), 208)
+            assert name in ast.unparse(tree)
+    assert activity.__version__ in (ROOT / "Cargo.toml").read_text()
+    assert c.sizeof(_native.Detail) == 208
     for name in functions:
         function = getattr(activity, name)
-        verify(function.__name__, name)
-        verify(bool(function.__doc__), expected=True)
-        verify(function.__signature__, inspect.signature(function))
+        assert function.__name__ == name
+        assert function.__doc__
+        assert function.__signature__ == inspect.signature(function)
     model = activity.Interaction(1)
-    verify((model.b, model.e, model.f), ((), (), ()))
+    assert (model.b, model.e, model.f) == ((), (), ())
 
 
 async def missing_import() -> tuple[int | None, bytes]:
@@ -155,6 +147,6 @@ async def missing_import() -> tuple[int | None, bytes]:
 def test_missing_library() -> None:
     """Given a missing explicit path, import fails and names both loader locations."""
     status, stderr = asyncio.run(missing_import())
-    verify(status != 0, expected=True)
+    assert status != 0
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        verify(text in stderr, expected=True)
+        assert text in stderr

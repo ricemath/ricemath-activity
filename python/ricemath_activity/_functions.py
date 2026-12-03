@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from inspect import Parameter, Signature
 
 from ._errors import check
-from ._native import LIB, PROTOTYPES, STRUCTS, Detail
+from ._native import LIB, STRUCTS, Detail
 
 
 @dataclass(frozen=True)
@@ -21,22 +21,24 @@ class Interaction:
     f: Sequence[float] = ()
 
 
-FUNCTIONS = [
-    (
-        name.removeprefix("rm_activity_"),
-        "a12 a21 x1"
-        if "margules" in name or "van_laar" in name
-        else ("tau alpha t x" if "nrtl" in name else "v delta t x")
-        + (" work" if "nrtl_ln_gamma" in name else "")
-        + (" out" if "ln_gamma" in name else ""),
-    )
-    for name, _, _ in PROTOTYPES
-    if not name.endswith("_f32")
-    and any(
-        name.startswith("rm_activity_" + model)
-        for model in ("margules", "van_laar", "nrtl", "regular")
-    )
-]
+FUNCTIONS = (
+    [
+        (name, "a12 a21 x1")
+        for name in ["margules_ln_gamma", "margules_gibbs_excess", "van_laar_ln_gamma", "van_laar_gibbs_excess", "margules_ln_gamma_dx", "margules_stability", "van_laar_ln_gamma_dx", "van_laar_stability"]
+    ]
+    + [
+        ("nrtl_" + name, "tau alpha t x" + tail)
+        for name, tail in (
+            ("ln_gamma_dn", " work out"),
+            ("ln_gamma", " work out"),
+            ("gibbs_excess", ""),
+        )
+    ]
+    + [
+        ("regular_" + name, "v delta t x" + (" out" if "ln_gamma" in name else ""))
+        for name in ["ln_gamma", "gibbs_excess", "flory_huggins_ln_gamma", "flory_huggins_gibbs_excess", "ln_gamma_dn", "flory_huggins_ln_gamma_dn"]
+    ]
+)
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
