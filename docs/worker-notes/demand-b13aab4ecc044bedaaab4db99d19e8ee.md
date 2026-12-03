@@ -6,3 +6,4 @@ Focused validation passed: 133 Python tests in 0.84 seconds; configured ruff che
 Added nonideal Wilson callback roundtrips for both widths and compositions, exercising nested C calls and scratch-buffer propagation.
 All 137 Python tests passed in 1.09 seconds after adding callback roundtrips; ruff remains clean. Awaiting full gate.
 Gate passed workspace tests, C ABI tests, fixture replay, and documentation examples; no_std checks are progressing without failures.
+Gate passed no_std host and microcontroller builds, generated-header checks, and all 229 C smoke checks. Remaining language-binding checks running.
