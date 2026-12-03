@@ -7,7 +7,7 @@ use core::ffi::c_char;
 extern crate std;
 use ricemath_activity::{
     Error, Float, Groups, Interaction, binary, nrtl, regular, unifac, unifac_dortmund, uniquac,
-    wilson,
+    vle, wilson,
 };
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -568,6 +568,50 @@ model_helper!(unifac_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, x), (grou
 model_helper!(unifac_dortmund_ln_gamma_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_dortmund::unifac_dortmund_ln_gamma(&groups, &psi, t, x, work, out));
 #[rustfmt::skip]
 model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, unifac_dortmund::unifac_dortmund_gibbs_excess(&groups, &psi, t, x, work));
+/// Activity callback: write n logarithms, return zero on success or NaN on failure.
+/// Pointers are valid only during the synchronous call and must not be retained.
+pub type RmActivityCallback<T> = Option<unsafe extern "C" fn(*const T, usize, *mut T) -> T>;
+
+unsafe fn phase<T: Float>(
+    (psat, psat_len): (*const T, usize),
+    (composition, composition_len): (*const T, usize),
+    ln_gamma: RmActivityCallback<T>,
+    (work, work_len): (*mut T, usize),
+    (fractions, fractions_len): (*mut T, usize),
+    out: *mut T,
+) -> Result<(), Error> {
+    // SAFETY: export checked nulls; caller supplies readable input arrays.
+    let psat = unsafe { slice(psat, psat_len) };
+    // SAFETY: composition spans its stated readable length.
+    let composition = unsafe { slice(composition, composition_len) };
+    // SAFETY: fractions is writable, exclusive and disjoint from inputs.
+    let fractions = unsafe { slice_mut(fractions, fractions_len) };
+    let callback = |x: &[T], lg: &mut [T]| {
+        // SAFETY: callback is nonnull, synchronous, and receives live disjoint slices.
+        let result = unsafe {
+            ln_gamma.ok_or(Error::NoValue {
+                reason: "missing callback",
+            })?(x.as_ptr(), x.len(), lg.as_mut_ptr())
+        };
+        if result.to_f64().is_finite() {
+            Ok(())
+        } else {
+            Err(Error::NoValue {
+                reason: "activity callback failed",
+            })
+        }
+    };
+    let result = if work.is_null() {
+        vle::bubble_pressure(psat, composition, callback, fractions)
+    } else {
+        // SAFETY: dew export checked work; caller supplies exclusive scratch storage.
+        let work = unsafe { slice_mut(work, work_len) };
+        vle::dew_pressure(psat, composition, callback, work, fractions)
+    };
+    // SAFETY: out is writable for one scalar and disjoint from all other arrays.
+    unsafe { put(out, result) }
+}
+
 #[rustfmt::skip]
 macro_rules! abi {
     (nrtl, $t:ty) => { *const RmActivityNrtl<$t> };
@@ -575,6 +619,8 @@ macro_rules! abi {
     (regular, $t:ty) => { *const RmActivityRegular<$t> };
     (unifac, $t:ty) => { *const RmActivityUnifac<$t> };
 
+    (callback, $t:ty) => { RmActivityCallback<$t> };
+    (scratch, $t:ty) => { *mut $t };
     (val, $t:ty) => { $t };
     (len, $t:ty) => { usize };
     (arr, $t:ty) => { *const $t };
@@ -595,6 +641,7 @@ macro_rules! null {
     // SAFETY: caller supplies a readable model whenever nonnull.
     (unifac, $a:ident) => { unsafe { missing($a, stringify!($a)) } };
 
+    (callback, $a:ident) => { $a.is_none().then_some(stringify!($a)) };
     (val, $a:ident) => { None };
     (len, $a:ident) => { None };
     // SAFETY: the C caller guarantees a readable table when nonnull.
@@ -706,6 +753,15 @@ export!("NRTL composition derivatives (no unit), t in K.", rm_activity_nrtl_ln_g
 export!("Regular solution composition derivatives (no unit), t in K.", rm_activity_regular_ln_gamma_dn, rm_activity_regular_ln_gamma_dn_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_ln_gamma_dn_c(model, t, x, x_len, out, out_len));
 #[rustfmt::skip]
 export!("Regular solution composition derivatives (no unit), t in K.", rm_activity_regular_flory_huggins_ln_gamma_dn, rm_activity_regular_flory_huggins_ln_gamma_dn_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_flory_huggins_ln_gamma_dn_c(model, t, x, x_len, out, out_len));
+
+#[rustfmt::skip]
+model_helper!(uniquac_ln_gamma_dn_c, RmActivityUniquac, uniquac [?], (t, x), (tau, r, q), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, uniquac::uniquac_ln_gamma_dn(r, q, &tau, t, x, work, out));
+#[rustfmt::skip]
+export!("UNIQUAC composition derivatives (no unit), t in K.", rm_activity_uniquac_ln_gamma_dn, rm_activity_uniquac_ln_gamma_dn_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_dn_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Bubble pressure and vapor fractions, in the caller pressure unit.", rm_activity_bubble_pressure, rm_activity_bubble_pressure_f32, (psat: arr, psat_len: len, x: arr, x_len: len, ln_gamma: callback, y: buf, y_len: len, out: out), phase((psat, psat_len), (x, x_len), ln_gamma, (core::ptr::null_mut(), 0), (y, y_len), out));
+#[rustfmt::skip]
+export!("Dew pressure and liquid fractions, in the caller pressure unit.", rm_activity_dew_pressure, rm_activity_dew_pressure_f32, (psat: arr, psat_len: len, y: arr, y_len: len, ln_gamma: callback, work: scratch, work_len: len, x: buf, x_len: len, out: out), phase((psat, psat_len), (y, y_len), ln_gamma, (work, work_len), (x, x_len), out));
 
 #[cfg(test)]
 #[rustfmt::skip]

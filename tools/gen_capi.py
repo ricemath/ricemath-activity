@@ -47,7 +47,8 @@ extern "C" {
  * Units: t in K, mole amounts x normalized internally, volumes in m^3/mol,
  * solubility parameters in Pa^(1/2), ln gamma and gE/(R t) dimensionless.
  * Interaction coefficients: a and e dimensionless, b in K, f in 1/K.
- * bubble_pressure and dew_pressure have no C function.
+ * Activity callbacks write n logarithms synchronously, returning zero on success
+ * or NaN on failure. Pointers must not be retained. Dew scratch uses the result type.
  */
 """
 
@@ -69,6 +70,8 @@ def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
                   "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t", "c_char": "char"}
     if rust in primitives:
         return primitives[rust]
+    if rust in {"RmActivityCallback<$t>", "RmActivityCallback<T>"}:
+        return "rm_activity_callback" + ("_f32" if scalar == "float" else "")
     base = re.sub(r"<(?:T|\$t)>", "", rust)
     if base in structs and rust == base + ("<$t>" if "$t" in rust else "<T>"):
         return snake(base) + ("_f32" if scalar == "float" else "")
@@ -163,6 +166,9 @@ def generate(source: str) -> str:
     """Parse every counted boundary item before producing any output."""
     source = re.split(r"#\[cfg\(test\)\]\s*(?:#\[[^\n]+\]\s*)?mod tests", source)[0]
     lines = [PREAMBLE.rstrip()]
+    for scalar, suffix in (("double", ""), ("float", "_f32")):
+        lines.append(f"typedef {scalar} (*rm_activity_callback{suffix})"
+                     f"(const {scalar} *, size_t, {scalar} *);")
     names: set[str] = set()
 
     def emit(name: str, declaration: str) -> None:
