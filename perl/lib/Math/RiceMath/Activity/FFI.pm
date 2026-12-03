@@ -231,7 +231,7 @@ sub model_call {
     return ( $model, $t, buffer( $x, $format, $keep ), scalar @{$x} );
 }
 
-sub part3 {
+sub part3_options {
     my ( $name, $f32 ) = @_;
     my $length = $name =~ /work_len/xms;
     my $phase = $name =~ /(?:bubble|dew)_pressure/xms;
@@ -241,6 +241,12 @@ sub part3 {
     my $type = $f32 ? 'float' : 'double';
     my $format = $length ? 'J' : $f32 ? 'f' : 'd';
     my $work_format = $phase ? $format : 'd';
+    return ( $length, $phase, $scalar, $scratch, $type, $format, $work_format );
+}
+
+sub part3 {
+    my ( $name, $f32 ) = @_;
+    my ( $length, $phase, $scalar, $scratch, $type, $format, $work_format ) = part3_options( $name, $f32 );
     my @types = part3_types( $length, $phase, $type, $scratch, $scalar );
     $name .= '_f32' if $f32 && !$length;
     my $native;
