@@ -2,28 +2,14 @@
 """Given core calls, verify the remaining Python models and VLE callbacks."""
 
 import inspect
-import os
 import struct
 from itertools import groupby, islice
 from operator import itemgetter
-from pathlib import Path
 
 import pytest
 import ricemath_activity as activity
 
-RESULTS = Path(os.environ.get("RICEMATH_ACTIVITY_RESULTS", "target/python/fixture_results.tsv"))
-
-
-def equal(actual: object, expected: object) -> None:
-    """Report a mismatched result."""
-    if actual != expected:
-        pytest.fail(f"{actual!r} != {expected!r}")
-
-
-def decode(text: str) -> list[float]:
-    """Read hex bits emitted by the Rust core reference runner."""
-    return [struct.unpack(">d", bytes.fromhex(h))[0] for h in text.split(",")]
-
+from .test_part1 import RESULTS, decode, equal
 
 NAMES = {
     4: "wilson_ln_gamma",
@@ -152,31 +138,22 @@ def test_pressure_bits(row: str) -> None:
     equal([struct.pack(fmt, v).hex() for v in [result, *output]], bits)
 
 
-@pytest.mark.parametrize("number", [4, 8, 14, 16])
+@pytest.mark.parametrize("number", [4, 8, 14, 16, 27, 28])
 @pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_model_errors(number: int, suffix: str) -> None:
-    """Given invalid temperature, then each module keeps the C code and detail."""
-    row = next(row for row in CASES if int(row[2]) == number)
-    name, arguments = arguments_for(row)
-    arguments["t"] = -1.0
+def test_errors(number: int, suffix: str) -> None:
+    """Given invalid inputs, then all five modules retain the C code and detail."""
+    if number < 27:
+        name, args = arguments_for(next(row for row in CASES if int(row[2]) == number))
+        args["t"] = -1.0
+        expected = (513, "t", "must be finite and greater than 0", 1)
+    else:
+        name = "bubble_pressure" if number == 27 else "dew_pressure"
+        args = {"psat": [-1.0], "ln_gamma": ideal, "x": [1.0], "y": [1.0]}
+        if number == 28:
+            args["work"] = [0.0]
+        expected = (257, "psat", "must be finite and greater than 0", 0)
     with pytest.raises(activity.InvalidInputError) as caught:
-        getattr(activity, name + suffix)(**arguments)
+        getattr(activity, name + suffix)(**args)
     equal(
-        tuple(getattr(caught.value, p) for p in ("status", "name", "reason", "position")),
-        (513, "t", "must be finite and greater than 0", 1),
-    )
-
-
-@pytest.mark.parametrize("name", ["bubble_pressure", "dew_pressure"])
-@pytest.mark.parametrize("suffix", ["", "_f32"])
-def test_pressure_errors(name: str, suffix: str) -> None:
-    """Given invalid saturation pressure, then VLE keeps the C error details."""
-    args = ([-1.0], [1.0], ideal, [0.0])
-    if name == "dew_pressure":
-        args += ([0.0],)
-    with pytest.raises(activity.InvalidInputError) as caught:
-        getattr(activity, name + suffix)(*args)
-    equal(
-        tuple(getattr(caught.value, p) for p in ("status", "name", "reason", "position")),
-        (257, "psat", "must be finite and greater than 0", 0),
+        tuple(getattr(caught.value, p) for p in ("status", "name", "reason", "position")), expected
     )
