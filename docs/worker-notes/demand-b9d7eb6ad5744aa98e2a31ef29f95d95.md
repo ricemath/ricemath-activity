@@ -4,3 +4,4 @@ Run focused Python checks and the declared tools/gate.sh gate before handing bac
 Found duplicated ABI metadata in ctypes; replace it with declarations from the generated header and retain export-order checks.
 Focused ctypes tests pass (73 tests); resolving static export typing and reducing repeated metadata before the full gate.
 Pyright and vulture now pass. Gate Python lint now uses the existing ALL config directly; redundant CLI select overrides configured exceptions on this Ruff version.
+The full gate is running. A ctypes detail-class identity mismatch introduced during reduction was fixed; all 73 focused tests pass again.
