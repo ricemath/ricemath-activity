@@ -4,10 +4,10 @@ import "math"
 
 // UnifacWorkLen returns the dimensionless scratch length 3*g + n in float64 entries
 // for either original UNIFAC function. It cannot fail.
-func UnifacWorkLen(n int, g int) int { return 3*g + n }
+func UnifacWorkLen(n, g int) int { return 3*g + n }
 
 // unifacChecked checks psi, t, x and work in this order and returns t and sum(x).
-func unifacChecked[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, work []float64) (float64, float64, error) {
+func unifacChecked[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, work []float64) (temperature, amountSum float64, err error) {
 	if e := modelLength("psi", psi.Count(), groups.MainGroups(), true); e != nil {
 		return 0, 0, e
 	}
@@ -87,7 +87,7 @@ func unifacResidual[T Float](groups *Groups[T], psi *Interaction[T], t float64, 
 	}
 }
 
-func unifacSizes[T Float](groups *Groups[T], i int) (float64, float64) {
+func unifacSizes[T Float](groups *Groups[T], i int) (volume, surface float64) {
 	g, r, q := groups.Subgroups(), 0.0, 0.0
 	for k, nu := range groups.Nu()[i*g : (i+1)*g] {
 		r += float64(toF64(nu) * toF64(groups.R()[k]))
@@ -96,7 +96,7 @@ func unifacSizes[T Float](groups *Groups[T], i int) (float64, float64) {
 	return r, q
 }
 
-func unifacSizeSums[T Float](groups *Groups[T], x []T, s float64) (float64, float64, float64) {
+func unifacSizeSums[T Float](groups *Groups[T], x []T, s float64) (volumeSum, surfaceSum, dortmundSum float64) {
 	rs, qs, ws := 0.0, 0.0, 0.0
 	for j, xj := range x {
 		r, q := unifacSizes(groups, j)
@@ -126,7 +126,7 @@ func unifacRun[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, work
 		return 0, e
 	}
 	if out != nil {
-		if e = modelLength("out", len(out), groups.Components(), true); e != nil {
+		if e := modelLength("out", len(out), groups.Components(), true); e != nil {
 			return 0, e
 		}
 	}

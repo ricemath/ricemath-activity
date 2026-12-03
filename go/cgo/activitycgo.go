@@ -66,9 +66,8 @@ static int32_t invoke_f32(int op, float t, float a, float b,
  }
 }
 */
-import "C"
-
 import (
+	"C"
 	"fmt"
 	"strings"
 	"unsafe"
@@ -235,7 +234,7 @@ func VanLaarGibbsExcess(a, b, x float64) (float64, error) {
 }
 
 // WilsonLnGamma calls the corresponding Rust model; units and errors match activity.
-func WilsonLnGamma(lambda *activity.Interaction[float64], t float64, x []float64, work []float64, out []float64) error {
+func WilsonLnGamma(lambda *activity.Interaction[float64], t float64, x, work, out []float64) error {
 	err := execute(4, request[float64]{interaction: lambda, t: t, x: x, work: work, out: out})
 	return err
 }
@@ -248,7 +247,7 @@ func WilsonGibbsExcess(lambda *activity.Interaction[float64], t float64, x []flo
 }
 
 // NrtlLnGamma calls the corresponding Rust model; units and errors match activity.
-func NrtlLnGamma(tau *activity.Interaction[float64], alpha []float64, t float64, x []float64, work []float64, out []float64) error {
+func NrtlLnGamma(tau *activity.Interaction[float64], alpha []float64, t float64, x, work, out []float64) error {
 	err := execute(6, request[float64]{interaction: tau, p: alpha, t: t, x: x, work: work, out: out})
 	return err
 }
@@ -261,7 +260,7 @@ func NrtlGibbsExcess(tau *activity.Interaction[float64], alpha []float64, t floa
 }
 
 // UniquacLnGamma calls the corresponding Rust model; units and errors match activity.
-func UniquacLnGamma(r, q []float64, tau *activity.Interaction[float64], t float64, x []float64, work []float64, out []float64) error {
+func UniquacLnGamma(r, q []float64, tau *activity.Interaction[float64], t float64, x, work, out []float64) error {
 	err := execute(8, request[float64]{interaction: tau, p: r, q: q, t: t, x: x, work: work, out: out})
 	return err
 }
@@ -274,7 +273,7 @@ func UniquacGibbsExcess(r, q []float64, tau *activity.Interaction[float64], t fl
 }
 
 // RegularLnGamma calls the corresponding Rust model; units and errors match activity.
-func RegularLnGamma(v, delta []float64, t float64, x []float64, out []float64) error {
+func RegularLnGamma(v, delta []float64, t float64, x, out []float64) error {
 	err := execute(10, request[float64]{p: v, q: delta, t: t, x: x, out: out})
 	return err
 }
@@ -287,7 +286,7 @@ func RegularGibbsExcess(v, delta []float64, t float64, x []float64) (float64, er
 }
 
 // RegularFloryHugginsLnGamma calls the corresponding Rust model; units and errors match activity.
-func RegularFloryHugginsLnGamma(v, delta []float64, t float64, x []float64, out []float64) error {
+func RegularFloryHugginsLnGamma(v, delta []float64, t float64, x, out []float64) error {
 	err := execute(12, request[float64]{p: v, q: delta, t: t, x: x, out: out})
 	return err
 }
@@ -300,26 +299,26 @@ func RegularFloryHugginsGibbsExcess(v, delta []float64, t float64, x []float64) 
 }
 
 // UnifacLnGamma calls the corresponding Rust model; units and errors match activity.
-func UnifacLnGamma(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x []float64, work []float64, out []float64) error {
+func UnifacLnGamma(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x, work, out []float64) error {
 	err := execute(14, request[float64]{groups: groups, interaction: psi, t: t, x: x, work: work, out: out})
 	return err
 }
 
 // UnifacGibbsExcess calls the corresponding Rust model; units and errors match activity.
-func UnifacGibbsExcess(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x []float64, work []float64) (float64, error) {
+func UnifacGibbsExcess(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x, work []float64) (float64, error) {
 	var out [1]float64
 	err := execute(15, request[float64]{groups: groups, interaction: psi, t: t, x: x, work: work, out: out[:]})
 	return out[0], err
 }
 
 // UnifacDortmundLnGamma calls the corresponding Rust model; units and errors match activity.
-func UnifacDortmundLnGamma(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x []float64, work []float64, out []float64) error {
+func UnifacDortmundLnGamma(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x, work, out []float64) error {
 	err := execute(16, request[float64]{groups: groups, interaction: psi, t: t, x: x, work: work, out: out})
 	return err
 }
 
 // UnifacDortmundGibbsExcess calls the corresponding Rust model; units and errors match activity.
-func UnifacDortmundGibbsExcess(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x []float64, work []float64) (float64, error) {
+func UnifacDortmundGibbsExcess(groups *activity.Groups[float64], psi *activity.Interaction[float64], t float64, x, work []float64) (float64, error) {
 	var out [1]float64
 	err := execute(17, request[float64]{groups: groups, interaction: psi, t: t, x: x, work: work, out: out[:]})
 	return out[0], err
@@ -393,7 +392,7 @@ func UniquacGibbsExcessF32(r, q []float32, tau *activity.Interaction[float32], t
 }
 
 // RegularLnGammaF32 calls the corresponding Rust model; units and errors match activity.
-func RegularLnGammaF32(v, delta []float32, t float32, x []float32, out []float32) error {
+func RegularLnGammaF32(v, delta []float32, t float32, x, out []float32) error {
 	err := execute(10, request[float32]{p: v, q: delta, t: t, x: x, out: out})
 	return err
 }
@@ -406,7 +405,7 @@ func RegularGibbsExcessF32(v, delta []float32, t float32, x []float32) (float32,
 }
 
 // RegularFloryHugginsLnGammaF32 calls the corresponding Rust model; units and errors match activity.
-func RegularFloryHugginsLnGammaF32(v, delta []float32, t float32, x []float32, out []float32) error {
+func RegularFloryHugginsLnGammaF32(v, delta []float32, t float32, x, out []float32) error {
 	err := execute(12, request[float32]{p: v, q: delta, t: t, x: x, out: out})
 	return err
 }
