@@ -6,7 +6,8 @@ from enum import IntEnum
 from ._native import LIB, Detail
 
 ErrorKind = IntEnum(
-    "ErrorKind", {LIB.rm_activity_error_kind_name(code).decode().upper(): code for code in range(7)}
+    "ErrorKind",
+    {LIB.rm_activity_error_kind_name(code).decode().upper(): code for code in range(7)},
 )
 
 
