@@ -12,7 +12,16 @@ const MAX: usize = 16_777_216;
 /// Stable function numbers, preserving the current C export order first.
 #[rustfmt::skip]
 pub const FUNCTION_NAMES: [&CStr; 29] = [
-    c"margules_ln_gamma", c"margules_gibbs_excess", c"van_laar_ln_gamma", c"van_laar_gibbs_excess", c"wilson_ln_gamma", c"wilson_gibbs_excess", c"nrtl_ln_gamma", c"nrtl_gibbs_excess", c"uniquac_ln_gamma", c"uniquac_gibbs_excess", c"regular_ln_gamma", c"regular_gibbs_excess", c"regular_flory_huggins_ln_gamma", c"regular_flory_huggins_gibbs_excess", c"unifac_ln_gamma", c"unifac_gibbs_excess", c"unifac_dortmund_ln_gamma", c"unifac_dortmund_gibbs_excess", c"unifac_work_len", c"margules_ln_gamma_dx", c"margules_stability", c"van_laar_ln_gamma_dx", c"van_laar_stability", c"nrtl_ln_gamma_dn", c"regular_ln_gamma_dn", c"regular_flory_huggins_ln_gamma_dn", c"uniquac_ln_gamma_dn", c"bubble_pressure", c"dew_pressure",
+    c"margules_ln_gamma", c"margules_gibbs_excess", c"van_laar_ln_gamma",
+    c"van_laar_gibbs_excess", c"wilson_ln_gamma", c"wilson_gibbs_excess",
+    c"nrtl_ln_gamma", c"nrtl_gibbs_excess", c"uniquac_ln_gamma",
+    c"uniquac_gibbs_excess", c"regular_ln_gamma", c"regular_gibbs_excess",
+    c"regular_flory_huggins_ln_gamma", c"regular_flory_huggins_gibbs_excess", c"unifac_ln_gamma",
+    c"unifac_gibbs_excess", c"unifac_dortmund_ln_gamma", c"unifac_dortmund_gibbs_excess",
+    c"unifac_work_len", c"margules_ln_gamma_dx", c"margules_stability",
+    c"van_laar_ln_gamma_dx", c"van_laar_stability", c"nrtl_ln_gamma_dn",
+    c"regular_ln_gamma_dn", c"regular_flory_huggins_ln_gamma_dn", c"uniquac_ln_gamma_dn",
+    c"bubble_pressure", c"dew_pressure",
 ];
 /// Wire error or unchanged core error.
 #[derive(Debug)]
@@ -28,7 +37,24 @@ impl From<Error> for Fault { fn from(e: Error) -> Self { Self::Core(e) } }
 fn bad() -> Fault { Fault::BadCall("invalid argument list") }
 struct Reader<'a>(&'a [f64]);
 #[rustfmt::skip]
-impl Reader<'_> { fn scalar<T: Float>(&mut self) -> Result<T, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(T::from_f64(*v)) } fn integer(&mut self) -> Result<usize, Fault> { let value = self.scalar::<f64>()?; let n = value.to_string().parse::<usize>().map_err(|_| bad())?; if n > MAX { return Err(bad()); } Ok(n) } fn slice<T: Float>(&mut self) -> Result<Vec<T>, Fault> { let n = self.integer()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(convert(v)) } fn tail<T: Float>(&mut self) -> Vec<T> { let v = convert(self.0); self.0 = &[]; v } }
+impl Reader<'_> {
+    fn scalar<T: Float>(&mut self) -> Result<T, Fault> { let (v, rest) = self.0.split_first().ok_or_else(bad)?; self.0 = rest; Ok(T::from_f64(*v)) }
+    fn integer(&mut self) -> Result<usize, Fault> { let value = self.scalar::<f64>()?; let n = value.to_string().parse::<usize>().map_err(|_| bad())?; if n > MAX { return Err(bad()); } Ok(n) }
+    fn slice<T: Float>(&mut self) -> Result<Vec<T>, Fault> { let n = self.integer()?; let (v, rest) = self.0.split_at_checked(n).ok_or_else(bad)?; self.0 = rest; Ok(convert(v)) }
+    fn tail<T: Float>(&mut self, n: usize) -> Result<Vec<T>, Fault> { if self.0.len() != n { return Err(bad()); } let v = convert(self.0); self.0 = &[]; Ok(v) } }
+#[rustfmt::skip]
+fn wide(value: f64) -> Result<usize, Fault> {
+    if let Ok(n) = value.to_string().parse::<usize>() { return Ok(n); }
+    let n = value.to_bits();
+    if n <= (1_u64 << 53) { return Err(bad()); }
+    usize::try_from(n).map_err(|_| bad())
+}
+#[rustfmt::skip]
+fn integer_result(value: usize) -> Result<f64, Fault> {
+    let n = u64::try_from(value).map_err(|_| bad())?;
+    if n > (1_u64 << 53) { return Ok(f64::from_bits(n)); }
+    value.to_string().parse().map_err(|_| bad())
+}
 fn convert<T: Float>(v: &[f64]) -> Vec<T> {
     v.iter().copied().map(T::from_f64).collect()
 }
@@ -43,7 +69,7 @@ macro_rules! result { ($out:ident, $value:expr) => { $out.extend($value.into_ite
 /// # Errors
 /// Returns `BadCall` for malformed wire data, otherwise the original core error.
 #[rustfmt::skip]
-pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> { out.clear(); if args.len() > MAX { return Err(bad()); } let mut r = Reader(args); let mut values = Vec::new(); dispatch::<T>(function, &mut r, &mut values)?; if !r.0.is_empty() { return Err(bad()); } *out = values; Ok(()) }
+pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> { out.clear(); if args.len() > MAX || (matches!(function, 0..=3 | 19..=22) && args.len() != 3) || (function == 18 && args.len() != 2) { return Err(bad()); } let mut r = Reader(args); let mut values = Vec::new(); dispatch::<T>(function, &mut r, &mut values)?; if !r.0.is_empty() { return Err(bad()); } *out = values; Ok(()) }
 #[rustfmt::skip]
 fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> Result<(), Fault> {
     match function {
@@ -51,31 +77,31 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> 
         1 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); out.push(binary::margules_gibbs_excess(a,b,x)?.to_f64()); }
         2 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); result!(out, binary::van_laar_ln_gamma(a,b,x)?); }
         3 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); out.push(binary::van_laar_gibbs_excess(a,b,x)?.to_f64()); }
-        4 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); n]; wilson::wilson_ln_gamma(&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        5 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); out.push(wilson::wilson_gibbs_excess(&model,t,&x)?.to_f64()); }
-        6 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = model.count(); let mut work = vec![0.0; bounded(n, 2)?]; let mut values = vec![T::from_f64(0.0); n]; nrtl::nrtl_ln_gamma(&model,&alpha,t,&x,&mut work,&mut values)?; result!(out, values); }
-        7 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(); out.push(nrtl::nrtl_gibbs_excess(&model,&alpha,t,&x)?.to_f64()); }
-        8 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); n]; uniquac::uniquac_ln_gamma(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        9 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); out.push(uniquac::uniquac_gibbs_excess(&v,&q,&model,t,&x)?.to_f64()); }
-        10 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = v.len(); let mut values = vec![T::from_f64(0.0); n]; regular::regular_ln_gamma(&v,&d,t,&x,&mut values)?; result!(out, values); }
-        11 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); out.push(regular::regular_gibbs_excess(&v,&d,t,&x)?.to_f64()); }
-        12 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = v.len(); let mut values = vec![T::from_f64(0.0); n]; regular::regular_flory_huggins_ln_gamma(&v,&d,t,&x,&mut values)?; result!(out, values); }
-        13 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); out.push(regular::regular_flory_huggins_gibbs_excess(&v,&d,t,&x)?.to_f64()); }
-        14 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; let mut values = vec![T::from_f64(0.0); n]; unifac::unifac_ln_gamma(&groups,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        15 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; out.push(unifac::unifac_gibbs_excess(&groups,&model,t,&x,&mut work)?.to_f64()); }
-        16 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; let mut values = vec![T::from_f64(0.0); n]; unifac_dortmund::unifac_dortmund_ln_gamma(&groups,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        17 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; out.push(unifac_dortmund::unifac_dortmund_gibbs_excess(&groups,&model,t,&x,&mut work)?.to_f64()); }
-        18 => { let (n,g) = (r.integer()?, r.integer()?); out.push(f64::from_bits(u64::try_from(unifac::unifac_work_len(n,g)).map_err(|_| bad())?)); }
+        4 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); n]; wilson::wilson_ln_gamma(&model,t,&x,&mut work,&mut values)?; result!(out, values); }
+        5 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; out.push(wilson::wilson_gibbs_excess(&model,t,&x)?.to_f64()); }
+        6 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 2)?]; let mut values = vec![T::from_f64(0.0); n]; nrtl::nrtl_ln_gamma(&model,&alpha,t,&x,&mut work,&mut values)?; result!(out, values); }
+        7 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; out.push(nrtl::nrtl_gibbs_excess(&model,&alpha,t,&x)?.to_f64()); }
+        8 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); n]; uniquac::uniquac_ln_gamma(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
+        9 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; out.push(uniquac::uniquac_gibbs_excess(&v,&q,&model,t,&x)?.to_f64()); }
+        10 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); n]; regular::regular_ln_gamma(&v,&d,t,&x,&mut values)?; result!(out, values); }
+        11 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; out.push(regular::regular_gibbs_excess(&v,&d,t,&x)?.to_f64()); }
+        12 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); n]; regular::regular_flory_huggins_ln_gamma(&v,&d,t,&x,&mut values)?; result!(out, values); }
+        13 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; out.push(regular::regular_flory_huggins_gibbs_excess(&v,&d,t,&x)?.to_f64()); }
+        14 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(groups.components())?; let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; let mut values = vec![T::from_f64(0.0); n]; unifac::unifac_ln_gamma(&groups,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
+        15 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(groups.components())?; let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; out.push(unifac::unifac_gibbs_excess(&groups,&model,t,&x,&mut work)?.to_f64()); }
+        16 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(groups.components())?; let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; let mut values = vec![T::from_f64(0.0); n]; unifac_dortmund::unifac_dortmund_ln_gamma(&groups,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
+        17 => { let (n,m) = (r.integer()?,r.integer()?); let (v,q) = (r.slice::<T>()?,r.slice::<T>()?); let main = r.slice::<f64>()?.iter().map(|v| Reader(&[*v]).integer()).collect::<Result<Vec<_>,_>>()?; let nu = r.slice::<T>()?; bounded(n,v.len())?; let groups = Groups::new(n,m,&v,&q,&main,&nu)?; table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(groups.components())?; let n = groups.components(); let mut work = vec![0.0; unifac::unifac_work_len(n,v.len())]; out.push(unifac_dortmund::unifac_dortmund_gibbs_excess(&groups,&model,t,&x,&mut work)?.to_f64()); }
+        18 => { let (n,g) = (wide(r.scalar::<f64>()?)?, wide(r.scalar::<f64>()?)?); g.checked_mul(3).and_then(|v| v.checked_add(n)).ok_or_else(bad)?; out.push(integer_result(unifac::unifac_work_len(n,g))?); }
         19 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); result!(out, binary::margules_ln_gamma_dx(a,b,x)?); }
         20 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); out.push(binary::margules_stability(a,b,x)?.to_f64()); }
         21 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); result!(out, binary::van_laar_ln_gamma_dx(a,b,x)?); }
         22 => { let (a,b,x) = (r.scalar::<T>()?, r.scalar()?, r.scalar()?); out.push(binary::van_laar_stability(a,b,x)?.to_f64()); }
-        23 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = model.count(); let mut work = vec![0.0; bounded(n, 2)?]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; nrtl::nrtl_ln_gamma_dn(&model,&alpha,t,&x,&mut work,&mut values)?; result!(out, values); }
-        24 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
-        25 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_flory_huggins_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
-        26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(); let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
-        27 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(); let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
-        28 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(); let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
+        23 => { table!(r, model); let alpha = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 2)?]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; nrtl::nrtl_ln_gamma_dn(&model,&alpha,t,&x,&mut work,&mut values)?; result!(out, values); }
+        24 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
+        25 => { let (v,d) = (r.slice::<T>()?, r.slice::<T>()?); let t = r.scalar::<T>()?; let x = r.tail::<T>(v.len())?; let n = v.len(); let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; regular::regular_flory_huggins_ln_gamma_dn(&v,&d,t,&x,&mut values)?; result!(out, values); }
+        26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
+        27 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(psat.len())?; let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
+        28 => { let psat = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; let x = r.tail::<T>(psat.len())?; let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
         _ => return Err(bad()),
     }
     Ok(())
@@ -91,7 +117,7 @@ fn callback<T: Float>(slot: u32, x: &[T], lg: &mut [T]) -> Result<(), Error> { l
     // SAFETY: the host reads the frame and writes its output half during this call only.
 let status = unsafe { rm_activity_host_call(slot, f64::from(address(frame.as_ptr()))) };
     #[cfg(not(target_arch = "wasm32"))]
-let status = { let _ = slot; 0.0 }; if status != 0.0 { return Err(Error::NoValue { reason: "host callback failed", }); } for (v, value) in lg.iter_mut().zip(frame.iter().skip(1 + x.len())) { *v = T::from_f64(*value); } Ok(()) }
+let status = { let _ = slot; if cfg!(test) { 0.0 } else { f64::NAN } }; if status != 0.0 { return Err(Error::NoValue { reason: "host callback failed", }); } for (v, value) in lg.iter_mut().zip(frame.iter().skip(1 + x.len())) { *v = T::from_f64(*value); } Ok(()) }
 #[rustfmt::skip]
 const ZERO: RmActivityErrorDetail = RmActivityErrorDetail { code: 0, set: 0, expected: 0, found: 0, index: 0, expected_value: 0.0, found_value: 0.0, field: [0; 32], reason: [0; 128], };
 #[rustfmt::skip]
@@ -175,7 +201,7 @@ mod tests {
         check::<T>(15, &[groups_wire.as_slice(), table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &[unifac::unifac_gibbs_excess(&groups,&interaction,t,&x,&mut work).unwrap()]);
         check::<T>(16, &[groups_wire.as_slice(), table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &{ let mut expected = vec![T::from_f64(0.0);2]; unifac_dortmund::unifac_dortmund_ln_gamma(&groups,&interaction,t,&x,&mut work,&mut expected).unwrap(); expected });
         check::<T>(17, &[groups_wire.as_slice(), table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &[unifac_dortmund::unifac_dortmund_gibbs_excess(&groups,&interaction,t,&x,&mut work).unwrap()]);
-        check::<f64>(18, &[2.0, 2.0], &[f64::from_bits(8)]);
+        check::<f64>(18, &[2.0, 2.0], &[8.0]);
         check::<T>(19, &[0.7, 1.3, 0.3], &binary::margules_ln_gamma_dx(a,b,z).unwrap());
         check::<T>(20, &[0.7, 1.3, 0.3], &[binary::margules_stability(a,b,z).unwrap()]);
         check::<T>(21, &[0.7, 1.3, 0.3], &binary::van_laar_ln_gamma_dx(a,b,z).unwrap());
@@ -186,6 +212,15 @@ mod tests {
         check::<T>(26, &[&[2.0, 1.1, 1.7, 2.0, 0.9, 1.3][..], table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &{ let mut expected = vec![T::from_f64(0.0);4]; uniquac::uniquac_ln_gamma_dn(&r,&q,&interaction,t,&x,&mut work,&mut expected).unwrap(); expected });
         check::<T>(27, &[2.0, 10.1, 20.3, 7.0, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::bubble_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut expected).unwrap(); expected.insert(0,pressure); expected });
         check::<T>(28, &[2.0, 10.1, 20.3, 7.0, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::dew_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut [T::from_f64(0.0);2],&mut expected).unwrap(); expected.insert(0,pressure); expected });
+    }
+    #[test]
+    fn integer_slots_and_count_edges() {
+        assert_eq!(integer_result(8).unwrap().to_bits(),8.0_f64.to_bits());
+        let wide_value=(1_u64<<53)+1;
+        if let Ok(n)=usize::try_from(wide_value) { assert_eq!(integer_result(n).unwrap().to_bits(),wide_value); assert_eq!(wide(f64::from_bits(wide_value)).unwrap(),n); }
+        assert!(wide(-1.0).is_err());
+        let mut out=vec![1.0];
+        for args in [&[1.0,0.0,0.0,0.0,0.0,300.0][..], &[1.0,0.0,0.0,0.0,0.0,300.0,1.0,1.0][..]] { assert!(matches!(call::<f64>(4,args,&mut out),Err(Fault::BadCall(_)))); assert_eq!(out.len(),0); }
     }
     #[test]
     fn all_core_bits() {
