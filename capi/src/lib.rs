@@ -573,20 +573,17 @@ model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, 
 pub type RmActivityCallback<T> = Option<unsafe extern "C" fn(*const T, usize, *mut T) -> T>;
 
 unsafe fn phase<T: Float>(
-    psat: *const T,
-    psat_len: usize,
-    composition: *const T,
-    composition_len: usize,
+    (psat, psat_len): (*const T, usize),
+    (composition, composition_len): (*const T, usize),
     ln_gamma: RmActivityCallback<T>,
-    work: *mut T,
-    work_len: usize,
-    fractions: *mut T,
-    fractions_len: usize,
+    (work, work_len): (*mut T, usize),
+    (fractions, fractions_len): (*mut T, usize),
     out: *mut T,
 ) -> Result<(), Error> {
     // SAFETY: export checked nulls; caller supplies readable input arrays.
-    let (psat, composition) =
-        unsafe { (slice(psat, psat_len), slice(composition, composition_len)) };
+    let psat = unsafe { slice(psat, psat_len) };
+    // SAFETY: composition spans its stated readable length.
+    let composition = unsafe { slice(composition, composition_len) };
     // SAFETY: fractions is writable, exclusive and disjoint from inputs.
     let fractions = unsafe { slice_mut(fractions, fractions_len) };
     let callback = |x: &[T], lg: &mut [T]| {
@@ -762,9 +759,9 @@ model_helper!(uniquac_ln_gamma_dn_c, RmActivityUniquac, uniquac [?], (t, x), (ta
 #[rustfmt::skip]
 export!("UNIQUAC composition derivatives (no unit), t in K.", rm_activity_uniquac_ln_gamma_dn, rm_activity_uniquac_ln_gamma_dn_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_dn_c(model, t, x, x_len, work, work_len, out, out_len));
 #[rustfmt::skip]
-export!("Bubble pressure and vapor fractions, in the caller pressure unit.", rm_activity_bubble_pressure, rm_activity_bubble_pressure_f32, (psat: arr, psat_len: len, x: arr, x_len: len, ln_gamma: callback, y: buf, y_len: len, out: out), phase(psat, psat_len, x, x_len, ln_gamma, core::ptr::null_mut(), 0, y, y_len, out));
+export!("Bubble pressure and vapor fractions, in the caller pressure unit.", rm_activity_bubble_pressure, rm_activity_bubble_pressure_f32, (psat: arr, psat_len: len, x: arr, x_len: len, ln_gamma: callback, y: buf, y_len: len, out: out), phase((psat, psat_len), (x, x_len), ln_gamma, (core::ptr::null_mut(), 0), (y, y_len), out));
 #[rustfmt::skip]
-export!("Dew pressure and liquid fractions, in the caller pressure unit.", rm_activity_dew_pressure, rm_activity_dew_pressure_f32, (psat: arr, psat_len: len, y: arr, y_len: len, ln_gamma: callback, work: scratch, work_len: len, x: buf, x_len: len, out: out), phase(psat, psat_len, y, y_len, ln_gamma, work, work_len, x, x_len, out));
+export!("Dew pressure and liquid fractions, in the caller pressure unit.", rm_activity_dew_pressure, rm_activity_dew_pressure_f32, (psat: arr, psat_len: len, y: arr, y_len: len, ln_gamma: callback, work: scratch, work_len: len, x: buf, x_len: len, out: out), phase((psat, psat_len), (y, y_len), ln_gamma, (work, work_len), (x, x_len), out));
 
 #[cfg(test)]
 #[rustfmt::skip]

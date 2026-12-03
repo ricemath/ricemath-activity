@@ -57,7 +57,7 @@ def ideal(_x: list[float], out: list[float]) -> None:
 
 def arguments_for(row: list[str]) -> tuple[str, dict]:
     """Given two inputs per width, then all returned and output bits equal Rust."""
-    _, precision, number, _, wire, bits, _, _ = row
+    _, _, number, _, wire, _, _, _ = row
     name, values = NAMES[int(number)], iter(decode(wire))
 
     def array() -> list[float]:

@@ -47,10 +47,9 @@ FUNCTIONS = [
 ]
 
 
-def marshal_model(
-    name: str, suffix: str, scalar: type, bound: dict, arrays: dict, values: dict
-) -> list:
+def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dict) -> list:
     """Retain native model structs and coefficient buffers for one call."""
+    scalar = c.c_float if suffix else c.c_double
     storage = []
 
     def interaction(model: Interaction) -> c.Structure:
@@ -135,7 +134,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
         if isinstance(out, type):
             out = out()
         values = bound | arrays | {"out": out, "detail": c.byref(detail)}
-        storage = marshal_model(name, suffix, scalar, bound, arrays, values)
+        storage = marshal_model(name, suffix, bound, arrays, values)
         failures = []
         if pressure:
             storage.append(
