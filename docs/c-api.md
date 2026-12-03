@@ -1,6 +1,6 @@
 # C library
 
-`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 18 model
+`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 25 model
 functions, in f64 and f32, return the bits of the corresponding Rust result; it also
 exports `unifac_work_len`. The library is not published. Caller inputs provide the
 model and group parameters; no published parameter database is included.
@@ -76,11 +76,12 @@ Volumes `v` are positive, in m^3/mol; `delta` is nonnegative, in Pa^(1/2).
 `ln gamma` and the returned excess Gibbs energy `gE/(R t)` are dimensionless.
 Multiply the latter by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol.
 
-The following table names the 19 functions before the `rm_activity_` prefix.
-The 18 model functions each have an `_f32` form; `unifac_work_len` is shared.
+The following table names the 26 functions before the `rm_activity_` prefix.
+The 25 model functions each have an `_f32` form; `unifac_work_len` is shared.
 Parameter order below omits only the final `detail`. A pointer's `_len` counts
 entries, not bytes. `out` for `ln_gamma` holds one result per component (two for binary
-models); scalar `out` holds one value. Array `out_len` must equal `n`.
+models); scalar `out` holds one value. Array `out_len` must equal `n`, or `n * n`
+for the row-major composition derivative matrix `ln_gamma_dn`.
 
 | Function | C parameters before `detail` | Output / units |
 |---|---|---|
@@ -103,11 +104,22 @@ models); scalar `out` holds one value. Array `out_len` must equal `n`.
 | `unifac_dortmund_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
 | `unifac_dortmund_gibbs_excess` | `model, t, x, x_len, work, work_len, out` | gE/(R t), dimensionless |
 | `unifac_work_len` | `n, g, out` | scratch count in a `size_t`, 3 * g + n |
+| `margules_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
+| `margules_stability` | `a12, a21, x1, out` | stability D, dimensionless |
+| `van_laar_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
+| `van_laar_stability` | `a12, a21, x1, out` | stability D, dimensionless |
+| `nrtl_ln_gamma_dn` | `model, t, x, x_len, work, work_len, out, out_len` | n * n derivatives with respect to mole amounts |
+| `regular_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
+| `regular_flory_huggins_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
 
 For Wilson, NRTL and UNIQUAC `ln_gamma`, the minimum scratch length is respectively
 `RM_ACTIVITY_WILSON_WORK * n` (n), `RM_ACTIVITY_NRTL_WORK * n` (2n), and
 `RM_ACTIVITY_UNIQUAC_WORK * n` (n). Both UNIFAC models need
 `rm_activity_unifac_work_len(n, g, &length, detail)` entries for either result.
+NRTL `ln_gamma_dn` also needs `2 * n` scratch entries. Its output, and the regular
+solution derivative outputs, store `d ln gamma_i / d N_j` at index `i * n + j`,
+using the caller's mole amounts. Binary `ln_gamma_dx` differentiates with respect to
+the mole fraction `x1`; stability returns `1 + x1 * d ln gamma_1 / d x1`.
 The other functions have no scratch parameter. `bubble_pressure` and `dew_pressure`
 have no C function because their argument is a Rust closure. `Interaction` and
 `Groups` methods have no C function; callers supply the values in the structs.
@@ -213,3 +225,12 @@ regular ln_gamma: 0.563776664262778 0.125283703169506
 wilson gibbs_excess_f32: 0.323573
 error: 513 kind=1 invalid_input position=1 field=t
 ```
+
+## Composition derivatives and stability
+
+Appended in both precisions: `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
+(two outputs), `margules_stability`, `van_laar_stability` (one output), with
+`a12, a21, x1, out, detail`. `nrtl_ln_gamma_dn` takes the same arguments as
+`nrtl_ln_gamma`; `regular_ln_gamma_dn` and `regular_flory_huggins_ln_gamma_dn`
+take those of `regular_ln_gamma`. Their `out_len` is `n*n`, a row-major matrix of
+`sum(x) * d(ln gamma_i)/dN_j`. NRTL scratch remains at least `2*n` doubles.
