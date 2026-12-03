@@ -1,12 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
-from collections.abc import MutableSequence as _M
-from collections.abc import Sequence as _S
+from collections.abc import MutableSequence as _Mutable
+from collections.abc import Sequence as _Sequence
 from typing import TypeAlias
-
-_F = float
-_V: TypeAlias = _S[_F]
-_O: TypeAlias = _M[_F]
-_R: TypeAlias = _F | tuple[_F, ...]
 
 from ._errors import ActivityError as ActivityError
 from ._errors import ErrorKind as ErrorKind
@@ -18,6 +13,11 @@ from ._errors import PanicError as PanicError
 from ._errors import UnknownError as UnknownError
 from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
+
+_F = float
+_V: TypeAlias = _Sequence[_F]
+_O: TypeAlias = _Mutable[_F]
+_R: TypeAlias = _F | tuple[_F, ...]
 
 __version__: str
 

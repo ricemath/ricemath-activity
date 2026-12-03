@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Activity models backed by the repository C library (Python 3.10+)."""
 
-from . import _functions
+from . import _functions, _native
+from ._native import LibraryNotFoundError as LibraryNotFoundError
 from ._errors import ActivityError as ActivityError
 from ._errors import ErrorKind as ErrorKind
 from ._errors import InvalidInputError as InvalidInputError
@@ -15,7 +16,7 @@ from ._functions import Interaction as Interaction
 for _name, _parameters in _functions.FUNCTIONS:
     for _suffix in ("", "_f32"):
         globals()[_name + _suffix] = getattr(_functions, _name + _suffix)
-__version__ = LIB.rm_activity_version().decode()
+__version__ = _native.LIB.rm_activity_version().decode()
 __all__ = [
     "ActivityError",
     "ErrorKind",
