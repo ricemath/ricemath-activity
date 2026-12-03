@@ -90,10 +90,12 @@ printf "margules ln gamma: %.6f %.6f\n", @{$margules};
 
 printf "van Laar gE/RT: %.6f\n", van_laar_gibbs_excess( 1.0, 1.5, 0.4 );
 
-printf "regular gE/RT: %.6f\n", regular_gibbs_excess( [ 50.0, 80.0 ], [ 15.0, 18.0 ], 300.0, [ 0.4, 0.6 ] );
+printf "regular gE/RT: %.6f\n",
+    regular_gibbs_excess( [ 50.0, 80.0 ], [ 15.0, 18.0 ], 300.0, [ 0.4, 0.6 ] );
 
 my $tau = { n => 2, a => [ 0.0, 0.5, 0.3, 0.0 ] };
-my $nrtl = nrtl_ln_gamma( $tau, [ 0.0, 0.3, 0.3, 0.0 ], 300.0, [ 0.4, 0.6 ], [ (0) x 4 ], [ (0) x 2 ] );
+my $nrtl
+    = nrtl_ln_gamma( $tau, [ 0.0, 0.3, 0.3, 0.0 ], 300.0, [ 0.4, 0.6 ], [ (0) x 4 ], [ (0) x 2 ] );
 printf "nrtl ln gamma: %.6f %.6f\n", @{$nrtl};
 
 printf "margules stability: %.6f\n", margules_stability( 1.0, 1.5, 0.4 );
