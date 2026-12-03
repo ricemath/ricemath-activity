@@ -1,0 +1,211 @@
+// JavaScript wrapper of the activity WebAssembly module (see docs/wasm.md).
+// It computes nothing: every number comes from the module.
+
+/** Error kinds of the C library, plus the wire error of the module. */
+export const STATUS = Object.freeze({
+  OK: 0,
+  INVALID_INPUT: 1,
+  NO_VALUE: 2,
+  NOT_CONVERGED: 3,
+  NULL_POINTER: 4,
+  PANIC: 5,
+  UNKNOWN_ERROR: 6,
+  BAD_CALL: 100,
+});
+
+/** Error of a module call. */
+export class ActivityError extends Error {
+  /**
+   * @param {number} status C error code (kind in the low byte), or 100.
+   * @param {string} code Kind name, for example `invalid_input`.
+   * @param {string} input Name of the input in the detail record.
+   * @param {string} reason Reason text of the detail record.
+   */
+  constructor(status, code, input, reason) {
+    super(`${code}${input ? ` (${input})` : ''}${reason ? `: ${reason}` : ''}`);
+    this.name = 'ActivityError';
+    this.status = status;
+    this.code = code;
+    this.input = input;
+    this.reason = reason;
+  }
+}
+
+// Argument tokens: `name` is one slot, `name[]` is a length slot and its values,
+// `name...` is the rest of the list. Results: `name` one slot, `name[]` the rest,
+// `name#` an integer slot.
+const I = 'n a[] b[] e[] f[]';
+const G = 'n m r[] q[] main[] nu[] psiN a[] b[] e[] f[]';
+const B = 'a12 a21 x1';
+/** Member, function name, argument names, result fields. */
+const TABLE = [
+  ['margulesLnGamma', 'margules_ln_gamma', B, 'ln_gamma[]'],
+  ['margulesGibbsExcess', 'margules_gibbs_excess', B, 'gibbs_excess'],
+  ['vanLaarLnGamma', 'van_laar_ln_gamma', B, 'ln_gamma[]'],
+  ['vanLaarGibbsExcess', 'van_laar_gibbs_excess', B, 'gibbs_excess'],
+  ['wilsonLnGamma', 'wilson_ln_gamma', `${I} t x...`, 'ln_gamma[]'],
+  ['wilsonGibbsExcess', 'wilson_gibbs_excess', `${I} t x...`, 'gibbs_excess'],
+  ['nrtlLnGamma', 'nrtl_ln_gamma', `${I} alpha[] t x...`, 'ln_gamma[]'],
+  ['nrtlGibbsExcess', 'nrtl_gibbs_excess', `${I} alpha[] t x...`, 'gibbs_excess'],
+  ['uniquacLnGamma', 'uniquac_ln_gamma', `r[] q[] ${I} t x...`, 'ln_gamma[]'],
+  ['uniquacGibbsExcess', 'uniquac_gibbs_excess', `r[] q[] ${I} t x...`, 'gibbs_excess'],
+  ['regularLnGamma', 'regular_ln_gamma', 'v[] delta[] t x...', 'ln_gamma[]'],
+  ['regularGibbsExcess', 'regular_gibbs_excess', 'v[] delta[] t x...', 'gibbs_excess'],
+  ['regularFloryHugginsLnGamma', 'regular_flory_huggins_ln_gamma', 'v[] delta[] t x...', 'ln_gamma[]'],
+  ['regularFloryHugginsGibbsExcess', 'regular_flory_huggins_gibbs_excess', 'v[] delta[] t x...', 'gibbs_excess'],
+  ['unifacLnGamma', 'unifac_ln_gamma', `${G} t x...`, 'ln_gamma[]'],
+  ['unifacGibbsExcess', 'unifac_gibbs_excess', `${G} t x...`, 'gibbs_excess'],
+  ['unifacDortmundLnGamma', 'unifac_dortmund_ln_gamma', `${G} t x...`, 'ln_gamma[]'],
+  ['unifacDortmundGibbsExcess', 'unifac_dortmund_gibbs_excess', `${G} t x...`, 'gibbs_excess'],
+  ['unifacWorkLen', 'unifac_work_len', 'n g', 'work_len#'],
+  ['margulesLnGammaDx', 'margules_ln_gamma_dx', B, 'derivatives[]'],
+  ['margulesStability', 'margules_stability', B, 'stability'],
+  ['vanLaarLnGammaDx', 'van_laar_ln_gamma_dx', B, 'derivatives[]'],
+  ['vanLaarStability', 'van_laar_stability', B, 'stability'],
+  ['nrtlLnGammaDn', 'nrtl_ln_gamma_dn', `${I} alpha[] t x...`, 'derivatives[]'],
+  ['regularLnGammaDn', 'regular_ln_gamma_dn', 'v[] delta[] t x...', 'derivatives[]'],
+  ['regularFloryHugginsLnGammaDn', 'regular_flory_huggins_ln_gamma_dn', 'v[] delta[] t x...', 'derivatives[]'],
+  ['uniquacLnGammaDn', 'uniquac_ln_gamma_dn', `r[] q[] ${I} t x...`, 'derivatives[]'],
+  ['bubblePressure', 'bubble_pressure', 'psat[] x[] slot', 'pressure y[]'],
+  ['dewPressure', 'dew_pressure', 'psat[] y[] slot', 'pressure x[]'],
+].map(([member, name, args, results]) => ({
+  member,
+  name,
+  args: args.split(' '),
+  results: results.split(' '),
+}));
+
+const DETAIL_SIZE = 208;
+const TWO53 = 2 ** 53;
+
+/**
+ * Load the module and return the five members.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * @param {Array<(composition: number[]) => ArrayLike<number>>} [callbacks]
+ *   Host callbacks by slot: composition in, ln_gamma out.
+ * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: string[], f64: object, f32: object}>}
+ */
+export async function load(source, callbacks = []) {
+  /** @type {WebAssembly.Memory | undefined} */
+  let memory;
+  const env = {
+    rm_activity_host_call(slot, address) {
+      try {
+        const host = callbacks[slot];
+        if (!host || !memory) return 1;
+        const view = new Float64Array(memory.buffer);
+        const base = address / 8;
+        const n = view[base];
+        const out = host(Array.from(view.subarray(base + 1, base + 1 + n)));
+        if (!out || out.length < n) return 1;
+        for (let i = 0; i < n; i += 1) view[base + 1 + n + i] = out[i];
+        return 0;
+      } catch {
+        return 1;
+      }
+    },
+  };
+  const instance = source instanceof WebAssembly.Module
+    ? await WebAssembly.instantiate(source, { env })
+    : (await WebAssembly.instantiate(source, { env })).instance;
+  const x = instance.exports;
+  memory = x.memory;
+  const e = (name) => x[`rm_activity_wasm_${name}`];
+  const text = (address) => {
+    const bytes = new Uint8Array(memory.buffer);
+    let end = address;
+    while (bytes[end] !== 0) end += 1;
+    return new TextDecoder().decode(bytes.subarray(address, end));
+  };
+  const count = e('function_count')();
+  const functionNames = Object.freeze(
+    Array.from({ length: count }, (_, i) => text(e('function_name')(i))),
+  );
+
+  const fail = (status) => {
+    let input = '';
+    let reason = '';
+    if (status !== STATUS.BAD_CALL) {
+      const at = e('error_ptr')();
+      const bytes = new Uint8Array(memory.buffer, at, DETAIL_SIZE);
+      const field = (from, size) => {
+        const part = bytes.subarray(from, from + size);
+        const end = part.indexOf(0);
+        return new TextDecoder().decode(end < 0 ? part : part.subarray(0, end));
+      };
+      input = field(48, 32);
+      reason = field(80, 128);
+    }
+    return new ActivityError(status, text(e('status_name')(status)), input, reason);
+  };
+
+  /** Flatten named arguments to wire slots. */
+  const flatten = (entry, args) => {
+    const slots = [];
+    const bad = (why) => new ActivityError(STATUS.BAD_CALL, 'bad_call', '', why);
+    for (const token of entry.args) {
+      const key = token.replace(/(\[\]|\.\.\.)$/, '');
+      const value = args[key];
+      if (token.endsWith('[]')) {
+        if (!Array.isArray(value) && !ArrayBuffer.isView(value)) throw bad(`${key} must be a list`);
+        slots.push(value.length, ...value);
+      } else if (token.endsWith('...')) {
+        if (!Array.isArray(value) && !ArrayBuffer.isView(value)) throw bad(`${key} must be a list`);
+        slots.push(...value);
+      } else {
+        if (typeof value !== 'number') throw bad(`${key} must be a number`);
+        slots.push(value);
+      }
+    }
+    return slots;
+  };
+
+  const decode = (entry, values, bits) => {
+    const result = {};
+    let at = 0;
+    for (const token of entry.results) {
+      if (token.endsWith('[]')) {
+        result[token.slice(0, -2)] = Object.freeze(values.slice(at));
+        at = values.length;
+      } else if (token.endsWith('#')) {
+        const v = values[at];
+        result[token.slice(0, -1)] = Number.isInteger(v) && v >= 1 && v <= TWO53 ? v : bits(at);
+        at += 1;
+      } else {
+        result[token] = values[at];
+        at += 1;
+      }
+    }
+    return Object.freeze(result);
+  };
+
+  const precision = (callName) => {
+    const run = (name, args) => {
+      const number = functionNames.indexOf(name);
+      const entry = TABLE.find((t) => t.name === name);
+      if (number < 0 || !entry) throw new ActivityError(STATUS.BAD_CALL, 'bad_call', '', `unknown function ${name}`);
+      const slots = Array.isArray(args) || ArrayBuffer.isView(args) ? Array.from(args) : flatten(entry, args ?? {});
+      const at = e('args')(slots.length);
+      if (at === 0 && slots.length > 0) throw fail(STATUS.BAD_CALL);
+      new Float64Array(memory.buffer, at, slots.length).set(slots);
+      const status = e(callName)(number);
+      if (status !== 0) throw fail(status);
+      const ptr = e('result_ptr')();
+      const length = e('result_len')();
+      const values = Array.from(new Float64Array(memory.buffer, ptr, length));
+      const bits = (i) => new BigUint64Array(memory.buffer.slice(ptr, ptr + length * 8))[i];
+      return decode(entry, values, bits);
+    };
+    const api = { call: run };
+    for (const entry of TABLE) api[entry.member] = (args) => run(entry.name, args);
+    return Object.freeze(api);
+  };
+
+  return Object.freeze({
+    version: text(e('version')()),
+    exports: x,
+    functionNames,
+    f64: precision('call'),
+    f32: precision('call_f32'),
+  });
+}
