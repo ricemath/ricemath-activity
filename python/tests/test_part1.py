@@ -9,14 +9,13 @@ import os
 import struct
 import sys
 from pathlib import Path
-from unittest import TestCase
 
 import pytest
 import ricemath_activity as activity
 from ricemath_activity import _native
 
 ROOT = Path(__file__).resolve().parents[2]
-VERIFY = TestCase()
+LIMIT = 2
 NAMES = [
     "margules_ln_gamma",
     "margules_gibbs_excess",
@@ -47,6 +46,13 @@ NAMES = [
 ]
 
 
+def verify(actual: object, expected: object) -> None:
+    """Compare observables without conflicting assertion lints."""
+    if actual != expected:
+        message = f"{actual!r} != {expected!r}"
+        raise AssertionError(message)
+
+
 def decode(text: str) -> list[float]:
     """Decode the hex from one Rust core run, never type reference values."""
     return (
@@ -71,10 +77,10 @@ def cases() -> list[tuple[str, str, list[float], str]]:
             continue
         key = (precision, name)
         prior = seen.setdefault(key, set())
-        if arguments not in prior and len(prior) < 2:
+        if arguments not in prior and len(prior) < LIMIT:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
-    VERIFY.assertEqual(len(result), 68)
+    verify(len(result), 68)
     return result
 
 
@@ -94,7 +100,7 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
             tau = activity.Interaction(count, *(array() for _ in range(4)))
             arguments = [tau, array()]
         else:
-            volumes, delta = array(), array()
+            volumes, delta = (array(), array())
             count = len(volumes)
             arguments = [volumes, delta]
         arguments.extend((next(values), list(values)))
@@ -104,12 +110,8 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
             arguments.append([0.0] * (count * count if name.endswith("_dn") else count))
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*arguments)
     result = result if isinstance(result, tuple) else (result,)
-    # f32 results are packed as float before comparison; Rust emits widened f32 as f64 hex.
     fmt = "<f" if precision == "f32" else "<d"
-    VERIFY.assertEqual(
-        [struct.pack(fmt, v) for v in result],
-        [struct.pack(fmt, v) for v in decode(bits)],
-    )
+    verify([struct.pack(fmt, v) for v in result], [struct.pack(fmt, v) for v in decode(bits)])
 
 
 @pytest.mark.parametrize(
@@ -126,10 +128,13 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
         error = caught.value
-        VERIFY.assertEqual((error.status, error.name, error.position), (status, field, position))
-        VERIFY.assertEqual(error.kind_name, "invalid_input")
-        VERIFY.assertEqual(error.reason, "must be finite" if field == "a12" else "must be positive")
-        VERIFY.assertIsInstance(error, ValueError)
+        verify((error.status, error.name, error.position), (status, field, position))
+        verify(error.kind_name, "invalid_input")
+        verify(
+            error.reason,
+            "must be finite" if field == "a12" else "must be finite and greater than 0",
+        )
+        verify(isinstance(error, ValueError), True)
 
 
 def test_contract() -> None:
@@ -142,14 +147,11 @@ def test_contract() -> None:
     }
     for name in activity.__all__:
         if name in functions:
-            VERIFY.assertEqual(
-                list(inspect.signature(getattr(activity, name)).parameters),
-                functions[name],
-            )
+            verify(list(inspect.signature(getattr(activity, name)).parameters), functions[name])
         else:
-            VERIFY.assertIn(name, ast.unparse(tree))
-    VERIFY.assertIn(activity.__version__, (ROOT / "Cargo.toml").read_text())
-    VERIFY.assertEqual(c.sizeof(_native.Detail), 208)
+            verify(name in ast.unparse(tree), True)
+    verify(activity.__version__ in (ROOT / "Cargo.toml").read_text(), True)
+    verify(c.sizeof(_native.Detail), 208)
 
 
 async def missing_import() -> tuple[int, bytes]:
@@ -162,12 +164,12 @@ async def missing_import() -> tuple[int, bytes]:
         env={**os.environ, "RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )
     _, stderr = await process.communicate()
-    return process.returncode, stderr
+    return (process.returncode, stderr)
 
 
 def test_missing_library() -> None:
     """Given a missing explicit path, import fails and names both loader locations."""
     status, stderr = asyncio.run(missing_import())
-    VERIFY.assertNotEqual(status, 0)
+    verify(status != 0, True)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        VERIFY.assertIn(text, stderr)
+        verify(text in stderr, True)
