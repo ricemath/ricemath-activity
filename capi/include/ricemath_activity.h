@@ -38,8 +38,11 @@ extern "C" {
  * Units: t in K, mole amounts x normalized internally, volumes in m^3/mol,
  * solubility parameters in Pa^(1/2), ln gamma and gE/(R t) dimensionless.
  * Interaction coefficients: a and e dimensionless, b in K, f in 1/K.
- * bubble_pressure and dew_pressure have no C function.
+ * Activity callbacks write n logarithms synchronously, returning zero on success
+ * or NaN on failure. Pointers must not be retained. Dew scratch uses the result type.
  */
+typedef double (*rm_activity_callback)(const double *, size_t, double *);
+typedef float (*rm_activity_callback_f32)(const float *, size_t, float *);
 #define RM_ACTIVITY_OK 0
 #define RM_ACTIVITY_INVALID_INPUT 1
 #define RM_ACTIVITY_NO_VALUE 2
@@ -148,6 +151,15 @@ int32_t rm_activity_regular_ln_gamma_dn_f32(const rm_activity_regular_f32 *model
 /* Regular solution composition derivatives (no unit), t in K. */
 int32_t rm_activity_regular_flory_huggins_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 int32_t rm_activity_regular_flory_huggins_ln_gamma_dn_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* UNIQUAC composition derivatives (no unit), t in K. */
+int32_t rm_activity_uniquac_ln_gamma_dn(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_uniquac_ln_gamma_dn_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Bubble pressure and vapor fractions, in the caller pressure unit. */
+int32_t rm_activity_bubble_pressure(const double *psat, size_t psat_len, const double *x, size_t x_len, rm_activity_callback ln_gamma, double *y, size_t y_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_bubble_pressure_f32(const float *psat, size_t psat_len, const float *x, size_t x_len, rm_activity_callback_f32 ln_gamma, float *y, size_t y_len, float *out, rm_activity_error_detail *detail);
+/* Dew pressure and liquid fractions, in the caller pressure unit. */
+int32_t rm_activity_dew_pressure(const double *psat, size_t psat_len, const double *y, size_t y_len, rm_activity_callback ln_gamma, double *work, size_t work_len, double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_dew_pressure_f32(const float *psat, size_t psat_len, const float *y, size_t y_len, rm_activity_callback_f32 ln_gamma, float *work, size_t work_len, float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
