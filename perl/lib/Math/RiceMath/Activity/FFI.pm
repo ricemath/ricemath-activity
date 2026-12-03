@@ -32,6 +32,7 @@ sub records {
     return;
 }
 
+use Carp qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Activity::Error;
@@ -161,6 +162,112 @@ sub binding {
         return $scalar ? $out->[0] : $out;
     };
 }
+sub table_bytes {
+    my ( $table, $format, $keep ) = @_;
+    my @fields = ( $table->{n} );
+    for my $key (qw(a b e f)) {
+        my $values = $table->{$key} // [];
+        push @fields, buffer( $values, $format, $keep ), scalar @{$values};
+    }
+    return pack 'J*', @fields;
+}
+
+sub part3_model {
+    my ( $name, $args, $format, $keep ) = @_;
+    return table_bytes( shift @{$args}, $format, $keep ) if $name =~ /wilson/xms;
+    if ( $name =~ /uniquac/xms ) {
+        my ( $r, $q, $tau ) = splice @{$args}, 0, 3;
+        return table_bytes( $tau, $format, $keep ) . pack 'J*',
+            buffer( $r, $format, $keep ), scalar @{$r},
+            buffer( $q, $format, $keep ), scalar @{$q};
+    }
+    my ( $groups, $psi ) = splice @{$args}, 0, 2;
+    my @fields = ( $groups->{n}, $groups->{m} );
+    for my $key (qw(r q main nu)) {
+        my $values = $groups->{$key};
+        push @fields, buffer( $values, $key eq 'main' ? 'J' : $format, $keep ),
+            scalar @{$values};
+    }
+    return pack( 'J*', @fields ) . table_bytes( $psi, $format, $keep );
+}
+
+sub phase_closure {
+    my ( $callback, $type, $format, $exception ) = @_;
+    require FFI::Platypus::Memory;
+    return library()->closure(sub {
+        my ( $input, $n, $output ) = @_;
+        my $ok = eval {
+            my $x = library()->cast( 'opaque', "$type\[$n\]", $input );
+            my $out = [ (0) x $n ];
+            $callback->( $x, $out );
+            croak 'callback output length changed' if @{$out} != $n;
+            my $bytes = pack $format . '*', @{$out};
+            FFI::Platypus::Memory::memcpy( $output, $bytes, length $bytes );
+            1;
+        };
+        if ( !$ok ) { @{$exception} = ($@); return 'NaN' + 0 }
+        return 0;
+    });
+}
+
+sub part3 {
+    my ( $name, $f32 ) = @_;
+    my $length = $name =~ /work_len/xms;
+    my $phase = $name =~ /(?:bubble|dew)_pressure/xms;
+    my $dew = $name =~ /dew_pressure/xms;
+    my $scalar = $name =~ /gibbs_excess/xms || $phase || $length;
+    my $scratch = !$length && ( !$scalar || $name =~ /unifac/xms || $dew );
+    my $type = $f32 ? 'float' : 'double';
+    my $format = $length ? 'J' : $f32 ? 'f' : 'd';
+    my $work_format = $phase ? $format : 'd';
+    my @types = $length ? qw(size_t size_t opaque)
+        : $phase ? (qw(opaque size_t opaque size_t), "(opaque,size_t,opaque)->$type")
+        : ( 'opaque', $type, qw(opaque size_t) );
+    push @types, qw(opaque size_t) if $scratch;
+    push @types, 'opaque' if !$length;
+    push @types, 'size_t' if !$scalar || $phase;
+    push @types, 'opaque' if $phase;
+    push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
+    $name .= '_f32' if $f32 && !$length;
+    my $native;
+    return sub {
+        $native //= library()->function( $name, \@types, 'sint32' );
+        my @args = @_;
+        my ( @keep, @call, @exception );
+        my ( $work, $work_index, $out, $closure );
+        if ($length) { @call = @args; $out = [0] }
+        elsif ($phase) {
+            my ( $psat, $x, $callback ) = splice @args, 0, 3;
+            $closure = phase_closure( $callback, $type, $format, \@exception );
+            @call = ( buffer( $psat, $format, \@keep ), scalar @{$psat},
+                buffer( $x, $format, \@keep ), scalar @{$x}, $closure );
+        }
+        else {
+            push @keep, part3_model( $name, \@args, $format, \@keep );
+            my ($model) = FFI::Platypus::Buffer::scalar_to_buffer( $keep[-1] );
+            my ( $t, $x ) = splice @args, 0, 2;
+            @call = ( $model, $t, buffer( $x, $format, \@keep ), scalar @{$x} );
+        }
+        if ($scratch) {
+            $work = shift @args;
+            push @call, buffer( $work, $work_format, \@keep ), scalar @{$work};
+            $work_index = $#keep;
+        }
+        $out //= $scalar && !$phase ? [0] : shift @args;
+        push @call, buffer( $out, $format, \@keep );
+        my $out_index = $#keep;
+        push @call, scalar @{$out} if !$scalar || $phase;
+        push @call, buffer( [0], $format, \@keep ) if $phase;
+        my $detail = Math::RiceMath::Activity::FFI::Detail->new;
+        my $status = $native->call( @call, $detail );
+        die $exception[0] if @exception;
+        check( $status, $detail );
+        @{$out} = unpack $format . '*', $keep[$out_index];
+        @{$work} = unpack $work_format . '*', $keep[$work_index] if $scratch;
+        return $phase ? unpack( $format, $keep[-1] ) : $scalar ? $out->[0] : $out;
+    };
+}
+
 1;
 __END__
 =head1 NAME
