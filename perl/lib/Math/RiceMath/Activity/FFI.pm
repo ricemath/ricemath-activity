@@ -52,7 +52,7 @@ sub buffer {
     push @{$keep}, pack($format . '*', @{$values});
     # Even empty C slices require a nonnull address.
     $keep->[-1] = "\0" if !length $keep->[-1];
-    return scalar_to_buffer($keep->[-1]);
+    return scalar scalar_to_buffer($keep->[-1]);
 }
 
 sub check {
@@ -88,7 +88,7 @@ sub bind {
         my @args = @_;
         my (@keep, @call);
         my $format = $f32 ? 'f' : 'd';
-        my ($out, $work);
+        my ($out, $work, $work_buffer);
         if ($family eq 'binary') { @call = @args; $out = [(0) x ($pair ? 2 : 1)] }
         else {
             my ($first, $second, $t, $x, @tail) = @args;
@@ -106,11 +106,14 @@ sub bind {
                     v => buffer($first, $format, \@keep), v_len => scalar @{$first},
                     delta => buffer($second, $format, \@keep), delta_len => scalar @{$second});
             }
-            @call = (scalar_to_buffer(${$record}), $t, buffer($x, $format, \@keep), scalar @{$x});
+            @call = (0, $t, buffer($x, $format, \@keep), scalar @{$x});
             # Keep the record alive until the native call returns.
             push @keep, ${$record};
             $call[0] = scalar_to_buffer($keep[-1]);
-            push @call, buffer($work, 'd', \@keep), scalar @{$work} if defined $work;
+            if (defined $work) {
+                push @call, buffer($work, 'd', \@keep), scalar @{$work};
+                $work_buffer = $#keep;
+            }
             $out = $scalar ? [0] : shift @tail;
         }
         push @call, buffer($out, $format, \@keep);
@@ -119,6 +122,7 @@ sub bind {
         my $detail = Math::RiceMath::Activity::FFI::Detail->new;
         check($native->call(@call, $detail), $detail);
         @{$out} = unpack($format . '*', $keep[$output_buffer]);
+        @{$work} = unpack('d*', $keep[$work_buffer]) if defined $work;
         return $scalar ? $out->[0] : $out;
     };
 }
