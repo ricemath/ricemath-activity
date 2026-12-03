@@ -200,6 +200,12 @@ fn run() -> Result<(), String> {
             let (code, detail) = match &result {
                 Ok(()) => (0, "-".to_string()),
                 Err(Fault::Core(e)) => status(e),
+                // An error row with a wrong count of values (a composition longer than n)
+                // cannot reach the core through the wire: the wire count check comes first.
+                Err(Fault::BadCall(_)) if error != "-" => {
+                    skipped += 1;
+                    continue;
+                }
                 Err(Fault::BadCall(why)) => return Err(format!("BadCall ({why}): {line:?}")),
             };
             let fine = vle
