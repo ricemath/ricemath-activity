@@ -1,6 +1,5 @@
 # WebAssembly module and JavaScript wrapper
 ## Status
-
 | Part | Status |
 |---|---|
 | 1: numbered module calls | Implemented; native tests cover all 29 functions in both types |
@@ -16,7 +15,6 @@ cannot measure the wasm import list or binary size because the target is unavail
 The module uses the core API directly and C library error encoding and detail functions.
 
 All export names below start with `rm_activity_wasm_`; addresses and counts are u32.
-
 | Export | Arguments → result |
 |---|---|
 | `args` | count → writable f64 argument address (0 if count exceeds 16777216) |
