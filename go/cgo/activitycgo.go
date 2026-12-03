@@ -71,19 +71,9 @@ import "C"
 import (
 	"fmt"
 	"strings"
-	"unsafe"
 
 	activity "github.com/ricemath/ricemath-activity-rust/go"
 )
-
-// pointer supplies a nonnull, aligned numeric address even for an empty slice.
-// C borrows it only for the duration of the call and always receives the actual length.
-func pointer[T any](v []T) unsafe.Pointer {
-	if len(v) == 0 {
-		return unsafe.Pointer(new(T))
-	}
-	return unsafe.Pointer(&v[0])
-}
 
 type request[T activity.Float] struct {
 	interaction  *activity.Interaction[T]
@@ -124,8 +114,7 @@ func result(code C.int32_t, d *C.rm_activity_error_detail, op int) error {
 }
 
 func execute[T activity.Float](op int, r request[T]) error {
-	var z T
-	if unsafe.Sizeof(z) == 4 {
+	if sizeOf[T]() == 4 {
 		return execute32(op, r)
 	}
 	return execute64(op, r)
