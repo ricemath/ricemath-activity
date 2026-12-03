@@ -93,7 +93,7 @@ type request[T activity.Float] struct {
 	t, a, b      T
 }
 
-func result(code C.int32_t, d *C.rm_activity_error_detail, names string) error {
+func result(code C.int32_t, d *C.rm_activity_error_detail, op int) error {
 	reason := C.GoString(&d.reason[0])
 	switch int(code) & 255 {
 	case C.RM_ACTIVITY_OK:
@@ -102,6 +102,12 @@ func result(code C.int32_t, d *C.rm_activity_error_detail, names string) error {
 		name := C.GoString(&d.field[0])
 		if name == "" {
 			position := int(code)/256 - 1
+			names := "model t x x_len work work_len out out_len"
+			if op < 4 {
+				names = "a12 a21 x1 out"
+			} else if op%2 == 1 && op < 14 || op >= 10 && op < 14 {
+				names = "model t x x_len out out_len"
+			}
 			fields := strings.Fields(names)
 			if position >= 0 && position < len(fields) {
 				name = fields[position]
@@ -154,7 +160,7 @@ func execute64[T activity.Float](op int, r request[T]) error {
 		(*C.double)(pointer(r.p)), C.size_t(len(r.p)), (*C.double)(pointer(r.q)), C.size_t(len(r.q)),
 		(*C.double)(pointer(r.x)), C.size_t(len(r.x)), (*C.double)(pointer(r.work)), C.size_t(len(r.work)),
 		(*C.double)(pointer(r.out)), C.size_t(len(r.out)), &d)
-	return result(code, &d, "model t x x_len work work_len out out_len")
+	return result(code, &d, op)
 }
 
 func execute32[T activity.Float](op int, r request[T]) error {
@@ -186,7 +192,7 @@ func execute32[T activity.Float](op int, r request[T]) error {
 		(*C.float)(pointer(r.p)), C.size_t(len(r.p)), (*C.float)(pointer(r.q)), C.size_t(len(r.q)),
 		(*C.float)(pointer(r.x)), C.size_t(len(r.x)), (*C.double)(pointer(r.work)), C.size_t(len(r.work)),
 		(*C.float)(pointer(r.out)), C.size_t(len(r.out)), &d)
-	return result(code, &d, "model t x x_len work work_len out out_len")
+	return result(code, &d, op)
 }
 
 // UnifacWorkLen returns the scratch count 3*g+n through the C ABI.
