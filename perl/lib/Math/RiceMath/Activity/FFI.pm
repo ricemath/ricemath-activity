@@ -1,16 +1,24 @@
+package Math::RiceMath::Activity::FFI;
+## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
 package Math::RiceMath::Activity::FFI::Detail;
 use strict;
 use warnings;
 use FFI::Platypus::Record;
-record_layout_1(qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
-    double expected_value double found_value), 'string(32)' => 'field', 'string(128)' => 'reason');
+record_layout_1(
+    qw(sint32 code uint32 set uint64 expected uint64 found uint64 index
+        double expected_value double found_value),
+    'string(32)'  => 'field',
+    'string(128)' => 'reason'
+);
 
 package Math::RiceMath::Activity::FFI::Nrtl;
 use strict;
 use warnings;
 use FFI::Platypus::Record;
-record_layout_1(qw(size_t n opaque a size_t a_len opaque b size_t b_len
-    opaque e size_t e_len opaque f size_t f_len opaque alpha size_t alpha_len));
+record_layout_1(
+    qw(size_t n opaque a size_t a_len opaque b size_t b_len
+        opaque e size_t e_len opaque f size_t f_len opaque alpha size_t alpha_len)
+);
 
 package Math::RiceMath::Activity::FFI::Regular;
 use strict;
@@ -31,38 +39,52 @@ my @classes = qw(UnknownError InvalidInput NoValue NotConverged NullPointer Pani
 
 sub library {
     return $ffi if $ffi;
-    my $suffix = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $fallback = File::Spec->rel2abs(File::Spec->catfile(dirname(__FILE__),
-        ('..') x 5, 'target', 'release', "libricemath_activity_capi.$suffix"));
+    my $suffix   = $^O eq 'darwin' ? 'dylib' : 'so';
+    my $fallback = File::Spec->rel2abs(
+        File::Spec->catfile(
+            dirname(__FILE__), ('..') x 5,
+            'target', 'release',
+            "libricemath_activity_capi.$suffix"
+        )
+    );
     my $override = $ENV{RICEMATH_ACTIVITY_LIB};
-    my $path = defined $override ? $override : $fallback;
-    if (!-f $path) {
+    my $path     = defined $override ? $override : $fallback;
+    if ( !-f $path ) {
         Math::RiceMath::Activity::Error::LibraryNotFound->throw(
-            message => 'Library not found: RICEMATH_ACTIVITY_LIB=' .
-                (defined $override ? $override : '(unset)') . "; fallback=$fallback");
+                  message => 'Library not found: RICEMATH_ACTIVITY_LIB='
+                . ( defined $override ? $override : '(unset)' )
+                . "; fallback=$fallback" );
     }
-    my $loaded = FFI::Platypus->new(api => 2);
+    my $loaded = FFI::Platypus->new( api => 2 );
     $loaded->lib($path);
     $ffi = $loaded;
     return $ffi;
 }
 
 sub buffer {
-    my ($values, $format, $keep) = @_;
-    push @{$keep}, pack($format . '*', @{$values});
+    my ( $values, $format, $keep ) = @_;
+    push @{$keep}, pack( $format . '*', @{$values} );
+
     # Even empty C slices require a nonnull address.
     $keep->[-1] = "\0" if !length $keep->[-1];
-    return scalar scalar_to_buffer($keep->[-1]);
+    my ($pointer) = scalar_to_buffer( $keep->[-1] );
+    return $pointer;
 }
 
 sub check {
-    my ($status, $detail) = @_;
+    my ( $status, $detail ) = @_;
     return if !$status;
     my $kind = $status % 256;
-    my $name = library()->function('rm_activity_error_kind_name', ['sint32'], 'string')->call($kind);
-    my %fields = (status => $status, kind => $kind, kind_name => $name,
-        position => $status >= 256 ? int($status / 256) - 1 : undef,
-        field => $detail->field, reason => $detail->reason);
+    my $name
+        = library()->function( 'rm_activity_error_kind_name', ['sint32'], 'string' )->call($kind);
+    my %fields = (
+        status    => $status,
+        kind      => $kind,
+        kind_name => $name,
+        position  => $status >= 256 ? int( $status / 256 ) - 1 : undef,
+        field     => unpack( 'Z*', $detail->field ),
+        reason    => unpack( 'Z*', $detail->reason )
+    );
     my $bit = 1;
     for my $key (qw(expected found index expected_value found_value)) {
         $fields{$key} = $detail->set & $bit ? $detail->$key : undef;
@@ -74,55 +96,64 @@ sub check {
     return;
 }
 
-sub bind {
-    my ($name, $family, $scalar, $pair, $f32) = @_;
-    my $type = $f32 ? 'float' : 'double';
-    my @types = $family eq 'binary' ? (($type) x 3) : ('opaque', $type, 'opaque', 'size_t');
+sub model_record {
+    my ( $family, $first, $parameters, $format, $keep ) = @_;
+    if ( $family eq 'regular' ) {
+        return Math::RiceMath::Activity::FFI::Regular->new(
+            v         => buffer( $first, $format, $keep ),
+            v_len     => scalar @{$first},
+            delta     => buffer( $parameters, $format, $keep ),
+            delta_len => scalar @{$parameters}
+        );
+    }
+    my $model = Math::RiceMath::Activity::FFI::Nrtl->new( n => $first->{n} );
+    for my $key (qw(a b e f alpha)) {
+        my $v = $key eq 'alpha' ? $parameters : ( $first->{$key} // [] );
+        $model->$key( buffer( $v, $format, $keep ) );
+        my $len = "${key}_len";
+        $model->$len( scalar @{$v} );
+    }
+    return $model;
+}
+
+sub binding {
+    my ( $name, $family, $scalar, $pair, $f32 ) = @_;
+    my $type  = $f32                ? 'float'         : 'double';
+    my @types = $family eq 'binary' ? ( ($type) x 3 ) : ( 'opaque', $type, 'opaque', 'size_t' );
     push @types, 'opaque', 'size_t' if $family eq 'nrtl' && !$scalar;
     push @types, 'opaque';
     push @types, 'size_t' if $family ne 'binary' && !$scalar;
     push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
     my $native;
     return sub {
-        $native //= library()->function("rm_activity_$name", \@types, 'sint32');
+        $native //= library()->function( "rm_activity_$name", \@types, 'sint32' );
         my @args = @_;
-        my (@keep, @call);
+        my ( @keep, @call );
         my $format = $f32 ? 'f' : 'd';
-        my ($out, $work, $work_buffer);
-        if ($family eq 'binary') { @call = @args; $out = [(0) x ($pair ? 2 : 1)] }
+        my ( $out, $work, $work_buffer );
+        if ( $family eq 'binary' ) { @call = @args; $out = [ (0) x ( $pair ? 2 : 1 ) ] }
         else {
-            my ($first, $second, $t, $x, @tail) = @args;
-            my $record;
-            if ($family eq 'nrtl') {
-                $record = Math::RiceMath::Activity::FFI::Nrtl->new(n => $first->{n});
-                for my $key (qw(a b e f alpha)) {
-                    my $v = $key eq 'alpha' ? $second : ($first->{$key} // []);
-                    $record->$key(buffer($v, $format, \@keep));
-                    my $len = "${key}_len"; $record->$len(scalar @{$v});
-                }
-                $work = shift @tail if !$scalar;
-            } else {
-                $record = Math::RiceMath::Activity::FFI::Regular->new(
-                    v => buffer($first, $format, \@keep), v_len => scalar @{$first},
-                    delta => buffer($second, $format, \@keep), delta_len => scalar @{$second});
-            }
-            @call = (0, $t, buffer($x, $format, \@keep), scalar @{$x});
+            my ( $first, $parameters, $t, $x, @tail ) = @args;
+            my $model = model_record( $family, $first, $parameters, $format, \@keep );
+            $work = shift @tail if $family eq 'nrtl' && !$scalar;
+            @call = ( 0, $t, buffer( $x, $format, \@keep ), scalar @{$x} );
+
             # Keep the record alive until the native call returns.
-            push @keep, ${$record};
-            $call[0] = scalar_to_buffer($keep[-1]);
-            if (defined $work) {
-                push @call, buffer($work, 'd', \@keep), scalar @{$work};
+            push @keep, ${$model};
+            ( $call[0] ) = scalar_to_buffer( $keep[-1] );
+            if ( defined $work ) {
+                push @call, buffer( $work, 'd', \@keep ), scalar @{$work};
                 $work_buffer = $#keep;
             }
             $out = $scalar ? [0] : shift @tail;
         }
-        push @call, buffer($out, $format, \@keep);
+        push @call, buffer( $out, $format, \@keep );
         my $output_buffer = $#keep;
         push @call, scalar @{$out} if $family ne 'binary' && !$scalar;
         my $detail = Math::RiceMath::Activity::FFI::Detail->new;
-        check($native->call(@call, $detail), $detail);
-        @{$out} = unpack($format . '*', $keep[$output_buffer]);
-        @{$work} = unpack('d*', $keep[$work_buffer]) if defined $work;
+        check( $native->call( @call, $detail ), $detail );
+        @{$out}  = unpack( $format . '*', $keep[$output_buffer] );
+        @{$work} = unpack( 'd*',          $keep[$work_buffer] ) if defined $work;
         return $scalar ? $out->[0] : $out;
     };
 }

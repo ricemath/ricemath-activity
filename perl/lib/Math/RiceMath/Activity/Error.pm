@@ -1,19 +1,23 @@
 package Math::RiceMath::Activity::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
 use overload q{""} => sub { return $_[0]->{message} }, fallback => 1;
 
 sub throw {
     my ( $class, %fields ) = @_;
-    die bless \%fields, $class;
+    croak bless \%fields, $class;
 }
 
-for my $field (qw(status kind kind_name field reason position expected found index expected_value found_value)) {
-    no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install fixed accessors.
+for my $field (
+    qw(status kind kind_name field reason position expected found index expected_value found_value))
+{
+    no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install fixed accessors.
     *{$field} = sub { return $_[0]->{$field} };
 }
-for my $kind (qw(InvalidInput NoValue NotConverged NullPointer Panic UnknownError LibraryNotFound)) {
-    no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install fixed exception classes.
+for my $kind (qw(InvalidInput NoValue NotConverged NullPointer Panic UnknownError LibraryNotFound))
+{
+    no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install fixed exception classes.
     @{ __PACKAGE__ . "::${kind}::ISA" } = (__PACKAGE__);
 }
 1;
