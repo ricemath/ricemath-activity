@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
 import ricemath_activity as activity
-from test_replay import FUNCTIONS, ReplayRow, arguments_for, read_results
+
+from .test_replay import FUNCTIONS, ReplayRow, arguments_for, read_results
 
 
 def outcome(row: ReplayRow) -> tuple:
