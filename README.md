@@ -137,6 +137,11 @@ A pure Go port of every function is in `go/` (package `activity`, standard libra
 A WebAssembly module and an ES-module wrapper in `wasm/` call the same core from JavaScript, in f64 and f32.
 The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
 
+## Python
+
+The `ricemath_activity` package in `python/` uses ctypes to call the C library.
+It is not published and has no wheel; see [docs/python.md](docs/python.md).
+
 ## Citations and licence
 
 The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
