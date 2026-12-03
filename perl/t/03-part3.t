@@ -117,14 +117,14 @@ for my $call (@bad) {
 # Given two valid VLE inputs, when a nested Margules callback runs, then bits
 # match one direct Rust core run of bubble_pressure/dew_pressure with that callback.
 my @vle = (
-    [qw(f64 0.3 false 4034e8ffa0dce9fe,3fcdb03e6de7a953,3fe893f0648615ab)],
-    [qw(f64 0.3 true 40340c5ca887fe6e,3fde676ac825e487,3fe0cc4a9bed0dbc)],
-    [qw(f64 0.1 false 40350d4e3f41d21d,3fbe6d55e18ca6a0,3fec325543ce6b2c)],
-    [qw(f64 0.1 true 4034f8620c14836d,3fb446b2a53f5a86,3fed7729ab5814af)],
-    [qw(f32 0.3 false 4034e8ffa0000000,3fcdb03ea0000000,3fe893f060000000)],
-    [qw(f32 0.3 true 40340c5ca0000000,3fde676620000000,3fe0cc4d00000000)],
-    [qw(f32 0.1 false 40350d4e40000000,3fbe6d5620000000,3fec325540000000)],
-    [qw(f32 0.1 true 4034f86200000000,3fb446b4e0000000,3fed772960000000)],
+    [ split( / /xms, 'f64 0.3 false 4034e8ffa0dce9fe,3fcdb03e6de7a953,3fe893f0648615ab' ) ],
+    [ split( / /xms, 'f64 0.3 true 40340c5ca887fe6e,3fde676ac825e487,3fe0cc4a9bed0dbc' ) ],
+    [ split( / /xms, 'f64 0.1 false 40350d4e3f41d21d,3fbe6d55e18ca6a0,3fec325543ce6b2c' ) ],
+    [ split( / /xms, 'f64 0.1 true 4034f8620c14836d,3fb446b2a53f5a86,3fed7729ab5814af' ) ],
+    [ split( / /xms, 'f32 0.3 false 4034e8ffa0000000,3fcdb03ea0000000,3fe893f060000000' ) ],
+    [ split( / /xms, 'f32 0.3 true 40340c5ca0000000,3fde676620000000,3fe0cc4d00000000' ) ],
+    [ split( / /xms, 'f32 0.1 false 40350d4e40000000,3fbe6d5620000000,3fec325540000000' ) ],
+    [ split( / /xms, 'f32 0.1 true 4034f86200000000,3fb446b4e0000000,3fed772960000000' ) ],
 );
 for my $row (@vle) {
     my ( $type, $first, $dew, $bits ) = @{$row};
@@ -144,26 +144,30 @@ for my $row (@vle) {
 
 # Given a callback that dies, when either VLE call returns, then rethrow its exact
 # exception, including object identity; subsequent calls must have no saved error.
-for my $base (qw(bubble_pressure dew_pressure)) {
-    for my $suffix ( q{}, '_f32' ) {
-        my $call = Math::RiceMath::Activity->can( $base . $suffix );
-        for my $exception ( "callback failed\n", bless( [], 'CallbackFailure' ) ) {
-            my @args = ( [ 10, 20 ], [ 0.4, 0.6 ], sub { die $exception } );
-            push @args, [ 0, 0 ] if $base eq 'dew_pressure';
-            push @args, [ 0, 0 ];
-            is( dies { $call->(@args) }, $exception, 'callback exception unchanged' );
-            $args[2] = sub { my ( $x, $lg ) = @_; @{$lg} = ( 0, 0 ); return };
-            ok( lives { $call->(@args) }, 'success after callback failure' );
-            $args[0] = [ 0, 20 ];
-            my $error = dies { $call->(@args) };
-            isa_ok( $error, ['Math::RiceMath::Activity::Error::InvalidInput'] );
-            is( [ $error->status, $error->position, $error->field, $error->index ],
-                [ 257,            0,                'psat',        undef ],
-                'VLE C detail'
-            );
+sub callback_errors {
+    for my $base (qw(bubble_pressure dew_pressure)) {
+        for my $suffix ( q{}, '_f32' ) {
+            my $call = Math::RiceMath::Activity->can( $base . $suffix );
+            for my $exception ( "callback failed\n", bless( [], 'CallbackFailure' ) ) {
+                my @args = ( [ 10, 20 ], [ 0.4, 0.6 ], sub { croak $exception } );
+                push @args, [ 0, 0 ] if $base eq 'dew_pressure';
+                push @args, [ 0, 0 ];
+                is( dies { $call->(@args) }, $exception, 'callback exception unchanged' );
+                $args[2] = sub { my ( $x, $lg ) = @_; @{$lg} = ( 0, 0 ); return };
+                ok( lives { $call->(@args) }, 'success after callback failure' );
+                $args[0] = [ 0, 20 ];
+                my $error = dies { $call->(@args) };
+                isa_ok( $error, ['Math::RiceMath::Activity::Error::InvalidInput'] );
+                is( [ $error->status, $error->position, $error->field, $error->index ],
+                    [ 257,            0,                'psat',        undef ],
+                    'VLE C detail'
+                );
+            }
         }
     }
+
 }
+callback_errors();
 
 # Given every exported name, when examining POD, then each has a signature.
 open my $pod, '<', $INC{'Math/RiceMath/Activity.pm'} or croak "POD: $!";

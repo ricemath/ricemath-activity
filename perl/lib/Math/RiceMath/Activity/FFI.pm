@@ -202,8 +202,9 @@ sub phase_closure {
                 my $out = [ (0) x $n ];
                 $callback->( $x, $out );
                 croak 'callback output length changed' if @{$out} != $n;
-                my $bytes = pack $format . '*', @{$out};
-                FFI::Platypus::Memory::memcpy( $output, $bytes, length $bytes );
+                my $bytes    = pack $format . '*', @{$out};
+                my ($source) = FFI::Platypus::Buffer::scalar_to_buffer($bytes);
+                FFI::Platypus::Memory::memcpy( $output, $source, length $bytes );
                 1;
             };
             if ( !$ok ) { @{$exception} = ($@); return 'NaN' + 0 }
