@@ -3,13 +3,14 @@
 
 import ast
 import ctypes as c
-from collections.abc import Callable, Sequence
-from dataclasses import field, make_dataclass
+import logging
+from collections.abc import Callable, MutableSequence, Sequence
+from dataclasses import dataclass, field, make_dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
 
 from ._errors import check
-from ._native import LIB, PARAMETERS, STRUCTS, Detail
+from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
 Interaction = make_dataclass(
     "Interaction",
@@ -20,12 +21,79 @@ Interaction = make_dataclass(
     frozen=True,
 )
 
+
+@dataclass(frozen=True)
+class Groups:
+    """Caller-owned UNIFAC subgroup definitions and counts."""
+
+    n: int
+    m: int
+    r: Sequence[float]
+    q: Sequence[float]
+    main: Sequence[int]
+    nu: Sequence[float]
+
+
 # The shipped signatures are the single table of public names and Rust parameter order.
-FUNCTIONS = [
+ALL_FUNCTIONS = [
     (node.name, " ".join(arg.arg for arg in node.args.args))
     for node in ast.parse(Path(__file__).with_name("__init__.pyi").read_text()).body
     if isinstance(node, ast.FunctionDef) and not node.name.endswith("_f32")
 ]
+
+__all__ = ["FUNCTIONS", "Groups", "Interaction"]
+
+# Keep the original model family table available to its reference replay.
+FUNCTIONS = [
+    (n, p) for n, p in ALL_FUNCTIONS if n.startswith(("margules", "van_laar", "nrtl", "regular"))
+]
+
+
+def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dict) -> list:
+    """Retain native model structs and coefficient buffers for one call."""
+    scalar = c.c_float if suffix else c.c_double
+    storage, model = [], None
+
+    interaction = next((bound[p] for p in ("lambda_", "psi", "tau") if p in bound), None)
+    if interaction is not None:
+        coefficients = [
+            (scalar * len(v))(*v)
+            for v in (interaction.a, interaction.b, interaction.e, interaction.f)
+        ]
+        storage.extend(coefficients)
+        table = STRUCTS["interaction" + suffix](
+            interaction.n,
+            *[item for v in coefficients for item in (v, len(v))],
+        )
+
+    if "lambda_" in bound:
+        model = table
+        values["lambda"] = c.byref(model)
+    elif "groups" in bound:
+        groups = bound["groups"]
+        fields = []
+        for p in ("r", "q", "main", "nu"):
+            v = getattr(groups, p)
+            array = ((c.c_size_t if p == "main" else scalar) * len(v))(*v)
+            storage.append(array)
+            fields.extend((array, len(v)))
+        model = STRUCTS["unifac" + suffix](
+            STRUCTS["groups" + suffix](groups.n, groups.m, *fields),
+            table,
+        )
+        values["model"] = c.byref(model)
+    elif "tau" in bound:
+        fields: list = [table]
+        for p in ("r", "q") if name.startswith("uniquac") else ("alpha",):
+            fields.extend((arrays[p], len(arrays[p])))
+        model = STRUCTS[("uniquac" if name.startswith("uniquac") else "nrtl") + suffix](*fields)
+        values["model"] = c.byref(model)
+    elif "v" in bound:
+        model = STRUCTS["regular" + suffix](
+            *[item for p in ("v", "delta") for item in (arrays[p], len(arrays[p]))],
+        )
+        values["model"] = c.byref(model)
+    return [*storage, model]
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
@@ -37,38 +105,43 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
     def invoke(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         detail = Detail()
-        # Every buffer and model lives until C returns, with checked lengths.
+        pressure = name.endswith("pressure")
         arrays = {
-            p: ((c.c_double if p == "work" else scalar) * len(v))(*v)
+            p: ((c.c_double if p == "work" and not pressure else scalar) * len(v))(*v)
             for p, v in bound.items()
-            if p not in {"tau", "t", "a12", "a21", "x1"}
+            if isinstance(v, Sequence)
         }
-        out = arrays.get("out", (scalar * (2 if "ln_gamma" in name else 1))())
+        output_type = c.c_size_t if name == "unifac_work_len" else scalar
+        out = arrays.get("out", (output_type * (2 if "ln_gamma" in name else 1))())
         values = bound | arrays | {"out": out, "detail": c.byref(detail)}
-        if "x" in bound:
-            fields = [
-                item for p in ("v", "delta") if p in arrays for item in (arrays[p], len(arrays[p]))
-            ]
-            if "tau" in bound:
-                tau = bound["tau"]
-                coefficients = [(scalar * len(v))(*v) for v in (tau.a, tau.b, tau.e, tau.f)]
-                fields = [
-                    STRUCTS["interaction" + suffix](
-                        tau.n,
-                        *[item for v in coefficients for item in (v, len(v))],
-                    ),
-                    arrays["alpha"],
-                    len(arrays["alpha"]),
-                ]
-            model = STRUCTS[("nrtl" if "tau" in bound else "regular") + suffix](*fields)
-            values["model"] = c.byref(model)
-        export = "rm_activity_" + name + suffix
+        storage = marshal_model(name, suffix, bound, arrays, values)
+        failures = []
+        if pressure:
+
+            def callback(x: Sequence[float], n: int, target: MutableSequence[float]) -> float:
+                try:
+                    result = [target[i] for i in range(n)]
+                    bound["ln_gamma"]([x[i] for i in range(n)], result)
+                    for i in range(n):
+                        target[i] = result[i]
+                except BaseException as error:
+                    failures.append(error)
+                    logging.getLogger(__name__).debug("Activity callback failed", exc_info=True)
+                    return float("nan")
+                return 0.0
+
+            storage.append(TYPES["rm_activity_callback" + suffix](callback))
+            values["ln_gamma"] = storage[-1]
+        export = "rm_activity_" + name + (suffix if name != "unifac_work_len" else "")
         arguments = [
             len(values[p.removesuffix("_len")]) if p.endswith("_len") else values[p]
             for p in PARAMETERS[export]
         ]
-        check(getattr(LIB, export)(*arguments), detail)
-        for p in ("out", "work"):
+        status = getattr(LIB, export)(*arguments)
+        if failures:
+            raise failures[0]
+        check(status, detail)
+        for p in ("x" if name == "dew_pressure" else "y", "work") if pressure else ("out", "work"):
             if p in arrays:
                 bound[p][:] = arrays[p]
         return tuple(out) if "ln_gamma" in name else out[0]
@@ -78,6 +151,6 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
     return invoke
 
 
-for _name, _parameters in FUNCTIONS:
+for _name, _parameters in ALL_FUNCTIONS:
     for _suffix in ("", "_f32"):
         globals()[_name + _suffix] = factory(_name, _parameters, _suffix)
