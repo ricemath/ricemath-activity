@@ -216,15 +216,9 @@ error: 513 kind=1 invalid_input position=1 field=t
 
 ## Composition derivatives and stability
 
-The following exports are appended in both precisions. Binary `_ln_gamma_dx`
-returns two derivatives; `_stability` returns one dimensionless scalar.
-They take `a12, a21, x1, out, detail`.
-
-- `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
-- `margules_stability`, `van_laar_stability`
-- `nrtl_ln_gamma_dn`: `model, t, x, x_len, work, work_len, out, out_len, detail`
-- `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`:
-  `model, t, x, x_len, out, out_len, detail`
-
-The `_dn` outputs are row-major `n*n` matrices of `sum(x) * d(ln gamma_i)/dN_j`.
-NRTL scratch remains at least `2*n` doubles. Error and ownership rules are unchanged.
+Appended in both precisions: `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
+(two outputs), `margules_stability`, `van_laar_stability` (one output), with
+`a12, a21, x1, out, detail`. `nrtl_ln_gamma_dn` takes the same arguments as
+`nrtl_ln_gamma`; `regular_ln_gamma_dn` and `regular_flory_huggins_ln_gamma_dn`
+take those of `regular_ln_gamma`. Their `out_len` is `n*n`, a row-major matrix of
+`sum(x) * d(ln gamma_i)/dN_j`. NRTL scratch remains at least `2*n` doubles.

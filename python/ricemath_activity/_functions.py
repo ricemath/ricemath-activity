@@ -33,51 +33,44 @@ FUNCTIONS = [
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
     """Build one signature-checked function with per-call native storage."""
-    signature = Signature(
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
-    )
+    params = parameters.split()
+    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
     scalar = c.c_float if suffix else c.c_double
 
     def invoke(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         detail = Detail()
-        arrays = {}
+        # Every buffer and model lives until C returns, with checked lengths.
+        arrays = {
+            p: ((c.c_double if p == "work" else scalar) * len(v))(*v)
+            for p, v in bound.items()
+            if p not in {"tau", "t", "a12", "a21", "x1"}
+        }
+        out = arrays.get("out", (scalar * (2 if "ln_gamma" in name else 1))())
         if "x1" in bound:
-            out = (scalar * (2 if "ln_gamma" in name else 1))()
-            arguments = [bound[p] for p in parameters.split()] + [out]
+            arguments = [*bound.values(), out]
         else:
-            # Keep every buffer live until C returns; never expose an undersized pointer.
-            arrays = {
-                p: ((c.c_double if p == "work" else scalar) * len(bound[p]))(*bound[p])
-                for p in parameters.split()
-                if p not in {"tau", "t"}
-            }
+            model_fields = [
+                item for p in ("v", "delta") if p in arrays for item in (arrays[p], len(arrays[p]))
+            ]
             if "tau" in bound:
                 tau = bound["tau"]
-                coefficients = [
-                    (scalar * len(getattr(tau, p)))(*getattr(tau, p)) for p in ("a", "b", "e", "f")
-                ]
+                coefficients = [(scalar * len(v))(*v) for v in (tau.a, tau.b, tau.e, tau.f)]
                 table = STRUCTS["interaction" + suffix](
-                    tau.n,
-                    *[item for values in coefficients for item in (values, len(values))],
+                    tau.n, *[item for v in coefficients for item in (v, len(v))]
                 )
-                model = STRUCTS["nrtl" + suffix](table, arrays["alpha"], len(arrays["alpha"]))
-            else:
-                model = STRUCTS["regular" + suffix](
-                    *[item for p in ("v", "delta") for item in (arrays[p], len(arrays[p]))],
-                )
+                model_fields = [table, arrays["alpha"], len(arrays["alpha"])]
+            model = STRUCTS[("nrtl" if "tau" in bound else "regular") + suffix](*model_fields)
             arguments = [c.byref(model), bound["t"], arrays["x"], len(arrays["x"])]
-            if "work" in bound:
+            if "work" in arrays:
                 arguments.extend((arrays["work"], len(arrays["work"])))
-            out = arrays.get("out", (scalar * 1)())
             arguments.append(out)
-            if "out" in bound:
+            if "out" in arrays:
                 arguments.append(len(out))
         check(getattr(LIB, "rm_activity_" + name + suffix)(*arguments, c.byref(detail)), detail)
-        if "out" in bound:
-            bound["out"][:] = out
-        if "work" in bound:
-            bound["work"][:] = arrays["work"]
+        for p in ("out", "work"):
+            if p in arrays:
+                bound[p][:] = arrays[p]
         return tuple(out) if "ln_gamma" in name else out[0]
 
     invoke.__dict__.update(__signature__=signature)

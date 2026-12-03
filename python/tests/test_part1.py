@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 import ricemath_activity as activity
-from ricemath_activity import _native
+from ricemath_activity import _functions, _native
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
@@ -48,7 +48,7 @@ def cases() -> list[tuple]:
         if hasattr(activity, name) and arguments not in prior and len(prior) < INPUTS_PER_FUNCTION:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
-    equal(len(result), len(activity._functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
+    equal(len(result), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     return result
 
 
@@ -110,7 +110,7 @@ def test_contract() -> None:
     """Given exports, then stub signatures and Cargo version match."""
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
     for name in activity.__all__:
-        equal(name in ast.unparse(tree), True)
+        equal(name in ast.unparse(tree), expected=True)
     for node in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
         function = getattr(activity, node.name)
         equal(list(inspect.signature(function).parameters), [a.arg for a in node.args.args])
@@ -131,9 +131,9 @@ async def missing_import() -> None:
         env=os.environ | {"RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )
     _, stderr = await process.communicate()
-    equal(process.returncode == 0, False)
+    equal(process.returncode == 0, expected=False)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        equal(text in stderr, True)
+        equal(text in stderr, expected=True)
 
 
 def test_missing_library() -> None:
