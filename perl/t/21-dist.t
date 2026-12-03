@@ -9,9 +9,19 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use Cwd qw(getcwd);
+use IPC::Open3 qw(open3);
 use Test2::V0;
 
-my $make = qx{make --version 2>/dev/null} ? 'make' : undef;
+sub run_capture {
+    my (@cmd) = @_;
+    my $pid = eval { open3( my $in, my $out, undef, @cmd ) } or return q{};
+    local $/ = undef;
+    my $text = <$out>;
+    waitpid $pid, 0;
+    return $text // q{};
+}
+
+my $make = run_capture( 'make', '--version' ) ? 'make' : undef;
 skip_all('make is not installed') if !$make;
 
 my $in_perl = -d 'perl';
