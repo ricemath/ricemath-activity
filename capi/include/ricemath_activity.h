@@ -127,6 +127,27 @@ int32_t rm_activity_unifac_dortmund_ln_gamma_f32(const rm_activity_unifac_f32 *m
 int32_t rm_activity_unifac_dortmund_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_dortmund_gibbs_excess_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_work_len(size_t n, size_t g, size_t *out, rm_activity_error_detail *detail);
+/* Binary composition derivative or stability (dimensionless). */
+int32_t rm_activity_margules_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_ln_gamma_dx_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+/* Binary composition derivative or stability (dimensionless). */
+int32_t rm_activity_margules_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_stability_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+/* Binary composition derivative or stability (dimensionless). */
+int32_t rm_activity_van_laar_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_ln_gamma_dx_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+/* Binary composition derivative or stability (dimensionless). */
+int32_t rm_activity_van_laar_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_stability_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+/* NRTL composition derivatives (no unit), t in K. */
+int32_t rm_activity_nrtl_ln_gamma_dn(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_nrtl_ln_gamma_dn_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Regular solution composition derivatives (no unit), t in K. */
+int32_t rm_activity_regular_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_regular_ln_gamma_dn_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Regular solution composition derivatives (no unit), t in K. */
+int32_t rm_activity_regular_flory_huggins_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_regular_flory_huggins_ln_gamma_dn_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif

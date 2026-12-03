@@ -686,6 +686,27 @@ pub unsafe extern "C" fn rm_activity_unifac_work_len(n: usize, g: usize, out: *m
         unsafe { put(out, Ok(unifac::unifac_work_len(n, g))) }
     }), detail)
 }
+#[rustfmt::skip]
+model_helper!(regular_flory_huggins_ln_gamma_dn_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), vector out, regular::regular_flory_huggins_ln_gamma_dn(v, delta, t, x, out));
+#[rustfmt::skip]
+model_helper!(regular_ln_gamma_dn_c, RmActivityRegular, regular [], (t, x), (v, delta), (out: *mut T, out_len: usize), (out, out_len), vector out, regular::regular_ln_gamma_dn(v, delta, t, x, out));
+#[rustfmt::skip]
+model_helper!(nrtl_ln_gamma_dn_c, RmActivityNrtl, nrtl [?], (t, x), (tau, alpha), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, nrtl::nrtl_ln_gamma_dn(&tau, alpha, t, x, work, out));
+#[rustfmt::skip]
+export!("Binary composition derivative or stability (dimensionless).", rm_activity_margules_ln_gamma_dx, rm_activity_margules_ln_gamma_dx_f32, (a12: val, a21: val, x1: val, out: pair), put_pair(out, binary::margules_ln_gamma_dx(a12, a21, x1)));
+#[rustfmt::skip]
+export!("Binary composition derivative or stability (dimensionless).", rm_activity_margules_stability, rm_activity_margules_stability_f32, (a12: val, a21: val, x1: val, out: out), put(out, binary::margules_stability(a12, a21, x1)));
+#[rustfmt::skip]
+export!("Binary composition derivative or stability (dimensionless).", rm_activity_van_laar_ln_gamma_dx, rm_activity_van_laar_ln_gamma_dx_f32, (a12: val, a21: val, x1: val, out: pair), put_pair(out, binary::van_laar_ln_gamma_dx(a12, a21, x1)));
+#[rustfmt::skip]
+export!("Binary composition derivative or stability (dimensionless).", rm_activity_van_laar_stability, rm_activity_van_laar_stability_f32, (a12: val, a21: val, x1: val, out: out), put(out, binary::van_laar_stability(a12, a21, x1)));
+#[rustfmt::skip]
+export!("NRTL composition derivatives (no unit), t in K.", rm_activity_nrtl_ln_gamma_dn, rm_activity_nrtl_ln_gamma_dn_f32, (model: nrtl, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), nrtl_ln_gamma_dn_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Regular solution composition derivatives (no unit), t in K.", rm_activity_regular_ln_gamma_dn, rm_activity_regular_ln_gamma_dn_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_ln_gamma_dn_c(model, t, x, x_len, out, out_len));
+#[rustfmt::skip]
+export!("Regular solution composition derivatives (no unit), t in K.", rm_activity_regular_flory_huggins_ln_gamma_dn, rm_activity_regular_flory_huggins_ln_gamma_dn_f32, (model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len), regular_flory_huggins_ln_gamma_dn_c(model, t, x, x_len, out, out_len));
+
 #[cfg(test)]
 #[rustfmt::skip]
 mod tests {
