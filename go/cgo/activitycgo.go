@@ -66,8 +66,9 @@ static int32_t invoke_f32(int op, float t, float a, float b,
  }
 }
 */
+import "C"
+
 import (
-	"C"
 	"fmt"
 	"strings"
 	"unsafe"
