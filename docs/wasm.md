@@ -1,5 +1,4 @@
 # WebAssembly module and JavaScript wrapper
-
 ## Status
 
 | Part | Status |
@@ -46,7 +45,7 @@ at 4, expected/found/index u64 at 8/16/24, expected_value/found_value f64 at 32/
 field char[32] at 48, reason char[128] at 80. See [C error details](c-api.md#error-codes-and-details).
 
 In the table, `[v]` means a length slot followed by that many values; a final `x` or `y`
-is the rest of the list, with exactly n values. `I` is `n,[a],[b],[e],[f]` in interaction
+is the rest of the list, with exactly n values (VLE prefixes both slices). `I` is `n,[a],[b],[e],[f]` in interaction
 field order. `G` is `n,m,[r],[q],[main],[nu]` in group field order, then a separate `I`
 for psi. All matrices are row-major. Scratch and output space are allocated internally.
 Scalar results occupy one slot; activity vectors have n slots and derivative matrices n*n.
@@ -84,8 +83,8 @@ at 16777216. On native builds, VLE calls need the unit-test host or return NoVal
 | 24 | regular_ln_gamma_dn | [v],[delta],t,x | derivatives[n*n] |
 | 25 | regular_flory_huggins_ln_gamma_dn | [v],[delta],t,x | derivatives[n*n] |
 | 26 | uniquac_ln_gamma_dn | [r],[q],I,t,x | derivatives[n*n] |
-| 27 | bubble_pressure | [psat],slot,x | pressure,y[n] |
-| 28 | dew_pressure | [psat],slot,y | pressure,x[n] |
+| 27 | bubble_pressure | [psat],[x],slot | pressure,y[n] |
+| 28 | dew_pressure | [psat],[y],slot | pressure,x[n] |
 
 Numbers 0–18 follow the current C export declarations, including work_len; the remaining
 requested functions are present in core but have no current C export, so are appended in
