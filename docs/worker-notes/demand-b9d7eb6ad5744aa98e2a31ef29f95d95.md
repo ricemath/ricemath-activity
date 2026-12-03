@@ -10,3 +10,5 @@ Reduced repeated ABI and function tables. Current implementation remains above t
 All Python behavior remains covered; the full gate has passed Go lint and race tests and is running cross builds. Total line budget is still unresolved.
 Final review: typing and dead-code reports are clean; ctypes reads the generated ABI header and function tables retain all 17 named functions and f32 twins. The remaining blocker is the 400-line total cap.
 Budget accounting: Python files total 455 lines, down from 621; C exports and gate additions also count toward the task cap. No coverage was removed to claim compliance.
+Stopped implementation edits with clean configured Ruff, Pyright, Vulture and Refurb checks and 73 passing Python tests. Python totals 455 lines; the requested total of 400 is not met.
+Final result: full tools/gate.sh exited 0 with GATE GREEN (XDG_CACHE_HOME inside target/check-cache); Python gate ran 73 tests in 0.48 seconds. Typing and reported unused-symbol findings are fixed. Partial: further reduction is required to meet the 400-line total cap.
