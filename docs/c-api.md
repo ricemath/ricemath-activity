@@ -237,17 +237,13 @@ take those of `regular_ln_gamma`. Their `out_len` is `n*n`, a row-major matrix o
 
 ## Pressure callbacks and UNIQUAC derivatives
 
-`rm_activity_uniquac_ln_gamma_dn` (and `_f32`) takes the same arguments as
-`rm_activity_uniquac_ln_gamma`, with `n * n` output entries in row-major order.
-
-`rm_activity_bubble_pressure(psat, psat_len, x, x_len, ln_gamma, y, y_len, out, detail)`
-writes vapor fractions to `y` and pressure to `out`.
-`rm_activity_dew_pressure(psat, psat_len, y, y_len, ln_gamma, work, work_len, x, x_len, out, detail)`
-writes liquid fractions to `x` and pressure to `out`. Dew scratch holds at least `psat_len`
-values, using `double` or `float` to match the export. Pressures share the unit of `psat`.
-
+`rm_activity_uniquac_ln_gamma_dn` and its `_f32` twin take the same arguments as
+`uniquac_ln_gamma`, with `n * n` row-major output entries.
+`bubble_pressure(psat, psat_len, x, x_len, ln_gamma, y, y_len, out, detail)` writes
+vapor fractions to `y`; `dew_pressure(psat, psat_len, y, y_len, ln_gamma, work, work_len,
+x, x_len, out, detail)` writes liquid fractions to `x`. Both write pressure to `out`.
+Use the `rm_activity_` prefix and optional `_f32` suffix. Pressures share the `psat` unit.
 The synchronous `rm_activity_callback` (or `_f32`) receives a composition pointer,
-its `size_t` length, and a writable activity logarithm pointer of the same length.
-It writes all logarithms and returns zero on success or NaN on failure (`no_value`).
-It must not retain pointers or unwind across C. Null callbacks return `null_pointer`.
-Outputs and scratch must be exclusive and disjoint; no callback state is stored.
+its `size_t` length, and a writable logarithm pointer. Write all logarithms, returning
+zero on success or NaN on failure (`no_value`). Do not retain pointers or unwind across C.
+Null callbacks return `null_pointer`; buffers are exclusive and disjoint.
