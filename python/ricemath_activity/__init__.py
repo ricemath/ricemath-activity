@@ -9,7 +9,10 @@ from ._native import LibraryNotFoundError as LibraryNotFoundError
 __version__ = _native.LIB.rm_activity_version().decode()
 for _module, _exports in (
     (_errors, ["ActivityError", "ErrorKind", *[kind.__name__ for kind in _errors.ERRORS[1:]]]),
-    (_functions, [name + suffix for name, _ in _functions.ALL_FUNCTIONS for suffix in ("", "_f32")]),
+    (
+        _functions,
+        [name + suffix for name, _ in _functions.ALL_FUNCTIONS for suffix in ("", "_f32")],
+    ),
 ):
     for _name in _exports:
         globals()[_name] = getattr(_module, _name)
