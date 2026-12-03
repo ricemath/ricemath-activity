@@ -4,32 +4,37 @@
 import ast
 import ctypes as c
 import logging
-from collections.abc import Callable, Sequence
-from dataclasses import field, make_dataclass
+from collections.abc import Callable, MutableSequence, Sequence
+from dataclasses import dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
 
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
-Interaction = make_dataclass(
-    "Interaction",
-    [
-        ("n", int),
-        *((p, Sequence[float], field(default=())) for p in ("a", "b", "e", "f")),
-    ],
-    frozen=True,
-)
 
-Groups = make_dataclass(
-    "Groups",
-    [
-        ("n", int),
-        ("m", int),
-        *((p, Sequence[int] if p == "main" else Sequence[float]) for p in ("r", "q", "main", "nu")),
-    ],
-    frozen=True,
-)
+@dataclass(frozen=True)
+class Interaction:
+    """Caller-owned interaction coefficients in Rust parameter order."""
+
+    n: int
+    a: Sequence[float] = ()
+    b: Sequence[float] = ()
+    e: Sequence[float] = ()
+    f: Sequence[float] = ()
+
+
+@dataclass(frozen=True)
+class Groups:
+    """Caller-owned UNIFAC subgroup definitions and counts."""
+
+    n: int
+    m: int
+    r: Sequence[float]
+    q: Sequence[float]
+    main: Sequence[int]
+    nu: Sequence[float]
+
 
 # The shipped signatures are the single table of public names and Rust parameter order.
 ALL_FUNCTIONS = [
@@ -37,6 +42,8 @@ ALL_FUNCTIONS = [
     for node in ast.parse(Path(__file__).with_name("__init__.pyi").read_text()).body
     if isinstance(node, ast.FunctionDef) and not node.name.endswith("_f32")
 ]
+
+__all__ = ["FUNCTIONS", "Groups", "Interaction"]
 
 # Keep the original model family table available to its reference replay.
 FUNCTIONS = [
@@ -74,7 +81,7 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
         )
         values["model"] = c.byref(model)
     elif "tau" in bound:
-        fields = [interaction(bound["tau"])]
+        fields: list = [interaction(bound["tau"])]
         for p in ("r", "q") if name.startswith("uniquac") else ("alpha",):
             fields.extend((arrays[p], len(arrays[p])))
         model = STRUCTS[("uniquac" if name.startswith("uniquac") else "nrtl") + suffix](*fields)
@@ -85,24 +92,6 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
         )
         values["model"] = c.byref(model)
     return [*storage, model]
-
-
-def callback_wrapper(function: Callable, failures: list) -> Callable:
-    """Keep exceptions inside the C callback until the synchronous call returns."""
-
-    def invoke(x: object, n: int, target: object) -> float:
-        try:
-            result = [target[i] for i in range(n)]
-            function([x[i] for i in range(n)], result)
-            for i in range(n):
-                target[i] = result[i]
-        except BaseException as error:
-            failures.append(error)
-            logging.getLogger(__name__).debug("Activity callback failed", exc_info=True)
-            return float("nan")
-        return 0.0
-
-    return invoke
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
@@ -131,11 +120,20 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
         storage = marshal_model(name, suffix, bound, arrays, values)
         failures = []
         if pressure:
-            storage.append(
-                TYPES["rm_activity_callback" + suffix](
-                    callback_wrapper(bound["ln_gamma"], failures),
-                )
-            )
+
+            def callback(x: Sequence[float], n: int, target: MutableSequence[float]) -> float:
+                try:
+                    result = [target[i] for i in range(n)]
+                    bound["ln_gamma"]([x[i] for i in range(n)], result)
+                    for i in range(n):
+                        target[i] = result[i]
+                except BaseException as error:
+                    failures.append(error)
+                    logging.getLogger(__name__).debug("Activity callback failed", exc_info=True)
+                    return float("nan")
+                return 0.0
+
+            storage.append(TYPES["rm_activity_callback" + suffix](callback))
             values["ln_gamma"] = storage[-1]
         export = "rm_activity_" + name + (suffix if name != "unifac_work_len" else "")
         arguments = [

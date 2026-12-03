@@ -47,22 +47,24 @@ def arguments_for(row: list[str]) -> tuple[str, dict]:
     def array() -> list[float]:
         return [next(values) for _ in range(int(next(values)))]
 
-    def table() -> activity.Interaction:
-        return activity.Interaction(int(next(values)), *(array() for _ in range(4)))
-
     arguments = {}
     if name.startswith("unifac"):
         n, m = int(next(values)), int(next(values))
         r, q, main, nu = (array() for _ in range(4))
         arguments.update(
-            groups=activity.Groups(n, m, r, q, [int(v) for v in main], nu), psi=table()
+            groups=activity.Groups(n, m, r, q, [int(v) for v in main], nu),
+            psi=activity.Interaction(int(next(values)), *(array() for _ in range(4))),
         )
         work = activity.unifac_work_len(n, len(r))
     elif name.startswith("uniquac"):
-        arguments.update(r=array(), q=array(), tau=table())
+        arguments.update(
+            r=array(),
+            q=array(),
+            tau=activity.Interaction(int(next(values)), *(array() for _ in range(4))),
+        )
         n, work = arguments["tau"].n, len(arguments["r"])
-    elif name.startswith("wilson"):
-        arguments["lambda_"] = table()
+    else:
+        arguments["lambda_"] = activity.Interaction(int(next(values)), *(array() for _ in range(4)))
         n = work = arguments["lambda_"].n
     arguments.update(t=next(values), x=list(values))
     signature = inspect.signature(getattr(activity, name))
