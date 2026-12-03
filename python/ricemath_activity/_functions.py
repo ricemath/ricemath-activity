@@ -9,7 +9,7 @@ from inspect import Parameter, Signature
 from pathlib import Path
 
 from ._errors import check
-from ._native import LIB, STRUCTS, Detail
+from ._native import LIB, PARAMETERS, STRUCTS, Detail
 
 
 @dataclass(frozen=True)
@@ -47,27 +47,29 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             if p not in {"tau", "t", "a12", "a21", "x1"}
         }
         out = arrays.get("out", (scalar * (2 if "ln_gamma" in name else 1))())
-        if "x1" in bound:
-            arguments = [*bound.values(), out]
-        else:
-            model_fields = [
+        values = bound | arrays | {"out": out, "detail": c.byref(detail)}
+        if "x" in bound:
+            fields = [
                 item for p in ("v", "delta") if p in arrays for item in (arrays[p], len(arrays[p]))
             ]
             if "tau" in bound:
                 tau = bound["tau"]
                 coefficients = [(scalar * len(v))(*v) for v in (tau.a, tau.b, tau.e, tau.f)]
-                table = STRUCTS["interaction" + suffix](
-                    tau.n, *[item for v in coefficients for item in (v, len(v))]
-                )
-                model_fields = [table, arrays["alpha"], len(arrays["alpha"])]
-            model = STRUCTS[("nrtl" if "tau" in bound else "regular") + suffix](*model_fields)
-            arguments = [c.byref(model), bound["t"], arrays["x"], len(arrays["x"])]
-            if "work" in arrays:
-                arguments.extend((arrays["work"], len(arrays["work"])))
-            arguments.append(out)
-            if "out" in arrays:
-                arguments.append(len(out))
-        check(getattr(LIB, "rm_activity_" + name + suffix)(*arguments, c.byref(detail)), detail)
+                fields = [
+                    STRUCTS["interaction" + suffix](
+                        tau.n, *[item for v in coefficients for item in (v, len(v))]
+                    ),
+                    arrays["alpha"],
+                    len(arrays["alpha"]),
+                ]
+            model = STRUCTS[("nrtl" if "tau" in bound else "regular") + suffix](*fields)
+            values["model"] = c.byref(model)
+        export = "rm_activity_" + name + suffix
+        arguments = [
+            len(values[p.removesuffix("_len")]) if p.endswith("_len") else values[p]
+            for p in PARAMETERS[export]
+        ]
+        check(getattr(LIB, export)(*arguments), detail)
         for p in ("out", "work"):
             if p in arrays:
                 bound[p][:] = arrays[p]
