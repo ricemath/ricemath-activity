@@ -7,7 +7,6 @@
 | 2: JavaScript wrapper | Planned |
 | 3: gate, types and fixture replay | Planned |
 | 4: wrapper documentation and example | Planned |
-
 ## Module ABI
 
 Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-activity-wasm`.
