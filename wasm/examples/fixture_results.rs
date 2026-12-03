@@ -5,8 +5,8 @@
 //! line `END <count>`. A row that the wire cannot state (a mutated argument, or a work or
 //! output slice that the module allocates itself) is counted on stderr and has no line.
 use core::fmt::Write as _;
-use ricemath_activity_wasm::{FUNCTION_NAMES, Fault, call};
 use ricemath_activity::Error;
+use ricemath_activity_wasm::{FUNCTION_NAMES, Fault, call};
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::process::ExitCode;
