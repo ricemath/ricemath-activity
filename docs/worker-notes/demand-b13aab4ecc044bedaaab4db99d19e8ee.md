@@ -9,3 +9,4 @@ Gate passed workspace tests, C ABI tests, fixture replay, and documentation exam
 Gate passed no_std host and microcontroller builds, generated-header checks, and all 229 C smoke checks. Remaining language-binding checks running.
 Gate stopped at Go staticcheck because its default cache directory is read-only; rerunning unchanged gate with writable cache paths under target/.
 Writable-cache gate retry is running; implementation and tests remain unchanged after the passing focused run.
+Writable-cache retry passed staticcheck and golangci-lint with zero issues; Go race tests and later binding steps remain.
