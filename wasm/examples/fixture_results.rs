@@ -185,7 +185,12 @@ fn own_rows(text: &mut String) -> Result<(), String> {
         for (n, g) in [(1.0, 1.0), (2.0, 2.0), (6.0, 9.0)] {
             let mut out = Vec::new();
             one_call(ty, 18, &[n, g], &mut out).map_err(|e| format!("function 18: {e:?}"))?;
-            let _ = writeln!(text, "R\t{ty}\t18\t0\t{}\t{}\t0\t-", hex(&[n, g]), hex(&out));
+            let _ = writeln!(
+                text,
+                "R\t{ty}\t18\t0\t{}\t{}\t0\t-",
+                hex(&[n, g]),
+                hex(&out)
+            );
         }
     }
     Ok(())
@@ -239,7 +244,10 @@ fn run() -> Result<(), String> {
                 note(&format!("wrong status {code} {detail} for {line:?}"));
             }
             let (a, r) = (hex(&args), hex(&out));
-            let _ = writeln!(text, "R\t{ty}\t{function}\t{id}\t{a}\t{r}\t{code}\t{detail}");
+            let _ = writeln!(
+                text,
+                "R\t{ty}\t{function}\t{id}\t{a}\t{r}\t{code}\t{detail}"
+            );
             count += 1;
         }
     }
@@ -248,9 +256,13 @@ fn run() -> Result<(), String> {
     if bad > 0 {
         return Err(format!("{bad} rows with a wrong status"));
     }
-    note(&format!("fixture_results: {count} rows, {skipped} rows not stated on the wire"));
+    note(&format!(
+        "fixture_results: {count} rows, {skipped} rows not stated on the wire"
+    ));
     let _ = writeln!(text, "END {count}");
-    std::io::stdout().write_all(text.as_bytes()).map_err(|e| e.to_string())
+    std::io::stdout()
+        .write_all(text.as_bytes())
+        .map_err(|e| e.to_string())
 }
 
 fn main() -> ExitCode {
