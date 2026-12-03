@@ -3,3 +3,4 @@ Read the plan, provenance, C boundary, and replay argument layouts before implem
 Write native tests first, then dispatch and boundary state; verify focused tests, wasm imports, and gate.
 Keep the fixed task scope and record validation or environment limits here.
 Read the core/replay and C boundary; initial native tests fail because dispatch/state are absent. Current C exports cover 19 functions; preserve these then append the remaining ten named core functions. The wasm target is not installed.
+Implemented all dispatch cases and boundary state; both float types match direct core bits for all 29 functions. The export-name test exposed a parser bug on commas inside C doc strings; fixing that and adding error coverage before lint/gate checks.
