@@ -32,12 +32,13 @@ my @functions = (
 
 for my $row (@functions) {
     my ( $base, $c_name, @arguments ) = @{$row};
+    my $family = $base =~ /\A(nrtl|regular)_/xms ? $1 : 'binary';
     my $scalar = $base =~ /(?:gibbs_excess|stability)\z/xms;
     for my $f32 ( 0, 1 ) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name} = Math::RiceMath::Activity::FFI::binding( $c_name, $scalar, $f32 );
+        *{$name} = Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
     }
 }
 

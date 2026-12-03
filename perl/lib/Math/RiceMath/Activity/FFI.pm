@@ -109,8 +109,7 @@ sub model_record {
 }
 
 sub binding {
-    my ( $name, $scalar, $f32 ) = @_;
-    my $family = $name =~ /_nrtl_/xms ? 'nrtl' : $name =~ /_regular_/xms ? 'regular' : 'binary';
+    my ( $name, $family, $scalar, $f32 ) = @_;
     $name .= '_f32' if $f32;
     my $type  = $f32                ? 'float'         : 'double';
     my @types = $family eq 'binary' ? ( ($type) x 3 ) : ( 'opaque', $type, 'opaque', 'size_t' );
