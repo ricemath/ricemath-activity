@@ -2,9 +2,10 @@ package main;
 use strict;
 use warnings;
 use Carp qw(croak);
+use FindBin qw($Bin);
 
 use Test2::V0;
-use lib 'perl/t/lib';
+use lib "$Bin/lib";
 use Replay;
 
 croak 'RICEMATH_ACTIVITY_RESULTS must name the Rust fixture_results.tsv'
