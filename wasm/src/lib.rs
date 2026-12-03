@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(integer_result(8).unwrap().to_bits(),8.0_f64.to_bits());
         let wide_value=(1_u64<<53)+1;
         if let Ok(n)=usize::try_from(wide_value) { assert_eq!(integer_result(n).unwrap().to_bits(),wide_value); assert_eq!(wide(f64::from_bits(wide_value)).unwrap(),n); }
-        assert!(wide(-1.0).is_err());
+        assert!(wide(f64::from_bits(1)).is_err());
         let mut out=vec![1.0];
         for args in [&[1.0,0.0,0.0,0.0,0.0,300.0][..], &[1.0,0.0,0.0,0.0,0.0,300.0,1.0,1.0][..]] { assert!(matches!(call::<f64>(4,args,&mut out),Err(Fault::BadCall(_)))); assert_eq!(out.len(),0); }
     }
