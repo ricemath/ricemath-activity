@@ -64,6 +64,7 @@ for body, name in re.findall(r"typedef struct \{ (.*?) \} (\w+);", HEADER):
         },
     )
 Detail = type("Detail", (c.Structure,), {"_fields_": TYPES["rm_activity_error_detail"]._fields_})
+TYPES["rm_activity_error_detail"] = Detail
 STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items()}
 PROTOTYPES = []
 LIB = load()
