@@ -1,11 +1,11 @@
 """Enforce lint standard v1 and its explicit exception baselines."""
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import tomllib
 from collections.abc import Iterator
@@ -151,34 +151,37 @@ def rust_attributes(text: str) -> Iterator[str]:
         yield text[start : position - 1]
 
 
+async def run_ruff(executable: str, root: Path) -> tuple[int, str, str]:
+    """Run the resolved Ruff binary with fixed arguments and no shell."""
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        "check",
+        "--config",
+        "tools/lint/ruff.toml",
+        "--output-format",
+        "json",
+        "--no-cache",
+        "tools",
+        cwd=root,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await process.communicate()
+    return process.returncode or 0, out.decode(), err.decode()
+
+
 def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     """Collect unsuppressed Python diagnostics, using only the standard config."""
     executable = shutil.which("ruff")
     if executable is None:
         return set()
-    # Resolved Ruff binary, fixed arguments, no shell; Ruff discovers the Python files itself.
-    result = subprocess.run(
-        [
-            executable,
-            "check",
-            "--config",
-            "tools/lint/ruff.toml",
-            "--output-format",
-            "json",
-            "--no-cache",
-            "tools",
-        ],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode not in {0, 1}:
-        message = f"ruff failed: {result.stderr.strip()}"
+    code, out, err = asyncio.run(run_ruff(executable, root))
+    if code not in {0, 1}:
+        message = f"ruff failed: {err.strip()}"
         raise ValueError(message)
     return {
         (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
-        for item in json.loads(result.stdout)
+        for item in json.loads(out)
     }
 
 
