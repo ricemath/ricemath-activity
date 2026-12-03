@@ -21,6 +21,7 @@ It has no XS code and no second implementation; see [c-api.md](c-api.md).
 
 Import the names you need: `use Math::RiceMath::Activity qw(margules_ln_gamma);`.
 Every function also has an `_f32` form (for example `margules_ln_gamma_f32`) that rounds inputs and outputs to native float; scratch arrays stay double.
+The `_f32` names are: `unifac_work_len_f32`, `unifac_ln_gamma_f32`, `unifac_gibbs_excess_f32`, `unifac_dortmund_ln_gamma_f32`, `unifac_dortmund_gibbs_excess_f32`, `uniquac_ln_gamma_f32`, `uniquac_ln_gamma_dn_f32`, `uniquac_gibbs_excess_f32`, `bubble_pressure_f32`, `dew_pressure_f32`, `wilson_ln_gamma_f32`, `wilson_gibbs_excess_f32`, `margules_ln_gamma_f32`, `margules_gibbs_excess_f32`, `margules_ln_gamma_dx_f32`, `margules_stability_f32`, `van_laar_ln_gamma_f32`, `van_laar_gibbs_excess_f32`, `van_laar_ln_gamma_dx_f32`, `van_laar_stability_f32`, `nrtl_ln_gamma_f32`, `nrtl_ln_gamma_dn_f32`, `nrtl_gibbs_excess_f32`, `regular_ln_gamma_f32`, `regular_ln_gamma_dn_f32`, `regular_gibbs_excess_f32`, `regular_flory_huggins_ln_gamma_f32`, `regular_flory_huggins_ln_gamma_dn_f32`, `regular_flory_huggins_gibbs_excess_f32`.
 Arrays are array references. `tau`, `psi` and `lambda` are hashes with `n` and array references `a`, `b`, `e`, `f`.
 `groups` is a hash with `n`, `m`, `r`, `q`, `main` and `nu`. `work` holds at least `2*n` doubles; `out` holds `n` entries, or `n*n` for derivatives.
 
@@ -114,4 +115,10 @@ else {
 <!-- expected output of perl/examples/example.pl -->
 
 ```text
+margules ln gamma: 0.504000 0.144000
+van Laar gE/RT: 0.276923
+regular gE/RT: 0.050939
+nrtl ln gamma: 0.274051 0.115242
+margules stability: 0.472000
+caught error: invalid_input
 ```
