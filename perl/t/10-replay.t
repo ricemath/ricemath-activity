@@ -3,14 +3,12 @@ use strict;
 use warnings;
 use Carp qw(croak);
 
-BEGIN {
-    croak 'RICEMATH_ACTIVITY_RESULTS must name the Rust fixture_results.tsv'
-        if !$ENV{RICEMATH_ACTIVITY_RESULTS};
-}
-
 use Test2::V0;
 use lib 'perl/t/lib';
 use Replay;
+
+croak 'RICEMATH_ACTIVITY_RESULTS must name the Rust fixture_results.tsv'
+    if !$ENV{RICEMATH_ACTIVITY_RESULTS};
 
 # Given Rust fixture results, when replayed through public subs, then all bits,
 # status kinds and detail fields match; report only the first ten differences.
