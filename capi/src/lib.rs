@@ -573,19 +573,36 @@ model_helper!(unifac_dortmund_gibbs_excess_c, RmActivityUnifac, unifac [?], (t, 
 pub type RmActivityCallback<T> = Option<unsafe extern "C" fn(*const T, usize, *mut T) -> T>;
 
 unsafe fn phase<T: Float>(
-    psat: *const T, psat_len: usize, composition: *const T, composition_len: usize,
-    ln_gamma: RmActivityCallback<T>, work: *mut T, work_len: usize,
-    fractions: *mut T, fractions_len: usize, out: *mut T,
+    psat: *const T,
+    psat_len: usize,
+    composition: *const T,
+    composition_len: usize,
+    ln_gamma: RmActivityCallback<T>,
+    work: *mut T,
+    work_len: usize,
+    fractions: *mut T,
+    fractions_len: usize,
+    out: *mut T,
 ) -> Result<(), Error> {
     // SAFETY: export checked nulls; caller supplies readable input arrays.
-    let (psat, composition) = unsafe { (slice(psat, psat_len), slice(composition, composition_len)) };
+    let (psat, composition) =
+        unsafe { (slice(psat, psat_len), slice(composition, composition_len)) };
     // SAFETY: fractions is writable, exclusive and disjoint from inputs.
     let fractions = unsafe { slice_mut(fractions, fractions_len) };
     let callback = |x: &[T], lg: &mut [T]| {
         // SAFETY: callback is nonnull, synchronous, and receives live disjoint slices.
-        let result = unsafe { ln_gamma.ok_or(Error::NoValue { reason: "missing callback" })?(x.as_ptr(), x.len(), lg.as_mut_ptr()) };
-        if result.to_f64().is_finite() { Ok(()) }
-        else { Err(Error::NoValue { reason: "activity callback failed" }) }
+        let result = unsafe {
+            ln_gamma.ok_or(Error::NoValue {
+                reason: "missing callback",
+            })?(x.as_ptr(), x.len(), lg.as_mut_ptr())
+        };
+        if result.to_f64().is_finite() {
+            Ok(())
+        } else {
+            Err(Error::NoValue {
+                reason: "activity callback failed",
+            })
+        }
     };
     let result = if work.is_null() {
         vle::bubble_pressure(psat, composition, callback, fractions)

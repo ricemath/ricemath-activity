@@ -57,7 +57,10 @@ for body, name in re.findall(r"typedef struct \{ (.*?) \} (\w+);", HEADER):
     )
 for _suffix, _scalar in (("", c.c_double), ("_f32", c.c_float)):
     TYPES["rm_activity_callback" + _suffix] = c.CFUNCTYPE(
-        _scalar, c.POINTER(_scalar), c.c_size_t, c.POINTER(_scalar),
+        _scalar,
+        c.POINTER(_scalar),
+        c.c_size_t,
+        c.POINTER(_scalar),
     )
 Detail = TYPES["rm_activity_error_detail"]
 STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items()}
