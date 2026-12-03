@@ -22,30 +22,22 @@ class Interaction:
 
 
 FUNCTIONS = []
-for _prefix, _names, _params in (
+for _prefix, _methods, _params in (
     ("margules", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
     ("van_laar", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
     ("nrtl", "ln_gamma_dn ln_gamma gibbs_excess", "tau alpha t x"),
-    (
-        "regular",
-        (
-            "ln_gamma gibbs_excess flory_huggins_ln_gamma "
-            "flory_huggins_gibbs_excess ln_gamma_dn flory_huggins_ln_gamma_dn"
-        ),
-        "v delta t x",
-    ),
+    ("regular", "ln_gamma gibbs_excess ln_gamma_dn", "v delta t x"),
+    ("regular_flory_huggins", "ln_gamma gibbs_excess ln_gamma_dn", "v delta t x"),
 ):
-    for _method in _names.split():
+    for _method in _methods.split():
         _tail = " work" if _prefix == "nrtl" and "ln_gamma" in _method else ""
-        _tail += " out" if _prefix in {"nrtl", "regular"} and "ln_gamma" in _method else ""
+        _tail += " out" if _params.endswith(" x") and "ln_gamma" in _method else ""
         FUNCTIONS.append((_prefix + "_" + _method, _params + _tail))
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
     """Build one signature-checked function with per-call native storage."""
-    signature = Signature(
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()],
-    )
+    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()])
     scalar = c.c_float if suffix else c.c_double
 
     def invoke(*args: object, **kwargs: object) -> object:
