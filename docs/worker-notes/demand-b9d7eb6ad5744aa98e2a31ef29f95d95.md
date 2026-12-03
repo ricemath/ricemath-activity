@@ -8,3 +8,4 @@ Binding factory, native ABI table, exceptions, stubs and gate steps are written;
 First Python call passes; full ALL lint overrides configured ignores, so tests and headers must satisfy those rules too.
 Native result stream generated; reducing repeated declarations while retaining explicit public stubs.
 Added 68 distinct valid-input bit checks, six module/precision error checks, stub/version and subprocess loader tests.
+All 68 bit comparisons pass. Corrected error expectations to the core reason; resolving strict lint without suppressions.
