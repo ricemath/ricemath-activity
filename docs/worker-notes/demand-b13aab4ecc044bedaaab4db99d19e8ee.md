@@ -7,3 +7,5 @@ Plan: reuse existing comparison/decoding helpers and combine related callback ch
 Baseline Python tests passed: 136 tests in 0.67 seconds; configured Ruff passed.
 Removed two duplicate function definitions; callback exception checks now share pressure test cases.
 Refurb completed successfully with no findings; rerunning focused tests and checking the net budget.
+Consolidated marshaling and callback tests; 132 tests pass with the same modeled inputs and additional exception cases.
+Configured Ruff check/format and Refurb pass; beginning tools/gate.sh.
