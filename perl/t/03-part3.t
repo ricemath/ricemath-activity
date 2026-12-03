@@ -1,7 +1,8 @@
 package main;
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp         qw(croak);
+use Scalar::Util qw(refaddr);
 use Test2::V0;
 use Math::RiceMath::Activity;
 
@@ -164,7 +165,10 @@ sub callback_errors {
                 );
                 push @args, [ 0, 0 ] if $base eq 'dew_pressure';
                 push @args, [ 0, 0 ];
-                is( dies { $call->(@args) }, $exception, 'callback exception unchanged' );
+                my $caught = dies { $call->(@args) };
+                is( $caught,          $exception,          'callback exception unchanged' );
+                is( refaddr($caught), refaddr($exception), 'same exception object' )
+                    if ref $exception;
                 $args[2] = sub { my ( $x, $lg ) = @_; @{$lg} = ( 0, 0 ); return };
                 ok( lives { $call->(@args) }, 'success after callback failure' );
                 $args[0] = [ 0, 20 ];
