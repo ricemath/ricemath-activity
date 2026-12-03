@@ -24,7 +24,16 @@ class Interaction:
 FUNCTIONS = (
     [
         (name, "a12 a21 x1")
-        for name in ["margules_ln_gamma", "margules_gibbs_excess", "van_laar_ln_gamma", "van_laar_gibbs_excess", "margules_ln_gamma_dx", "margules_stability", "van_laar_ln_gamma_dx", "van_laar_stability"]
+        for name in [
+            "margules_ln_gamma",
+            "margules_gibbs_excess",
+            "van_laar_ln_gamma",
+            "van_laar_gibbs_excess",
+            "margules_ln_gamma_dx",
+            "margules_stability",
+            "van_laar_ln_gamma_dx",
+            "van_laar_stability",
+        ]
     ]
     + [
         ("nrtl_" + name, "tau alpha t x" + tail)
@@ -36,7 +45,14 @@ FUNCTIONS = (
     ]
     + [
         ("regular_" + name, "v delta t x" + (" out" if "ln_gamma" in name else ""))
-        for name in ["ln_gamma", "gibbs_excess", "flory_huggins_ln_gamma", "flory_huggins_gibbs_excess", "ln_gamma_dn", "flory_huggins_ln_gamma_dn"]
+        for name in [
+            "ln_gamma",
+            "gibbs_excess",
+            "flory_huggins_ln_gamma",
+            "flory_huggins_gibbs_excess",
+            "ln_gamma_dn",
+            "flory_huggins_ln_gamma_dn",
+        ]
     ]
 )
 
