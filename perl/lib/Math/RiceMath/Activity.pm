@@ -50,7 +50,8 @@ for my $row (@functions) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name} = $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms
+        *{$name}
+            = $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms
             ? Math::RiceMath::Activity::FFI::part3( $c_name, $f32 )
             : Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
     }
