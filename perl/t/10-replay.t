@@ -1,8 +1,10 @@
 package main;
 use strict;
 use warnings;
-use Carp qw(croak);
-use FindBin qw($Bin);
+use Carp       qw(croak);
+use FindBin    qw($Bin);
+use IPC::Open3 qw(open3);
+use Symbol     qw(gensym);
 
 use Test2::V0;
 use lib "$Bin/lib";
@@ -56,6 +58,18 @@ for my $type (qw(f64 f32)) {
         dies { Replay::read_results() },
         qr/RICEMATH_ACTIVITY_RESULTS/xms,
         'missing reference variable fails explicitly'
+    );
+    my $errors   = gensym;
+    my $pid      = open3( undef, my $output, $errors, $^X, '-Iperl/lib', "$Bin/10-replay.t" );
+    my @messages = <$errors>;
+    close $errors or croak "close child stderr: $!";
+    close $output or croak "close child stdout: $!";
+    waitpid $pid, 0;
+    isnt( $?, 0, 'test invocation fails without results variable' );
+    like(
+        join( q{}, @messages ),
+        qr/RICEMATH_ACTIVITY_RESULTS/xms,
+        'test invocation names missing variable'
     );
 }
 done_testing;
