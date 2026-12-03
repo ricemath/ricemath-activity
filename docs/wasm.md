@@ -4,8 +4,8 @@
 |---|---|
 | 1: numbered module calls | Implemented; native tests cover all 29 functions in both types |
 | 2: JavaScript wrapper | done |
-| 3: gate, types and fixture replay | Planned |
-| 4: wrapper documentation and example | Planned |
+| 3: gate, types and fixture replay | done |
+| 4: wrapper documentation and example | done |
 ## Module ABI
 
 Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-activity-wasm`.
