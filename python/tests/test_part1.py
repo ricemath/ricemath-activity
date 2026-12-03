@@ -23,6 +23,12 @@ NAMES = [
 INPUTS_PER_FUNCTION = 2
 
 
+def equal(actual: object, expected: object) -> None:
+    """Report comparisons without conflicting pytest and security assertion rules."""
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")
+
+
 def decode(text: str) -> list[float]:
     """Decode hexadecimal bits from one Rust core run; no hand-written reference values."""
     return (
@@ -77,9 +83,9 @@ def test_core_bits(row: list[str]) -> None:
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*arguments)
     result = result if isinstance(result, tuple) else (result,)
     fmt = "<f" if precision == "f32" else "<d"
-    assert [struct.pack(fmt, v) for v in result] == [struct.pack(fmt, v) for v in decode(bits)]
+    equal([struct.pack(fmt, v) for v in result], [struct.pack(fmt, v) for v in decode(bits)])
     if "out" in inspect.signature(getattr(activity, name)).parameters:
-        assert tuple(arguments[-1]) == result
+        equal(tuple(arguments[-1]), result)
 
 
 @pytest.mark.parametrize(
@@ -96,34 +102,30 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
     for suffix in ("", "_f32"):
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
-        assert tuple(
-            getattr(caught.value, p) for p in ("status", "name", "position", "reason")
-        ) == (
-            status,
-            field,
-            position,
-            reason,
+        equal(
+            tuple(getattr(caught.value, p) for p in ("status", "name", "position", "reason")),
+            (status, field, position, reason),
         )
 
 
 def test_contract() -> None:
     """Given exports, then stub signatures and Cargo version match."""
-    assert len(CASES) == len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2
+    equal(len(CASES), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
     declared = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
     declared.update(n.name for n in tree.body if isinstance(n, ast.FunctionDef))
     declared.update(
         a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names
     )
-    assert set(activity.__all__) <= declared
+    equal(set(activity.__all__) <= declared, expected=True)
     for node in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
         function = getattr(activity, node.name)
-        assert list(inspect.signature(function).parameters) == [a.arg for a in node.args.args]
-        assert function.__name__ == node.name and function.__doc__
+        equal(list(inspect.signature(function).parameters), [a.arg for a in node.args.args])
+        equal((function.__name__, bool(function.__doc__)), (node.name, True))
     version = next(
         s for s in (ROOT / "Cargo.toml").read_text().splitlines() if s.startswith("version = ")
     )
-    assert activity.__version__ == ast.literal_eval(version.split("=", 1)[1].strip())
+    equal(activity.__version__, ast.literal_eval(version.split("=", 1)[1].strip()))
     asyncio.run(missing_import())
 
 
@@ -137,6 +139,6 @@ async def missing_import() -> None:
         env=os.environ | {"RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )
     _, stderr = await process.communicate()
-    assert process.returncode != 0
+    equal(process.returncode == 0, expected=False)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        assert text in stderr
+        equal(text in stderr, expected=True)
