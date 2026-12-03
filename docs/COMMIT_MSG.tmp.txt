@@ -1,0 +1,6 @@
+ACTIVITY-REFACTORY-1-CHECK-LINTS: clear ruff S603 in check_lints.py
+
+Run Ruff through asyncio.create_subprocess_exec with fixed arguments and
+empty the Python baseline pair. Gate green.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
