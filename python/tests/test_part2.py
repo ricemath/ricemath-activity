@@ -141,6 +141,35 @@ def test_pressure_bits(row: str) -> None:
     equal([struct.pack(fmt, v).hex() for v in (result, *output)], bits)
 
 
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("amount", [0.25, 0.75])
+def test_model_callback_roundtrip(suffix: str, amount: float) -> None:
+    """Given a Wilson callback, when bubble feeds dew, then pressure and liquid return."""
+    model = activity.Interaction(2, [0.0, -0.3, 0.2, 0.0])
+    model_work, phase_work = [0.0, 0.0], [0.0, 0.0]
+    calls = []
+
+    def wilson(x: list[float], out: list[float]) -> None:
+        calls.append(tuple(x))
+        getattr(activity, "wilson_ln_gamma" + suffix)(model, 350.0, x, model_work, out)
+
+    liquid, vapor, recovered = [amount, 1.0 - amount], [0.0, 0.0], [0.0, 0.0]
+    bubble = getattr(activity, "bubble_pressure" + suffix)([20.0, 80.0], liquid, wilson, vapor)
+    dew = getattr(activity, "dew_pressure" + suffix)(
+        [20.0, 80.0],
+        vapor,
+        wilson,
+        phase_work,
+        recovered,
+    )
+    tolerance = 1e-5 if suffix else 1e-12
+    equal(dew, pytest.approx(bubble, rel=tolerance))
+    equal(recovered, pytest.approx(liquid, abs=tolerance))
+    equal(len(calls) > 2, expected=True)
+    equal(any(model_work), expected=True)
+    equal(any(phase_work), expected=True)
+
+
 @pytest.mark.parametrize("number", [4, 8, 14, 16, 27, 28])
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_errors(number: int, suffix: str) -> None:

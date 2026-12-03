@@ -3,3 +3,5 @@ Finish missing bindings, callback handling, stubs, and focused validation.
 Run the configured lint, Python tests, and project gate; record results here.
 Merged implementation includes all requested bindings and C exports; checking focused tests and gate before further changes.
 Focused validation passed: 133 Python tests in 0.84 seconds; configured ruff check and format check passed. Full gate running.
+Added nonideal Wilson callback roundtrips for both widths and compositions, exercising nested C calls and scratch-buffer propagation.
+All 137 Python tests passed in 1.09 seconds after adding callback roundtrips; ruff remains clean. Awaiting full gate.
