@@ -1,6 +1,0 @@
-ACTIVITY-WASM-4: docs/wasm.md sections, Node example, gate step, README, CHANGELOG, PLAN
-
-The expected-output block is empty: cargo and the wasm target are missing on this
-host, so the example was not run and the changed-number try was not made.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
