@@ -19,3 +19,4 @@ Gate stopped at staticcheck: its default cache is read-only. Rerunning with XDG_
 Gate rerun is progressing with writable tool caches; Rust tests and validation report remain green. Waiting for remaining language checks.
 Writable cache rerun passed staticcheck and golangci-lint (0 issues); Go race tests and benchmark checks are running.
 Go race tests passed; waiting for benchmark, cross-build, WebAssembly, Python and Perl gate steps.
+Go tests and benchmarks passed; cold-cache cross builds remain in progress with no reported failures.
