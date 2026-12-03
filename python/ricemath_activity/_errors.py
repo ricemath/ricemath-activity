@@ -7,13 +7,15 @@ from ._native import LIB, Detail
 
 ErrorKind = IntEnum(
     "ErrorKind",
-    dict(
-        zip(
-            ["OK", "INVALID_INPUT", "NO_VALUE", "NOT_CONVERGED", "NULL_POINTER", "PANIC", "UNKNOWN_ERROR"],
-            range(7),
-            strict=True,
-        )
-    ),
+    {
+        "OK": 0,
+        "INVALID_INPUT": 1,
+        "NO_VALUE": 2,
+        "NOT_CONVERGED": 3,
+        "NULL_POINTER": 4,
+        "PANIC": 5,
+        "UNKNOWN_ERROR": 6,
+    },
 )
 
 
@@ -50,11 +52,6 @@ ERRORS = (
 
 
 def check(code: int, detail: Detail) -> None:
-    """Raise the native kind's exception, leaving success untouched.
-
-    Raises:
-        ActivityError: The C call returned a nonzero status.
-
-    """
+    """Raise ActivityError for a nonzero C status, leaving success untouched."""
     if code:
         raise ERRORS[code & 255](code, detail)
