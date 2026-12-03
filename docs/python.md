@@ -1,0 +1,178 @@
+# Python binding
+
+## Status
+
+`ricemath_activity` is a Python 3.10+ package in `python/`. It is not published;
+there is no wheel. It uses only the Python standard library at runtime.
+All model and group parameters are caller inputs; no parameter database is included.
+
+## Why ctypes
+
+`ctypes` calls the same Rust core through the C library, keeping its numerical
+results and stateless error details. No Python extension compiler or additional
+runtime package is needed. The checkout supplies the generated C header and Python
+signature file that the binding reads at import time; keep them with the package.
+
+## Setup
+
+From the repository root, build the C shared library offline:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-activity-capi
+PYTHONPATH=python python3 python/examples/example.py
+```
+
+The loader defaults to the repository's `target/release/libricemath_activity_capi.so`
+on Linux, `libricemath_activity_capi.dylib` on macOS, or
+`ricemath_activity_capi.dll` on Windows. Set `RICEMATH_ACTIVITY_LIB` to an explicit
+shared-library path to override it. Set `PYTHONPATH=python` when running from the
+repository root, or add that directory to your Python import path.
+A load failure raises `LibraryNotFoundError`, with the explicit and default paths.
+
+## API
+
+Unsuffixed numerical functions use f64 inputs and results. `_f32` functions narrow
+inputs to f32, compute in f64 and round outputs to f32; Python represents both as
+`float`. Signatures and argument order are in
+[the type declarations](../python/ricemath_activity/__init__.pyi).
+Every function below maps to its listed C export; `_f32` uses the C `_f32` export,
+except that both work-length helpers use the same integer C export.
+
+Interaction tables are row-major, with zero diagonals; omitted `a`, `b`, `e`, `f`
+arrays mean zero. `Interaction(n, a=(), b=(), e=(), f=())` describes
+`((a + b/T) + e ln T) + f T`. `Groups(n, m, r, q, main, nu)` describes component
+count, main-group count, subgroup volumes and areas, main-group indices and
+component-major subgroup counts. Construction stores the inputs; native calls
+validate them. See [the C guide](c-api.md) for units and input rules.
+
+Numerical functions raise subclasses of `ActivityError`. Error instances carry
+`status` (full C code), `kind` (`ErrorKind`), `kind_name`, `name` (core field),
+`reason`, and `position` (zero-based C parameter position, or `None`). Optional
+fields `expected`, `found`, `index`, `expected_value`, and `found_value` exist only
+when the C detail flags mark them present. Error classes and all other public
+exports are included in the table.
+
+For functions with `out`, supply a mutable list of n entries, or n*n for `_dn`;
+the return value is also a tuple of the output values. Binary logarithms and `_dx`
+functions return two-element tuples. Scalars return `float`; work lengths return
+`int`. Supply f64 scratch lists of at least n entries for Wilson and UNIQUAC,
+2*n for NRTL, or `unifac_work_len(n, g)` for UNIFAC (g is the subgroup count).
+UNIFAC Gibbs functions also need scratch. Scratch is per call.
+Pressure functions return a scalar and update the caller's phase list (`y` for
+bubble, `x` for dew); dew also takes an n-entry work list of the input precision.
+The callback `ln_gamma(x, out)` writes all activity logarithms into `out` and
+returns `None`. A callback exception is re-raised after the native call returns.
+
+| Python name | C function or counterpart | Result / role |
+|---|---|---|
+| `Groups` | `rm_activity_groups` | Frozen group descriptor |
+| `Interaction` | `rm_activity_interaction` | Frozen interaction descriptor |
+| `LibraryNotFoundError` | `—` | OSError subclass for loading failures |
+| `__version__` | `rm_activity_version` | Version string |
+| `ActivityError` | `rm_activity_error_detail` | Base native exception |
+| `ErrorKind` | `rm_activity_error_kind` | IntEnum of native error kinds |
+| `InvalidInputError` | `invalid_input` | ActivityError and ValueError |
+| `NoValueError` | `no_value` | ActivityError and ArithmeticError |
+| `NotConvergedError` | `not_converged` | ActivityError and ArithmeticError |
+| `NullPointerError` | `null_pointer` | ActivityError and ValueError |
+| `PanicError` | `panic` | ActivityError |
+| `UnknownError` | `unknown` | ActivityError |
+| `margules_ln_gamma` | `rm_activity_margules_ln_gamma` | tuple[float, ...] |
+| `margules_ln_gamma_f32` | `rm_activity_margules_ln_gamma_f32` | tuple[float, ...] |
+| `margules_gibbs_excess` | `rm_activity_margules_gibbs_excess` | float |
+| `margules_gibbs_excess_f32` | `rm_activity_margules_gibbs_excess_f32` | float |
+| `van_laar_ln_gamma` | `rm_activity_van_laar_ln_gamma` | tuple[float, ...] |
+| `van_laar_ln_gamma_f32` | `rm_activity_van_laar_ln_gamma_f32` | tuple[float, ...] |
+| `van_laar_gibbs_excess` | `rm_activity_van_laar_gibbs_excess` | float |
+| `van_laar_gibbs_excess_f32` | `rm_activity_van_laar_gibbs_excess_f32` | float |
+| `margules_ln_gamma_dx` | `rm_activity_margules_ln_gamma_dx` | tuple[float, ...] |
+| `margules_ln_gamma_dx_f32` | `rm_activity_margules_ln_gamma_dx_f32` | tuple[float, ...] |
+| `margules_stability` | `rm_activity_margules_stability` | float |
+| `margules_stability_f32` | `rm_activity_margules_stability_f32` | float |
+| `van_laar_ln_gamma_dx` | `rm_activity_van_laar_ln_gamma_dx` | tuple[float, ...] |
+| `van_laar_ln_gamma_dx_f32` | `rm_activity_van_laar_ln_gamma_dx_f32` | tuple[float, ...] |
+| `van_laar_stability` | `rm_activity_van_laar_stability` | float |
+| `van_laar_stability_f32` | `rm_activity_van_laar_stability_f32` | float |
+| `nrtl_ln_gamma_dn` | `rm_activity_nrtl_ln_gamma_dn` | tuple[float, ...] |
+| `nrtl_ln_gamma_dn_f32` | `rm_activity_nrtl_ln_gamma_dn_f32` | tuple[float, ...] |
+| `nrtl_ln_gamma` | `rm_activity_nrtl_ln_gamma` | tuple[float, ...] |
+| `nrtl_ln_gamma_f32` | `rm_activity_nrtl_ln_gamma_f32` | tuple[float, ...] |
+| `nrtl_gibbs_excess` | `rm_activity_nrtl_gibbs_excess` | float |
+| `nrtl_gibbs_excess_f32` | `rm_activity_nrtl_gibbs_excess_f32` | float |
+| `regular_ln_gamma` | `rm_activity_regular_ln_gamma` | tuple[float, ...] |
+| `regular_ln_gamma_f32` | `rm_activity_regular_ln_gamma_f32` | tuple[float, ...] |
+| `regular_gibbs_excess` | `rm_activity_regular_gibbs_excess` | float |
+| `regular_gibbs_excess_f32` | `rm_activity_regular_gibbs_excess_f32` | float |
+| `regular_flory_huggins_ln_gamma` | `rm_activity_regular_flory_huggins_ln_gamma` | tuple[float, ...] |
+| `regular_flory_huggins_ln_gamma_f32` | `rm_activity_regular_flory_huggins_ln_gamma_f32` | tuple[float, ...] |
+| `regular_flory_huggins_gibbs_excess` | `rm_activity_regular_flory_huggins_gibbs_excess` | float |
+| `regular_flory_huggins_gibbs_excess_f32` | `rm_activity_regular_flory_huggins_gibbs_excess_f32` | float |
+| `regular_ln_gamma_dn` | `rm_activity_regular_ln_gamma_dn` | tuple[float, ...] |
+| `regular_ln_gamma_dn_f32` | `rm_activity_regular_ln_gamma_dn_f32` | tuple[float, ...] |
+| `regular_flory_huggins_ln_gamma_dn` | `rm_activity_regular_flory_huggins_ln_gamma_dn` | tuple[float, ...] |
+| `regular_flory_huggins_ln_gamma_dn_f32` | `rm_activity_regular_flory_huggins_ln_gamma_dn_f32` | tuple[float, ...] |
+| `unifac_work_len` | `rm_activity_unifac_work_len` | int (scratch entry count) |
+| `unifac_work_len_f32` | `rm_activity_unifac_work_len` | int (scratch entry count) |
+| `unifac_ln_gamma` | `rm_activity_unifac_ln_gamma` | tuple[float, ...] |
+| `unifac_ln_gamma_f32` | `rm_activity_unifac_ln_gamma_f32` | tuple[float, ...] |
+| `unifac_gibbs_excess` | `rm_activity_unifac_gibbs_excess` | float |
+| `unifac_gibbs_excess_f32` | `rm_activity_unifac_gibbs_excess_f32` | float |
+| `unifac_dortmund_ln_gamma` | `rm_activity_unifac_dortmund_ln_gamma` | tuple[float, ...] |
+| `unifac_dortmund_ln_gamma_f32` | `rm_activity_unifac_dortmund_ln_gamma_f32` | tuple[float, ...] |
+| `unifac_dortmund_gibbs_excess` | `rm_activity_unifac_dortmund_gibbs_excess` | float |
+| `unifac_dortmund_gibbs_excess_f32` | `rm_activity_unifac_dortmund_gibbs_excess_f32` | float |
+| `uniquac_ln_gamma` | `rm_activity_uniquac_ln_gamma` | tuple[float, ...] |
+| `uniquac_ln_gamma_f32` | `rm_activity_uniquac_ln_gamma_f32` | tuple[float, ...] |
+| `uniquac_ln_gamma_dn` | `rm_activity_uniquac_ln_gamma_dn` | tuple[float, ...] |
+| `uniquac_ln_gamma_dn_f32` | `rm_activity_uniquac_ln_gamma_dn_f32` | tuple[float, ...] |
+| `uniquac_gibbs_excess` | `rm_activity_uniquac_gibbs_excess` | float |
+| `uniquac_gibbs_excess_f32` | `rm_activity_uniquac_gibbs_excess_f32` | float |
+| `bubble_pressure` | `rm_activity_bubble_pressure` | float |
+| `bubble_pressure_f32` | `rm_activity_bubble_pressure_f32` | float |
+| `dew_pressure` | `rm_activity_dew_pressure` | float |
+| `dew_pressure_f32` | `rm_activity_dew_pressure_f32` | float |
+| `wilson_ln_gamma` | `rm_activity_wilson_ln_gamma` | tuple[float, ...] |
+| `wilson_ln_gamma_f32` | `rm_activity_wilson_ln_gamma_f32` | tuple[float, ...] |
+| `wilson_gibbs_excess` | `rm_activity_wilson_gibbs_excess` | float |
+| `wilson_gibbs_excess_f32` | `rm_activity_wilson_gibbs_excess_f32` | float |
+
+## Threads
+
+The C library has no state and stores no error between calls. Every Python call
+creates its own native detail struct, coefficient storage and scratch buffers.
+`ctypes.CDLL` releases the Python lock during native calls; Python callbacks
+reacquire it. Independent calls can run from `ThreadPoolExecutor` workers.
+Give each call its own mutable input, output and work lists; callbacks must also
+manage any shared state themselves.
+
+`python/tests/test_threads.py::test_threads_equal_serial_bits` uses eight workers
+to run every R row from `RICEMATH_ACTIVITY_RESULTS` four times. It compares each
+result and output buffer bit for bit with a serial run, and each error's class,
+status and name. Both precisions, all functions and error cases are covered,
+with a 20-second limit.
+
+## Equal bits
+
+The binding calls the C exports instead of reimplementing model equations.
+`python/tests/test_replay.py` checks every native replay row against Rust result
+bits, error kind and core field. f32 results widen exactly to Python float before
+comparison; f32 arguments are narrowed before computation. This is equality with
+the core on the same build, not a claim of exact mathematical answers for every
+input. See [the validation routes](../PLAN.md#sources-and-validation-routes).
+
+## Example
+
+[python/examples/example.py](../python/examples/example.py) prints the same lines
+and formats as [the C example](../capi/examples/example.c), using illustrative
+caller parameters. `python/tests/test_example.py` runs it in a subprocess and
+compares its output with this block and the block in [c-api.md](c-api.md).
+
+<!-- expected output of python/examples/example.py -->
+```text
+wilson ln_gamma: 0.496196803656591 0.208491312550862
+wilson gibbs_excess: 0.323573508993153
+margules ln_gamma: 0.4704 0.1224
+regular ln_gamma: 0.563776664262778 0.125283703169506
+wilson gibbs_excess_f32: 0.323573
+error: 513 kind=1 invalid_input position=1 field=t
+```
