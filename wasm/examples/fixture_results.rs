@@ -179,7 +179,7 @@ fn one_call(ty: &str, function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     }
 }
 
-/// The function 18 has no fixture row: three calls of its own, from the sizes of the cases.
+/// Function 18 has no fixture row: three calls of its own per type.
 fn own_rows(text: &mut String) -> Result<(), String> {
     for ty in ["f64", "f32"] {
         for (n, g) in [(1.0, 1.0), (2.0, 2.0), (6.0, 9.0)] {
