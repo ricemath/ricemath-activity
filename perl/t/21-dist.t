@@ -1,0 +1,58 @@
+package main;
+
+use strict;
+use warnings;
+use Carp       qw(croak);
+use File::Copy qw(copy);
+use File::Find;
+use File::Path qw(make_path);
+use File::Spec;
+use File::Temp qw(tempdir);
+use Cwd        qw(getcwd);
+use IPC::Open3 qw(open3);
+use Test2::V0;
+
+sub run_capture {
+    my (@cmd) = @_;
+    my $out;
+    my $pid = eval { open3( '<&STDIN', $out, undef, @cmd ) } or return q{};
+    local $/ = undef;
+    my $text = <$out>;
+    waitpid $pid, 0;
+    return $text // q{};
+}
+
+my $make = run_capture( 'make', '--version' ) ? 'make' : undef;
+skip_all('make is not installed') if !$make;
+
+my $in_perl = -d 'perl';
+my $source  = File::Spec->rel2abs( $in_perl ? 'perl' : q{.} );
+my $temp    = tempdir( CLEANUP => 1 );
+my $copy    = "$temp/perl";
+make_path($copy);
+
+find(
+    {   no_chdir => 1,
+        wanted   => sub {
+            my $rel = File::Spec->abs2rel( $File::Find::name, $source );
+            return if $rel eq q{.};
+            if ( -d $File::Find::name ) { make_path("$copy/$rel"); return }
+            copy( $File::Find::name, "$copy/$rel" ) or croak "copy $rel: $!";
+            return;
+        },
+    },
+    $source,
+);
+
+my $start = getcwd();
+chdir $copy or croak "chdir: $!";
+is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
+is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
+is( system( $make, 'dist' ),        0, 'make dist works' );
+my @tarballs = glob '*.tar.gz';
+is( scalar @tarballs, 1, 'make dist wrote one tarball' );
+chdir $start or croak "chdir: $!";
+
+done_testing;
+
+1;
