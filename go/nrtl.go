@@ -37,12 +37,12 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	return sum, nil
 }
 
-func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (float64, float64) {
+func nrtlTG[T Float](tau *Interaction[T], alpha []T, i, j int, t, lt float64) (tauValue, g float64) {
 	e := tau.eval(i, j, t, lt)
 	return e, math.Exp(-(float64(alpha[i*tau.n+j]) * e))
 }
 
-func nrtlColumn[T Float](tau *Interaction[T], alpha []T, t, lt float64, x []T, s float64, j int) (float64, float64) {
+func nrtlColumn[T Float](tau *Interaction[T], alpha []T, t, lt float64, x []T, s float64, j int) (denominator, numerator float64) {
 	den, num := 0.0, 0.0
 	for k, a := range x {
 		xn := float64(a) / s
@@ -53,7 +53,7 @@ func nrtlColumn[T Float](tau *Interaction[T], alpha []T, t, lt float64, x []T, s
 	return den, num
 }
 
-func nrtlDerivative[T Float](tau *Interaction[T], alpha []T, k, j int, t, lt float64, w []float64) (float64, float64) {
+func nrtlDerivative[T Float](tau *Interaction[T], alpha []T, k, j int, t, lt float64, w []float64) (denDerivative, ratioDerivative float64) {
 	e, g := nrtlTG(tau, alpha, k, j, t, lt)
 	den, num := w[j], w[tau.n+j]
 	ds := g - den
@@ -69,10 +69,10 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 	if dn {
 		size *= n
 	}
-	if e = modelLength("work", len(work), 2*n, false); e != nil {
+	if e := modelLength("work", len(work), 2*n, false); e != nil {
 		return e
 	}
-	if e = modelLength("out", len(out), size, true); e != nil {
+	if e := modelLength("out", len(out), size, true); e != nil {
 		return e
 	}
 	temp, lt := float64(t), math.Log(float64(t))
