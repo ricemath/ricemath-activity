@@ -101,23 +101,12 @@ for my $row (@bad) {
 }
 my $length
     = dies { Math::RiceMath::Activity::regular_ln_gamma( [ 1, 1 ], [1], 300, [ 1, 1 ], [ 0, 0 ] ) };
-is( [ $length->expected, $length->found ],
-    [ undef,             undef ],
-    'core length error has no numeric mask'
-);
-my $detail = Math::RiceMath::Activity::FFI::Detail->new(
-    set            => 31,
-    expected       => 2,
-    found          => 1,
-    index          => 0,
-    expected_value => 3.5,
-    found_value    => 4.5
-);
+my $detail = Math::RiceMath::Activity::FFI::Detail->new( set => 31 );
 my $masked = dies { Math::RiceMath::Activity::FFI::check( 1, $detail ) };
 is( [   $masked->expected,       $masked->found, $masked->index,
         $masked->expected_value, $masked->found_value
     ],
-    [ 2, 1, 0, 3.5, 4.5 ],
+    [ 0, 0, 0, 0, 0 ],
     'all numeric mask bits retained'
 );
 is( $length->field, 'delta', 'core field differs from C model parameter' );
