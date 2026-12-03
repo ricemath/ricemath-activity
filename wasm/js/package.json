@@ -1,0 +1,15 @@
+{
+  "name": "@ricemath/activity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "activity.js",
+  "types": "activity.d.ts",
+  "exports": {
+    ".": {
+      "types": "./activity.d.ts",
+      "default": "./activity.js"
+    }
+  },
+  "license": "MIT OR Apache-2.0"
+}
