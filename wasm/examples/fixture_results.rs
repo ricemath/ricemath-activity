@@ -240,11 +240,31 @@ fn one_call(ty: &str, function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     }
 }
 
+/// The function 18 has no fixture row: three calls of its own, from the sizes of the cases.
+fn own_rows(text: &mut String) -> Result<usize, String> {
+    let mut count = 0;
+    for ty in ["f64", "f32"] {
+        for (n, g) in [(1.0_f64, 1.0_f64), (2.0, 2.0), (6.0, 9.0)] {
+            let mut out = Vec::new();
+            one_call(ty, 18, &[n, g], &mut out).map_err(|e| format!("function 18: {e:?}"))?;
+            let _ = writeln!(
+                text,
+                "R\t{ty}\t18\t0\t{}\t{}\t0\t-",
+                hex(&[n, g]),
+                hex(&out)
+            );
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
 fn run() -> Result<(), String> {
     let all = cases()?;
     let mut text = String::new();
     let (mut count, mut skipped, mut bad) = (0_usize, 0_usize, 0_usize);
     let mut seen = [false; 29];
+    seen[18] = true;
     for (ty, file, _, mutated) in FILES.iter().take(10) {
         for line in file.lines().filter(|l| !l.starts_with('#')).skip(1) {
             let f: Vec<&str> = line.split('\t').collect();
@@ -275,7 +295,6 @@ fn run() -> Result<(), String> {
                 .ok_or_else(|| format!("no arguments for {line:?}"))?;
             let mut out = Vec::new();
             let result = one_call(ty, function, &args, &mut out);
-            let vle = matches!(function, 27 | 28);
             let (code, detail) = match &result {
                 Ok(()) => (0, "-".to_string()),
                 Err(Fault::Core(e)) => status(e),
@@ -287,7 +306,7 @@ fn run() -> Result<(), String> {
                 }
                 Err(Fault::BadCall(why)) => return Err(format!("BadCall ({why}): {line:?}")),
             };
-            let fine = vle
+            let fine = matches!(function, 27 | 28)
                 || match (&result, error) {
                     (Ok(()), "-") => true,
                     (Err(Fault::Core(e)), want) if want != "-" => accepts(want, e),
@@ -309,21 +328,7 @@ fn run() -> Result<(), String> {
             count += 1;
         }
     }
-    // The function 18 has no fixture row: three calls of its own, from the sizes of the cases.
-    for ty in ["f64", "f32"] {
-        for (n, g) in [(1.0_f64, 1.0_f64), (2.0, 2.0), (6.0, 9.0)] {
-            let mut out = Vec::new();
-            one_call(ty, 18, &[n, g], &mut out).map_err(|e| format!("function 18: {e:?}"))?;
-            let _ = writeln!(
-                text,
-                "R\t{ty}\t18\t0\t{}\t{}\t0\t-",
-                hex(&[n, g]),
-                hex(&out)
-            );
-            count += 1;
-        }
-    }
-    seen[18] = true;
+    count += own_rows(&mut text)?;
     if bad > 0 || seen.iter().any(|s| !s) {
         return Err(format!(
             "{bad} wrong rows; every function seen: {}",
