@@ -62,3 +62,15 @@ func (m Interaction[T]) eval(i, j int, t, lnT float64) float64 {
 	idx := i*m.n + j
 	return ((entry(m.a, idx) + entry(m.b, idx)/t) + float64(entry(m.e, idx)*lnT)) + float64(entry(m.f, idx)*t)
 }
+
+// A returns dimensionless a_ij coefficients; it cannot fail. Do not modify the slice.
+func (m Interaction[T]) A() []T { return m.a }
+
+// B returns b_ij coefficients in K; it cannot fail. Do not modify the slice.
+func (m Interaction[T]) B() []T { return m.b }
+
+// E returns dimensionless e_ij coefficients; it cannot fail. Do not modify the slice.
+func (m Interaction[T]) E() []T { return m.e }
+
+// F returns f_ij coefficients in 1/K; it cannot fail. Do not modify the slice.
+func (m Interaction[T]) F() []T { return m.f }
