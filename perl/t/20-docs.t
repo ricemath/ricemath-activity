@@ -2,12 +2,12 @@ package main;
 
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp       qw(croak);
 use IPC::Open3 qw(open3);
 use Test2::V0;
 
 my $in_perl = -d 'perl';
-my $root    = $in_perl ? q{.} : q{..};
+my $root    = $in_perl ? q{.}       : q{..};
 my $lib     = $in_perl ? 'perl/lib' : 'lib';
 my $script  = "$root/perl/examples/example.pl";
 my $marker  = '<!-- expected output of perl/examples/example.pl -->';
@@ -37,6 +37,7 @@ $got //= q{};
 my @got_lines      = split /\n/xms, $got;
 my @expected_lines = split /\n/xms, $expected // q{};
 my $count          = @got_lines > @expected_lines ? scalar @got_lines : scalar @expected_lines;
+
 for my $i ( 0 .. $count - 1 ) {
     is( $got_lines[$i], $expected_lines[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
 }
