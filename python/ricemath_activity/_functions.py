@@ -3,54 +3,32 @@
 
 import ctypes as c
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import make_dataclass
 from inspect import Parameter, Signature
 
 from ._errors import check
-from ._native import LIB, STRUCTS, Detail
+from ._native import LIB, PROTOTYPES, STRUCTS, Detail
 
 
-@dataclass(frozen=True)
-class Interaction:
-    """Caller-provided row-major interaction coefficients; omitted arrays are empty."""
-
-    n: int
-    a: Sequence[float] = ()
-    b: Sequence[float] = ()
-    e: Sequence[float] = ()
-    f: Sequence[float] = ()
-
-
+Interaction = make_dataclass(
+    "Interaction",
+    [("n", int)] + [(p, Sequence[float], ()) for p in ("a", "b", "e", "f")],
+    frozen=True,
+)
 FUNCTIONS = [
-    (name, "a12 a21 x1")
-    for name in (
-        "margules_ln_gamma",
-        "margules_gibbs_excess",
-        "van_laar_ln_gamma",
-        "van_laar_gibbs_excess",
-        "margules_ln_gamma_dx",
-        "margules_stability",
-        "van_laar_ln_gamma_dx",
-        "van_laar_stability",
+    (
+        name.removeprefix("rm_activity_"),
+        "a12 a21 x1"
+        if "margules" in name or "van_laar" in name
+        else ("tau alpha t x" if "nrtl" in name else "v delta t x")
+        + (" work" if "nrtl_ln_gamma" in name else "")
+        + (" out" if "ln_gamma" in name else ""),
     )
-]
-FUNCTIONS += [
-    ("nrtl_" + name, "tau alpha t x" + tail)
-    for name, tail in (
-        ("ln_gamma_dn", " work out"),
-        ("ln_gamma", " work out"),
-        ("gibbs_excess", ""),
-    )
-]
-FUNCTIONS += [
-    ("regular_" + name, "v delta t x" + tail)
-    for name, tail in (
-        ("ln_gamma", " out"),
-        ("gibbs_excess", ""),
-        ("flory_huggins_ln_gamma", " out"),
-        ("flory_huggins_gibbs_excess", ""),
-        ("ln_gamma_dn", " out"),
-        ("flory_huggins_ln_gamma_dn", " out"),
+    for name, _, _ in PROTOTYPES
+    if not name.endswith("_f32")
+    and any(
+        name.startswith("rm_activity_" + model)
+        for model in ("margules", "van_laar", "nrtl", "regular")
     )
 ]
 
@@ -65,6 +43,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
     def invoke(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
         detail = Detail()
+        arrays = {}
         if "x1" in bound:
             out = (scalar * (2 if "ln_gamma" in name else 1))()
             arguments = [bound[p] for p in parameters.split()] + [out]
@@ -106,11 +85,9 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             bound["work"][:] = arrays["work"]
         return tuple(out) if "ln_gamma" in name else out[0]
 
-    invoke.__name__, invoke.__doc__ = (
-        name + suffix,
-        f"Compute {name}; native errors raise ActivityError.",
-    )
-    invoke.__signature__ = signature
+    invoke.__dict__.update(__signature__=signature)
+    setattr(invoke, "__name__", name + suffix)
+    setattr(invoke, "__doc__", f"Compute {name}; native errors raise ActivityError.")
     return invoke
 
 

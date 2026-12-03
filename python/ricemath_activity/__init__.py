@@ -17,7 +17,7 @@ for _name, _parameters in _functions.FUNCTIONS:
     for _suffix in ("", "_f32"):
         globals()[_name + _suffix] = getattr(_functions, _name + _suffix)
 __version__ = _native.LIB.rm_activity_version().decode()
-__all__ = [
+_exports = [
     "ActivityError",
     "ErrorKind",
     "InvalidInputError",
@@ -29,4 +29,8 @@ __all__ = [
     "LibraryNotFoundError",
     "Interaction",
     "__version__",
-] + [name + suffix for name, _ in _functions.FUNCTIONS for suffix in ("", "_f32")]
+]
+__all__ = _exports
+for _name, _parameters in _functions.FUNCTIONS:
+    for _suffix in ("", "_f32"):
+        __all__.append(_name + _suffix)
