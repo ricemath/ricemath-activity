@@ -14,7 +14,7 @@ The pure Go package `activity` ports every public Rust function using only the s
 | 6 | Original and Dortmund UNIFAC | Done |
 | 7 | Wilson and bubble/dew pressures | Done |
 | 8 | User guide and checked examples | Done |
-| 9 | cgo package | Planned |
+| 9 | cgo package | Done |
 
 ## Use
 
@@ -185,3 +185,62 @@ margules ln_gamma: 1.200000048 0
 no value: true
 reason: result is not finite
 ```
+
+## cgo package
+
+Import `activitycgo "github.com/ricemath/ricemath-activity-rust/go/cgo"` to obtain
+Rust model results through the C library. First build the static library from the
+repository root:
+
+```sh
+cargo build --release -p ricemath-activity-capi
+cd go
+go test -race ./...
+```
+
+The optional package needs cgo and a C compiler. It binds the 18 C model functions
+in `float64`, their `float32` forms with the `F32` suffix, and `UnifacWorkLen`.
+Signatures follow the pure Go package with concrete float types. Reuse
+`activity.Interaction` and `activity.Groups`; their accessors expose caller-owned
+read-only tables for marshaling. Every C call has its own error detail record;
+errors map to the pure Go error types, including the core input name and reason.
+C null-pointer, panic and unknown-error statuses return errors naming the status.
+
+C borrows numeric inputs only during a call. Keep input arrays, scratch buffers and
+outputs disjoint, as required by the [C ownership rules](c-api.md#pointer-output-and-thread-rules).
+Concurrent calls need separate mutable buffers. The linker flags target the host
+static library under `target/release/`; build that library for the host first.
+With `CGO_ENABLED=0`, only the package documentation is built. The package adds no
+third-party Go dependency.
+
+The C library has no closure-based pressure drivers or derivative functions.
+Use pure Go for `BubblePressure`, `DewPressure`, `MargulesLnGammaDx`,
+`MargulesStability`, `VanLaarLnGammaDx`, `VanLaarStability`, `NrtlLnGammaDn`,
+`RegularLnGammaDn`, `RegularFloryHugginsLnGammaDn` and `UniquacLnGammaDn`.
+The Go pressure drivers can take a cgo model callback, for example `WilsonLnGamma`.
+
+Agreement tests replay all generated rows for the 18 models in both precisions,
+including named errors, against the oracle tolerances. Successful rows with equal
+bits in one run: 1,962/2,147 for `float64`, and 2,147/2,147 for `float32`.
+The tests also check eight simultaneous callers and work-length agreement.
+
+Choose pure Go by default for portable builds and to avoid C call overhead. Choose
+cgo when the Rust model's exact results are required. The following measurements
+use the first successful fixture row of each function. Bubble pressure uses the
+pure Go driver in both cases; the cgo case uses a cgo Wilson callback.
+
+One run on Intel(R) Xeon(R) CPU @ 2.80GHz:
+
+```sh
+go test -run '^$' -bench . -benchtime 100ms ./cgo/
+```
+
+| Benchmark | ns/op |
+|---|---:|
+| BubblePressureGo | 1163 |
+| BubblePressureCgo | 1472 |
+| MargulesLnGammaGo | 33.04 |
+| MargulesLnGammaCgo | 629.7 |
+
+These timings describe these inputs on this CPU; they do not establish a general
+speed bound. The gate also runs all four benchmarks once with `-benchtime 1x`.
