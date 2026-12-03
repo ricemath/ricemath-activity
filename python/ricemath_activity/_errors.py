@@ -27,11 +27,10 @@ class ActivityError(Exception):
 
 
 ERRORS = [ActivityError]
-for _kind, _base in zip(
-    list(ErrorKind)[1:],
-    (ValueError, ArithmeticError, ArithmeticError, ValueError, RuntimeError, RuntimeError),
-    strict=True,
-):
+for _kind in list(ErrorKind)[1:]:
+    _base = {1: ValueError, 2: ArithmeticError, 3: ArithmeticError, 4: ValueError}.get(
+        _kind, Exception
+    )
     _name = _kind.name.title().replace("_", "").removesuffix("Error") + "Error"
     ERRORS.append(type(_name, (ActivityError, _base), {}))
 globals().update((kind.__name__, kind) for kind in ERRORS[1:])
