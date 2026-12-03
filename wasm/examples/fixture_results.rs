@@ -58,7 +58,8 @@ fn rows(text: &str) -> impl Iterator<Item = &str> {
 fn cases() -> Result<Cases, String> {
     let mut out = Cases::new();
     for line in rows(CASES) {
-        let [id, name, values] = line.split('\t').collect::<Vec<_>>()[..] else {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [id, name, values] = f[..] else {
             return Err(format!("bad case row {line:?}"));
         };
         let id = id.parse().map_err(|e| format!("case {id:?}: {e}"))?;
@@ -201,8 +202,8 @@ fn run() -> Result<(), String> {
     seen[18] = true;
     for (k, (ty, file)) in FILES.iter().enumerate() {
         for line in rows(file) {
-            let [name, id, t, x, change, error, ..] = line.split('\t').collect::<Vec<_>>()[..]
-            else {
+            let f: Vec<&str> = line.split('\t').collect();
+            let [name, id, t, x, change, error, ..] = f[..] else {
                 return Err(format!("bad row {line:?}"));
             };
             let function = FUNCTION_NAMES.iter().position(|n| n.to_str() == Ok(name));

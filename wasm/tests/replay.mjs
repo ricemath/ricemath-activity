@@ -24,12 +24,10 @@ const toNumber = (bits) => {
 };
 const hex = (list) => (list.length ? list.map((b) => b.toString(16).padStart(16, '0')).join(',') : '-');
 
-const bytes = readFileSync(wasmPath);
-const module = await WebAssembly.compile(bytes);
-const imports = WebAssembly.Module.imports(module);
-if (imports.length !== 1 || imports[0].module !== 'env'
-  || imports[0].name !== 'rm_activity_host_call' || imports[0].kind !== 'function') {
-  console.error(`wasm replay: wrong import list ${JSON.stringify(imports)}`);
+const module = await WebAssembly.compile(readFileSync(wasmPath));
+const imports = JSON.stringify(WebAssembly.Module.imports(module));
+if (imports !== '[{"module":"env","name":"rm_activity_host_call","kind":"function"}]') {
+  console.error(`wasm replay: wrong import list ${imports}`);
   process.exit(1);
 }
 const m = await load(module);
@@ -48,30 +46,23 @@ const run = (type, name, args) => {
   }
 };
 
-const lines = readFileSync(resultsPath, 'utf8').split('\n').filter((l) => l !== '');
 const differences = [];
 const seen = new Set();
 let rows = 0;
 let end = -1;
-for (const line of lines) {
+for (const line of readFileSync(resultsPath, 'utf8').split('\n').filter((l) => l !== '')) {
   const f = line.split('\t');
-  if (line.startsWith('END ')) {
-    end = Number(line.slice(4));
-    continue;
-  }
-  if (f[0] !== 'R' || f.length !== 8) {
-    differences.push(`bad line ${line.slice(0, 80)}`);
-    continue;
-  }
-  rows += 1;
-  const [, type, number, id, argsHex, wantHex, status, detail] = f;
-  const name = m.functionNames[Number(number)];
-  seen.add(Number(number));
-  const got = run(type, name, fromHex(argsHex).map(toNumber));
-  const same = got.status === Number(status) && got.detail === detail && hex(got.bits) === wantHex;
-  if (!same) {
-    differences.push(`${type} ${name} case ${id}: native ${status}/${detail}/${wantHex.slice(0, 50)}`
-      + ` wasm ${got.status}/${got.detail}/${hex(got.bits).slice(0, 50)}`);
+  if (line.startsWith('END ')) end = Number(line.slice(4));
+  else if (f[0] !== 'R' || f.length !== 8) differences.push(`bad line ${line.slice(0, 80)}`);
+  else {
+    rows += 1;
+    const [, type, number, id, argsHex, wantHex, status, detail] = f;
+    const name = m.functionNames[Number(number)];
+    seen.add(Number(number));
+    const got = run(type, name, fromHex(argsHex).map(toNumber));
+    const want = `${status}/${detail}/${wantHex}`;
+    const have = `${got.status}/${got.detail}/${hex(got.bits)}`;
+    if (want !== have) differences.push(`${type} ${name} case ${id}: native ${want.slice(0, 60)} wasm ${have.slice(0, 60)}`);
   }
 }
 const missing = m.functionNames.filter((_, i) => !seen.has(i));
