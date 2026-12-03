@@ -91,8 +91,9 @@ def test_core_bits(row: list[str]) -> None:
 def test_coverage_and_work_len() -> None:
     """Given the reference run, then each function has two inputs in both widths."""
     equal(len(CASES), len(NAMES) * 4)
-    for n, g in ((2, 3), (4, 5)):
-        equal(activity.unifac_work_len_f32(n, g), activity.unifac_work_len(n, g))
+    for n, g, expected in [(2, 3, 11), (4, 5, 19)]:
+        for suffix in ("", "_f32"):
+            equal(getattr(activity, "unifac_work_len" + suffix)(n, g), expected)
 
 
 @pytest.mark.parametrize("name", ["bubble_pressure", "dew_pressure"])
