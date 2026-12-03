@@ -9,3 +9,4 @@ First Python call passes; full ALL lint overrides configured ignores, so tests a
 Native result stream generated; reducing repeated declarations while retaining explicit public stubs.
 Added 68 distinct valid-input bit checks, six module/precision error checks, stub/version and subprocess loader tests.
 All 68 bit comparisons pass. Corrected error expectations to the core reason; resolving strict lint without suppressions.
+73 focused tests pass in 0.63 s; remaining strict lint is the forbidden package-marker path. Full gate is running.

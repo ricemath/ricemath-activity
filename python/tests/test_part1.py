@@ -134,7 +134,7 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
             error.reason,
             "must be finite" if field == "a12" else "must be finite and greater than 0",
         )
-        verify(isinstance(error, ValueError), True)
+        verify(isinstance(error, ValueError), expected=True)
 
 
 def test_contract() -> None:
@@ -149,8 +149,8 @@ def test_contract() -> None:
         if name in functions:
             verify(list(inspect.signature(getattr(activity, name)).parameters), functions[name])
         else:
-            verify(name in ast.unparse(tree), True)
-    verify(activity.__version__ in (ROOT / "Cargo.toml").read_text(), True)
+            verify(name in ast.unparse(tree), expected=True)
+    verify(activity.__version__ in (ROOT / "Cargo.toml").read_text(), expected=True)
     verify(c.sizeof(_native.Detail), 208)
 
 
@@ -170,6 +170,6 @@ async def missing_import() -> tuple[int, bytes]:
 def test_missing_library() -> None:
     """Given a missing explicit path, import fails and names both loader locations."""
     status, stderr = asyncio.run(missing_import())
-    verify(status != 0, True)
+    verify(status != 0, expected=True)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        verify(text in stderr, True)
+        verify(text in stderr, expected=True)
