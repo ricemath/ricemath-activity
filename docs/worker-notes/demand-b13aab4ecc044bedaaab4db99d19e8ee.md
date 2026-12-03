@@ -13,3 +13,5 @@ Gate passed Rust formatting, Clippy, lint checks, workspace tests, validation re
 Gate reached Go lint, then staticcheck could not write its default cache in the read-only home directory.
 Restored the pre-existing Interaction declaration to avoid an unnecessary part 1 change and create budget margin.
 Rerunning gate with XDG_CACHE_HOME under target, without changing gate configuration.
+Ruff import spacing fixed after restoring Interaction; format check, Refurb and 132 Python tests pass.
+Two introduced function definitions removed; the implementation/test diff is smaller with all module/error coverage retained.
