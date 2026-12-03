@@ -28,11 +28,10 @@ Math::RiceMath::Activity::Error - caller-owned C error details
 
 =head1 DESCRIPTION
 
-Exceptions stringify to their message. Accessors are C status, kind, kind_name,
-field, reason, and zero-based C parameter position (undef if absent).
-Numeric accessors expected, found, index, expected_value and found_value return
-undef unless their detail mask bit is set. C kinds map to subclasses InvalidInput,
-NoValue, NotConverged, NullPointer, Panic and UnknownError. LibraryNotFound names
-both the environment override and repository fallback. C<throw> accepts named fields.
+Exceptions stringify to their message. Accessors: status, kind, kind_name, field,
+reason, and C parameter position (undef if absent). Numeric expected, found, index,
+expected_value and found_value are undef unless set. C kinds map to InvalidInput,
+NoValue, NotConverged, NullPointer, Panic and UnknownError subclasses.
+LibraryNotFound names both search locations. C<throw> accepts named fields.
 
 =cut

@@ -56,10 +56,9 @@ Math::RiceMath::Activity - activity coefficient models over the ricemath C libra
 
 =head1 DESCRIPTION
 
-This module binds the C library of the ricemath activity crate with
-L<FFI::Platypus>. Imports are optional via C<@EXPORT_OK>. Interaction C<tau>
-is a hash reference with C<n> and optional array references C<a>, C<b>, C<e>, C<f>.
-Other arrays are array references. C<work> holds at least C<2*n> doubles.
+Bindings use L<FFI::Platypus>; imports use C<@EXPORT_OK>. C<tau> is a hash
+with C<n> and optional array references C<a>, C<b>, C<e>, C<f>.
+Arrays are references. C<work> holds at least C<2*n> doubles.
 C<out> has exactly C<n> entries, or C<n*n> for derivatives. Array functions
 write and return C<out>; binary pair functions return a two-element array reference.
 Scalar functions return a number.
