@@ -2,10 +2,10 @@
 ## Status
 | Part | Status |
 |---|---|
-| 1: numbered module calls | Implemented; native tests cover all 29 functions in both types |
+| 1: numbered module calls | done; native tests cover all 29 functions in both types |
 | 2: JavaScript wrapper | done |
-| 3: gate, types and fixture replay | Planned |
-| 4: wrapper documentation and example | Planned |
+| 3: gate, types and fixture replay | done |
+| 4: wrapper documentation and example | done |
 ## Module ABI
 
 Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-activity-wasm`.
@@ -134,4 +134,50 @@ try {
 } catch (e) {
   if (e instanceof ActivityError) console.log(e.status, e.code, e.input);
 }
+```
+
+## Build
+
+Installing the compile target is an owner step: `rustup target add wasm32-unknown-unknown`.
+Then build the module from the repository root:
+
+```sh
+cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
+```
+
+The module is `target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm`.
+
+## Use from Node
+
+Node 22 or later. Read the `.wasm` file, pass the bytes to `load`, and call the members of
+`f64` or `f32` as in the sample above. The gate step "WebAssembly: example of docs/wasm.md"
+runs `node wasm/js/example.mjs target/wasm/activity.wasm` and compares the output with the
+block in [Example](#example).
+
+## Rules
+
+- Use one instance per thread. An instance has one argument area and one result area, so
+  two calls must not overlap.
+- The module has exactly one import, `env.rm_activity_host_call`. `load` supplies it from
+  `callbacks`.
+- `f32` rounds each floating input and each callback result to f32 before the core call.
+- A list has at most 16777216 slots. A longer list gives status 100 (`bad_call`).
+- A panic in the module is a `WebAssembly.RuntimeError`, not an `ActivityError`.
+- The package `wasm/js/package.json` is private. It is not published.
+
+## Example
+
+`wasm/js/example.mjs` prints one line for several members and one line for an error.
+Every number comes from the module.
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+version 0.1.0 functions 29
+margules ln_gamma f64 0.5194 0.04139999999999999
+margules ln_gamma f32 0.5194000005722046 0.0414000041782856
+van Laar G^E 0.170625
+margules stability 0.7312000000000001
+regular ln_gamma 2.4024933116948275 3.440607705637037
+unifac work_len 11
+error 769 invalid_input x1 must be between 0 and 1 inclusive
 ```

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).
+- WebAssembly module and JavaScript wrapper `wasm/` (29 functions in f64 and f32, types, fixture replay and example run by the gate, `docs/wasm.md`, not published).
 
 ## 0.1.0 (not yet published)
 
