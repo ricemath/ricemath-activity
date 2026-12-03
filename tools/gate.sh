@@ -232,7 +232,7 @@ if have perltidy; then
 fi
 
 step "Perl: tests under prove"
-if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+if ! perl -e 'use FFI::Platypus 2.00; 1' 2>/dev/null; then
   echo "SKIPPED: FFI::Platypus is not installed; Perl tests"
 elif ! perl -MTest2::V0 -e1 2>/dev/null; then
   echo "SKIPPED: Test2::V0 is not installed; Perl tests"
