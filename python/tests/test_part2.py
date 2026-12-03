@@ -2,6 +2,8 @@
 """Given core calls, verify the remaining Python models and VLE callbacks."""
 
 import inspect
+import os
+from pathlib import Path
 import struct
 from itertools import groupby, islice
 from operator import itemgetter
@@ -9,7 +11,19 @@ from operator import itemgetter
 import pytest
 import ricemath_activity as activity
 
-from test_part1 import RESULTS, decode, equal
+RESULTS = Path(os.environ.get("RICEMATH_ACTIVITY_RESULTS", "target/python/fixture_results.tsv"))
+
+
+def equal(actual: object, expected: object) -> None:
+    """Report a mismatched result."""
+    if actual != expected:
+        pytest.fail(f"{actual!r} != {expected!r}")
+
+
+def decode(text: str) -> list[float]:
+    """Read hex bits emitted by the Rust core reference runner."""
+    return [struct.unpack(">d", bytes.fromhex(h))[0] for h in text.split(",")]
+
 
 NAMES = {
     4: "wilson_ln_gamma", 5: "wilson_gibbs_excess",
