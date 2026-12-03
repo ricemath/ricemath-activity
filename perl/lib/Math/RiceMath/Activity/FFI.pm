@@ -2,9 +2,9 @@ package Math::RiceMath::Activity::FFI;
 use strict;
 use warnings;
 
+## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
 sub records {
     require FFI::Platypus::Record;
-    ## no critic (Modules::ProhibitMultiplePackages) -- ABI records belong to this internal loader.
     {
 
         package Math::RiceMath::Activity::FFI::Detail;
