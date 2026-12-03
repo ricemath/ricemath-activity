@@ -1,4 +1,5 @@
 """Given native Rust results, verify the ctypes boundary and public contract."""
+
 import inspect
 
 import ricemath_activity as activity
