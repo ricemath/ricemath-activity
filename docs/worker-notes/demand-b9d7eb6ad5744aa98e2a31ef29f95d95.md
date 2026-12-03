@@ -9,3 +9,4 @@ Focused refactor tests passed again (73 cases); reducing shared marshaling and d
 Marshaling now uses the header parameter table for lengths and argument order. All 73 focused tests pass; strict lint fixes are in progress.
 Gate passed Rust and C checks (223 C smoke checks); Go staticcheck failed because its default cache is outside writable roots. Next run uses a target-local cache.
 All 72 focused tests pass after consolidating the isolated-import check into the public contract test. The strict lint command is now included in the Python gate step.
+Strict ruff ALL and format checks now pass. Refurb text mode also passes; its unavailable structured report appears to be a runner-format issue. Budget reduction remains incomplete.
