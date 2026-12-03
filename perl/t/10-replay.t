@@ -27,14 +27,19 @@ is( scalar @differences, 0, 'every R line has equal status, bits and detail fiel
 is( scalar @{$rows}, $end, 'R count equals END' );
 for my $type (qw(f64 f32)) {
     is( [ sort { $a <=> $b } keys %{ $seen{$type} // {} } ],
-        [ 0 .. Replay::function_count() - 1 ], "$type covers every function" );
+        [ 0 .. Replay::function_count() - 1 ],
+        "$type covers every function"
+    );
 }
 
 # Given no results variable, when the test starts, then it fails naming that variable.
 {
     local $ENV{RICEMATH_ACTIVITY_RESULTS} = undef;
-    like( dies { Replay::read_results() }, qr/RICEMATH_ACTIVITY_RESULTS/xms,
-        'missing reference variable fails explicitly' );
+    like(
+        dies { Replay::read_results() },
+        qr/RICEMATH_ACTIVITY_RESULTS/xms,
+        'missing reference variable fails explicitly'
+    );
 }
 done_testing;
 1;
