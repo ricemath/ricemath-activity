@@ -51,8 +51,10 @@ my %ids = ( 4 => 0, 5 => 1, 8 => 2, 9 => 3, 14 => 4, 15 => 5,
     16 => 6, 17 => 7, 18 => 8, 26 => 9 );
 my $path = $ENV{RICEMATH_ACTIVITY_RESULTS} // 'target/perl/fixture_results.tsv';
 open my $fh, '<', $path or croak "$path: $!";
+my @rows = <$fh>;
+close $fh or croak "close: $!";
 my ( %counts, %seen );
-while ( my $line = <$fh> ) {
+for my $line (@rows) {
     chomp $line;
     my ( $tag, $type, $id, $case, $input, $output, $status ) = split /\t/xms, $line;
     next if $tag ne 'R' || $status || !exists $ids{$id};
@@ -66,7 +68,6 @@ while ( my $line = <$fh> ) {
     is( pack( $format, @{$actual} ), pack( $format, @{$values[1]} ), "$name Rust bits $case" );
     $counts{$name}++;
 }
-close $fh or croak "close: $!";
 for my $base ( @names[0..9] ) {
     for my $suffix ( q{}, '_f32' ) {
         is( $counts{$base.$suffix}, 2, "$base$suffix has two distinct inputs" );
