@@ -60,7 +60,7 @@ for my $type (qw(f64 f32)) {
         'missing reference variable fails explicitly'
     );
     my $errors   = gensym;
-    my $pid      = open3( undef, my $output, $errors, $^X, '-Iperl/lib', "$Bin/10-replay.t" );
+    my $pid      = open3( undef, my $output, $errors, $^X, "-I$Bin/../lib", "$Bin/10-replay.t" );
     my @messages = <$errors>;
     close $errors or croak "close child stderr: $!";
     close $output or croak "close child stdout: $!";
