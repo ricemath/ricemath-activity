@@ -1,3 +1,4 @@
 Repair attempt: fix reported Python typing findings and reduce the implementation to the 400-line budget.
 Keep the existing API, C exports, and validation coverage; reuse existing generator metadata where practical.
 Run focused Python checks and the declared tools/gate.sh gate before handing back.
+Found duplicated ABI metadata in ctypes; replace it with declarations from the generated header and retain export-order checks.
