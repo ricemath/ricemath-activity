@@ -10,3 +10,4 @@ Gate passed no_std host and microcontroller builds, generated-header checks, and
 Gate stopped at Go staticcheck because its default cache directory is read-only; rerunning unchanged gate with writable cache paths under target/.
 Writable-cache gate retry is running; implementation and tests remain unchanged after the passing focused run.
 Writable-cache retry passed staticcheck and golangci-lint with zero issues; Go race tests and later binding steps remain.
+Go race tests passed for core and cgo packages; cross-platform Go builds now running with writable caches.
