@@ -66,12 +66,12 @@ static int32_t invoke_f32(int op, float t, float a, float b,
  }
 }
 */
-import "C" //nolint:gocritic // dupImport: cgo requires this pseudo-package alongside unsafe for numeric pointers.
+import "C"
 
 import (
 	"fmt"
 	"strings"
-	"unsafe" //nolint:gocritic // dupImport: unsafe and the cgo pseudo-package are distinct required imports.
+	"unsafe"
 
 	activity "github.com/ricemath/ricemath-activity-rust/go"
 )
