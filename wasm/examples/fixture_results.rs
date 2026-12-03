@@ -27,6 +27,10 @@ const FILES: [(&str, &str, bool, bool); 11] = [
     ("f64", include_str!("../../tests/fixtures/cases.tsv"), false, false),
 ];
 
+fn note(text: &str) {
+    let _ = writeln!(std::io::stderr(), "{text}");
+}
+
 fn num(s: &str) -> Result<f64, String> {
     s.parse::<f64>().map_err(|e| format!("bad number {s:?}: {e}"))
 }
@@ -206,7 +210,7 @@ fn run() -> Result<(), String> {
                 };
             if !fine {
                 bad += 1;
-                eprintln!("wrong status {code} {detail} for {line:?}");
+                note(&format!("wrong status {code} {detail} for {line:?}"));
             }
             if let Some(seen) = usize::try_from(function).ok().and_then(|i| seen.get_mut(i)) {
                 *seen = true;
@@ -228,8 +232,8 @@ fn run() -> Result<(), String> {
     if bad > 0 || seen.iter().any(|s| !s) {
         return Err(format!("{bad} wrong rows; every function seen: {}", seen.iter().all(|s| *s)));
     }
-    eprintln!("fixture_results: {count} rows, {skipped} rows not stated on the wire");
-    let _ = writeln!(text, "END\t{count}");
+    note(&format!("fixture_results: {count} rows, {skipped} rows not stated on the wire"));
+    let _ = writeln!(text, "END {count}");
     std::io::stdout().write_all(text.as_bytes()).map_err(|e| e.to_string())
 }
 
@@ -237,7 +241,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
-            eprintln!("fixture_results: {why}");
+            note(&format!("fixture_results: {why}"));
             ExitCode::FAILURE
         }
     }
