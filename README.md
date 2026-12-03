@@ -142,6 +142,11 @@ The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
 The `ricemath_activity` package in `python/` uses ctypes to call the C library.
 It is not published and has no wheel; see [docs/python.md](docs/python.md).
 
+## Perl
+
+The `Math::RiceMath::Activity` dist in `perl/` uses FFI::Platypus to call the C library.
+It is not on CPAN; see [docs/perl.md](docs/perl.md).
+
 ## Citations and licence
 
 The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
