@@ -162,7 +162,8 @@ for name, params in EXPORTS:
                 c.c_int32,
             ),
         )
-PROTOTYPES.append(
+PROTOTYPES.insert(
+    39,
     (
         "rm_activity_unifac_work_len",
         [c.c_size_t, c.c_size_t, c.POINTER(c.c_size_t), c.POINTER(Detail)],

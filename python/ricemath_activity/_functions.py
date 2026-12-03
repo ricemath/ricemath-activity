@@ -104,7 +104,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             bound["out"][:] = out
         if "work" in bound:
             bound["work"][:] = arrays["work"]
-        return tuple(out) if len(out) != 1 else out[0]
+        return tuple(out) if "ln_gamma" in name else out[0]
 
     invoke.__name__, invoke.__doc__ = (
         name + suffix,
