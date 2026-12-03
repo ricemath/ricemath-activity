@@ -21,40 +21,22 @@ class Interaction:
     f: Sequence[float] = ()
 
 
-FUNCTIONS = (
-    [
-        (name, "a12 a21 x1")
-        for name in [
-            "margules_ln_gamma",
-            "margules_gibbs_excess",
-            "van_laar_ln_gamma",
-            "van_laar_gibbs_excess",
-            "margules_ln_gamma_dx",
-            "margules_stability",
-            "van_laar_ln_gamma_dx",
-            "van_laar_stability",
-        ]
-    ]
-    + [
-        ("nrtl_" + name, "tau alpha t x" + tail)
-        for name, tail in (
-            ("ln_gamma_dn", " work out"),
-            ("ln_gamma", " work out"),
-            ("gibbs_excess", ""),
-        )
-    ]
-    + [
-        ("regular_" + name, "v delta t x" + (" out" if "ln_gamma" in name else ""))
-        for name in [
-            "ln_gamma",
-            "gibbs_excess",
-            "flory_huggins_ln_gamma",
-            "flory_huggins_gibbs_excess",
-            "ln_gamma_dn",
-            "flory_huggins_ln_gamma_dn",
-        ]
-    ]
-)
+FUNCTIONS = []
+for _prefix, _names, _params in (
+    ("margules", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
+    ("van_laar", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
+    ("nrtl", "ln_gamma_dn ln_gamma gibbs_excess", "tau alpha t x"),
+    (
+        "regular",
+        "ln_gamma gibbs_excess flory_huggins_ln_gamma "
+        "flory_huggins_gibbs_excess ln_gamma_dn flory_huggins_ln_gamma_dn",
+        "v delta t x",
+    ),
+):
+    for _method in _names.split():
+        _tail = " work" if _prefix == "nrtl" and "ln_gamma" in _method else ""
+        _tail += " out" if _prefix in {"nrtl", "regular"} and "ln_gamma" in _method else ""
+        FUNCTIONS.append((_prefix + "_" + _method, _params + _tail))
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
@@ -90,10 +72,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
                 model = STRUCTS["nrtl" + suffix](table, arrays["alpha"], len(arrays["alpha"]))
             else:
                 model = STRUCTS["regular" + suffix](
-                    arrays["v"],
-                    len(arrays["v"]),
-                    arrays["delta"],
-                    len(arrays["delta"]),
+                    *[item for p in ("v", "delta") for item in (arrays[p], len(arrays[p]))],
                 )
             arguments = [c.byref(model), bound["t"], arrays["x"], len(arrays["x"])]
             if "work" in bound:
