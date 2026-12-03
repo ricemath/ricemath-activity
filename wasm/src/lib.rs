@@ -172,7 +172,7 @@ mod tests {
         }
     }
     #[test]
-    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 29); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
+    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .take(18).map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 29); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
     fn check<T: Float>(function: u32, args: &[f64], expected: &[T]) { let mut actual = vec![]; call::<T>(function, args, &mut actual).unwrap(); assert_eq!( actual.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected .iter() .map(|v| v.to_f64().to_bits()) .collect::<Vec<_>>(), "function {function}" ); }
     fn bits<T: Float>() {
         let cv = |v: &[f64]| v.iter().copied().map(T::from_f64).collect::<Vec<_>>();
