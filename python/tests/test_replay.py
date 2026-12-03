@@ -148,7 +148,7 @@ def arguments_for(row: ReplayRow) -> tuple[str, tuple | dict]:
         return name, pressure_arguments(name, values)
     args, n, work = model_arguments(name, values)
     args.update(t=next(values), x=list(values))
-    if work and ("ln_gamma" in name or name.startswith("unifac")):
+    if name.startswith("unifac") or ("ln_gamma" in name and not name.startswith("regular")):
         args["work"] = [0.0] * work
     if "ln_gamma" in name:
         args["out"] = [0.0] * (n * n if name.endswith("_dn") else n)
