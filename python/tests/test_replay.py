@@ -4,9 +4,10 @@
 import os
 import struct
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
+import pytest
 import ricemath_activity as activity
 
 # Stable wire order from wasm/src/lib.rs; integer positions are public call arguments.
@@ -200,3 +201,26 @@ def test_every_function_covered() -> None:
     for name, _ in FUNCTIONS:
         assert callable(getattr(activity, name))
         assert callable(getattr(activity, name + "_f32"))
+
+
+def test_missing_results_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Given no reference variable, when loading, then fail and name the variable."""
+    monkeypatch.delenv("RICEMATH_ACTIVITY_RESULTS", raising=False)
+    with pytest.raises(AssertionError, match="RICEMATH_ACTIVITY_RESULTS"):
+        read_results()
+
+
+def test_comparison_detects_differences() -> None:
+    """Given altered references, when compared, then bits, status and field each fail."""
+    rows, _ = read_results()
+    success = next(row for row in rows if row.status == 0)
+    failure = next(row for row in rows if row.status != 0 and row.detail != "-")
+    # Flip one reference bit, retaining the complete expected output shape.
+    first, *rest = success.bits.split(",")
+    changed_bits = ",".join((f"{int(first, 16) ^ 1:016x}", *rest))
+    for row in (
+        replace(success, bits=changed_bits),
+        replace(failure, status=0),
+        replace(failure, detail="incorrect field"),
+    ):
+        assert compare_call(row) is not None
