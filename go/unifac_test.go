@@ -108,8 +108,10 @@ func (m unifacModel) checkRounded(t *testing.T) {
 	g64, e := NewGroups(3, 2, toNumbers(r), toNumbers(q), []int{0, 0, 1}, toNumbers(nu))
 	binaryCheck(t, e == nil, e)
 	b32 := []float32{0, -200.1, 100.2, 0}
-	p32, _ := NewInteraction(2, nil, b32, nil, nil)
-	p64, _ := NewInteraction(2, nil, toNumbers(b32), nil, nil)
+	p32, e := NewInteraction(2, nil, b32, nil, nil)
+	binaryCheck(t, e == nil, e)
+	p64, e := NewInteraction(2, nil, toNumbers(b32), nil, nil)
+	binaryCheck(t, e == nil, e)
 	x32 := []float32{0.1, 0.3, 0.6}
 	w, o32, o64 := make([]float64, 12), make([]float32, 3), make([]float64, 3)
 	binaryCheck(t, m.ln32(&g32, &p32, 330, x32, w, o32) == nil && m.ln64(&g64, &p64, 330, toNumbers(x32), w, o64) == nil, "calls")
@@ -122,9 +124,12 @@ func (m unifacModel) checkRounded(t *testing.T) {
 }
 
 func (m unifacModel) checkInputOrder(t *testing.T) {
-	groups, _ := NewGroups(3, 2, unifacR, unifacQ, []int{0, 0, 1}, unifacNu)
-	good, _ := NewInteraction[float64](2, nil, nil, nil, nil)
-	bad, _ := NewInteraction[float64](1, nil, nil, nil, nil)
+	groups, e := NewGroups(3, 2, unifacR, unifacQ, []int{0, 0, 1}, unifacNu)
+	binaryCheck(t, e == nil, e)
+	good, e := NewInteraction[float64](2, nil, nil, nil, nil)
+	binaryCheck(t, e == nil, e)
+	bad, e := NewInteraction[float64](1, nil, nil, nil, nil)
+	binaryCheck(t, e == nil, e)
 	w, out := make([]float64, 12), make([]float64, 3)
 	neg, one := []float64{-1, -1, -1}, []float64{1, 1, 1}
 	for _, c := range []struct {
