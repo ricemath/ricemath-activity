@@ -55,8 +55,8 @@ let rows = 0;
 let end = -1;
 for (const line of lines) {
   const f = line.split('\t');
-  if (f[0] === 'END') {
-    end = Number(f[1]);
+  if (line.startsWith('END ')) {
+    end = Number(line.slice(4));
     continue;
   }
   if (f[0] !== 'R' || f.length !== 8) {
