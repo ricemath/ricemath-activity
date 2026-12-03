@@ -18,7 +18,6 @@ const mod = await import(new URL('activity.js', dir));
 const actual = Object.keys(mod).sort();
 if (`${written}` !== `${actual}`) problems.push(`exports ${actual} differ from written ${written}`);
 
-// Value declarations only: types and interfaces are not values.
 const declared = names(dts, /^export\s+(?:declare\s+)?(?:const|function|class)\s+([\w$]+)/gm);
 for (const n of actual) if (!declared.includes(n)) problems.push(`${n} has no declaration`);
 for (const n of declared) if (!actual.includes(n)) problems.push(`${n} is declared but not exported`);

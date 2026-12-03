@@ -1,27 +1,16 @@
 // Replays the `R` lines of the native fixture_results example through the module.
-// Usage: node wasm/tests/replay.mjs <activity.wasm> <fixture_results.tsv>
-// Only the Node standard library is used. See docs/wasm.md, "Tests and proof of equal bits".
+// Usage: node wasm/tests/replay.mjs <activity.wasm> <fixture_results.tsv> (Node standard library only)
 import { readFileSync } from 'node:fs';
 import { ActivityError, load } from '../js/activity.js';
 
 const [wasmPath, resultsPath] = process.argv.slice(2);
-if (!wasmPath || !resultsPath) {
-  console.error('usage: replay.mjs <activity.wasm> <fixture_results.tsv>');
-  process.exit(2);
-}
+if (!wasmPath || !resultsPath) throw new Error('usage: replay.mjs <activity.wasm> <fixture_results.tsv>');
 
 const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
-const bitsOf = (v) => {
-  if (typeof v === 'bigint') return v;
-  f64[0] = v;
-  return u64[0];
-};
+const bitsOf = (v) => (typeof v === 'bigint' ? v : ((f64[0] = v), u64[0]));
 const fromHex = (text) => (text === '-' ? [] : text.split(',').map((h) => BigInt(`0x${h}`)));
-const toNumber = (bits) => {
-  u64[0] = bits;
-  return f64[0];
-};
+const toNumber = (bits) => ((u64[0] = bits), f64[0]);
 const hex = (list) => (list.length ? list.map((b) => b.toString(16).padStart(16, '0')).join(',') : '-');
 
 const module = await WebAssembly.compile(readFileSync(wasmPath));
@@ -32,11 +21,9 @@ if (imports !== '[{"module":"env","name":"rm_activity_host_call","kind":"functio
 }
 const m = await load(module);
 
-/** Flatten a decoded result to the bits of its slots. */
 const flatten = (result) => Object.values(result).flatMap((v) => (
   Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v, bitsOf) : [bitsOf(v)]));
 
-/** Status, bits and detail field of one call. */
 const run = (type, name, args) => {
   try {
     return { status: 0, bits: flatten(m[type].call(name, args)), detail: '-' };
