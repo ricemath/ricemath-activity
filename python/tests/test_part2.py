@@ -5,6 +5,7 @@ import inspect
 import struct
 from itertools import groupby, islice
 from operator import itemgetter
+from unittest.mock import Mock
 
 import pytest
 import ricemath_activity as activity
@@ -78,6 +79,10 @@ def arguments_for(row: list[str]) -> tuple[str, dict]:
 @pytest.mark.parametrize("row", CASES)
 def test_core_bits(row: list[str]) -> None:
     """Given core inputs, then all returned and mutable output bits match."""
+    equal(len(CASES), len(NAMES) * 4)
+    for n, g, expected in ((2, 3, 11), (4, 5, 19)):
+        for suffix in ("", "_f32"):
+            equal(getattr(activity, "unifac_work_len" + suffix)(n, g), expected)
     _, precision, _, _, _, bits, _, _ = row
     name, arguments = arguments_for(row)
     function = getattr(activity, name + ("_f32" if precision == "f32" else ""))
@@ -90,27 +95,18 @@ def test_core_bits(row: list[str]) -> None:
         equal(tuple(arguments["out"]), actual)
 
 
-def test_coverage_and_work_len() -> None:
-    """Given the reference run, then each function has two inputs in both widths."""
-    equal(len(CASES), len(NAMES) * 4)
-    for n, g, expected in ((2, 3, 11), (4, 5, 19)):
-        for suffix in ("", "_f32"):
-            equal(getattr(activity, "unifac_work_len" + suffix)(n, g), expected)
-
-
 @pytest.mark.parametrize("name", ["bubble_pressure", "dew_pressure"])
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_callback_exception(name: str, suffix: str) -> None:
     """Given a failing callback, then the exact Python exception survives C."""
     error = ValueError("callback failure")
 
-    def fail(_x: list[float], _out: list[float]) -> None:
-        raise error
-
+    fail = Mock(side_effect=error)
     args = ([10.0, 20.0], [0.3, 0.7], fail)
     args += ([0.0, 0.0],) * (2 if name == "dew_pressure" else 1)
     with pytest.raises(ValueError, match="callback failure") as caught:
         getattr(activity, name + suffix)(*args)
+    fail.assert_called_once()
     equal(caught.value is error, expected=True)
 
 
