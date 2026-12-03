@@ -61,7 +61,7 @@ is a hash reference with C<n> and optional array references C<a>, C<b>, C<e>, C<
 Other arrays are array references. C<work> holds at least C<2*n> doubles.
 C<out> has exactly C<n> entries, or C<n*n> for derivatives. Array functions
 write and return C<out>; binary pair functions return a two-element array reference.
-Scalar functions return a number. The C ABI has no result structs in these models.
+Scalar functions return a number.
 The C<_f32> forms round inputs and outputs to native float; work remains double.
 Derivative matrices are row-major C<sum(x) * d(ln gamma_i)/dN_j>.
 

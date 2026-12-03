@@ -157,8 +157,6 @@ Math::RiceMath::Activity::FFI - internal native loader and ABI records
 
 =head1 DESCRIPTION
 
-Uses RICEMATH_ACTIVITY_LIB when set; otherwise the repository release library.
-Records follow the C header, with a separate detail record for every call.
-This module is internal. Use L<Math::RiceMath::Activity>.
+Internal loader; use L<Math::RiceMath::Activity>.
 
 =cut
