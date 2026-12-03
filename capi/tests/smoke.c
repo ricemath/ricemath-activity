@@ -85,6 +85,10 @@ static void binary##S(void) \
     CHECK(out[0] == C(0.0) && out[1] == C(0.0)); \
     CHECK(rm_activity_van_laar_gibbs_excess##S(C(0.0), C(0.0), C(0.5), &energy, NULL) == 0); \
     CHECK(energy == C(0.0)); \
+    CHECK(rm_activity_margules_ln_gamma_dx##S(C(1.2), C(0.8), C(0.4), out, NULL) == 0); \
+    CHECK(rm_activity_van_laar_ln_gamma_dx##S(C(1.2), C(0.8), C(0.4), out, NULL) == 0); \
+    CHECK(rm_activity_margules_stability##S(C(1.2), C(0.8), C(0.4), &energy, NULL) == 0); \
+    CHECK(rm_activity_van_laar_stability##S(C(1.2), C(0.8), C(0.4), &energy, NULL) == 0); \
 } \
 static void mean##S(const T *out, T energy, const char *name) \
 { \
@@ -107,8 +111,12 @@ static void models##S(void) \
     const rm_activity_uniquac##S uniquac = {lambda, r, 2, q, 2}; \
     const rm_activity_regular##S regular = {v, 2, delta, 2}; \
     T out[2] = {C(0.0), C(0.0)}; \
+    T matrix[4] = {0}; \
     T energy = C(0.0); \
     double work[17] = {0}; \
+    CHECK(rm_activity_nrtl_ln_gamma_dn##S(&nrtl, C(350.0), x, 2, work, 17, matrix, 4, NULL) == 0); \
+    CHECK(rm_activity_regular_ln_gamma_dn##S(&regular, C(350.0), x, 2, matrix, 4, NULL) == 0); \
+    CHECK(rm_activity_regular_flory_huggins_ln_gamma_dn##S(&regular, C(350.0), x, 2, matrix, 4, NULL) == 0); \
     CHECK(rm_activity_wilson_ln_gamma##S(&lambda, C(350.0), x, 2, work, 17, out, 2, NULL) == 0); \
     CHECK(rm_activity_wilson_gibbs_excess##S(&lambda, C(350.0), x, 2, &energy, NULL) == 0); \
     mean##S(out, energy, "Wilson" #S); \

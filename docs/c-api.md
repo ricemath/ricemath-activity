@@ -1,6 +1,6 @@
 # C library
 
-`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 18 model
+`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 25 model
 functions, in f64 and f32, return the bits of the corresponding Rust result; it also
 exports `unifac_work_len`. The library is not published. Caller inputs provide the
 model and group parameters; no published parameter database is included.
@@ -76,8 +76,8 @@ Volumes `v` are positive, in m^3/mol; `delta` is nonnegative, in Pa^(1/2).
 `ln gamma` and the returned excess Gibbs energy `gE/(R t)` are dimensionless.
 Multiply the latter by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol.
 
-The following table names the 19 functions before the `rm_activity_` prefix.
-The 18 model functions each have an `_f32` form; `unifac_work_len` is shared.
+The following table names the 26 functions before the `rm_activity_` prefix.
+The 25 model functions each have an `_f32` form; `unifac_work_len` is shared.
 Parameter order below omits only the final `detail`. A pointer's `_len` counts
 entries, not bytes. `out` for `ln_gamma` holds one result per component (two for binary
 models); scalar `out` holds one value. Array `out_len` must equal `n`.
@@ -213,3 +213,18 @@ regular ln_gamma: 0.563776664262778 0.125283703169506
 wilson gibbs_excess_f32: 0.323573
 error: 513 kind=1 invalid_input position=1 field=t
 ```
+
+## Composition derivatives and stability
+
+The following exports are appended in both precisions. Binary `_ln_gamma_dx`
+returns two derivatives; `_stability` returns one dimensionless scalar.
+They take `a12, a21, x1, out, detail`.
+
+- `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
+- `margules_stability`, `van_laar_stability`
+- `nrtl_ln_gamma_dn`: `model, t, x, x_len, work, work_len, out, out_len, detail`
+- `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`:
+  `model, t, x, x_len, out, out_len, detail`
+
+The `_dn` outputs are row-major `n*n` matrices of `sum(x) * d(ln gamma_i)/dN_j`.
+NRTL scratch remains at least `2*n` doubles. Error and ownership rules are unchanged.
