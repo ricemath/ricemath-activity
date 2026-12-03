@@ -1,10 +1,12 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Named functions share one marshaling factory and retain Rust argument order."""
 
+import ast
 import ctypes as c
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from inspect import Parameter, Signature
+from pathlib import Path
 
 from ._errors import check
 from ._native import LIB, STRUCTS, Detail
@@ -21,23 +23,19 @@ class Interaction:
     f: Sequence[float] = ()
 
 
-FUNCTIONS = []
-for _prefix, _methods, _params in (
-    ("margules", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
-    ("van_laar", "ln_gamma gibbs_excess ln_gamma_dx stability", "a12 a21 x1"),
-    ("nrtl", "ln_gamma_dn ln_gamma gibbs_excess", "tau alpha t x"),
-    ("regular", "ln_gamma gibbs_excess ln_gamma_dn", "v delta t x"),
-    ("regular_flory_huggins", "ln_gamma gibbs_excess ln_gamma_dn", "v delta t x"),
-):
-    for _method in _methods.split():
-        _tail = " work" if _prefix == "nrtl" and "ln_gamma" in _method else ""
-        _tail += " out" if _params.endswith(" x") and "ln_gamma" in _method else ""
-        FUNCTIONS.append((_prefix + "_" + _method, _params + _tail))
+# The shipped signatures are the single table of public names and Rust parameter order.
+FUNCTIONS = [
+    (node.name, " ".join(arg.arg for arg in node.args.args))
+    for node in ast.parse(Path(__file__).with_name("__init__.pyi").read_text()).body
+    if isinstance(node, ast.FunctionDef) and not node.name.endswith("_f32")
+]
 
 
 def factory(name: str, parameters: str, suffix: str) -> Callable:
     """Build one signature-checked function with per-call native storage."""
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()])
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
+    )
     scalar = c.c_float if suffix else c.c_double
 
     def invoke(*args: object, **kwargs: object) -> object:

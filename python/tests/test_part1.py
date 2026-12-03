@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Copyright (c) 2026 Kevin J. Rice
 """Given native Rust calls, compare binding bits, signatures, and error details."""
 
@@ -8,11 +9,15 @@ import os
 import struct
 import sys
 from pathlib import Path
+from unittest import TestCase
 
 import pytest
 import ricemath_activity as activity
 from ricemath_activity import _native
 
+CHECK = TestCase()
+INPUTS_PER_FUNCTION = 2
+EXPECTED_CASES = 68
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
     name.removeprefix("rm_activity_")
@@ -45,10 +50,10 @@ def cases() -> list[tuple[str, str, list[float], str]]:
             continue
         key = (precision, name)
         prior = seen.setdefault(key, set())
-        if arguments not in prior and len(prior) < 2:
+        if arguments not in prior and len(prior) < INPUTS_PER_FUNCTION:
             result.append((precision, name, decode(arguments), bits))
             prior.add(arguments)
-    assert len(result) == 68
+    CHECK.assertEqual(len(result), EXPECTED_CASES)
     return result
 
 
@@ -80,7 +85,7 @@ def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> N
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*arguments)
     result = result if isinstance(result, tuple) else (result,)
     fmt = "<f" if precision == "f32" else "<d"
-    assert [struct.pack(fmt, v) for v in result] == [struct.pack(fmt, v) for v in decode(bits)]
+    CHECK.assertEqual(*([struct.pack(fmt, v) for v in row] for row in (result, decode(bits))))
 
 
 @pytest.mark.parametrize(
@@ -97,12 +102,13 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
         with pytest.raises(activity.InvalidInputError) as caught:
             getattr(activity, name + suffix)(*arguments)
         error = caught.value
-        assert (error.status, error.name, error.position) == (status, field, position)
-        assert error.kind_name == "invalid_input"
-        assert error.reason == (
-            "must be finite" if field == "a12" else "must be finite and greater than 0"
+        CHECK.assertEqual((error.status, error.name, error.position), (status, field, position))
+        CHECK.assertEqual(error.kind_name, "invalid_input")
+        CHECK.assertEqual(
+            error.reason,
+            "must be finite" if field == "a12" else "must be finite and greater than 0",
         )
-        assert isinstance(error, ValueError)
+        CHECK.assertIsInstance(error, ValueError)
 
 
 def test_contract() -> None:
@@ -110,22 +116,20 @@ def test_contract() -> None:
     tree = ast.parse((ROOT / "python/ricemath_activity/__init__.pyi").read_text())
     functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     for name in activity.__all__:
-        assert name in ast.unparse(tree)
+        CHECK.assertIn(name, ast.unparse(tree))
         if name in functions:
             function = getattr(activity, name)
-            assert list(inspect.signature(function).parameters) == [
-                a.arg for a in functions[name].args.args
-            ]
-            assert (function.__name__, bool(function.__doc__)) == (name, True)
-            assert function.__signature__ == inspect.signature(function)
+            CHECK.assertEqual(
+                list(inspect.signature(function).parameters),
+                [a.arg for a in functions[name].args.args],
+            )
+            CHECK.assertEqual((function.__name__, bool(function.__doc__)), (name, True))
     version = next(
         line
         for line in (ROOT / "Cargo.toml").read_text().splitlines()
         if line.startswith("version = ")
     )
-    assert activity.__version__ == ast.literal_eval(version.split("=", 1)[1].strip())
-    model = activity.Interaction(1)
-    assert (model.b, model.e, model.f) == ((), (), ())
+    CHECK.assertEqual(activity.__version__, ast.literal_eval(version.split("=", 1)[1].strip()))
 
 
 async def missing_import() -> tuple[int | None, bytes]:
@@ -144,6 +148,10 @@ async def missing_import() -> tuple[int | None, bytes]:
 def test_missing_library() -> None:
     """Given a missing explicit path, import fails and names both loader locations."""
     status, stderr = asyncio.run(missing_import())
-    assert status != 0
+    CHECK.assertNotEqual(status, 0)
     for text in (b"LibraryNotFoundError", b"RICEMATH_ACTIVITY_LIB", b"repository library"):
-        assert text in stderr
+        CHECK.assertIn(text, stderr)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__]))

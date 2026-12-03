@@ -30,8 +30,9 @@ HEADER = (Path(__file__).resolve().parents[2] / "capi/include/ricemath_activity.
 TYPES: dict = {
     name: getattr(c, "c_" + kind)
     for name, kind in zip(
-        "int32_t uint32_t uint64_t size_t double float char".split(),
-        "int32 uint32 uint64 size_t double float char".split(), strict=True,
+        ["int32_t", "uint32_t", "uint64_t", "size_t", "double", "float", "char"],
+        ["int32", "uint32", "uint64", "size_t", "double", "float", "char"],
+        strict=True,
     )
 }
 
