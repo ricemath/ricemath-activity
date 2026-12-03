@@ -27,13 +27,13 @@ def load() -> c.CDLL:
 
 # Read the generated ABI instead of maintaining a second list of C declarations.
 HEADER = (Path(__file__).resolve().parents[2] / "capi/include/ricemath_activity.h").read_text()
-TYPES: dict = dict(
-    zip(
-        ("int32_t", "uint32_t", "uint64_t", "size_t", "double", "float", "char"),
-        (c.c_int32, c.c_uint32, c.c_uint64, c.c_size_t, c.c_double, c.c_float, c.c_char),
-        strict=True,
+TYPES: dict = {
+    name: getattr(c, "c_" + kind)
+    for name, kind in zip(
+        "int32_t uint32_t uint64_t size_t double float char".split(),
+        "int32 uint32 uint64 size_t double float char".split(), strict=True,
     )
-)
+}
 
 
 def declaration(text: str) -> tuple[str, type]:
@@ -52,12 +52,9 @@ for body, name in re.findall(r"typedef struct \{ (.*?) \} (\w+);", HEADER):
     TYPES[name] = type(
         name,
         (c.Structure,),
-        {
-            "_fields_": [declaration(item) for item in body.rstrip("; ").split("; ")],
-        },
+        {"_fields_": [declaration(item) for item in body.rstrip("; ").split("; ")]},
     )
-Detail = type("Detail", (c.Structure,), {"_fields_": TYPES["rm_activity_error_detail"]._fields_})
-TYPES["rm_activity_error_detail"] = Detail
+Detail = TYPES["rm_activity_error_detail"]
 STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items()}
 PROTOTYPES = []
 LIB = load()
@@ -70,5 +67,4 @@ for result, name, params in re.findall(
     restype = c.c_int32 if result.strip() == "int32_t" else c.c_char_p
     PROTOTYPES.append((name, arguments, restype))
     function = getattr(LIB, name)
-    for attribute, value in (("argtypes", arguments), ("restype", restype)):
-        setattr(function, attribute, value)
+    function.argtypes, function.restype = arguments, restype

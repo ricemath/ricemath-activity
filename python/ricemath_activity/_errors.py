@@ -5,18 +5,10 @@ from enum import IntEnum
 
 from ._native import LIB, Detail
 
-ErrorKind = IntEnum(
-    "ErrorKind",
-    {
-        "OK": 0,
-        "INVALID_INPUT": 1,
-        "NO_VALUE": 2,
-        "NOT_CONVERGED": 3,
-        "NULL_POINTER": 4,
-        "PANIC": 5,
-        "UNKNOWN_ERROR": 6,
-    },
-)
+ErrorKind = IntEnum("ErrorKind", dict(zip(
+    "OK INVALID_INPUT NO_VALUE NOT_CONVERGED NULL_POINTER PANIC UNKNOWN_ERROR".split(),
+    range(7), strict=True,
+)))
 
 
 class ActivityError(Exception):
@@ -34,21 +26,15 @@ class ActivityError(Exception):
         super().__init__(f"{self.kind_name}: {self.name}: {self.reason}")
 
 
-InvalidInputError = type("InvalidInputError", (ActivityError, ValueError), {})
-NoValueError = type("NoValueError", (ActivityError, ArithmeticError), {})
-NotConvergedError = type("NotConvergedError", (ActivityError, ArithmeticError), {})
-NullPointerError = type("NullPointerError", (ActivityError, ValueError), {})
-PanicError = type("PanicError", (ActivityError,), {})
-UnknownError = type("UnknownError", (ActivityError,), {})
-ERRORS = (
-    ActivityError,
-    InvalidInputError,
-    NoValueError,
-    NotConvergedError,
-    NullPointerError,
-    PanicError,
-    UnknownError,
+ERRORS = (ActivityError,) + tuple(
+    type(name, (ActivityError, base), {})
+    for name, base in zip(
+        "InvalidInputError NoValueError NotConvergedError NullPointerError PanicError UnknownError".split(),
+        (ValueError, ArithmeticError, ArithmeticError, ValueError, RuntimeError, RuntimeError),
+        strict=True,
+    )
 )
+globals().update((kind.__name__, kind) for kind in ERRORS[1:])
 
 
 def check(code: int, detail: Detail) -> None:
