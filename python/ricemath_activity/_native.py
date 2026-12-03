@@ -68,10 +68,13 @@ STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items
 PROTOTYPES = []
 LIB = load()
 for result, name, params in re.findall(
-    r"^(int32_t |const char \*)(rm_activity_\w+)\((.*?)\);", HEADER, re.M
+    r"^(int32_t |const char \*)(rm_activity_\w+)\((.*?)\);",
+    HEADER,
+    re.MULTILINE,
 ):
     arguments = [] if params == "void" else [declaration(p)[1] for p in params.split(", ")]
     restype = c.c_int32 if result.strip() == "int32_t" else c.c_char_p
     PROTOTYPES.append((name, arguments, restype))
     function = getattr(LIB, name)
-    function.argtypes, function.restype = arguments, restype
+    for attribute, value in (("argtypes", arguments), ("restype", restype)):
+        setattr(function, attribute, value)
