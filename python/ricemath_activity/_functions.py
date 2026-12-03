@@ -26,10 +26,7 @@ Groups = make_dataclass(
     [
         ("n", int),
         ("m", int),
-        ("r", Sequence[float]),
-        ("q", Sequence[float]),
-        ("main", Sequence[int]),
-        ("nu", Sequence[float]),
+        *((p, Sequence[int] if p == "main" else Sequence[float]) for p in ("r", "q", "main", "nu")),
     ],
     frozen=True,
 )
@@ -84,10 +81,7 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
         values["model"] = c.byref(model)
     elif "v" in bound:
         model = STRUCTS["regular" + suffix](
-            arrays["v"],
-            len(arrays["v"]),
-            arrays["delta"],
-            len(arrays["delta"]),
+            *[item for p in ("v", "delta") for item in (arrays[p], len(arrays[p]))],
         )
         values["model"] = c.byref(model)
     return [*storage, model]
