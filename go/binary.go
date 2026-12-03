@@ -1,6 +1,6 @@
 package activity
 
-func binaryInputs[T Float](a, b, x T, van bool) (float64, float64, float64, error) {
+func binaryInputs[T Float](a, b, x T, van bool) (a64, b64, x64 float64, err error) {
 	if !isFinite(a) {
 		return 0, 0, 0, invalid("a12", "must be finite")
 	}

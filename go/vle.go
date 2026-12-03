@@ -31,10 +31,10 @@ func BubblePressure[T Float](psat, x []T, lnGamma func([]T, []T) error, y []T) (
 	if err != nil {
 		return 0, err
 	}
-	if err = modelLength("y", len(y), len(psat), true); err != nil {
+	if err := modelLength("y", len(y), len(psat), true); err != nil {
 		return 0, err
 	}
-	if err = lnGamma(x, y); err != nil {
+	if err := lnGamma(x, y); err != nil {
 		return 0, err
 	}
 	p := 0.0
@@ -76,10 +76,10 @@ func DewPressure[T Float](psat, y []T, lnGamma func([]T, []T) error, work, x []T
 	if err != nil {
 		return 0, err
 	}
-	if err = modelLength("work", len(work), n, false); err != nil {
+	if err := modelLength("work", len(work), n, false); err != nil {
 		return 0, err
 	}
-	if err = modelLength("x", len(x), n, true); err != nil {
+	if err := modelLength("x", len(x), n, true); err != nil {
 		return 0, err
 	}
 	work = work[:n]
@@ -98,7 +98,7 @@ func DewPressure[T Float](psat, y []T, lnGamma func([]T, []T) error, work, x []T
 	}
 	tol := 16 * float64(epsilon[T]())
 	for step := uint32(0); step < DewSteps; step++ {
-		if err = lnGamma(x, work); err != nil {
+		if err := lnGamma(x, work); err != nil {
 			return 0, err
 		}
 		acc = 0

@@ -61,7 +61,7 @@ func unifacReplay[T Float](t *testing.T, key string, ln unifacLn[T], ge unifacGe
 	t.Logf("%s %s: %+v", fileOf[T](), key, r)
 }
 
-func (m unifacModel) mixture(t *testing.T, x []float64, main []int, groupCount int) ([]float64, float64) {
+func (m unifacModel) mixture(t *testing.T, x []float64, main []int, groupCount int) (lnGamma []float64, gibbsExcess float64) {
 	groups, e := NewGroups(3, groupCount, unifacR, unifacQ, main, unifacNu)
 	binaryCheck(t, e == nil, e)
 	b := []float64(nil)
