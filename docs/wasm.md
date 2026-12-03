@@ -172,4 +172,12 @@ Every number comes from the module.
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
+version 0.1.0 functions 29
+margules ln_gamma f64 0.5194 0.04139999999999999
+margules ln_gamma f32 0.5194000005722046 0.0414000041782856
+van Laar G^E 0.170625
+margules stability 0.7312000000000001
+regular ln_gamma 2.4024933116948275 3.440607705637037
+unifac work_len 11
+error 769 invalid_input x1 must be between 0 and 1 inclusive
 ```
