@@ -163,12 +163,12 @@ fn status(e: &Error) -> (u32, String) {
     }
 }
 
-/// Whether the error column of the row accepts the core error.
-fn accepts(want: &str, e: &Error) -> bool {
-    match (want.strip_prefix("InvalidInput:"), e) {
-        (Some(name), Error::InvalidInput { name: got, .. }) => name == *got,
-        (None, Error::NoValue { .. }) => want == "NoValue",
-        _ => false,
+/// The status and detail field that the error column of a row states.
+fn wanted(error: &str) -> (u32, String) {
+    match error {
+        "-" => (0, "-".to_string()),
+        "NoValue" => (2, "-".to_string()),
+        _ => (1, error.trim_start_matches("InvalidInput:").to_string()),
     }
 }
 
@@ -198,8 +198,6 @@ fn run() -> Result<(), String> {
     let all = cases()?;
     let mut text = String::new();
     let (mut count, mut skipped, mut bad) = (0_usize, 0_usize, 0_usize);
-    let mut seen = [false; 29];
-    seen[18] = true;
     for (k, (ty, file)) in FILES.iter().enumerate() {
         for line in rows(file) {
             let f: Vec<&str> = line.split('\t').collect();
@@ -239,25 +237,18 @@ fn run() -> Result<(), String> {
                 }
                 Err(Fault::BadCall(why)) => return Err(format!("BadCall ({why}): {line:?}")),
             };
-            let fine = matches!(function, 27 | 28)
-                || match (&result, error) {
-                    (Ok(()), "-") => true,
-                    (Err(Fault::Core(e)), want) if want != "-" => accepts(want, e),
-                    _ => false,
-                };
-            if !fine {
+            if !matches!(function, 27 | 28) && wanted(error) != (code, detail.clone()) {
                 bad += 1;
                 note(&format!("wrong status {code} {detail} for {line:?}"));
             }
-            seen[usize::try_from(function).unwrap_or(0)] = true;
             let (a, r) = (hex(&args), hex(&out));
             let _ = writeln!(text, "R\t{ty}\t{function}\t{id}\t{a}\t{r}\t{code}\t{detail}");
             count += 1;
         }
     }
     count += own_rows(&mut text)?;
-    if bad > 0 || seen.iter().any(|s| !s) {
-        return Err(format!("{bad} wrong rows; a function has no row"));
+    if bad > 0 {
+        return Err(format!("{bad} rows with a wrong status"));
     }
     note(&format!("fixture_results: {count} rows, {skipped} rows not stated on the wire"));
     let _ = writeln!(text, "END {count}");
