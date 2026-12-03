@@ -17,3 +17,5 @@ Ruff import spacing fixed after restoring Interaction; format check, Refurb and 
 Two introduced function definitions removed; the implementation/test diff is smaller with all module/error coverage retained.
 Final focused validation: 132 Python tests passed in 0.86 seconds; Ruff, format, Refurb and git diff --check pass.
 Second gate run has passed Rust and C checks again; Go lint now uses the writable task cache.
+Complete: tools/gate.sh exited 0 and ended GATE GREEN with XDG_CACHE_HOME in target/worker-cache; Python gate ran 132 passing tests in 0.72 seconds.
+Removed duplicate interaction helper and separate callback exception test, reused original Interaction declaration, and retained bit/error/callback coverage; no git writes performed.
