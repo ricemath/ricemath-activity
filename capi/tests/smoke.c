@@ -96,7 +96,8 @@ static void mean##S(const T *out, T energy, const char *name) \
           isfinite((double)energy), name); \
     check(fabs(0.4 * (double)out[0] + 0.6 * (double)out[1] - (double)energy) <= (TOL), name); \
 } \
-static T ideal##S(const T *x, size_t n, T *out) \
+typedef T scalar##S; \
+static scalar##S ideal##S(const scalar##S *x, size_t n, scalar##S *out) \
 { \
     (void)x; \
     for (size_t i = 0; i < n; ++i) out[i] = C(0.0); \
