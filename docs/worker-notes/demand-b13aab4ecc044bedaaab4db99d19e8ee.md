@@ -15,3 +15,5 @@ Restored the pre-existing Interaction declaration to avoid an unnecessary part 1
 Rerunning gate with XDG_CACHE_HOME under target, without changing gate configuration.
 Ruff import spacing fixed after restoring Interaction; format check, Refurb and 132 Python tests pass.
 Two introduced function definitions removed; the implementation/test diff is smaller with all module/error coverage retained.
+Final focused validation: 132 Python tests passed in 0.86 seconds; Ruff, format, Refurb and git diff --check pass.
+Second gate run has passed Rust and C checks again; Go lint now uses the writable task cache.
