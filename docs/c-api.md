@@ -1,6 +1,6 @@
 # C library
 
-`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 25 model
+`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 28 model
 functions, in f64 and f32, return the bits of the corresponding Rust result; it also
 exports `unifac_work_len`. The library is not published. Caller inputs provide the
 model and group parameters; no published parameter database is included.
@@ -43,7 +43,7 @@ be made safe by panic handling. `unsafe` is used only at the C boundary.
 ## Names, parameters and units
 
 The name rule is `rm_activity_<function>` for double inputs and outputs, with `_f32`
-for float inputs and outputs. Scratch `work` uses `double` in both forms. Integer
+for float inputs and outputs. Model scratch `work` uses `double` in both forms; dew scratch uses the result type. Integer
 lengths and counts use `size_t`. Every fallible function has a final optional
 `rm_activity_error_detail *detail` parameter. The three helpers for kinds and version
 have no detail parameter.
@@ -234,3 +234,20 @@ Appended in both precisions: `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
 `nrtl_ln_gamma`; `regular_ln_gamma_dn` and `regular_flory_huggins_ln_gamma_dn`
 take those of `regular_ln_gamma`. Their `out_len` is `n*n`, a row-major matrix of
 `sum(x) * d(ln gamma_i)/dN_j`. NRTL scratch remains at least `2*n` doubles.
+
+## Pressure callbacks and UNIQUAC derivatives
+
+`rm_activity_uniquac_ln_gamma_dn` (and `_f32`) takes the same arguments as
+`rm_activity_uniquac_ln_gamma`, with `n * n` output entries in row-major order.
+
+`rm_activity_bubble_pressure(psat, psat_len, x, x_len, ln_gamma, y, y_len, out, detail)`
+writes vapor fractions to `y` and pressure to `out`.
+`rm_activity_dew_pressure(psat, psat_len, y, y_len, ln_gamma, work, work_len, x, x_len, out, detail)`
+writes liquid fractions to `x` and pressure to `out`. Dew scratch holds at least `psat_len`
+values, using `double` or `float` to match the export. Pressures share the unit of `psat`.
+
+The synchronous `rm_activity_callback` (or `_f32`) receives a composition pointer,
+its `size_t` length, and a writable activity logarithm pointer of the same length.
+It writes all logarithms and returns zero on success or NaN on failure (`no_value`).
+It must not retain pointers or unwind across C. Null callbacks return `null_pointer`.
+Outputs and scratch must be exclusive and disjoint; no callback state is stored.

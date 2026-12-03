@@ -96,6 +96,12 @@ static void mean##S(const T *out, T energy, const char *name) \
           isfinite((double)energy), name); \
     check(fabs(0.4 * (double)out[0] + 0.6 * (double)out[1] - (double)energy) <= (TOL), name); \
 } \
+static T ideal##S(const T *x, size_t n, T *out) \
+{ \
+    (void)x; \
+    for (size_t i = 0; i < n; ++i) out[i] = C(0.0); \
+    return C(0.0); \
+} \
 static void models##S(void) \
 { \
     const T a[] = {C(0.0), C(-0.3), C(0.2), C(0.0)}; \
@@ -113,7 +119,12 @@ static void models##S(void) \
     T out[2] = {C(0.0), C(0.0)}; \
     T matrix[4] = {0}; \
     T energy = C(0.0); \
+    T scratch[2] = {0}; \
+    const T psat[2] = {C(20.0), C(80.0)}; \
+    CHECK(rm_activity_bubble_pressure##S(psat, 2, x, 2, ideal##S, out, 2, &energy, NULL) == 0); \
+    CHECK(rm_activity_dew_pressure##S(psat, 2, x, 2, ideal##S, scratch, 2, out, 2, &energy, NULL) == 0); \
     double work[17] = {0}; \
+    CHECK(rm_activity_uniquac_ln_gamma_dn##S(&uniquac, C(350.0), x, 2, work, 17, matrix, 4, NULL) == 0); \
     CHECK(rm_activity_nrtl_ln_gamma_dn##S(&nrtl, C(350.0), x, 2, work, 17, matrix, 4, NULL) == 0); \
     CHECK(rm_activity_regular_ln_gamma_dn##S(&regular, C(350.0), x, 2, matrix, 4, NULL) == 0); \
     CHECK(rm_activity_regular_flory_huggins_ln_gamma_dn##S(&regular, C(350.0), x, 2, matrix, 4, NULL) == 0); \
