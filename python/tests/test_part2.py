@@ -93,7 +93,7 @@ def test_core_bits(row: list[str]) -> None:
 def test_coverage_and_work_len() -> None:
     """Given the reference run, then each function has two inputs in both widths."""
     equal(len(CASES), len(NAMES) * 4)
-    for n, g, expected in [(2, 3, 11), (4, 5, 19)]:
+    for n, g, expected in ((2, 3, 11), (4, 5, 19)):
         for suffix in ("", "_f32"):
             equal(getattr(activity, "unifac_work_len" + suffix)(n, g), expected)
 
@@ -138,7 +138,7 @@ def test_pressure_bits(row: str) -> None:
         args += ([0.0, 0.0],)
     result = getattr(activity, name + ("_f32" if precision == "f32" else ""))(*args, output)
     fmt = ">f" if precision == "f32" else ">d"
-    equal([struct.pack(fmt, v).hex() for v in [result, *output]], bits)
+    equal([struct.pack(fmt, v).hex() for v in (result, *output)], bits)
 
 
 @pytest.mark.parametrize("number", [4, 8, 14, 16, 27, 28])
