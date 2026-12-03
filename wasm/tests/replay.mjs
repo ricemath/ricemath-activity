@@ -70,12 +70,11 @@ if (end !== rows) differences.push(`count ${rows} differs from END ${end}`);
 if (missing.length) differences.push(`no line for ${missing.join(' ')}`);
 
 // Three named members give the bits of `call` with the same slots.
-const table = [2, 4, 0, 0.7, -0.2, 0, 0, 0, 0];
 const named = [
   ['f64', 'margulesLnGamma', 'margules_ln_gamma', { a12: 0.7, a21: 1.3, x1: 0.3 }, [0.7, 1.3, 0.3]],
   ['f32', 'wilsonGibbsExcess', 'wilson_gibbs_excess',
     { n: 2, a: [0, 0.7, -0.2, 0], b: [], e: [], f: [], t: 310.1, x: [0.3, 0.7] },
-    [...table, 310.1, 0.3, 0.7]],
+    [2, 4, 0, 0.7, -0.2, 0, 0, 0, 0, 310.1, 0.3, 0.7]],
   ['f64', 'unifacWorkLen', 'unifac_work_len', { n: 2, g: 2 }, [2, 2]],
 ];
 for (const [type, member, name, args, slots] of named) {
