@@ -37,7 +37,7 @@ def decode(text: str) -> list[float]:
 
 
 RESULTS = Path(
-    os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
+    os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv"),
 )
 ROWS = {
     tuple(row[p] for p in (1, 2, 4)): row
