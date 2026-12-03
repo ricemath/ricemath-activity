@@ -1,0 +1,96 @@
+// Declarations of wasm/js/activity.js (see docs/wasm.md).
+
+export const STATUS: Readonly<{
+  OK: 0;
+  INVALID_INPUT: 1;
+  NO_VALUE: 2;
+  NOT_CONVERGED: 3;
+  NULL_POINTER: 4;
+  PANIC: 5;
+  UNKNOWN_ERROR: 6;
+  BAD_CALL: 100;
+}>;
+
+export class ActivityError extends Error {
+  constructor(status: number, code: string, input: string, reason: string);
+  readonly status: number;
+  readonly code: string;
+  readonly input: string;
+  readonly reason: string;
+}
+
+export type List = readonly number[] | Float64Array;
+
+export interface BinaryArgs { a12: number; a21: number; x1: number }
+export interface InteractionArgs { n: number; a: List; b: List; e: List; f: List; t: number; x: List }
+export interface NrtlArgs extends InteractionArgs { alpha: List }
+export interface UniquacArgs extends InteractionArgs { r: List; q: List }
+export interface RegularArgs { v: List; delta: List; t: number; x: List }
+export interface UnifacArgs extends InteractionArgs {
+  m: number; r: List; q: List; main: List; nu: List; psiN: number;
+}
+export interface WorkLenArgs { n: number; g: number }
+export interface BubbleArgs { psat: List; x: List; slot: number }
+export interface DewArgs { psat: List; y: List; slot: number }
+
+export interface LnGammaResult { readonly ln_gamma: readonly number[] }
+export interface GibbsExcessResult { readonly gibbs_excess: number }
+export interface DerivativesResult { readonly derivatives: readonly number[] }
+export interface StabilityResult { readonly stability: number }
+export interface WorkLenResult { readonly work_len: number | bigint }
+export interface BubbleResult { readonly pressure: number; readonly y: readonly number[] }
+export interface DewResult { readonly pressure: number; readonly x: readonly number[] }
+export type AnyResult =
+  | LnGammaResult | GibbsExcessResult | DerivativesResult | StabilityResult
+  | WorkLenResult | BubbleResult | DewResult;
+
+export interface Functions {
+  margulesLnGamma(args: BinaryArgs): LnGammaResult;
+  margulesGibbsExcess(args: BinaryArgs): GibbsExcessResult;
+  vanLaarLnGamma(args: BinaryArgs): LnGammaResult;
+  vanLaarGibbsExcess(args: BinaryArgs): GibbsExcessResult;
+  wilsonLnGamma(args: InteractionArgs): LnGammaResult;
+  wilsonGibbsExcess(args: InteractionArgs): GibbsExcessResult;
+  nrtlLnGamma(args: NrtlArgs): LnGammaResult;
+  nrtlGibbsExcess(args: NrtlArgs): GibbsExcessResult;
+  uniquacLnGamma(args: UniquacArgs): LnGammaResult;
+  uniquacGibbsExcess(args: UniquacArgs): GibbsExcessResult;
+  regularLnGamma(args: RegularArgs): LnGammaResult;
+  regularGibbsExcess(args: RegularArgs): GibbsExcessResult;
+  regularFloryHugginsLnGamma(args: RegularArgs): LnGammaResult;
+  regularFloryHugginsGibbsExcess(args: RegularArgs): GibbsExcessResult;
+  unifacLnGamma(args: UnifacArgs): LnGammaResult;
+  unifacGibbsExcess(args: UnifacArgs): GibbsExcessResult;
+  unifacDortmundLnGamma(args: UnifacArgs): LnGammaResult;
+  unifacDortmundGibbsExcess(args: UnifacArgs): GibbsExcessResult;
+  unifacWorkLen(args: WorkLenArgs): WorkLenResult;
+  margulesLnGammaDx(args: BinaryArgs): DerivativesResult;
+  margulesStability(args: BinaryArgs): StabilityResult;
+  vanLaarLnGammaDx(args: BinaryArgs): DerivativesResult;
+  vanLaarStability(args: BinaryArgs): StabilityResult;
+  nrtlLnGammaDn(args: NrtlArgs): DerivativesResult;
+  regularLnGammaDn(args: RegularArgs): DerivativesResult;
+  regularFloryHugginsLnGammaDn(args: RegularArgs): DerivativesResult;
+  uniquacLnGammaDn(args: UniquacArgs): DerivativesResult;
+  bubblePressure(args: BubbleArgs): BubbleResult;
+  dewPressure(args: DewArgs): DewResult;
+}
+
+export interface Precision extends Functions {
+  call(name: string, args: Record<string, number | List> | List): AnyResult;
+}
+
+export type HostCallback = (composition: number[]) => ArrayLike<number>;
+
+export interface Activity {
+  readonly version: string;
+  readonly exports: WebAssembly.Exports;
+  readonly functionNames: readonly string[];
+  readonly f64: Precision;
+  readonly f32: Precision;
+}
+
+export function load(
+  source: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
+  callbacks?: HostCallback[],
+): Promise<Activity>;
