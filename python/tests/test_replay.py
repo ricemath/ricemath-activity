@@ -78,7 +78,8 @@ def read_results() -> tuple[list[ReplayRow], int]:
     path = os.environ.get("RICEMATH_ACTIVITY_RESULTS")
     assert path, "RICEMATH_ACTIVITY_RESULTS must name the Rust fixture_results.tsv"
     lines = Path(path).read_text(encoding="utf-8").splitlines()
-    assert lines and lines[-1].startswith("END "), "missing final END count"
+    assert lines, "empty replay file"
+    assert lines[-1].startswith("END "), "missing final END count"
     return [decode_line(line) for line in lines[:-1]], int(lines[-1].removeprefix("END "))
 
 
