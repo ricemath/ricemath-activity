@@ -7,12 +7,13 @@ use Test2::V0;
 BEGIN {
     # Given absent native modules, when importing the API, then no native load is needed.
     unshift @INC, sub {
-        die "native dependency loaded during import: $_[1]" if $_[1] =~ m{\AFFI/}xms;
+        croak "native dependency loaded during import: $_[1]" if $_[1] =~ m{\AFFI/}xms;
         return;
     };
 }
 use Math::RiceMath::Activity;
 BEGIN { shift @INC; }
+ok( !exists $INC{'FFI/Platypus.pm'}, 'import leaves native dependencies unloaded' );
 
 # Given an unavailable override, when loading, then both locations are reported.
 {
