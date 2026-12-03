@@ -263,7 +263,7 @@ func TestInteractionAccessorsAndWorkLen(t *testing.T) {
 	}
 }
 
-func firstRow(b *testing.B, key string) (fixtureCase, float64, []float64) {
+func firstRow(b *testing.B, key string) (c fixtureCase, temperature float64, amounts []float64) {
 	b.Helper()
 	cs := cases(b)
 	for _, r := range readTable(b, "values.tsv").Rows {
