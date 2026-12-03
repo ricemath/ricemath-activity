@@ -167,7 +167,8 @@ def generate(source: str) -> str:
     source = re.split(r"#\[cfg\(test\)\]\s*(?:#\[[^\n]+\]\s*)?mod tests", source)[0]
     lines = [PREAMBLE.rstrip()]
     for scalar, suffix in (("double", ""), ("float", "_f32")):
-        lines.append(f"typedef {scalar} (*rm_activity_callback{suffix})(const {scalar} *, size_t, {scalar} *);")
+        lines.append(f"typedef {scalar} (*rm_activity_callback{suffix})"
+                     f"(const {scalar} *, size_t, {scalar} *);")
     names: set[str] = set()
 
     def emit(name: str, declaration: str) -> None:
