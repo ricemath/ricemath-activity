@@ -5,36 +5,38 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION   = '0.1.0';
+our $VERSION = '0.1.0';
 our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
 my @functions = (
-    ['margules_ln_gamma', 'binary', 'a12 a21 x1'],
-    ['margules_gibbs_excess', 'binary', 'a12 a21 x1'],
-    ['van_laar_ln_gamma', 'binary', 'a12 a21 x1'],
-    ['van_laar_gibbs_excess', 'binary', 'a12 a21 x1'],
-    ['margules_ln_gamma_dx', 'binary', 'a12 a21 x1'],
-    ['margules_stability', 'binary', 'a12 a21 x1'],
-    ['van_laar_ln_gamma_dx', 'binary', 'a12 a21 x1'],
-    ['van_laar_stability', 'binary', 'a12 a21 x1'],
-    ['nrtl_ln_gamma_dn', 'nrtl', 'tau alpha t x work out'],
-    ['nrtl_ln_gamma', 'nrtl', 'tau alpha t x work out'],
-    ['nrtl_gibbs_excess', 'nrtl', 'tau alpha t x'],
-    ['regular_ln_gamma', 'regular', 'v delta t x out'],
-    ['regular_gibbs_excess', 'regular', 'v delta t x'],
-    ['regular_flory_huggins_ln_gamma', 'regular', 'v delta t x out'],
-    ['regular_flory_huggins_gibbs_excess', 'regular', 'v delta t x'],
-    ['regular_ln_gamma_dn', 'regular', 'v delta t x out'],
-    ['regular_flory_huggins_ln_gamma_dn', 'regular', 'v delta t x out'],
+    [ 'margules_ln_gamma',                  'binary',  'a12 a21 x1' ],
+    [ 'margules_gibbs_excess',              'binary',  'a12 a21 x1' ],
+    [ 'van_laar_ln_gamma',                  'binary',  'a12 a21 x1' ],
+    [ 'van_laar_gibbs_excess',              'binary',  'a12 a21 x1' ],
+    [ 'margules_ln_gamma_dx',               'binary',  'a12 a21 x1' ],
+    [ 'margules_stability',                 'binary',  'a12 a21 x1' ],
+    [ 'van_laar_ln_gamma_dx',               'binary',  'a12 a21 x1' ],
+    [ 'van_laar_stability',                 'binary',  'a12 a21 x1' ],
+    [ 'nrtl_ln_gamma_dn',                   'nrtl',    'tau alpha t x work out' ],
+    [ 'nrtl_ln_gamma',                      'nrtl',    'tau alpha t x work out' ],
+    [ 'nrtl_gibbs_excess',                  'nrtl',    'tau alpha t x' ],
+    [ 'regular_ln_gamma',                   'regular', 'v delta t x out' ],
+    [ 'regular_gibbs_excess',               'regular', 'v delta t x' ],
+    [ 'regular_flory_huggins_ln_gamma',     'regular', 'v delta t x out' ],
+    [ 'regular_flory_huggins_gibbs_excess', 'regular', 'v delta t x' ],
+    [ 'regular_ln_gamma_dn',                'regular', 'v delta t x out' ],
+    [ 'regular_flory_huggins_ln_gamma_dn',  'regular', 'v delta t x out' ],
 );
+
 for my $row (@functions) {
-    my ($base, $family, $arguments) = @{$row};
+    my ( $base, $family, $arguments ) = @{$row};
     my $scalar = $base =~ /(?:gibbs_excess|stability)\z/xms;
-    for my $f32 (0, 1) {
-        my $name = $base . ($f32 ? '_f32' : q{});
+    for my $f32 ( 0, 1 ) {
+        my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
-        no strict 'refs'; ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name} = Math::RiceMath::Activity::FFI::bind($name, $family, $scalar, !$scalar, $f32);
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
+        *{$name}
+            = Math::RiceMath::Activity::FFI::binding( $name, $family, $scalar, !$scalar, $f32 );
     }
 }
 
