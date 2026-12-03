@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Named functions share one marshaling factory and retain Rust argument order."""
 
 import ctypes as c
@@ -57,7 +58,7 @@ FUNCTIONS += [
 def factory(name: str, parameters: str, suffix: str) -> Callable:
     """Build one signature-checked function with per-call native storage."""
     signature = Signature(
-        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()],
     )
     scalar = c.c_float if suffix else c.c_double
 
@@ -80,12 +81,16 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
                     (scalar * len(getattr(tau, p)))(*getattr(tau, p)) for p in ("a", "b", "e", "f")
                 ]
                 table = STRUCTS["interaction" + suffix](
-                    tau.n, *[item for values in coefficients for item in (values, len(values))]
+                    tau.n,
+                    *[item for values in coefficients for item in (values, len(values))],
                 )
                 model = STRUCTS["nrtl" + suffix](table, arrays["alpha"], len(arrays["alpha"]))
             else:
                 model = STRUCTS["regular" + suffix](
-                    arrays["v"], len(arrays["v"]), arrays["delta"], len(arrays["delta"])
+                    arrays["v"],
+                    len(arrays["v"]),
+                    arrays["delta"],
+                    len(arrays["delta"]),
                 )
             arguments = [c.byref(model), bound["t"], arrays["x"], len(arrays["x"])]
             if "work" in bound:

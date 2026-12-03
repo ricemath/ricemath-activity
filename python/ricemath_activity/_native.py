@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Typed ctypes declarations in C export order; no shared error storage."""
 
 import ctypes as c
@@ -44,7 +45,7 @@ Detail = type(
             ("found_value", c.c_double),
             ("field", c.c_char * 32),
             ("reason", c.c_char * 128),
-        ]
+        ],
     },
 )
 STRUCTS = {}
@@ -61,7 +62,7 @@ for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
                 (
                     (field, c.POINTER(c.c_size_t) if field == "main" else pointer),
                     (field + "_len", c.c_size_t),
-                )
+                ),
             )
     for name, fields in definitions.items():
         STRUCTS[name + suffix] = type(name + suffix, (c.Structure,), {"_fields_": fields})
@@ -86,63 +87,82 @@ for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
         STRUCTS[name + suffix] = type(name + suffix, (c.Structure,), {"_fields_": fields})
 
 # Each entry records C argument kinds; all fallible calls end in output(s), detail.
-EXPORTS = [
-    ("margules_ln_gamma", "a12: val, a21: val, x1: val, out: pair"),
-    ("margules_gibbs_excess", "a12: val, a21: val, x1: val, out: out"),
-    ("van_laar_ln_gamma", "a12: val, a21: val, x1: val, out: pair"),
-    ("van_laar_gibbs_excess", "a12: val, a21: val, x1: val, out: out"),
-    (
-        "wilson_ln_gamma",
-        "lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    ("wilson_gibbs_excess", "lambda: table, t: val, x: arr, x_len: len, out: out"),
-    (
-        "nrtl_ln_gamma",
-        "model: nrtl, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    ("nrtl_gibbs_excess", "model: nrtl, t: val, x: arr, x_len: len, out: out"),
-    (
-        "uniquac_ln_gamma",
-        "model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    ("uniquac_gibbs_excess", "model: uniquac, t: val, x: arr, x_len: len, out: out"),
-    ("regular_ln_gamma", "model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len"),
-    ("regular_gibbs_excess", "model: regular, t: val, x: arr, x_len: len, out: out"),
-    (
-        "regular_flory_huggins_ln_gamma",
-        "model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len",
-    ),
-    ("regular_flory_huggins_gibbs_excess", "model: regular, t: val, x: arr, x_len: len, out: out"),
-    (
-        "unifac_ln_gamma",
-        "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    (
-        "unifac_gibbs_excess",
-        "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out",
-    ),
-    (
-        "unifac_dortmund_ln_gamma",
-        "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    (
-        "unifac_dortmund_gibbs_excess",
-        "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out",
-    ),
-    ("margules_ln_gamma_dx", "a12: val, a21: val, x1: val, out: pair"),
-    ("margules_stability", "a12: val, a21: val, x1: val, out: out"),
-    ("van_laar_ln_gamma_dx", "a12: val, a21: val, x1: val, out: pair"),
-    ("van_laar_stability", "a12: val, a21: val, x1: val, out: out"),
-    (
-        "nrtl_ln_gamma_dn",
-        "model: nrtl, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
-    ),
-    ("regular_ln_gamma_dn", "model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len"),
-    (
-        "regular_flory_huggins_ln_gamma_dn",
-        "model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len",
-    ),
+EXPORTS = []
+EXPORTS += [
+    (name, "a12: val, a21: val, x1: val, out: pair")
+    for name in [
+        "margules_ln_gamma",
+        "van_laar_ln_gamma",
+        "margules_ln_gamma_dx",
+        "van_laar_ln_gamma_dx",
+    ]
 ]
+EXPORTS += [
+    (name, "a12: val, a21: val, x1: val, out: out")
+    for name in [
+        "margules_gibbs_excess",
+        "van_laar_gibbs_excess",
+        "margules_stability",
+        "van_laar_stability",
+    ]
+]
+EXPORTS += [
+    (
+        name,
+        "lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
+    )
+    for name in ["wilson_ln_gamma"]
+]
+EXPORTS += [
+    (name, "lambda: table, t: val, x: arr, x_len: len, out: out")
+    for name in ["wilson_gibbs_excess"]
+]
+EXPORTS += [
+    (
+        name,
+        "model: nrtl, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
+    )
+    for name in ["nrtl_ln_gamma", "nrtl_ln_gamma_dn"]
+]
+EXPORTS += [
+    (name, "model: nrtl, t: val, x: arr, x_len: len, out: out") for name in ["nrtl_gibbs_excess"]
+]
+EXPORTS += [
+    (
+        name,
+        "model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
+    )
+    for name in ["uniquac_ln_gamma"]
+]
+EXPORTS += [
+    (name, "model: uniquac, t: val, x: arr, x_len: len, out: out")
+    for name in ["uniquac_gibbs_excess"]
+]
+EXPORTS += [
+    (name, "model: regular, t: val, x: arr, x_len: len, out: buf, out_len: len")
+    for name in [
+        "regular_ln_gamma",
+        "regular_flory_huggins_ln_gamma",
+        "regular_ln_gamma_dn",
+        "regular_flory_huggins_ln_gamma_dn",
+    ]
+]
+EXPORTS += [
+    (name, "model: regular, t: val, x: arr, x_len: len, out: out")
+    for name in ["regular_gibbs_excess", "regular_flory_huggins_gibbs_excess"]
+]
+EXPORTS += [
+    (
+        name,
+        "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len",
+    )
+    for name in ["unifac_ln_gamma", "unifac_dortmund_ln_gamma"]
+]
+EXPORTS += [
+    (name, "model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out")
+    for name in ["unifac_gibbs_excess", "unifac_dortmund_gibbs_excess"]
+]
+
 PROTOTYPES = [
     ("rm_activity_error_kind", [c.c_int32], c.c_int32),
     ("rm_activity_error_kind_name", [c.c_int32], c.c_char_p),
@@ -169,21 +189,21 @@ for name, params in EXPORTS:
                     ("regular", "regular"),
                     ("unifac", "unifac"),
                 )
-            }
+            },
         )
         PROTOTYPES.append(
             (
                 "rm_activity_" + name + suffix,
                 [kinds[p.split(": ")[1]] for p in params.split(", ")] + [c.POINTER(Detail)],
                 c.c_int32,
-            )
+            ),
         )
 PROTOTYPES.append(
     (
         "rm_activity_unifac_work_len",
         [c.c_size_t, c.c_size_t, c.POINTER(c.c_size_t), c.POINTER(Detail)],
         c.c_int32,
-    )
+    ),
 )
 LIB = load()
 for name, arguments, result in PROTOTYPES:
