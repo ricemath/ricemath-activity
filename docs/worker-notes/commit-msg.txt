@@ -1,0 +1,13 @@
+ACTIVITY-WASM-2-JAVASCRIPT-WRAPPER-AND-TYPES: JavaScript wrapper, declarations, package.json
+
+Adds wasm/js/activity.js, activity.d.ts and package.json, and the
+"JavaScript wrapper" section of docs/wasm.md (part 2 status: done).
+
+Checks run:
+- cargo build --offline --locked --release --target wasm32-unknown-unknown
+  -p ricemath-activity-wasm: finished.
+- tools/gate.sh: last line GATE GREEN.
+- The Node commands were refused by the permission layer in this session,
+  so the wrapper has not been run against the module.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
