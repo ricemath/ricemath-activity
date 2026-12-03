@@ -5,10 +5,24 @@ from enum import IntEnum
 
 from ._native import LIB, Detail
 
-ErrorKind = IntEnum("ErrorKind", dict(zip(
-    "OK INVALID_INPUT NO_VALUE NOT_CONVERGED NULL_POINTER PANIC UNKNOWN_ERROR".split(),
-    range(7), strict=True,
-)))
+ErrorKind = IntEnum(
+    "ErrorKind",
+    dict(
+        zip(
+            [
+                "OK",
+                "INVALID_INPUT",
+                "NO_VALUE",
+                "NOT_CONVERGED",
+                "NULL_POINTER",
+                "PANIC",
+                "UNKNOWN_ERROR",
+            ],
+            range(7),
+            strict=True,
+        )
+    ),
+)
 
 
 class ActivityError(Exception):
@@ -29,7 +43,14 @@ class ActivityError(Exception):
 ERRORS = (ActivityError,) + tuple(
     type(name, (ActivityError, base), {})
     for name, base in zip(
-        "InvalidInputError NoValueError NotConvergedError NullPointerError PanicError UnknownError".split(),
+        [
+            "InvalidInputError",
+            "NoValueError",
+            "NotConvergedError",
+            "NullPointerError",
+            "PanicError",
+            "UnknownError",
+        ],
         (ValueError, ArithmeticError, ArithmeticError, ValueError, RuntimeError, RuntimeError),
         strict=True,
     )

@@ -13,5 +13,5 @@ for _module, _exports in (
     for _name in _exports:
         globals()[_name] = getattr(_module, _name)
 globals().update(
-    __all__=[name for name in globals() if not name.startswith("_") or name == "__version__"]
+    __all__=[name for name in globals() if not name.startswith("_") or name == "__version__"],
 )
