@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Given native Rust results, verify the ctypes boundary and public contract."""
 
 import inspect
