@@ -18,3 +18,4 @@ Gate has passed Rust, no_std, generated C header, 229 C smoke checks, and C exam
 Gate stopped at staticcheck: its default cache is read-only. Rerunning with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/, alongside Go caches; no source changes needed.
 Gate rerun is progressing with writable tool caches; Rust tests and validation report remain green. Waiting for remaining language checks.
 Writable cache rerun passed staticcheck and golangci-lint (0 issues); Go race tests and benchmark checks are running.
+Go race tests passed; waiting for benchmark, cross-build, WebAssembly, Python and Perl gate steps.
