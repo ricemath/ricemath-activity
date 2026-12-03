@@ -2,7 +2,7 @@ package activity
 
 import "math"
 
-func regularMeans[T Float](v, d []T, t T, x []T, s float64) (float64, float64, float64) {
+func regularMeans[T Float](v, d []T, t T, x []T, s float64) (volumeSum, deltaMean, energyScale float64) {
 	vb, vd := 0.0, 0.0
 	for j, a := range x {
 		xn, vol := float64(a)/s, float64(v[j])
@@ -22,7 +22,7 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn, energy bool) er
 		size *= n
 	}
 	if !energy {
-		if e = modelLength("out", len(out), size, true); e != nil {
+		if e := modelLength("out", len(out), size, true); e != nil {
 			return e
 		}
 	}
