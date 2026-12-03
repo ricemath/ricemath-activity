@@ -1,0 +1,93 @@
+# WebAssembly module and JavaScript wrapper
+## Status
+| Part | Status |
+|---|---|
+| 1: numbered module calls | Implemented; native tests cover all 29 functions in both types |
+| 2: JavaScript wrapper | Planned |
+| 3: gate, types and fixture replay | Planned |
+| 4: wrapper documentation and example | Planned |
+## Module ABI
+
+Build with `cargo build --offline --locked --release --target wasm32-unknown-unknown -p ricemath-activity-wasm`.
+The target must already be installed. The intended import list is exactly one function:
+`env.rm_activity_host_call(slot: u32, x: f64) -> f64`. This checkout's native validation
+cannot measure the wasm import list or binary size because the target is unavailable.
+The module uses the core API directly and C library error encoding and detail functions.
+
+All export names below start with `rm_activity_wasm_`; addresses and counts are u32.
+| Export | Arguments → result |
+|---|---|
+| `args` | count → writable f64 argument address (0 if count exceeds 16777216) |
+| `call`, `call_f32` | function number → i32 status |
+| `result_ptr`, `result_len` | none → f64 result address, number of slots |
+| `error_ptr` | none → detail record address |
+| `function_count` | none → 29 |
+| `function_name` | function number → static nul-terminated name address, or 0 |
+| `status_name` | status → static nul-terminated kind name address |
+| `version` | none → static nul-terminated version address |
+
+Call `args`, refresh the memory view, write its slots, call `call` or `call_f32`,
+then refresh views and read the status, result and detail. Argument storage lasts until
+`args`; result storage lasts until `args` or a call. Details last until either operation.
+Memory growth can invalidate JavaScript views. Copy results before another call.
+Strings are static UTF-8 without the export prefix. `call_f32` rounds each floating input
+and each callback result to f32; result slots widen the core f32 outputs exactly to f64.
+Lengths, dimensions, indices and callback slots retain their integer values.
+Lists above 16777216 slots, unknown functions and malformed counts return 100 (`bad_call`)
+and empty results. Core errors use the C codes; 0 means success and clears every detail field.
+For existing C functions, parameter positions match the C ABI. Derivatives use their model's
+C activity-call positions. VLE uses psat, composition, callback, work, output positions.
+The detail record is the C library's 208-byte little-endian record: code i32 at 0, set u32
+at 4, expected/found/index u64 at 8/16/24, expected_value/found_value f64 at 32/40,
+field char[32] at 48, reason char[128] at 80. See [C error details](c-api.md#error-codes-and-details).
+
+In the table, `[v]` means a length slot followed by that many values; a final `x` or `y`
+is the rest of the list, with exactly n values (VLE prefixes both slices). `I` is `n,[a],[b],[e],[f]` in interaction
+field order. `G` is `n,m,[r],[q],[main],[nu]` in group field order, then a separate `I`
+for psi. All matrices are row-major. Scratch and output space are allocated internally.
+Scalar results occupy one slot; activity vectors have n slots and derivative matrices n*n.
+Integers through 2^53 use numeric slots; larger integers use `f64::from_bits(integer)`.
+A wrapper must decode the latter through an integer view as BigInt. This applies to the
+work-length result; wasm32 size_t itself is limited to 32 bits. Structural counts are capped
+at 16777216. On native builds, VLE calls need the unit-test host or return NoValue.
+
+| Number | Function | Arguments | Results |
+|---|---|---|---|
+| 0 | margules_ln_gamma | a12,a21,x1 | ln_gamma[2] |
+| 1 | margules_gibbs_excess | a12,a21,x1 | gibbs_excess |
+| 2 | van_laar_ln_gamma | a12,a21,x1 | ln_gamma[2] |
+| 3 | van_laar_gibbs_excess | a12,a21,x1 | gibbs_excess |
+| 4 | wilson_ln_gamma | I,t,x | ln_gamma[n] |
+| 5 | wilson_gibbs_excess | I,t,x | gibbs_excess |
+| 6 | nrtl_ln_gamma | I,[alpha],t,x | ln_gamma[n] |
+| 7 | nrtl_gibbs_excess | I,[alpha],t,x | gibbs_excess |
+| 8 | uniquac_ln_gamma | [r],[q],I,t,x | ln_gamma[n] |
+| 9 | uniquac_gibbs_excess | [r],[q],I,t,x | gibbs_excess |
+| 10 | regular_ln_gamma | [v],[delta],t,x | ln_gamma[n] |
+| 11 | regular_gibbs_excess | [v],[delta],t,x | gibbs_excess |
+| 12 | regular_flory_huggins_ln_gamma | [v],[delta],t,x | ln_gamma[n] |
+| 13 | regular_flory_huggins_gibbs_excess | [v],[delta],t,x | gibbs_excess |
+| 14 | unifac_ln_gamma | G,I,t,x | ln_gamma[n] |
+| 15 | unifac_gibbs_excess | G,I,t,x | gibbs_excess |
+| 16 | unifac_dortmund_ln_gamma | G,I,t,x | ln_gamma[n] |
+| 17 | unifac_dortmund_gibbs_excess | G,I,t,x | gibbs_excess |
+| 18 | unifac_work_len | n,g | work_len (integer) |
+| 19 | margules_ln_gamma_dx | a12,a21,x1 | derivatives[2] |
+| 20 | margules_stability | a12,a21,x1 | stability |
+| 21 | van_laar_ln_gamma_dx | a12,a21,x1 | derivatives[2] |
+| 22 | van_laar_stability | a12,a21,x1 | stability |
+| 23 | nrtl_ln_gamma_dn | I,[alpha],t,x | derivatives[n*n] |
+| 24 | regular_ln_gamma_dn | [v],[delta],t,x | derivatives[n*n] |
+| 25 | regular_flory_huggins_ln_gamma_dn | [v],[delta],t,x | derivatives[n*n] |
+| 26 | uniquac_ln_gamma_dn | [r],[q],I,t,x | derivatives[n*n] |
+| 27 | bubble_pressure | [psat],[x],slot | pressure,y[n] |
+| 28 | dew_pressure | [psat],[y],slot | pressure,x[n] |
+
+Numbers 0–18 follow the current C export declarations, including work_len; the remaining
+requested functions are present in core but have no current C export, so are appended in
+task order. None of the 29 requested core functions is omitted.
+For a VLE callback, x in the host import is the numeric byte address of an f64 frame
+`n, composition[n], ln_gamma[n]`. The host reads the full composition and writes all
+ln_gamma entries in place, then returns 0; any other return gives core NoValue. The slot
+selects the host callback. The host must refresh its memory view, must not retain the frame,
+and must not reenter the module. The frame exists only for the synchronous callback.
