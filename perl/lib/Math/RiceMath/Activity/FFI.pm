@@ -210,6 +210,27 @@ sub phase_closure {
     });
 }
 
+sub part3_types {
+    my ( $length, $phase, $type, $scratch, $scalar ) = @_;
+    my @types = $length ? qw(size_t size_t opaque)
+        : $phase ? (qw(opaque size_t opaque size_t), "(opaque,size_t,opaque)->$type")
+        : ( 'opaque', $type, qw(opaque size_t) );
+    push @types, qw(opaque size_t) if $scratch;
+    push @types, 'opaque' if !$length;
+    push @types, 'size_t' if !$scalar || $phase;
+    push @types, 'opaque' if $phase;
+    push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
+    return @types;
+}
+
+sub model_call {
+    my ( $name, $args, $format, $keep ) = @_;
+    push @{$keep}, part3_model( $name, $args, $format, $keep );
+    my ($model) = FFI::Platypus::Buffer::scalar_to_buffer( $keep->[-1] );
+    my ( $t, $x ) = splice @{$args}, 0, 2;
+    return ( $model, $t, buffer( $x, $format, $keep ), scalar @{$x} );
+}
+
 sub part3 {
     my ( $name, $f32 ) = @_;
     my $length = $name =~ /work_len/xms;
@@ -220,14 +241,7 @@ sub part3 {
     my $type = $f32 ? 'float' : 'double';
     my $format = $length ? 'J' : $f32 ? 'f' : 'd';
     my $work_format = $phase ? $format : 'd';
-    my @types = $length ? qw(size_t size_t opaque)
-        : $phase ? (qw(opaque size_t opaque size_t), "(opaque,size_t,opaque)->$type")
-        : ( 'opaque', $type, qw(opaque size_t) );
-    push @types, qw(opaque size_t) if $scratch;
-    push @types, 'opaque' if !$length;
-    push @types, 'size_t' if !$scalar || $phase;
-    push @types, 'opaque' if $phase;
-    push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
+    my @types = part3_types( $length, $phase, $type, $scratch, $scalar );
     $name .= '_f32' if $f32 && !$length;
     my $native;
     return sub {
@@ -243,10 +257,7 @@ sub part3 {
                 buffer( $x, $format, \@keep ), scalar @{$x}, $closure );
         }
         else {
-            push @keep, part3_model( $name, \@args, $format, \@keep );
-            my ($model) = FFI::Platypus::Buffer::scalar_to_buffer( $keep[-1] );
-            my ( $t, $x ) = splice @args, 0, 2;
-            @call = ( $model, $t, buffer( $x, $format, \@keep ), scalar @{$x} );
+            @call = model_call( $name, \@args, $format, \@keep );
         }
         if ($scratch) {
             $work = shift @args;
@@ -260,7 +271,7 @@ sub part3 {
         push @call, buffer( [0], $format, \@keep ) if $phase;
         my $detail = Math::RiceMath::Activity::FFI::Detail->new;
         my $status = $native->call( @call, $detail );
-        die $exception[0] if @exception;
+        die $exception[0] if @exception; ## no critic (ErrorHandling::RequireCarping) -- Rethrow the original callback exception unchanged.
         check( $status, $detail );
         @{$out} = unpack $format . '*', $keep[$out_index];
         @{$work} = unpack $work_format . '*', $keep[$work_index] if $scratch;
