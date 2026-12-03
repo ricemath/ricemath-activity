@@ -19,6 +19,7 @@ _V: TypeAlias = _Sequence[_F]
 _O: TypeAlias = _Mutable[_F]
 _R: TypeAlias = _F | tuple[_F, ...]
 
+__all__: list[str]
 __version__: str
 
 def margules_ln_gamma(a12: _F, a21: _F, x1: _F) -> _R: ...

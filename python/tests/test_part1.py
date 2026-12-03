@@ -17,32 +17,15 @@ from ricemath_activity import _native
 ROOT = Path(__file__).resolve().parents[2]
 LIMIT = 2
 NAMES = [
-    "margules_ln_gamma",
-    "margules_gibbs_excess",
-    "van_laar_ln_gamma",
-    "van_laar_gibbs_excess",
-    "wilson_ln_gamma",
-    "wilson_gibbs_excess",
-    "nrtl_ln_gamma",
-    "nrtl_gibbs_excess",
-    "uniquac_ln_gamma",
-    "uniquac_gibbs_excess",
-    "regular_ln_gamma",
-    "regular_gibbs_excess",
-    "regular_flory_huggins_ln_gamma",
-    "regular_flory_huggins_gibbs_excess",
-    "unifac_ln_gamma",
-    "unifac_gibbs_excess",
-    "unifac_dortmund_ln_gamma",
-    "unifac_dortmund_gibbs_excess",
-    "unifac_work_len",
-    "margules_ln_gamma_dx",
-    "margules_stability",
-    "van_laar_ln_gamma_dx",
-    "van_laar_stability",
-    "nrtl_ln_gamma_dn",
-    "regular_ln_gamma_dn",
-    "regular_flory_huggins_ln_gamma_dn",
+    name.removeprefix("rm_activity_")
+    for name, _, _ in _native.PROTOTYPES
+    if not name.endswith("_f32")
+    and name
+    not in {
+        "rm_activity_error_kind",
+        "rm_activity_error_kind_name",
+        "rm_activity_version",
+    }
 ]
 
 
@@ -88,6 +71,7 @@ def cases() -> list[tuple[str, str, list[float], str]]:
 def test_core_bits(precision: str, name: str, wire: list[float], bits: str) -> None:
     """Given Rust inputs, when Python calls C, then bits equal the Rust core run."""
     values = iter(wire)
+    arguments: list = []
 
     def array() -> list[float]:
         return [next(values) for _ in range(int(next(values)))]
@@ -154,14 +138,14 @@ def test_contract() -> None:
     verify(c.sizeof(_native.Detail), 208)
 
 
-async def missing_import() -> tuple[int, bytes]:
+async def missing_import() -> tuple[int | None, bytes]:
     """Run the package import in a clean interpreter with an invalid explicit path."""
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-c",
         "import ricemath_activity",
         stderr=asyncio.subprocess.PIPE,
-        env={**os.environ, "RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
+        env=os.environ | {"RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )
     _, stderr = await process.communicate()
     return (process.returncode, stderr)

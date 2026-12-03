@@ -3,6 +3,7 @@
 
 import ctypes as c
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -31,146 +32,46 @@ def load() -> c.CDLL:
         raise LibraryNotFoundError(message) from error
 
 
-Detail = type(
-    "Detail",
-    (c.Structure,),
-    {
-        "_fields_": [
-            ("code", c.c_int32),
-            ("set", c.c_uint32),
-            ("expected", c.c_uint64),
-            ("found", c.c_uint64),
-            ("index", c.c_uint64),
-            ("expected_value", c.c_double),
-            ("found_value", c.c_double),
-            ("field", c.c_char * 32),
-            ("reason", c.c_char * 128),
-        ],
-    },
+# Read the generated ABI instead of maintaining a second list of C declarations.
+HEADER = (Path(__file__).resolve().parents[2] / "capi/include/ricemath_activity.h").read_text()
+TYPES = dict(
+    zip(
+        ("int32_t", "uint32_t", "uint64_t", "size_t", "double", "float", "char"),
+        (c.c_int32, c.c_uint32, c.c_uint64, c.c_size_t, c.c_double, c.c_float, c.c_char),
+        strict=True,
+    )
 )
-STRUCTS = {}
-for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
-    pointer = c.POINTER(scalar)
-    interaction = [("n", c.c_size_t)]
-    for field in ("a", "b", "e", "f"):
-        interaction.extend(((field, pointer), (field + "_len", c.c_size_t)))
-    definitions = {"interaction": interaction}
-    for name, fields in (("regular", ("v", "delta")), ("groups", ("r", "q", "main", "nu"))):
-        definitions[name] = [("n", c.c_size_t), ("m", c.c_size_t)] if name == "groups" else []
-        for field in fields:
-            definitions[name].extend(
-                (
-                    (field, c.POINTER(c.c_size_t) if field == "main" else pointer),
-                    (field + "_len", c.c_size_t),
-                ),
-            )
-    for name, fields in definitions.items():
-        STRUCTS[name + suffix] = type(name + suffix, (c.Structure,), {"_fields_": fields})
-    for name, fields in {
-        "nrtl": [
-            ("tau", STRUCTS["interaction" + suffix]),
-            ("alpha", pointer),
-            ("alpha_len", c.c_size_t),
-        ],
-        "uniquac": [
-            ("tau", STRUCTS["interaction" + suffix]),
-            ("r", pointer),
-            ("r_len", c.c_size_t),
-            ("q", pointer),
-            ("q_len", c.c_size_t),
-        ],
-        "unifac": [
-            ("groups", STRUCTS["groups" + suffix]),
-            ("psi", STRUCTS["interaction" + suffix]),
-        ],
-    }.items():
-        STRUCTS[name + suffix] = type(name + suffix, (c.Structure,), {"_fields_": fields})
 
-# Each entry records C argument kinds; all fallible calls end in output(s), detail.
-EXPORTS = []
-for name, model, output in (
-    ("margules_ln_gamma", "binary", "pair"),
-    ("margules_gibbs_excess", "binary", "scalar"),
-    ("van_laar_ln_gamma", "binary", "pair"),
-    ("van_laar_gibbs_excess", "binary", "scalar"),
-    ("wilson_ln_gamma", "table", "vector"),
-    ("wilson_gibbs_excess", "table", "scalar"),
-    ("nrtl_ln_gamma", "nrtl", "vector"),
-    ("nrtl_gibbs_excess", "nrtl", "scalar"),
-    ("uniquac_ln_gamma", "uniquac", "vector"),
-    ("uniquac_gibbs_excess", "uniquac", "scalar"),
-    ("regular_ln_gamma", "regular", "vector"),
-    ("regular_gibbs_excess", "regular", "scalar"),
-    ("regular_flory_huggins_ln_gamma", "regular", "vector"),
-    ("regular_flory_huggins_gibbs_excess", "regular", "scalar"),
-    ("unifac_ln_gamma", "unifac", "vector"),
-    ("unifac_gibbs_excess", "unifac", "scalar"),
-    ("unifac_dortmund_ln_gamma", "unifac", "vector"),
-    ("unifac_dortmund_gibbs_excess", "unifac", "scalar"),
-    ("margules_ln_gamma_dx", "binary", "pair"),
-    ("margules_stability", "binary", "scalar"),
-    ("van_laar_ln_gamma_dx", "binary", "pair"),
-    ("van_laar_stability", "binary", "scalar"),
-    ("nrtl_ln_gamma_dn", "nrtl", "vector"),
-    ("regular_ln_gamma_dn", "regular", "vector"),
-    ("regular_flory_huggins_ln_gamma_dn", "regular", "vector"),
-):
-    if model == "binary":
-        params = "a12: val, a21: val, x1: val, out: " + ("pair" if output == "pair" else "out")
-    else:
-        params = "lambda: table" if model == "table" else "model: " + model
-        params += ", t: val, x: arr, x_len: len"
-        if model in {"table", "nrtl", "uniquac", "unifac"} and (
-            output == "vector" or model == "unifac"
-        ):
-            params += ", work: work, work_len: len"
-        params += ", out: buf, out_len: len" if output == "vector" else ", out: out"
-    EXPORTS.append((name, params))
 
-PROTOTYPES = [
-    ("rm_activity_error_kind", [c.c_int32], c.c_int32),
-    ("rm_activity_error_kind_name", [c.c_int32], c.c_char_p),
-    ("rm_activity_version", [], c.c_char_p),
-]
-for name, params in EXPORTS:
-    for suffix, scalar in (("", c.c_double), ("_f32", c.c_float)):
-        kinds = {
-            "val": scalar,
-            "len": c.c_size_t,
-            "arr": c.POINTER(scalar),
-            "out": c.POINTER(scalar),
-            "pair": c.POINTER(scalar),
-            "buf": c.POINTER(scalar),
-            "work": c.POINTER(c.c_double),
-        }
-        kinds.update(
-            {
-                key: c.POINTER(STRUCTS[model + suffix])
-                for key, model in (
-                    ("table", "interaction"),
-                    ("nrtl", "nrtl"),
-                    ("uniquac", "uniquac"),
-                    ("regular", "regular"),
-                    ("unifac", "unifac"),
-                )
-            },
-        )
-        PROTOTYPES.append(
-            (
-                "rm_activity_" + name + suffix,
-                [kinds[p.split(": ")[1]] for p in params.split(", ")] + [c.POINTER(Detail)],
-                c.c_int32,
-            ),
-        )
-PROTOTYPES.insert(
-    39,
-    (
-        "rm_activity_unifac_work_len",
-        [c.c_size_t, c.c_size_t, c.POINTER(c.c_size_t), c.POINTER(Detail)],
-        c.c_int32,
-    ),
-)
+def declaration(text: str) -> tuple[str, type]:
+    """Translate the fixed declaration syntax emitted by tools/gen_capi.py."""
+    kind, name = text.removeprefix("const ").rsplit(" ", 1)
+    value = TYPES[kind]
+    if name.startswith("*"):
+        value, name = c.POINTER(value), name[1:]
+    if "[" in name:
+        name, count = name.rstrip("]").split("[")
+        value *= int(count)
+    return name, value
+
+
+for body, name in re.findall(r"typedef struct \{ (.*?) \} (\w+);", HEADER):
+    TYPES[name] = type(
+        name,
+        (c.Structure,),
+        {
+            "_fields_": [declaration(item) for item in body.rstrip("; ").split("; ")],
+        },
+    )
+Detail = TYPES["rm_activity_error_detail"]
+STRUCTS = {name.removeprefix("rm_activity_"): kind for name, kind in TYPES.items()}
+PROTOTYPES = []
 LIB = load()
-for name, arguments, result in PROTOTYPES:
+for result, name, params in re.findall(
+    r"^(int32_t |const char \*)(rm_activity_\w+)\((.*?)\);", HEADER, re.M
+):
+    arguments = [] if params == "void" else [declaration(p)[1] for p in params.split(", ")]
+    restype = c.c_int32 if result.strip() == "int32_t" else c.c_char_p
+    PROTOTYPES.append((name, arguments, restype))
     function = getattr(LIB, name)
-    function.argtypes, function.restype = arguments, result
+    function.argtypes, function.restype = arguments, restype
