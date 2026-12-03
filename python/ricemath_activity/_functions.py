@@ -56,16 +56,20 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
     scalar = c.c_float if suffix else c.c_double
     storage, model = [], None
 
-    def interaction(model: Interaction) -> c.Structure:
-        coefficients = [(scalar * len(v))(*v) for v in (model.a, model.b, model.e, model.f)]
+    interaction = next((bound[p] for p in ("lambda_", "psi", "tau") if p in bound), None)
+    if interaction is not None:
+        coefficients = [
+            (scalar * len(v))(*v)
+            for v in (interaction.a, interaction.b, interaction.e, interaction.f)
+        ]
         storage.extend(coefficients)
-        return STRUCTS["interaction" + suffix](
-            model.n,
+        table = STRUCTS["interaction" + suffix](
+            interaction.n,
             *[item for v in coefficients for item in (v, len(v))],
         )
 
     if "lambda_" in bound:
-        model = interaction(bound["lambda_"])
+        model = table
         values["lambda"] = c.byref(model)
     elif "groups" in bound:
         groups = bound["groups"]
@@ -77,11 +81,11 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
             fields.extend((array, len(v)))
         model = STRUCTS["unifac" + suffix](
             STRUCTS["groups" + suffix](groups.n, groups.m, *fields),
-            interaction(bound["psi"]),
+            table,
         )
         values["model"] = c.byref(model)
     elif "tau" in bound:
-        fields: list = [interaction(bound["tau"])]
+        fields: list = [table]
         for p in ("r", "q") if name.startswith("uniquac") else ("alpha",):
             fields.extend((arrays[p], len(arrays[p])))
         model = STRUCTS[("uniquac" if name.startswith("uniquac") else "nrtl") + suffix](*fields)
