@@ -6,3 +6,4 @@ Initial checks: refurb reports no diagnostics; explicit ruff ALL reveals asserti
 Focused baseline passed: 73 tests in 0.41 seconds. Refactoring reuses shipped stubs for the callable table and the generated header for ctypes declarations.
 Focused refactor tests passed again (73 cases); reducing shared marshaling and derivative documentation next.
 - 2026-12-03T11:03:45Z launcher: no commit for 60 s; 391 s elapsed. Files changed so far: capi/include/ricemath_activity.h, capi/src/lib.rs, capi/tests/smoke.c, docs/c-api.md, docs/worker-notes/demand-b9d7eb6ad5744aa98e2a31ef29f95d95.md, python/ricemath_activity/__init__.py, python/ricemath_activity/__init__.pyi, python/ricemath_activity/_errors.py, python/ricemath_activity/_functions.py, python/ricemath_activity/_native.py, python/tests/test_part1.py, tools/gate.sh.
+Marshaling now uses the header parameter table for lengths and argument order. All 73 focused tests pass; strict lint fixes are in progress.

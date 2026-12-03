@@ -57,7 +57,8 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
                 coefficients = [(scalar * len(v))(*v) for v in (tau.a, tau.b, tau.e, tau.f)]
                 fields = [
                     STRUCTS["interaction" + suffix](
-                        tau.n, *[item for v in coefficients for item in (v, len(v))]
+                        tau.n,
+                        *[item for v in coefficients for item in (v, len(v))],
                     ),
                     arrays["alpha"],
                     len(arrays["alpha"]),

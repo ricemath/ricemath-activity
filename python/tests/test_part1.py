@@ -38,7 +38,7 @@ def cases() -> list[tuple]:
     """Choose two valid distinct inputs per bound function and precision."""
     path = os.environ.get("RICEMATH_ACTIVITY_RESULTS", ROOT / "target/python/fixture_results.tsv")
     seen, result = {}, []
-    for fields in map(lambda line: line.split("\t"), Path(path).read_text().splitlines()):
+    for fields in (line.split("\t") for line in Path(path).read_text().splitlines()):
         if fields[0] == "R" and fields[6] == "0" and int(fields[2]) < len(NAMES):
             _, precision, number, _, arguments, bits, _, _ = fields
             name = NAMES[int(number)]
