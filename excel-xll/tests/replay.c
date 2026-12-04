@@ -38,9 +38,9 @@ static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t lengt
     typedef XLOPER12 *(WINAPI *model3)(XLOPER12 *, double, XLOPER12 *);
     typedef XLOPER12 *(WINAPI *model4)(XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
     typedef XLOPER12 *(WINAPI *model5)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
-    if (id == 18 && length == 2) { two call = NULL; memcpy(&call, &address, sizeof call); return call(a[0], a[1]); }
+    if (id == 18 && length == 2) { two call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(a[0], a[1]); }
     if ((id < 4 || (id >= 19 && id <= 22)) && length == 3) {
-        three call = NULL; memcpy(&call, &address, sizeof call); return call(a[0], a[1], a[2]);
+        three call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(a[0], a[1], a[2]);
     }
     XLOPER12 data[16384];
     for (size_t i = 0; i < length; ++i) { data[i].xltype = xltypeNum; data[i].val.num = a[i]; }
@@ -70,18 +70,21 @@ static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t lengt
     }
     if (pos >= length) { return NULL; }
     double t = a[pos++]; XLOPER12 x = replay_slice(data, pos, length - pos);
-    if (count == 1) { model3 call = NULL; memcpy(&call, &address, sizeof call); return call(&parts[0], t, &x); }
-    if (count == 2) { model4 call = NULL; memcpy(&call, &address, sizeof call); return call(&parts[0], &parts[1], t, &x); }
-    model5 call = NULL; memcpy(&call, &address, sizeof call); return call(&parts[0], &parts[1], &parts[2], t, &x);
+    if (count == 1) { model3 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], t, &x); }
+    if (count == 2) { model4 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], &parts[1], t, &x); }
+    model5 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], &parts[1], &parts[2], t, &x);
+}
+static int equal_bits(double a, double b) {
+    uint64_t aa = 0; uint64_t bb = 0; memcpy(&aa, &a, sizeof aa); memcpy(&bb, &b, sizeof bb); return aa == bb;
 }
 static int replay_equal(const XLOPER12 *out, const double *want, size_t n, int status) {
     if (out == NULL) { return 0; }
     if (status != 0) { return out->xltype == xltypeErr && out->val.err == ((status == 1 || status == 2) ? xlerrNum : xlerrValue); }
-    if (out->xltype == xltypeNum) { return n == 1 && memcmp(&out->val.num, want, sizeof(double)) == 0; }
+    if (out->xltype == xltypeNum) { return n == 1 && equal_bits(out->val.num, want[0]); }
     if (out->xltype != xltypeMulti || out->val.array.rows != 1 || out->val.array.columns != (int32_t)n) { return 0; }
     for (size_t i = 0; i < n; ++i) {
         const XLOPER12 *cell = &out->val.array.lparray[i];
-        if (cell->xltype != xltypeNum || memcmp(&cell->val.num, &want[i], sizeof(double)) != 0) { return 0; }
+        if (cell->xltype != xltypeNum || !equal_bits(cell->val.num, want[i])) { return 0; }
     }
     return 1;
 }
@@ -92,7 +95,7 @@ static unsigned replay(HMODULE dll, const char *path) {
     unsigned bad = 0; unsigned rows = 0; unsigned skipped = 0; unsigned total = 0; unsigned end = UINT32_MAX;
     unsigned valid[27] = {0};
     while (fgets(line, sizeof line, file) != NULL) {
-        if (sscanf(line, "END %u", &end) == 1) { continue; }
+        if (strncmp(line, "END ", 4) == 0) { end = (unsigned)strtoul(line + 4, NULL, 10); continue; }
         char *fields[8]; size_t count = 0; char *token = strtok(line, "\t\r\n");
         while (token != NULL && count < 8) { fields[count++] = token; token = strtok(NULL, "\t\r\n"); }
         if (count != 8 || strcmp(fields[0], "R") != 0) { ++bad; continue; }
@@ -102,7 +105,7 @@ static unsigned replay(HMODULE dll, const char *path) {
         char name[96]; (void)snprintf(name, sizeof name, "xll_%s", wire_names[id]);
         FARPROC address = GetProcAddress(dll, name);
         size_t n = read_hex(fields[4], args); size_t width = read_hex(fields[5], expected);
-        int status = atoi(fields[6]); ++rows;
+        int status = (int)strtol(fields[6], NULL, 10); ++rows;
         int ok = address != NULL && n != SIZE_MAX && width != SIZE_MAX && replay_equal(replay_call(address, id, args, n), expected, width, status);
         if (!ok) { if (bad < 10) { (void)fprintf(stderr, "XLL difference: %s case %s status %d\n", name, fields[3], status); } ++bad; }
         else if (status == 0) { ++valid[id]; }

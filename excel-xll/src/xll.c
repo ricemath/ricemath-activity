@@ -20,7 +20,7 @@ static XLOPER12 *binary_result(int32_t code, const double *values, size_t width)
     else {
         if (width > capacity) {
             XLOPER12 *grown = realloc(cells, width * sizeof *cells);
-            if (grown == NULL) { return binary_result(RM_ACTIVITY_UNKNOWN_ERROR, NULL, 0); }
+            if (grown == NULL) { result.xltype = xltypeErr; result.val.err = xlerrValue; return &result; }
             cells = grown; capacity = width;
         }
         for (size_t i = 0; i < width; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
@@ -57,7 +57,8 @@ static int input(XLOPER12 *arg, slice *out) {
     XLOPER12 *release[] = {&coerced}; (void)Excel12v(xlFree, NULL, 1, release); return ok;
 }
 static int take(slice s, size_t *pos, const double **v, size_t *n) {
-    if (*pos >= s.n || !integer(s.v[(*pos)++], n) || *n > s.n - *pos) { return 0; }
+    if (*pos >= s.n || !integer(s.v[*pos], n)) { return 0; }
+    ++*pos; if (*n > s.n - *pos) { return 0; }
     *v = s.v + *pos; *pos += *n; return 1;
 }
 static int interaction(slice s, rm_activity_interaction *m) {
@@ -200,7 +201,7 @@ int WINAPI xlAutoOpen(void) {
     XLOPER12 module = {0};
     if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, "ACTIVITY." #id, TYPE_##shape, PARAM_##shape, help) && ok;
+#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, "ACTIVITY." #id, TYPE_##shape, PARAM_##shape, help) & ok;
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module};
