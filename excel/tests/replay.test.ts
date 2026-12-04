@@ -14,23 +14,23 @@ setEngine(activity);
 type Binding = (...args: (number | number[][])[]) => number | string | number[][];
 const bindings = functions as unknown as Record<string, Binding>;
 const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
-const names = activity.functionNames.filter((name) => !/^(bubble|dew)_pressure$/.test(name));
-function checkBindings(available: Record<string, Binding>): void {
-  for (const member of Object.keys(activity.f64).filter(
-    (key) => key !== "call" && !/^(bubble|dew)Pressure$/.test(key),
-  )) {
-    const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+const members = Object.keys(activity.f64).filter(
+  (key) => key !== "call" && !/^(bubble|dew)Pressure$/.test(key),
+);
+const names = members.map((member) => member.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
+function checkBindings(available: Record<string, Binding | undefined>): void {
+  for (const [index, member] of members.entries()) {
+    const name = names[index] ?? "";
     assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}\n`), member);
   }
 }
 await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
   checkBindings(bindings);
-  const incomplete = { ...bindings };
-  delete incomplete.nrtl_ln_gamma;
-  assert.throws(() => {
-    checkBindings(incomplete);
-  }, /missing custom function for nrtlLnGamma/);
+  assert.throws(
+    () => checkBindings({ ...bindings, nrtl_ln_gamma: undefined }),
+    /missing custom function for nrtlLnGamma/,
+  );
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
   assert.deepEqual(numbers("-"), []);
@@ -56,11 +56,8 @@ await test("Given native results, when replayed, then every bound f64 line has e
     const invoke = (): ReturnType<Binding> => fn(...argumentsFor(name, numbers(args ?? "-")));
     if (Number(status) === 0) {
       const value = invoke();
-      if (Array.isArray(value))
-        assert.ok(
-          value.every((column) => column.length === 1),
-          `${name} must return a column`,
-        );
+      for (const column of Array.isArray(value) ? value : [])
+        assert.equal(column.length, 1, `${name} must return a column`);
       const flat = Array.isArray(value) ? value.flat() : [value];
       assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${String(id)}`);
     } else {
