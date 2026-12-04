@@ -1,0 +1,80 @@
+#include "xll_abi.h"
+#include "ricemath_activity.h"
+#include <stdio.h>
+#include <string.h>
+
+static const char *const names[] = {"MARGULES_LN_GAMMA", "MARGULES_GIBBS_EXCESS", "VAN_LAAR_LN_GAMMA", "VAN_LAAR_GIBBS_EXCESS"};
+static unsigned seen[4];
+static unsigned failures;
+static int reject_registration;
+static void check(int ok) { if (!ok) { ++failures; } }
+static int text_is(const XLOPER12 *value, const char *text) {
+    size_t n = strlen(text);
+    if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != n) { return 0; }
+    for (size_t i = 0; i < n; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
+    return 1;
+}
+__declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result);
+int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
+    static XCHAR path[] = {7, 't', 'e', 's', 't', '.', 'x', 'l'};
+    if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
+    if (fn == xlFree) { return xlretSuccess; }
+    if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
+    if (fn != xlfRegister || count != 14) { ++failures; return 1; }
+    if (reject_registration) { return 1; }
+    check(text_is(args[2], "QBBB$"));
+    check(text_is(args[6], "ricemath activity"));
+    check(text_is(args[4], "a12,a21,x1"));
+    check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
+    unsigned matches = 0;
+    for (size_t i = 0; i < 4; ++i) {
+        char name[96];
+        (void)snprintf(name, sizeof name, "ACTIVITY.%s", names[i]);
+        if (text_is(args[3], name)) { ++seen[i]; ++matches; }
+    }
+    check(matches == 1);
+    result->xltype = xltypeNum; result->val.num = 1;
+    return xlretSuccess;
+}
+int main(int argc, char **argv) {
+    if (argc < 2) { return 1; }
+    HMODULE dll = LoadLibraryA(argv[1]);
+    if (dll == NULL) { (void)fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 1; }
+    typedef int (WINAPI *lifecycle)(void);
+    lifecycle open_addin = NULL, close_addin = NULL;
+    FARPROC address = GetProcAddress(dll, "xlAutoOpen");
+    memcpy(&open_addin, &address, sizeof open_addin);
+    address = GetProcAddress(dll, "xlAutoClose");
+    memcpy(&close_addin, &address, sizeof close_addin);
+    if (open_addin == NULL || close_addin == NULL) { return 1; }
+    reject_registration = 1; check(open_addin() == 0); reject_registration = 0;
+    check(open_addin() == 1);
+    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+#define UDF(name, id, shape, help) do { \
+    typedef XLOPER12 *(WINAPI *udf)(double, double, double); \
+    udf call = NULL; address = GetProcAddress(dll, "xll_" #name); \
+    memcpy(&call, &address, sizeof call); \
+    if (call == NULL) { ++failures; break; } \
+    const double fractions[] = {0, 0.37, 1}; \
+    for (size_t k = 0; k < 3; ++k) { \
+        double expected[2] = {0}; \
+        check(rm_activity_##name(0.7, 1.3, fractions[k], expected, NULL) == 0); \
+        XLOPER12 *out = call(0.7, 1.3, fractions[k]); \
+        if (shape == 2) { \
+            check(out->xltype == xltypeMulti && out->val.array.rows == 1 && out->val.array.columns == 2); \
+            if (out->xltype == xltypeMulti) { for (size_t j = 0; j < 2; ++j) { \
+                check(out->val.array.lparray[j].xltype == xltypeNum); \
+                check(memcmp(&expected[j], &out->val.array.lparray[j].val.num, sizeof(double)) == 0); \
+            } } \
+        } else { check(out->xltype == xltypeNum && memcmp(expected, &out->val.num, sizeof(double)) == 0); } \
+    } \
+    XLOPER12 *bad = call(0.7, 1.3, -1); \
+    check(bad->xltype == xltypeErr && bad->val.err == xlerrNum); \
+} while (0);
+#include "udf_list.h"
+#undef UDF
+    check(close_addin() == 1);
+    check(FreeLibrary(dll) != 0);
+    (void)printf("XLL harness: %u failures\n", failures);
+    return failures == 0 ? 0 : 1;
+}
