@@ -1,0 +1,69 @@
+#include "xll_abi.h"
+#include "ricemath_activity.h"
+#include <string.h>
+
+static excel_callback callback;
+static _Thread_local XLOPER12 result, cells[2];
+static XLOPER12 *binary_result(int32_t code, const double *values, int width) {
+    int32_t kind = rm_activity_error_kind(code);
+    if (code != RM_ACTIVITY_OK) {
+        result.xltype = xltypeErr;
+        result.val.err = (kind == RM_ACTIVITY_INVALID_INPUT || kind == RM_ACTIVITY_NO_VALUE) ? xlerrNum : xlerrValue;
+    } else if (width == 1) { result.xltype = xltypeNum; result.val.num = values[0]; }
+    else {
+        for (size_t i = 0; i < 2; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
+        result.xltype = xltypeMulti; result.val.array.lparray = cells;
+        result.val.array.rows = 1; result.val.array.columns = 2;
+    }
+    return &result;
+}
+#define UDF(name, id, shape, help) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1); \
+XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1) { \
+    double values[2] = {0}; \
+    int32_t code = rm_activity_##name(a12, a21, x1, values, NULL); \
+    return binary_result(code, values, shape); \
+}
+#include "udf_list.h"
+#undef UDF
+static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
+    size_t n = 0;
+    while (n < 255 && text[n] != '\0') { buffer[n + 1] = (unsigned char)text[n]; ++n; }
+    buffer[0] = (XCHAR)n; out->xltype = xltypeStr; out->val.str = buffer;
+}
+static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *help) {
+    const char *const texts[] = {procedure, "QBBB$", name, "a12,a21,x1", "", "ricemath activity", "", "", help,
+        "Dimensionless finite logarithm of component 1.", "Dimensionless finite logarithm of component 2.",
+        "Dimensionless finite mole fraction of component 1 in [0, 1]."};
+    XLOPER12 operands[14] = {{0}}, *args[14], registration = {0};
+    XCHAR buffers[12][256] = {{0}};
+    args[0] = module;
+    for (size_t i = 0; i < 12; ++i) { text_operand(&operands[i + 1], buffers[i], texts[i]); args[i + 1] = &operands[i + 1]; }
+    operands[5].xltype = xltypeNum; operands[5].val.num = 1;
+    operands[13].xltype = xltypeMissing; args[13] = &operands[13];
+    /* xlfRegister's final help argument needs a trailing empty string. */
+    int rc = callback(xlfRegister, 14, args, &registration);
+    return rc == xlretSuccess && registration.xltype == xltypeNum;
+}
+int WINAPI xlAutoOpen(void) {
+    FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
+    memcpy(&callback, &address, sizeof callback);
+    if (callback == NULL) { return 0; }
+    XLOPER12 module = {0};
+    if (callback(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }
+    int ok = 1;
+#define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, "ACTIVITY." #id, help) && ok;
+#include "udf_list.h"
+#undef UDF
+    XLOPER12 *args[] = {&module};
+    (void)callback(xlFree, 1, args, NULL);
+    return ok;
+}
+int WINAPI xlAutoClose(void) { return 1; }
+XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+    static XCHAR title[] = {17, 'r', 'i', 'c', 'e', 'm', 'a', 't', 'h', ' ', 'a', 'c', 't', 'i', 'v', 'i', 't', 'y'};
+    result.xltype = xltypeErr; result.val.err = xlerrValue;
+    if (action != NULL && ((action->xltype == xltypeNum && action->val.num == 1) ||
+        (action->xltype == xltypeInt && action->val.w == 1))) { result.xltype = xltypeStr; result.val.str = title; }
+    return &result;
+}
