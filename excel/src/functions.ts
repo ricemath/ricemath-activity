@@ -1,4 +1,10 @@
-import type { InteractionArgs, UnifacArgs } from "../../wasm/js/activity.js";
+import type {
+  InteractionArgs,
+  UnifacArgs,
+  RegularArgs,
+  NrtlArgs,
+  UniquacArgs,
+} from "../../wasm/js/activity.js";
 import { ActivityError, STATUS } from "../../wasm/js/activity.js";
 import { call, engine } from "./engine.ts";
 
@@ -10,7 +16,7 @@ import { call, engine } from "./engine.ts";
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
-export function margules_ln_gamma(a12: number, a21: number, x1: number): Range {
+export function margules_ln_gamma(a12: number, a21: number, x1: number): R {
   return call(() =>
     engine()
       .f64.margulesLnGamma({ a12, a21, x1 })
@@ -38,7 +44,7 @@ export function margules_gibbs_excess(a12: number, a21: number, x1: number): num
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
-export function van_laar_ln_gamma(a12: number, a21: number, x1: number): Range {
+export function van_laar_ln_gamma(a12: number, a21: number, x1: number): R {
   return call(() =>
     engine()
       .f64.vanLaarLnGamma({ a12, a21, x1 })
@@ -101,16 +107,16 @@ function groupsArgs(groups: R, psi: R, t: number, x: R): UnifacArgs {
     x: x.flat(),
   };
 }
-function regular(v: R, delta: R, t: number, x: R) {
+function regular(v: R, delta: R, t: number, x: R): RegularArgs {
   return { v: v.flat(), delta: delta.flat(), t, x: x.flat() };
 }
-function mixture(table: R, t: number, x: R) {
+function mixture(table: R, t: number, x: R): InteractionArgs {
   return { ...interaction(table), t, x: x.flat() };
 }
-function nrtl(tau: R, alpha: R, t: number, x: R) {
+function nrtl(tau: R, alpha: R, t: number, x: R): NrtlArgs {
   return { ...mixture(tau, t, x), alpha: alpha.flat() };
 }
-function uniquac(r: R, q: R, tau: R, t: number, x: R) {
+function uniquac(r: R, q: R, tau: R, t: number, x: R): UniquacArgs {
   return { ...mixture(tau, t, x), r: r.flat(), q: q.flat() };
 }
 function column(values: readonly number[]): R {

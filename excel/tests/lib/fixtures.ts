@@ -24,32 +24,18 @@ export function bits(value: number | string): string {
 export function argumentsFor(name: string, slots: number[]): (number | number[][])[] {
   const data = [...slots];
   const list = (): number[] => data.splice(0, data.shift() ?? 0);
-  const table = (): number[][] => [
-    [
-      data.shift() ?? NaN,
-      ...Array.from({ length: 4 }, () => {
-        const v = list();
-        return [v.length, ...v];
-      }).flat(),
-    ],
-  ];
+  const packed = (headers: number): number[][] => {
+    const start = slots.length - data.length;
+    data.splice(0, headers);
+    for (let i = 0; i < 4; i++) list();
+    return [slots.slice(start, slots.length - data.length)];
+  };
   if (/^(margules|van_laar)_/.test(name) || name === "unifac_work_len") return data;
   if (name.startsWith("regular")) return [[list()], [list()], data.shift() ?? NaN, [data]];
   const prefix: number[][][] = [];
   if (name.startsWith("uniquac")) prefix.push([list()], [list()]);
-  if (name.startsWith("unifac")) {
-    const header = data.splice(0, 2);
-    prefix.push([
-      [
-        ...header,
-        ...Array.from({ length: 4 }, () => {
-          const v = list();
-          return [v.length, ...v];
-        }).flat(),
-      ],
-    ]);
-  }
-  prefix.push(table());
+  if (name.startsWith("unifac")) prefix.push(packed(2));
+  prefix.push(packed(1));
   if (name.startsWith("nrtl")) prefix.push([list()]);
   return [...prefix, data.shift() ?? NaN, [data]];
 }
