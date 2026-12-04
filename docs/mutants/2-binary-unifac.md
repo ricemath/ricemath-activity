@@ -12,7 +12,7 @@ line numbers can move as tests are added.
 
 | Killed location | Mutation | Regression test |
 |---|---|---|
-| `src/nrtl.rs`, `nrtl_ln_gamma_dn`, output length | `n * n` → `n / n` | `tests/mutants_2_binary_unifac.rs`: `nrtl_derivative_rejects_one_entry_for_two_components` rejects one entry for a two-component matrix. |
+| `src/nrtl.rs`, `nrtl_ln_gamma_dn`, scratch length | `NRTL_DN_WORK * n` → `NRTL_DN_WORK / n` | `tests/mutants_2_binary_unifac.rs`: `nrtl_derivative_checks_the_scratch_boundary` rejects three scratch entries for two components and accepts exactly four. |
 | `src/unifac.rs`, `residual`, mixture group amounts | `xj / s` → `xj * s` | `tests/mutants_2_binary_unifac.rs`: `unifac_large_amounts_preserve_the_identical_component_limit` uses finite amounts whose unnormalized product overflows. |
 | `src/unifac.rs`, `sizes`, volume sum | `r += nu * rk` → `r -= nu * rk` | `src/unifac.rs`: `subgroup_sizes_are_positive_and_additive` checks the private helper's exact sum of whole subgroup volumes. |
 | `src/vle.rs`, `dew_pressure`, pressure convergence | `tol * p_new` → `tol / p_new` | `tests/mutants_2_binary_unifac.rs`: `dew_pressure_requires_relative_pressure_convergence` requires two evaluations when the first pressure change exceeds <<cut 26 chars by kit>>
