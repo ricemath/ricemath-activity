@@ -11,8 +11,17 @@
 #include <winnls.h>
 #include "ricemath_activity.h"
 
-static const char *const names[] = {"MARGULES_LN_GAMMA", "MARGULES_GIBBS_EXCESS", "VAN_LAAR_LN_GAMMA", "VAN_LAAR_GIBBS_EXCESS"};
-static unsigned seen[4];
+#define UDF(name, id, shape, help) #id,
+static const char *const names[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(name, id, shape, help) #shape,
+static const char *const shapes[] = {
+#include "udf_list.h"
+};
+#undef UDF
+static unsigned seen[sizeof names / sizeof names[0]];
 static unsigned failures;
 static int reject_registration;
 static void check(int ok) { if (!ok) { ++failures; } }
@@ -22,27 +31,39 @@ static int text_is(const XLOPER12 *value, const char *text) {
     for (size_t i = 0; i < n; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
     return 1;
 }
+typedef struct { const char *type; const char *params; } metadata;
+static metadata shape_info(char kind) {
+    switch (kind) {
+        case 'B': return (metadata){"QBBB$", "a12,a21,x1"};
+        case 'L': return (metadata){"QBB$", "n,g"};
+        case 'W': return (metadata){"QQBQ$", "lambda,t,x"};
+        case 'Q': return (metadata){"QQQQBQ$", "r,q,tau,t,x"};
+        case 'N': return (metadata){"QQQBQ$", "tau,alpha,t,x"};
+        case 'R': return (metadata){"QQQBQ$", "v,delta,t,x"};
+        default: return (metadata){"QQQBQ$", "groups,psi,t,x"};
+    }
+}
+static void registration(int count, XLOPER12 **args) {
+    check(text_is(args[6], "ricemath activity")); check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
+    unsigned matches = 0;
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
+        char name[96]; (void)snprintf(name, sizeof name, "ACTIVITY.%s", names[i]);
+        if (text_is(args[3], name)) {
+            metadata m = shape_info(shapes[i][0]); check(text_is(args[2], m.type));
+            check(count == (int)strlen(m.type) + 8); check(text_is(args[4], m.params)); ++seen[i]; ++matches;
+        }
+    }
+    check(matches == 1);
+}
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result);
 int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     static XCHAR path[] = {7, 't', 'e', 's', 't', '.', 'x', 'l'};
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count != 13) { ++failures; return 1; }
+    if (fn != xlfRegister || count < 12 || count > 15) { ++failures; return 1; }
     if (reject_registration) { return 1; }
-    check(text_is(args[2], "QBBB$"));
-    check(text_is(args[6], "ricemath activity"));
-    check(text_is(args[4], "a12,a21,x1"));
-    check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
-    unsigned matches = 0;
-    for (size_t i = 0; i < 4; ++i) {
-        char name[96];
-        (void)snprintf(name, sizeof name, "ACTIVITY.%s", names[i]);
-        if (text_is(args[3], name)) { ++seen[i]; ++matches; }
-    }
-    check(matches == 1);
-    result->xltype = xltypeNum; result->val.num = 1;
-    return xlretSuccess;
+    registration(count, args); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
 }
 typedef XLOPER12 *(WINAPI *udf)(double, double, double);
 typedef int32_t (*core_function)(double, double, double, double *, rm_activity_error_detail *);
@@ -95,6 +116,7 @@ static void test_manager(HMODULE dll) {
     check(info(&action)->xltype == xltypeErr);
     check(info(NULL)->xltype == xltypeErr);
 }
+#include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the harness as one translation unit.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -111,8 +133,9 @@ int main(int argc, char **argv) {
     if (open_addin == NULL || close_addin == NULL) { return 1; }
     reject_registration = 1; check(open_addin() == 0); reject_registration = 0;
     check(open_addin() == 1);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) { check(seen[i] == 1); }
     test_functions(dll);
+    failures += replay(dll, argc > 2 ? argv[2] : NULL);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
