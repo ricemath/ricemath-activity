@@ -47,3 +47,5 @@ Mutation progress: {'total_mutants': 108, 'caught': 107, 'missed': 1, 'timeout':
 About five minutes remain. Final scope comparison confirms tests-only source changes; complete gate passed twice. Will finish targeted proof and record any broad-scan limit.
 Final verification: {'total_mutants': 128, 'caught': 127, 'missed': 1, 'timeout': 0, 'unviable': 0}; five minutes remain; gate green.
 Final verification: {'total_mutants': 139, 'caught': 137, 'missed': 1, 'timeout': 0, 'unviable': 1}; five minutes remain; gate green.
+Final verification: {'total_mutants': 7, 'caught': 7, 'missed': 0, 'timeout': 0, 'unviable': 0}; five minutes remain; gate green.
+Final targeted proof: 9 tested, 5 caught, 4 equivalent survivors, zero timeouts; all eight requested cases verified. Broad scan interrupted after completed binary and NRTL sweeps; final gate rerun follows.
