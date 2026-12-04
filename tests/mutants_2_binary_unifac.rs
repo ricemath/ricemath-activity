@@ -5,6 +5,8 @@ use ricemath_activity::{Error, Groups, Interaction, dew_pressure, unifac_ln_gamm
 #[test]
 fn nrtl_derivative_checks_the_scratch_boundary() {
     // Given two components, when scratch is one entry short, then reject work.
+    let single = Interaction::new(1, &[], &[], &[], &[]).unwrap();
+    nrtl_ln_gamma_dn(&single, &[0.0], 300.0, &[1.0], &mut [0.0; 2], &mut [0.0]).unwrap();
     let tau = Interaction::new(2, &[], &[], &[], &[]).unwrap();
     assert!(matches!(
         nrtl_ln_gamma_dn(
