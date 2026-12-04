@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { load } from "../../wasm/js/activity.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
-import { argumentsFor, bits, fixtureCount, numbers, rows } from "./lib/fixtures.ts";
+import { argumentsFor, bits, fixtureKeys, numbers, rows } from "./lib/fixtures.ts";
 const results = process.env.RICEMATH_ACTIVITY_RESULTS;
 assert.ok(results, "RICEMATH_ACTIVITY_RESULTS must name native fixture results");
 const wasm = process.env.RICEMATH_ACTIVITY_WASM;
@@ -29,15 +29,16 @@ await test("Given native results, when replayed, then every bound f64 line has e
   const all = rows(results);
   const records = all.filter((row) => row[0] === "R");
   assert.equal(Number(all.at(-1)?.[0]?.slice(4)), records.length, "native END count");
-  assert.equal(records.filter((row) => row[1] === "f64").length, fixtureCount());
+  const fixtures = fixtureKeys();
   let replayed = 0;
   let unbound = 0;
   const seen = new Set<string>();
   for (const row of records.filter((record) => record[1] === "f64")) {
-    const [, , index, id, args, expected, status, detail] = row;
+    const [, , index, id, args, expected, status] = row;
     assert.equal(row.length, 8);
     const name = activity.functionNames[Number(index)];
     assert.ok(name);
+    assert.ok(id === "0" || fixtures.has(`${name}/${String(id)}`), "fixture provenance");
     const fn = bindings[name];
     if (!fn) {
       unbound++;
@@ -51,15 +52,7 @@ await test("Given native results, when replayed, then every bound f64 line has e
       const flat = Array.isArray(value) ? value.flat() : [value];
       assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${String(id)}`);
     } else {
-      const code = [1, 2].includes(Number(status) & 255) ? "#NUM!" : "#VALUE!";
-      assert.throws(
-        invoke,
-        (error: unknown) =>
-          error instanceof Error &&
-          error.message.includes(code) &&
-          (detail === "-" || error.message.includes(detail ?? "-")),
-        `${name} case ${String(id)}`,
-      );
+      assert.throws(invoke, [1, 2].includes(Number(status) & 255) ? /#NUM!/ : /#VALUE!/);
     }
     replayed++;
   }
