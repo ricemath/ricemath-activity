@@ -189,7 +189,8 @@ static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
 static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *type, const char *parameters, const char *help) {
     const char *const texts[] = {procedure, type, name, parameters, "", "ricemath activity", "", "", help};
     XLOPER12 operands[15] = {0}; XLOPER12 *args[15]; XLOPER12 registration = {0}; XCHAR buffers[14][256] = {{0}};
-    int count = (int)strlen(type) + 8; args[0] = module;
+    size_t length = strlen(type); if (length < 4 || length > 7) { return 0; }
+    int count = (int)length + 8; args[0] = module;
     for (int i = 0; i < count - 1; ++i) { text_operand(&operands[i + 1], buffers[i], i < 9 ? texts[i] : help); args[i + 1] = &operands[i + 1]; }
     args[5]->xltype = xltypeNum; args[5]->val.num = 1;
     return Excel12v(xlfRegister, &registration, count, args) == xlretSuccess && registration.xltype == xltypeNum;
