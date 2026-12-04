@@ -5,3 +5,4 @@ Run focused Node checks and the project gate; record timing and any unavailable 
 Dispatch tests failed on the absent engine as required; implemented the six package files and checked the four signatures against the base (unchanged).
 Package typecheck and strict eslint pass; added all six gate stages and Node coverage for missing tools, lint exception enforcement, and unchanged Excel files.
 The wasm target built successfully; an early focused run raced that build and saw a missing artifact, so reran after completion. Full project gate is running.
+Focused dispatch suite passed in 0.60 s and test typechecking passed; strengthened coverage for every error kind, encoded argument positions, real overflow, and empty lint reasons.
