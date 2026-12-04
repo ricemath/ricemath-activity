@@ -12,7 +12,7 @@ static const char *const wire_names[] = {
 static size_t read_hex(char *text, double *values) {
     size_t n = 0;
     if (strcmp(text, "-") == 0) { return 0; }
-    char *token = strtok(text, ",");
+    const char *token = strtok(text, ",");
     while (token != NULL && n < 16384) {
         char *end = NULL; errno = 0;
         uint64_t bits = strtoull(token, &end, 16);
@@ -74,12 +74,12 @@ static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t lengt
     if ((id < 4 || (id >= 19 && id <= 22)) && length == 3) {
         three call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(a[0], a[1], a[2]);
     }
-    XLOPER12 data[16384];
+    static XLOPER12 data[16384];
     for (size_t i = 0; i < length; ++i) { data[i].xltype = xltypeNum; data[i].val.num = a[i]; }
-    XLOPER12 parts[3] = {0}; size_t pos = 0; size_t count = replay_parts(id, a, length, data, parts, &pos);
+    static XLOPER12 parts[3]; size_t pos = 0; size_t count = replay_parts(id, a, length, data, parts, &pos);
     if (count == SIZE_MAX) { return NULL; }
     if (pos >= length) { return NULL; }
-    double t = a[pos++]; XLOPER12 x = replay_slice(data, pos, length - pos);
+    double t = a[pos++]; static XLOPER12 x; x = replay_slice(data, pos, length - pos);
     if (count == 1) { model3 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], t, &x); }
     if (count == 2) { model4 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], &parts[1], t, &x); }
     model5 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], &parts[1], &parts[2], t, &x);
