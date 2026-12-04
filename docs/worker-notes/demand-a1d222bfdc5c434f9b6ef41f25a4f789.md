@@ -28,3 +28,4 @@ Broad scan reached 102 mutants; only documented van Laar equivalent survived. Re
 Mutation progress: {'total_mutants': None, 'caught': None, 'missed': None, 'timeout': None, 'unviable': None}; continuing verification.
 Mutation progress: {'total_mutants': 2, 'caught': 1, 'missed': 1, 'timeout': 0, 'unviable': 0}; continuing verification.
 Mutation progress: {'total_mutants': 13, 'caught': 11, 'missed': 2, 'timeout': 0, 'unviable': 0}; continuing verification.
+Mutation progress: {'total_mutants': 26, 'caught': 23, 'missed': 2, 'timeout': 0, 'unviable': 1}; continuing verification.
