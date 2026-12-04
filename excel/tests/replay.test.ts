@@ -28,7 +28,9 @@ function checkBindings(available: Record<string, Binding | undefined>): void {
 await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
   checkBindings(bindings);
   assert.throws(
-    () => checkBindings({ ...bindings, nrtl_ln_gamma: undefined }),
+    () => {
+      checkBindings({ ...bindings, nrtl_ln_gamma: undefined });
+    },
     /missing custom function for nrtlLnGamma/,
   );
 });
