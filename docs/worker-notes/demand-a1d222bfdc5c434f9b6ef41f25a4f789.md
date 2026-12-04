@@ -36,3 +36,4 @@ Mutation progress: {'total_mutants': 15, 'caught': 11, 'missed': 2, 'timeout': 0
 Mutation progress: {'total_mutants': 31, 'caught': 26, 'missed': 3, 'timeout': 0, 'unviable': 2}; gate green; continuing per-module scan.
 Mutation progress: {'total_mutants': 47, 'caught': 42, 'missed': 3, 'timeout': 0, 'unviable': 2}; gate green; continuing per-module scan.
 Mutation progress: {'total_mutants': 63, 'caught': 57, 'missed': 3, 'timeout': 0, 'unviable': 3}; gate green; continuing per-module scan.
+Mutation progress: {'total_mutants': 8, 'caught': 7, 'missed': 1, 'timeout': 0, 'unviable': 0}; gate green; continuing per-module scan.
