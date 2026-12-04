@@ -172,7 +172,7 @@ def array_call(fn: Fn, suffix: str) -> str:
     out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
     if "gibbs" in fn.name or pressure:
         out_count = "1"
-    body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
+    body = ["rm_mex_arena arena = {0};"]
     body += [*array_inputs(fn, scalar, suffix), f"const size_t out_count = {out_count};"]
     lengths = {"nrtl": "2 * model.tau.n", "uniquac": "model.tau.n", "wilson": "lambda.n",
                "unifac": "3 * model.groups.r_len + model.groups.n"}
@@ -192,12 +192,12 @@ def array_call(fn: Fn, suffix: str) -> str:
         body += ["mxArray *previous = rm_mex_handle;",
                  f"rm_mex_handle = mxDuplicateArray(args[{names(fn).index('ln_gamma')}]);"]
     args = [array_argument(p, fn, scalar, suffix) for p in fn.params[:-1]]
-    body.append(f"const int32_t code = rm_activity_{fn.name}{suffix}({', '.join(args)}, &detail);")
+    body.append(f"const int32_t code = rm_activity_{fn.name}{suffix}({', '.join(args)}, detail);")
     if pressure:
         body += ["mxDestroyArray(rm_mex_handle);", "rm_mex_handle = previous;"]
-    body += ["rm_mex_free(&arena);", "if (code != 0) { rm_mex_fail(code, &detail); }"]
-    return "\n".join([(f"static void rm_mex_{fn.name}{suffix}_array(mxArray **res, "
-                       "const mxArray *const *args)"), "{"] + ["    " + b for b in body] + ["}"])
+    body += ["rm_mex_free(&arena);", "return code;"]
+    return "\n".join([(f"static int32_t rm_mex_{fn.name}{suffix}_array(mxArray **res, "
+                       "const mxArray *const *args, rm_activity_error_detail *detail)"), "{"] + ["    " + b for b in body] + ["}"])
 
 
 def callbacks() -> list[str]:
@@ -233,8 +233,8 @@ def table(bound: list[Fn]) -> str:
         "    size_t nout;",
         "    int32_t (*call64)(const double *, double *, rm_activity_error_detail *);",
         "    int32_t (*call32)(const float *, float *, rm_activity_error_detail *);",
-        "    void (*array64)(mxArray **, const mxArray *const *);",
-        "    void (*array32)(mxArray **, const mxArray *const *);",
+        "    int32_t (*array64)(mxArray **, const mxArray *const *, rm_activity_error_detail *);",
+        "    int32_t (*array32)(mxArray **, const mxArray *const *, rm_activity_error_detail *);",
         "} rm_mex_entry;",
     ]
     out += callbacks()
@@ -276,7 +276,7 @@ def wrapper(fn: Fn) -> str:
     doc = fn.doc or "Scratch length of the UNIFAC models."
     doc = doc.rstrip(".")
     lines = [
-        f"function {lhs} = {fn.name}({', '.join(args)})",
+        f"function varargout = {fn.name}({', '.join(args)})",
         f"% {fn.name.upper()} {doc}.",
         f"%   {lhs} = ricemath.activity.{fn.name}({', '.join(args)})",
         "%",
@@ -298,10 +298,10 @@ def wrapper(fn: Fn) -> str:
     lines += [
         "% A single input gives a single result (the _f32 export of the C library).",
         "% Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),",
-        "% the message is the detail text of the C library.",
+        "% An extra final output returns err instead of throwing for a C status.",
         "%",
         COPYRIGHT,
-        f"    {lhs} = ricemath_activity_call('{fn.name}', {', '.join(args)});",
+        f"    [varargout{{1:max(nargout, 1)}}] = ricemath_activity_call('{fn.name}', {', '.join(args)});",
         "end",
         "",
     ]
