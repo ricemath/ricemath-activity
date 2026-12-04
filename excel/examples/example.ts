@@ -4,13 +4,16 @@ import { call, setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 
 const path = process.argv[2];
-if (!path) throw new Error("Usage: node --experimental-strip-types excel/examples/example.ts <module.wasm>");
+if (!path)
+  throw new Error("Usage: node --experimental-strip-types excel/examples/example.ts <module.wasm>");
 setEngine(await load(await readFile(path)));
 
 function row(formula: string, compute: () => number | number[][]): void {
   const result = compute();
   const cells = typeof result === "number" ? [result] : result.flat();
-  console.log(`${formula} | ${cells.map((value: number): string => value.toPrecision(12)).join(" ; ")}`);
+  console.log(
+    `${formula} | ${cells.map((value: number): string => value.toPrecision(12)).join(" ; ")}`,
+  );
 }
 function errorRow(label: string, compute: () => unknown): void {
   try {
