@@ -16,7 +16,6 @@ DECL = re.compile(r"^int32_t rm_activity_([a-z0-9_]+)\((.*)\);$")
 SCALAR = re.compile(r"^(double|float|size_t) ([a-z0-9_]+)$")
 OUTPUT = re.compile(r"^(double|float|size_t) \*out$")
 DETAIL = "rm_activity_error_detail *detail"
-FIXED = {"error_kind", "unifac_work_len_none"}
 UNITS = {
     "a12": "dimensionless interaction parameter",
     "a21": "dimensionless interaction parameter",
@@ -24,7 +23,6 @@ UNITS = {
     "n": "number of components, a nonnegative whole number",
     "g": "number of groups, a nonnegative whole number",
 }
-CONFIG = "% mh:ignore_style -- generated file"
 
 
 class Fn:
@@ -42,7 +40,7 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
     found: dict[str, Fn] = {}
     doc = ""
     for line in text.splitlines():
-        if line.startswith("/* ") and line.endswith(" */") and "\n" not in line:
+        if line.startswith("/* ") and line.endswith(" */"):
             doc = line[3:-3]
             continue
         m = DECL.match(line)
@@ -51,7 +49,7 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
-        if name.endswith("_f32") or name in FIXED:
+        if name.endswith("_f32"):
             continue
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])
