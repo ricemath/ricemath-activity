@@ -7,3 +7,4 @@ Focused baseline passed all six inherited tests. Added exact error detail masks,
 Seven focused tests passed in 0.01 seconds. The first mutation run reproduced the copy_text /= timeout; its loop has no progress or iteration bound under the mutation. Production code remains unchanged.
 Workspace Clippy passed. The gate is running; the report now separates the timeout from the five killed survivors and describes numeric masks, text boundaries, and core error parity.
 First full mutation pass completed: 66 tested, 63 caught, 2 unviable, 1 timeout, no MISSED. Started the required second full pass against the strengthened tests; the gate is checking the workspace.
+The second mutation baseline passed. The gate has passed format, Clippy, Rust/C/Python/shell lint and is still in workspace tests; no production source changes are present.
