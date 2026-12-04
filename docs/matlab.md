@@ -58,19 +58,16 @@ MATLAB users use source paths and their MATLAB MEX; the package builder needs Oc
 
 ## API
 
-Prefix every MATLAB call below with `ricemath.activity.`. C names have the prefix
-`rm_activity_`. Every numerical function except `unifac_work_len` has both the
-listed double C export and its `_f32` export. MATLAB selects the latter when any
-numeric input, including a nested model field, is `single`; otherwise it uses
-double. Work lengths are returned as double. Integer model sizes/counts are
-whole numeric values. Sparse and complex inputs are rejected.
+Prefix MATLAB calls with `ricemath.activity.`. Numerical C exports except
+`unifac_work_len` also have `_f32` forms, selected when any numeric input (including
+nested fields) is `single`; otherwise double is used. Work lengths return double.
+Sizes/counts are whole numeric values. Sparse and complex inputs are rejected.
 
-Binary scalar arguments accept arrays with scalar broadcasting; nonscalar shapes
-must agree, and outputs keep that shape. Model compositions are real vectors;
-activity vectors and flattened derivative matrices are column vectors. The MEX
-allocates output and scratch buffers, so callers do not pass C pointers, lengths
-or work arrays. Derivative matrices retain C row-major order: element `(i,j)` is
-at `(i-1)*n+j` in the output vector.
+Binary arguments accept arrays with scalar broadcasting; nonscalar shapes must
+agree, and outputs keep that shape. Compositions are real vectors; activity and
+flattened derivative outputs are columns. The MEX allocates outputs and scratch;
+callers pass no C pointers, lengths or work arrays. Derivatives use row-major
+order: element `(i,j)` is at `(i-1)*n+j` in the output vector.
 
 | Function | C export | MATLAB call arguments | Result fields / outputs |
 |---|---|---|---|
@@ -105,24 +102,21 @@ at `(i-1)*n+j` in the output vector.
 | `wilson_gibbs_excess` | `rm_activity_wilson_gibbs_excess` | `wilson_gibbs_excess(lambda, t, x)` | dimensionless gE/(RT) |
 | `wilson_ln_gamma` | `rm_activity_wilson_ln_gamma` | `wilson_ln_gamma(lambda, t, x)` | n activity logarithms |
 
-Interactions are scalar structs with fields `n`, `a`, `b`, `e`, `f`; tables are
-row-major vectors of length n*n, or empty to mean zero, with zero diagonals.
-`lambda` is a Wilson interaction. NRTL `model` contains `tau` (interaction) and
-`alpha`; UNIQUAC contains `tau`, `r`, `q`; regular solution contains `v`, `delta`.
-UNIFAC contains `groups`, `psi` (interaction over main groups). `groups` contains
-`n`, `m`, `r`, `q`, `main`, `nu`, where `main` uses zero-based group indices and
-`nu` is component-major. See [the C API](c-api.md) for field lengths, units and
-validation. In particular, t is in K, x and y are nonnegative mole amounts with a
-positive finite sum, binary x1 is in [0,1], and psat uses one common pressure unit.
-Pressure callbacks accept a composition column vector and return one real activity
-logarithm per component; their original exceptions are rethrown after C returns.
+Interactions have fields `n`, `a`, `b`, `e`, `f`; tables are row-major n*n vectors
+with zero diagonals, or empty for zero. `lambda` is a Wilson interaction. NRTL has
+`tau` (interaction), `alpha`; UNIQUAC has `tau`, `r`, `q`; regular has `v`, `delta`.
+UNIFAC has `groups`, `psi` (main-group interaction). Groups have `n`, `m`, `r`, `q`,
+`main` (zero-based indices), `nu` (component-major). See [C API](c-api.md) for lengths,
+units and validation. t is in K; x/y are nonnegative mole amounts with positive finite
+sum; binary x1 is in [0,1]; psat uses one pressure unit. Pressure callbacks take a
+composition column and return one real activity logarithm per component; original
+callback exceptions are rethrown after C returns.
 
-Ordinary outputs throw on a C error. Request one extra final output to obtain an
-error struct instead: `[value, err] = ricemath.activity.wilson_gibbs_excess(...)`.
-For functions with two normal outputs use `[first, second, err]`, for example
-binary activity logarithms or pressure and fractions. On success `err` is empty;
-on failure every numerical output is empty. `version()` has no error output.
-Shape/type validation and callback exceptions still throw in either form.
+Ordinary outputs throw on C errors. One extra output returns an error struct:
+`[value, err] = ricemath.activity.wilson_gibbs_excess(...)`; two-result functions
+(binary activity logarithms, pressure/fractions) use `[first, second, err]`.
+Success leaves `err` empty; failure leaves numerical outputs empty. `version()` has
+no error output. Shape/type validation and callback exceptions always throw.
 
 An error has `status` (full C code), `kind_name`, `field` (core field), `reason`
 and `message`. Optional fields `expected`, `found`, `index` are uint64;
