@@ -23,7 +23,7 @@ function test_pkg(isolated)
     pkg('local_list', fullfile(folder, 'packages'));
     pkg('install', '-local', archive);
     rmpath(fileparts(which('ricemath_activity_mex')));
-    clear ricemath_activity_mex
+    clear ricemath_activity_mex;
     pkg('load', 'ricemath-activity');
     location = which('ricemath_activity_mex');
     assert(strncmp(location, folder, numel(folder)));
@@ -34,7 +34,7 @@ end
 
 function restore(folder)
     % Remove temporary package state on success or failure in the child process.
-    clear ricemath_activity_mex ricemath_activity_call
+    clear ricemath_activity_mex ricemath_activity_call;
     rmdir(folder, 's');
 end
 

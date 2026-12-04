@@ -5,13 +5,20 @@ function archive = build_pkg(out_dir, mex_file)
     % Errors: file, generator or archive errors; invalid_input for tree output.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    if ~exist(out_dir, 'dir')
-        mkdir(out_dir);
+    out_dir = make_absolute_filename(out_dir);
+    ancestor = out_dir;
+    tail = '';
+    while ~exist(ancestor, 'dir')
+        [ancestor, leaf] = fileparts(ancestor);
+        tail = fullfile(leaf, tail);
     end
-    out_dir = canonicalize_file_name(out_dir);
+    out_dir = fullfile(canonicalize_file_name(ancestor), tail);
     assert(~strcmp(out_dir, root) && ...
            ~strncmp(out_dir, [root filesep], numel(root) + 1), ...
            'ricemath:activity:invalid_input', 'out_dir must be outside the source tree');
+    if ~exist(out_dir, 'dir')
+        mkdir(out_dir);
+    end
     description = fileread(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'));
     version = regexp(description, '(?m)^Version: (\S+)', 'tokens', 'once');
     name = ['ricemath-activity-' version{1}];
@@ -41,7 +48,7 @@ function archive = build_pkg(out_dir, mex_file)
         fprintf(index, ' ricemath.activity.%s\n', entries{k});
     end
     fprintf(index, ' ricemath.activity.version\n');
-    clear close_index
+    clear close_index;
     archive = fullfile(out_dir, [name '.tar.gz']);
     tar(archive, {name}, staging);
 end
