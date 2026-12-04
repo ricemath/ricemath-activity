@@ -131,6 +131,7 @@ The functions return stateless error codes with optional caller-owned error deta
 The library is not published; see [docs/c-api.md](docs/c-api.md).
 
 A pure Go port of every function is in `go/` (package `activity`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 
 ## JavaScript and WebAssembly
 
@@ -146,7 +147,6 @@ It is not published and has no wheel; see [docs/python.md](docs/python.md).
 
 The `Math::RiceMath::Activity` dist in `perl/` uses FFI::Platypus to call the C library.
 It is not on CPAN; see [docs/perl.md](docs/perl.md).
-- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 
