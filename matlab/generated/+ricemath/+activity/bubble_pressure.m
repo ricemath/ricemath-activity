@@ -3,9 +3,9 @@ function [out, fractions] = bubble_pressure(psat, x, ln_gamma)
 %   [out, fractions] = ricemath.activity.bubble_pressure(psat, x, ln_gamma)
 %
 % Inputs (model structs match the C header; slices are real vectors):
-%   psat: real number
-%   x: real number
-%   ln_gamma: real number
+%   psat: real vector of saturation pressures in the caller unit
+%   x: real vector of component mole amounts
+%   ln_gamma: function handle returning one real logarithm per component
 % Outputs (buffers are column vectors):
 %   out: pressure in the caller unit
 %   fractions: phase mole fractions

@@ -3,9 +3,9 @@ function [out, fractions] = dew_pressure(psat, y, ln_gamma)
 %   [out, fractions] = ricemath.activity.dew_pressure(psat, y, ln_gamma)
 %
 % Inputs (model structs match the C header; slices are real vectors):
-%   psat: real number
-%   y: real number
-%   ln_gamma: real number
+%   psat: real vector of saturation pressures in the caller unit
+%   y: real vector of vapor mole amounts
+%   ln_gamma: function handle returning one real logarithm per component
 % Outputs (buffers are column vectors):
 %   out: pressure in the caller unit
 %   fractions: phase mole fractions

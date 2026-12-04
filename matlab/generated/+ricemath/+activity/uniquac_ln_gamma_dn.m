@@ -3,9 +3,9 @@ function out = uniquac_ln_gamma_dn(model, t, x)
 %   out = ricemath.activity.uniquac_ln_gamma_dn(model, t, x)
 %
 % Inputs (model structs match the C header; slices are real vectors):
-%   model: real number
+%   model: scalar struct with nested fields matching the C header (tables in row-major order)
 %   t: real number
-%   x: real number
+%   x: real vector of component mole amounts
 % Outputs (buffers are column vectors):
 %   out: scratch entries, double
 % A single input gives a single result (the _f32 export of the C library).

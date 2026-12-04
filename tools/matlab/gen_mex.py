@@ -17,6 +17,12 @@ SCALAR = re.compile(r"^(double|float|size_t) ([a-z0-9_]+)$")
 OUTPUT = re.compile(r"^(double|float|size_t) \*out$")
 DETAIL = "rm_activity_error_detail *detail"
 UNITS = {
+    "model": "scalar struct with nested fields matching the C header (tables in row-major order)",
+    "lambda": "interaction struct: n and real vectors a, b, e, f (empty tables are allowed)",
+    "ln_gamma": "function handle returning one real logarithm per component",
+    "psat": "real vector of saturation pressures in the caller unit",
+    "x": "real vector of component mole amounts",
+    "y": "real vector of vapor mole amounts",
     "a12": "dimensionless interaction parameter",
     "a21": "dimensionless interaction parameter",
     "x1": "mole fraction of component 1, dimensionless",
