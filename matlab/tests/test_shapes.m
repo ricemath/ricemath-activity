@@ -60,7 +60,7 @@ end
 %!     assert(size(fractions), [2 1]);
 %!   else
 %!     actual = fn(models{k}, 300, [.3 .7]);
-%!     assert(size(actual, 2), 1);
+%!     assert(size(actual), [size(expected{k}, 1), 1]);
 %!     small = fn(models{k}, single(300), [.3 .7]);
 %!   end
 %!   assert(upper(num2hex(actual)), expected{k});
@@ -71,8 +71,8 @@ end
 %! [names, models] = cases();
 %! for k = 1:numel(names)
 %!   fn = str2func(['ricemath.activity.' names{k}]);
-%!   id = '';
 %!   try
+%!     id = '';
 %!     if isempty(models{k})
 %!       fn([2 3], 1, @(x) zeros(size(x)));
 %!     else
@@ -87,8 +87,8 @@ end
 %!test
 %! for name = {'bubble_pressure', 'dew_pressure'}
 %!   fn = str2func(['ricemath.activity.' name{1}]);
-%!   id = '';
 %!   try
+%!     id = '';
 %!     fn([2 3], [.3 .7], @(x) error('user:failure', 'original'));
 %!   catch err
 %!     id = err.identifier;
@@ -99,8 +99,8 @@ end
 
 %!test
 %! for callback = {@(x) 1, @(x) [1i; 0], @(x) ones(2, 2), @(x) sparse([0; 0])}
-%!   id = '';
 %!   try
+%!     id = '';
 %!     ricemath.activity.bubble_pressure([2 3], [.3 .7], callback{1});
 %!   catch err
 %!     id = err.identifier;
