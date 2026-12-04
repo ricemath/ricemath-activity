@@ -5,3 +5,4 @@ Confirmed both scalar dispatch paths passed a pointer-to-pointer; corrected them
 The first focused build needed target/matlab created; reran with that build directory. MEX now compiles; Octave replay is running.
 Focused error tests pass (5/5). Full gate passed manifest, specs, formatting, Clippy and initial lint checks; replay timing is pending.
 Focused Octave suite passed all 18 blocks: 5700 replay rows across 29 functions, zero differences, 30.112 seconds. Full gate remains running.
+- 2026-12-04T12:44:05Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/worker-notes/demand-f127385c9b6244eeb2ddf9adeb8057de.md, excel/src/functions.ts, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts, matlab/src/mex_core.c.
