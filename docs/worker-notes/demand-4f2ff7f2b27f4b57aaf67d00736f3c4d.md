@@ -6,3 +6,4 @@ Reproduced the exact readability-use-concise-preprocessor-directives error in bo
 The full gate has passed prerequisite regression tests, workflow pinning, fixture/spec/doc checks, formatting, Rust lint, and C lint; it is proceeding through the remaining language and target checks.
 Full gate: workspace Rust tests, doctests, lint-standard regression tests, and validation-report comparison passed; no_std host tests are compiling next.
 Rust workspace and no_std suites passed; microcontroller builds, C header generation/symbol/compatibility checks, 229 C smoke checks, and documented C examples passed. Gate is checking Go and the remaining bindings.
+Gate stopped at Go staticcheck because the sandbox makes ~/.cache/staticcheck read-only. Rerunning the unchanged gate with XDG_CACHE_HOME in target/gate-cache to permit tool cache writes.
