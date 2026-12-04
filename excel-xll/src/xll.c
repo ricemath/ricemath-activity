@@ -40,8 +40,11 @@ static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
     buffer[0] = (XCHAR)n; out->xltype = xltypeStr; out->val.str = buffer;
 }
 static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *help) {
+    int van_laar = strstr(procedure, "van_laar") != NULL;
+    const char *first = van_laar ? "Dimensionless finite logarithm; both parameters zero or nonzero with the same sign." : "Dimensionless finite infinite-dilution logarithm of component 1.";
+    const char *second = van_laar ? first : "Dimensionless finite infinite-dilution logarithm of component 2.";
     const char *const texts[] = {procedure, "QBBB$", name, "a12,a21,x1", "", "ricemath activity", "", "", help,
-        "Dimensionless finite logarithm of component 1.", "Dimensionless finite logarithm of component 2.",
+        first, second,
         "Dimensionless finite mole fraction of component 1 in [0, 1]."};
     XLOPER12 operands[13] = {0};
     XLOPER12 *args[13];
