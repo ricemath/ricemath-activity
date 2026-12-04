@@ -1,10 +1,10 @@
-#include "xll_abi.h"
-#include "ricemath_activity.h"
-#include <stdio.h>
-#include <string.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 #include <windows.h>
+#include "xll_abi.h"
+#include "ricemath_activity.h"
 
 static const char *const names[] = {"MARGULES_LN_GAMMA", "MARGULES_GIBBS_EXCESS", "VAN_LAAR_LN_GAMMA", "VAN_LAAR_GIBBS_EXCESS"};
 static unsigned seen[4];
