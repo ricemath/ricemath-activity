@@ -124,89 +124,94 @@ def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
     return result
 
 
-def array_call(fn: Fn, suffix: str) -> str:
-    """Generate a typed slice adapter with caller-owned output and scratch storage."""
-    scalar = "float" if suffix else "double"
-    ins = names(fn)
-    body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
-    args = []
-    for param in fn.params[:-1]:
-        typ, name = param.rsplit(" ", 1)
-        name = name.lstrip("*")
-        typ = typ.replace("double", scalar) if name != "work" or "pressure" in fn.name else typ
-        if typ.startswith("const rm_activity_"):
-            kind = typ.removeprefix("const ") + suffix
-            body.append(f"{kind} {name} = {{0}};")
-            body += model_lines(kind, name, f"args[{ins.index(name)}]", suffix)
-            args.append(f"&{name}")
-        elif name in {"work_len", "out_len", "x_len", "y_len", "psat_len"}:
-            args.append(f"{name[:-4]}_count")
-        elif name in {"work", "out"} or (typ in {"double", "float"} and name not in ins):
-            continue
-        elif typ.startswith("rm_activity_callback"):
-            body.append(f"mxArray *handle = mxDuplicateArray(args[{ins.index(name)}]);")
-            args.append(f"rm_mex_callback{suffix}")
+def array_inputs(fn: Fn, scalar: str, suffix: str) -> list[str]:
+    """Read only public inputs, leaving lengths and scratch private to the adapter."""
+    body = []
+    for i, name in enumerate(names(fn)):
+        param = next(p for p in fn.params if p.split()[-1].lstrip("*") == name)
+        if param.startswith("const rm_activity_"):
+            kind = param.split()[1] + suffix
+            body += [f"{kind} {name} = {{0}};"]
+            body += model_lines(kind, name, f"args[{i}]", suffix)
         elif param.startswith("const"):
-            body += [f"const size_t {name}_count = mxGetNumberOfElements(args[{ins.index(name)}]);",
-                     f"const {scalar} *{name} = rm_mex_vector(&arena, args[{ins.index(name)}], "
-                     f"sizeof({scalar}), {int(bool(suffix))});"]
-            args.append(name)
-        else:
-            args.append(f"({typ})rm_mex_scalar(args[{ins.index(name)}])")
-    count = "y_count" if fn.name == "dew_pressure" else "x_count"
-    if "pressure" in fn.name:
-        count = "psat_count"
+            body += [f"const size_t {name}_count = mxGetNumberOfElements(args[{i}]);",
+                     (f"const {scalar} *{name} = rm_mex_vector(&arena, args[{i}], "
+                      f"sizeof({scalar}), {int(bool(suffix))});")]
+    return body
+
+
+def array_argument(param: str, fn: Fn, scalar: str, suffix: str) -> str:
+    """Map a header parameter to its private buffer or public MATLAB input."""
+    typ, name = param.rsplit(" ", 1)
+    name = name.lstrip("*")
+    if name.endswith("_len"):
+        return name[:-4] + "_count"
+    if typ.startswith("const rm_activity_"):
+        return "&" + name
+    if typ.startswith("rm_activity_callback"):
+        return f"rm_mex_callback{suffix}"
+    if name == "out" or ("pressure" in fn.name and name in {"x", "y"} and typ == scalar):
+        return f"({scalar} *)mxGetData(res[{int(name != 'out')}])"
+    if name == "work" or param.startswith("const"):
+        return name
+    cast = "(float)" if suffix else ""
+    return f"{cast}rm_mex_scalar(args[{names(fn).index(name)}])"
+
+
+def array_call(fn: Fn, suffix: str) -> str:
+    """Generate a typed adapter with disjoint output and scratch storage."""
+    scalar = "float" if suffix else "double"
+    pressure = "pressure" in fn.name
+    count = "psat_count" if pressure else "x_count"
     out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
-    if "gibbs" in fn.name or "pressure" in fn.name:
+    if "gibbs" in fn.name or pressure:
         out_count = "1"
-    body += [f"const size_t out_count = {out_count};",
-             f"res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, "
-             f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);"]
-    if "pressure" in fn.name:
+    body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
+    body += array_inputs(fn, scalar, suffix) + [f"const size_t out_count = {out_count};"]
+    lengths = {"nrtl": "2 * model.tau.n", "uniquac": "model.tau.n", "wilson": "lambda.n",
+               "unifac": "3 * model.groups.r_len + model.groups.n"}
+    if any(p.endswith("*work") for p in fn.params):
+        length = lengths.get(fn.name.split("_")[0], count)
+        base = scalar if pressure else "double"
+        body += [f"const size_t work_count = {length};",
+                 f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
+    if pressure:
         phase = "x" if fn.name == "dew_pressure" else "y"
-        body += [f"const size_t {phase}_count = psat_count;",
-                 f"res[1] = mxCreateNumericMatrix((mwSize){phase}_count, 1, "
-                 f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);"]
-    # Fill output and work pointers at their exact positions in the header.
-    args = []
-    for param in fn.params[:-1]:
-        typ, raw = param.rsplit(" ", 1)
-        name = raw.lstrip("*")
-        if name == "work":
-            length = count
-            if "unifac" in fn.name:
-                length = "3 * model.groups.r_len + model.groups.n"
-            elif "nrtl" in fn.name:
-                length = "2 * model.tau.n"
-            elif "wilson" in fn.name:
-                length = "lambda.n"
-            elif "uniquac" in fn.name:
-                length = "model.tau.n"
-            base = scalar if "pressure" in fn.name else "double"
-            body += [f"const size_t work_count = {length};",
-                     f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
-        if name == "out":
-            args.append(f"({scalar} *)mxGetData(res[0])")
-        elif name in ins and typ.startswith("const rm_activity_"):
-            args.append(f"&{name}")
-        elif name.endswith("_len"):
-            args.append(name[:-4] + "_count")
-        elif typ.startswith("rm_activity_callback"):
-            args.append(f"rm_mex_callback{suffix}")
-        elif "pressure" in fn.name and name in {"x", "y"} and not param.startswith("const"):
-            args.append(f"({scalar} *)mxGetData(res[1])")
-        elif name == "work" or param.startswith("const"):
-            args.append(name)
-        else:
-            args.append(f"({scalar})rm_mex_scalar(args[{ins.index(name)}])")
-    if "pressure" in fn.name:
-        body += ["mxArray *previous = rm_mex_handle;", "rm_mex_handle = handle;"]
+        body += [f"const size_t {phase}_count = psat_count;"]
+    for i in range(outputs(fn)):
+        length = count if i else "out_count"
+        body.append(f"res[{i}] = mxCreateNumericMatrix((mwSize){length}, 1, "
+                    f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);")
+    if pressure:
+        body += ["mxArray *previous = rm_mex_handle;",
+                 f"rm_mex_handle = mxDuplicateArray(args[{names(fn).index('ln_gamma')}]);"]
+    args = [array_argument(p, fn, scalar, suffix) for p in fn.params[:-1]]
     body.append(f"const int32_t code = rm_activity_{fn.name}{suffix}({', '.join(args)}, &detail);")
-    if "pressure" in fn.name:
-        body += ["rm_mex_handle = previous;", "mxDestroyArray(handle);"]
+    if pressure:
+        body += ["mxDestroyArray(rm_mex_handle);", "rm_mex_handle = previous;"]
     body += ["rm_mex_free(&arena);", "if (code != 0) { rm_mex_fail(code, &detail); }"]
-    return "\n".join([f"static void rm_mex_{fn.name}{suffix}_array(mxArray **res, "
-                      "const mxArray *const *args)", "{"] + ["    " + b for b in body] + ["}"])
+    return "\n".join([(f"static void rm_mex_{fn.name}{suffix}_array(mxArray **res, "
+                       "const mxArray *const *args)"), "{"] + ["    " + b for b in body] + ["}"])
+
+
+def callbacks() -> list[str]:
+    """Emit both typed callback bridges without a function-defining macro."""
+    return [f"""static {scalar} rm_mex_callback{suffix}(const {scalar} *x, size_t n, {scalar} *out)
+{{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, {cls}, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof({scalar}));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) {{ return {nan}; }}
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {{
+        for (size_t i = 0; i < n; i++) {{ out[i] = {cast}rm_mex_get(result, i); }}
+    }}
+    mxDestroyArray(result);
+    return valid ? 0 : {nan};
+}}""" for scalar, suffix, cls, cast, nan in
+            [("double", "", "mxDOUBLE_CLASS", "", "(double)NAN"),
+             ("float", "_f32", "mxSINGLE_CLASS", "(float)", "NAN")]]
 
 
 def table(bound: list[Fn]) -> str:
@@ -226,6 +231,7 @@ def table(bound: list[Fn]) -> str:
         "    void (*array32)(mxArray **, const mxArray *const *);",
         "} rm_mex_entry;",
     ]
+    out += callbacks()
     for fn in bound:
         if fn.complex:
             out.append(array_call(fn, ""))

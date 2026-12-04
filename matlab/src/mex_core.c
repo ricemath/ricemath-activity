@@ -60,6 +60,7 @@ static void *rm_mex_alloc(rm_mex_arena *arena, size_t n, size_t width)
 {
     if (arena->count == 32 || n > (size_t)PTRDIFF_MAX / width) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "buffer size is too large");
+        return NULL;
     }
     void *p = mxCalloc(n == 0 ? 1 : n, width);
     arena->items[arena->count++] = p;
@@ -110,23 +111,6 @@ static mxArray *rm_mex_invoke(mxArray *input)
     if (status != 0) { return NULL; }
     return result;
 }
-#define RM_MEX_CALLBACK(SUFFIX, TYPE, CLASS) \
-static TYPE rm_mex_callback##SUFFIX(const TYPE *x, size_t n, TYPE *out) \
-{ \
-    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, CLASS, mxREAL); \
-    (void)memcpy(mxGetData(input), x, n * sizeof(TYPE)); \
-    mxArray *result = rm_mex_invoke(input); \
-    if (result == NULL) { return (TYPE)NAN; } \
-    const int valid = rm_mex_is_real(result) && !mxIsSparse(result) \
-        && mxGetNumberOfElements(result) == n; \
-    if (valid) { \
-        for (size_t i = 0; i < n; i++) { out[i] = (TYPE)rm_mex_get(result, i); } \
-    } \
-    mxDestroyArray(result); \
-    return valid ? (TYPE)0 : (TYPE)NAN; \
-}
-RM_MEX_CALLBACK(, double, mxDOUBLE_CLASS)
-RM_MEX_CALLBACK(_f32, float, mxSINGLE_CLASS)
 #include "ricemath_activity_mex_table.h"
 
 static int rm_mex_single(const mxArray *a)
@@ -205,6 +189,19 @@ static void rm_mex_run32(const rm_mex_entry *e, mxArray *const *res, size_t nres
     }
 }
 
+static void rm_mex_arrays(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
+                          const mxArray *const *args)
+{
+    int any_single = 0;
+        mxArray *res[2] = {NULL, NULL};
+        for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
+        if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
+        for (size_t j = 0; j < e->nout; j++) {
+            if (j == 0 || j < (size_t)nlhs) { plhs[j] = res[j]; }
+            else { mxDestroyArray(res[j]); }
+        }
+ }
+
 static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
                          const mxArray *const *args)
 {
@@ -215,16 +212,7 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     if (nlhs < 0 || (size_t)nlhs > e->nout) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s returns at most %d outputs", e->name, (int)e->nout);
     }
-    if (e->array64 != NULL) {
-        mxArray *res[2] = {NULL, NULL};
-        for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
-        if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
-        for (size_t j = 0; j < e->nout; j++) {
-            if (j == 0 || j < (size_t)nlhs) { plhs[j] = res[j]; }
-            else { mxDestroyArray(res[j]); }
-        }
-        return;
-    }
+    if (e->array64 != NULL) { rm_mex_arrays(e, nlhs, plhs, nin, args); return; }
     for (size_t i = 0; i < nin; i++) {
         if (!rm_mex_is_real(args[i]) || mxIsSparse(args[i])) {
             mexErrMsgIdAndTxt(RM_MEX_INVALID, "inputs must be real double or single arrays");
