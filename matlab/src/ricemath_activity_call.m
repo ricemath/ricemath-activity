@@ -1,6 +1,7 @@
 function varargout = ricemath_activity_call(name, varargin)
     % RICEMATH_ACTIVITY_CALL Call one function of the MEX gateway.
-    %   [a, b] = ricemath_activity_call(name, arg1, arg2, ...)
+    %   [result, err] = ricemath_activity_call(name, arg1, arg2, ...)
+    %   [first, second, err] = ricemath_activity_call(name, arg1, arg2, ...)
     %
     % This is a plain function on the path (not in a private folder), because Octave does not
     % find private functions of a namespace folder. The wrappers of ricemath.activity call it.
@@ -9,7 +10,10 @@ function varargout = ricemath_activity_call(name, varargin)
     %   name: character vector, a function name of the gateway or the command 'version'
     %   varargin: real double or single arrays
     % Outputs:
-    %   varargout: the results of the gateway, shaped like the inputs
+    %   varargout: the results of the gateway, shaped like the inputs; an extra final
+    %   output returns [] on success or a struct with the full C status, kind_name,
+    %   message, field, reason and only the numeric detail fields marked present.
+    %   A C error empties every result. Pair functions retain their two result outputs.
     % Errors: ricemath:activity:<kind name> for a C status, with the detail text of the library.
     %
     % Copyright (c) 2026 Kevin J. Rice
