@@ -365,7 +365,12 @@ fi
 step "XLL: clang-tidy and cppcheck"
 if xll_ready; then
   if have clang-tidy; then
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -Icapi/include -Iexcel-xll/src -idirafter /usr/x86_64-w64-mingw32/include
+    XLL_SYSTEM="-idirafter /usr/x86_64-w64-mingw32/include"
+    XLL_RESOURCE_ROOT=$(dirname "$(readlink -f "$(command -v clang-tidy)")")/../lib/clang
+    for XLL_RESOURCE_INC in "$XLL_RESOURCE_ROOT"/*/include; do
+      if [ -d "$XLL_RESOURCE_INC" ]; then XLL_SYSTEM="-isystem $XLL_RESOURCE_INC -isystem /usr/x86_64-w64-mingw32/include"; break; fi
+    done
+    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -Icapi/include -Iexcel-xll/src $XLL_SYSTEM
   fi
   if have cppcheck; then
     cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
