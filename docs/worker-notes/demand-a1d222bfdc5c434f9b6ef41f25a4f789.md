@@ -26,3 +26,4 @@ Mutation progress: {'total_mutants': 91, 'caught': 87, 'missed': 1, 'timeout': 0
 Mutation progress: {'total_mutants': 102, 'caught': 97, 'missed': 1, 'timeout': 0, 'unviable': 4}; continuing verification.
 Broad scan reached 102 mutants; only documented van Laar equivalent survived. Resuming with library and affected-module suites to avoid repeated unrelated tests and doc-test builds.
 Mutation progress: {'total_mutants': None, 'caught': None, 'missed': None, 'timeout': None, 'unviable': None}; continuing verification.
+Mutation progress: {'total_mutants': 2, 'caught': 1, 'missed': 1, 'timeout': 0, 'unviable': 0}; continuing verification.
