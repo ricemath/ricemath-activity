@@ -150,7 +150,7 @@ def array_argument(param: str, fn: Fn, scalar: str, suffix: str) -> str:
         return "&" + name
     if typ.startswith("rm_activity_callback"):
         return f"rm_mex_callback{suffix}"
-    if name == "out" or ("pressure" in fn.name and name in {"x", "y"} and typ == scalar):
+    if name == "out" or ("pressure" in fn.name and name in {"x", "y"} and typ in {"double", "float"}):
         return f"({scalar} *)mxGetData(res[{int(name != 'out')}])"
     if name == "work" or param.startswith("const"):
         return name
@@ -167,7 +167,7 @@ def array_call(fn: Fn, suffix: str) -> str:
     if "gibbs" in fn.name or pressure:
         out_count = "1"
     body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
-    body += array_inputs(fn, scalar, suffix) + [f"const size_t out_count = {out_count};"]
+    body += [*array_inputs(fn, scalar, suffix), f"const size_t out_count = {out_count};"]
     lengths = {"nrtl": "2 * model.tau.n", "uniquac": "model.tau.n", "wilson": "lambda.n",
                "unifac": "3 * model.groups.r_len + model.groups.n"}
     if any(p.endswith("*work") for p in fn.params):
@@ -248,7 +248,8 @@ def table(bound: list[Fn]) -> str:
             continue
         c32 = f"rm_mex_{fn.name}_f32" if fn.f32 else "NULL"
         out.append(
-            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}, NULL, NULL}},'
+            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, '
+            f'rm_mex_{fn.name}_f64, {c32}, NULL, NULL}},'
         )
     out += [
         "};",
@@ -296,9 +297,11 @@ def wrapper(fn: Fn) -> str:
         "",
     ]
     if fn.complex:
-        lines = [line.replace("Inputs (real arrays; a scalar is broadcast, the other shapes must agree)",
+        lines = [line.replace(
+                              "Inputs (real arrays; a scalar is broadcast, the other shapes must agree)",
                               "Inputs (model structs follow the C header; slices are real vectors)")
-                 .replace("Outputs (same shape as the inputs)", "Outputs (buffers are column vectors)")
+                 .replace("Outputs (same shape as the inputs)",
+                          "Outputs (buffers are column vectors)")
                  for line in lines]
     return "\n".join(lines)
 

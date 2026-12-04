@@ -7,10 +7,10 @@ function [guarded, check] = ricemath_activity_guard(callback)
         error('ricemath:activity:invalid_input', 'callback must be a function handle');
     end
     saved = [];
-    guarded = @nInvoke;
-    check = @nFinish;
+    guarded = @Invoke;
+    check = @Finish;
 
-    function out = nInvoke(x)
+    function out = Invoke(x)
         out = NaN;
         if ~isempty(saved)
             return
@@ -27,7 +27,7 @@ function [guarded, check] = ricemath_activity_guard(callback)
         end
     end
 
-    function nFinish()
+    function Finish()
         if ~isempty(saved)
             rethrow(saved);
         end
