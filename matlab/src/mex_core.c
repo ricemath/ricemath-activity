@@ -92,6 +92,7 @@ static void *rm_mex_vector(rm_mex_arena *arena, const mxArray *a, size_t width, 
     }
     const size_t n = mxGetNumberOfElements(a);
     void *p = rm_mex_alloc(arena, n, width);
+    if (p == NULL) { return NULL; }
     for (size_t i = 0; i < n; i++) {
         const double v = rm_mex_get(a, i);
         if (kind == 2) { ((size_t *)p)[i] = rm_mex_size(v); }
