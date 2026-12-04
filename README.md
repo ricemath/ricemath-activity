@@ -139,6 +139,7 @@ A WebAssembly module and an ES-module wrapper in `wasm/` call the same core from
 The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
 
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 
 ## Python
 
