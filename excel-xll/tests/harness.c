@@ -11,8 +11,17 @@
 #include <winnls.h>
 #include "ricemath_activity.h"
 
-static const char *const names[] = {"MARGULES_LN_GAMMA", "MARGULES_GIBBS_EXCESS", "VAN_LAAR_LN_GAMMA", "VAN_LAAR_GIBBS_EXCESS"};
-static unsigned seen[4];
+#define UDF(name, id, shape, help) #id,
+static const char *const names[] = {
+#include "udf_list.h"
+};
+#undef UDF
+#define UDF(name, id, shape, help) #shape,
+static const char *const shapes[] = {
+#include "udf_list.h"
+};
+#undef UDF
+static unsigned seen[sizeof names / sizeof names[0]];
 static unsigned failures;
 static int reject_registration;
 static void check(int ok) { if (!ok) { ++failures; } }
@@ -28,17 +37,21 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count != 13) { ++failures; return 1; }
+    if (fn != xlfRegister || count < 12 || count > 15) { ++failures; return 1; }
     if (reject_registration) { return 1; }
-    check(text_is(args[2], "QBBB$"));
     check(text_is(args[6], "ricemath activity"));
-    check(text_is(args[4], "a12,a21,x1"));
     check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
     unsigned matches = 0;
-    for (size_t i = 0; i < 4; ++i) {
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
         char name[96];
         (void)snprintf(name, sizeof name, "ACTIVITY.%s", names[i]);
-        if (text_is(args[3], name)) { ++seen[i]; ++matches; }
+        if (text_is(args[3], name)) {
+            const char kind = shapes[i][0];
+            const char *type = kind == 'B' ? "QBBB$" : kind == 'L' ? "QBB$" : kind == 'W' ? "QQBQ$" : kind == 'Q' ? "QQQQBQ$" : "QQQBQ$";
+            const char *params = kind == 'B' ? "a12,a21,x1" : kind == 'L' ? "n,g" : kind == 'W' ? "lambda,t,x" : kind == 'Q' ? "r,q,tau,t,x" : kind == 'N' ? "tau,alpha,t,x" : kind == 'R' ? "v,delta,t,x" : "groups,psi,t,x";
+            check(text_is(args[2], type)); check(count == (int)strlen(type) + 8); check(text_is(args[4], params));
+            ++seen[i]; ++matches;
+        }
     }
     check(matches == 1);
     result->xltype = xltypeNum; result->val.num = 1;
@@ -112,7 +125,7 @@ int main(int argc, char **argv) {
     if (open_addin == NULL || close_addin == NULL) { return 1; }
     reject_registration = 1; check(open_addin() == 0); reject_registration = 0;
     check(open_addin() == 1);
-    for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) { check(seen[i] == 1); }
     test_functions(dll);
     failures += replay(dll, argc > 2 ? argv[2] : NULL);
     test_manager(dll);
