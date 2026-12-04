@@ -1,12 +1,12 @@
-/* Function, Excel id, argument shape, help (all quantities dimensionless). */
+/* Function, Excel id, argument shape, help with units. */
 UDF(margules_ln_gamma, MARGULES_LN_GAMMA, B2, "Margules activity logarithms for a binary mixture.")
 UDF(margules_gibbs_excess, MARGULES_GIBBS_EXCESS, B1, "Margules excess Gibbs energy for a binary mixture.")
 UDF(van_laar_ln_gamma, VAN_LAAR_LN_GAMMA, B2, "Van Laar activity logarithms for a binary mixture.")
 UDF(van_laar_gibbs_excess, VAN_LAAR_GIBBS_EXCESS, B1, "Van Laar excess Gibbs energy for a binary mixture.")
-UDF(margules_ln_gamma_dx, MARGULES_LN_GAMMA_DX, B2, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
-UDF(margules_stability, MARGULES_STABILITY, B1, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
-UDF(van_laar_ln_gamma_dx, VAN_LAAR_LN_GAMMA_DX, B2, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
-UDF(van_laar_stability, VAN_LAAR_STABILITY, B1, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
+UDF(margules_ln_gamma_dx, MARGULES_LN_GAMMA_DX, B2, "Binary logarithm derivatives with respect to mole fraction; dimensionless.")
+UDF(margules_stability, MARGULES_STABILITY, B1, "Binary stability measure; dimensionless.")
+UDF(van_laar_ln_gamma_dx, VAN_LAAR_LN_GAMMA_DX, B2, "Binary logarithm derivatives with respect to mole fraction; dimensionless.")
+UDF(van_laar_stability, VAN_LAAR_STABILITY, B1, "Binary stability measure; dimensionless.")
 UDF(nrtl_ln_gamma_dn, NRTL_LN_GAMMA_DN, ND, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
 UDF(nrtl_ln_gamma, NRTL_LN_GAMMA, NN, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
 UDF(nrtl_gibbs_excess, NRTL_GIBBS_EXCESS, NG, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
