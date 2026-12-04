@@ -50,3 +50,4 @@ Final verification: {'total_mutants': 139, 'caught': 137, 'missed': 1, 'timeout'
 Final verification: {'total_mutants': 7, 'caught': 7, 'missed': 0, 'timeout': 0, 'unviable': 0}; five minutes remain; gate green.
 Final targeted proof: 9 tested, 5 caught, 4 equivalent survivors, zero timeouts; all eight requested cases verified. Broad scan interrupted after completed binary and NRTL sweeps; final gate rerun follows.
 Final gate after targeted mutation proof still running; no code changes remain; full sweep limitation recorded in mutation report.
+Finished: final gate exits 0 with GATE GREEN; all eight requested mutants verified (four caught, four equivalent), plus NRTL multiply-to-add caught. Production source unchanged; full 574-mutant sweep remains limited by session time.
