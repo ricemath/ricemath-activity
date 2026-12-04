@@ -111,11 +111,16 @@ function checkManifest() {
   xml(text);
   if (!/<Id>[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}<\/Id>/i.test(text))
     fail("Invalid manifest GUID");
-  if (!text.includes('<bt:String id="Namespace" DefaultValue="ACTIVITY"'))
+  if (
+    !text.includes('<Namespace resid="Namespace"') ||
+    !text.includes('<bt:String id="Namespace" DefaultValue="ACTIVITY"')
+  )
     fail("Expected namespace ACTIVITY");
   const version = JSON.parse(read("excel/package.json")).version + ".0";
   if (!text.includes(`<Version>${version}</Version>`)) fail("Manifest Version mismatch");
-  const resources = [...text.matchAll(/(?:DefaultValue|SourceLocation)="(https:[^"]+)"/g)];
+  const resources = [
+    ...text.matchAll(/<(?:bt:Url|SourceLocation)\b[^>]*\bDefaultValue="([^"]+)"/g),
+  ];
   for (const [, resource] of resources) {
     const url = new URL(resource);
     const path = url.pathname.slice(1);
