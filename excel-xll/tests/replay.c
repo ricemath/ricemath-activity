@@ -32,6 +32,9 @@ static size_t wire_list(const double *a, size_t length, size_t *pos) {
     if ((double)n != a[*pos]) { return SIZE_MAX; }
     ++*pos; size_t start = *pos; *pos += n; return start;
 }
+static int wire_lists(const double *a, size_t length, size_t *pos, size_t n) {
+    for (size_t i = 0; i < n; ++i) { if (wire_list(a, length, pos) == SIZE_MAX) { return 0; } } return 1;
+}
 static size_t replay_parts(size_t id, const double *a, size_t length, XLOPER12 *data, XLOPER12 *parts, size_t *tail) {
     size_t count = 0; size_t pos = 0;
     int regular = (id >= 10 && id <= 13) || id == 24 || id == 25;
@@ -45,12 +48,12 @@ static size_t replay_parts(size_t id, const double *a, size_t length, XLOPER12 *
     }
     if (groups) {
         pos = 2;
-        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return SIZE_MAX; } }
+        if (!wire_lists(a, length, &pos, 4)) { return SIZE_MAX; }
         parts[count++] = replay_slice(data, 0, pos);
     }
     if (!regular) {
         size_t start = pos; ++pos;
-        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return SIZE_MAX; } }
+        if (!wire_lists(a, length, &pos, 4)) { return SIZE_MAX; }
         parts[count++] = replay_slice(data, start, pos - start);
     }
     if (id == 6 || id == 7 || id == 23) {
