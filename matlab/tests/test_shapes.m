@@ -1,9 +1,5 @@
-function test_shapes()
-    % TEST_SHAPES Slice, buffer and callback wrapper tests, run with test().
-    % Copyright (c) 2026 Kevin J. Rice
-    error('ricemath:test', 'run this file with test()');
-end
-
+% TEST_SHAPES Slice, buffer and callback wrapper tests, run with test().
+% Copyright (c) 2026 Kevin J. Rice
 %!function [names, models] = cases()
 %!  interaction = struct('n', 2, 'a', [0 .2 .4 0], 'b', [], 'e', [], 'f', []);
 %!  nrtl = struct('tau', interaction, 'alpha', [0 .3 .3 0]);
@@ -24,7 +20,6 @@ end
 %!            regular, regular, unifac, unifac, unifac, unifac, nrtl, regular, regular, ...
 %!            uniquac, [], []};
 %!endfunction
-
 %!test
 %! % Expected hex bits from one run of each Rust function through its C export,
 %! % using the invented inputs in cases(), t=300, x=[.3 .7], psat=[2 3], ideal callback.
@@ -66,7 +61,6 @@ end
 %!   assert(upper(num2hex(actual)), expected{k});
 %!   assert(class(small), 'single');
 %! end
-
 %!test
 %! [names, models] = cases();
 %! for k = 1:numel(names)
@@ -83,7 +77,6 @@ end
 %!   end_try_catch
 %!   assert(id, 'ricemath:activity:invalid_input');
 %! end
-
 %!test
 %! for name = {'bubble_pressure', 'dew_pressure'}
 %!   fn = str2func(['ricemath.activity.' name{1}]);
@@ -96,7 +89,6 @@ end
 %!   end_try_catch
 %!   assert(id, 'user:failure');
 %! end
-
 %!test
 %! for callback = {@(x) 1, @(x) [1i; 0], @(x) ones(2, 2), @(x) sparse([0; 0])}
 %!   try
