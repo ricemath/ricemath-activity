@@ -225,9 +225,9 @@ static int32_t rm_mex_scalars(const rm_mex_entry *e, mxArray **res, size_t nres,
                                        single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     }
     if (single) {
-        return rm_mex_run32(e, res, nres, args, shape.count, &detail);
+        return rm_mex_run32(e, res, nres, args, shape.count, detail);
     } else {
-        return rm_mex_run64(e, res, nres, args, shape.count, &detail);
+        return rm_mex_run64(e, res, nres, args, shape.count, detail);
     }
 }
 
