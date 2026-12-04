@@ -11,6 +11,34 @@ typedef struct {
     void (*array64)(mxArray **, const mxArray *const *);
     void (*array32)(mxArray **, const mxArray *const *);
 } rm_mex_entry;
+static double rm_mex_callback(const double *x, size_t n, double *out)
+{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, mxDOUBLE_CLASS, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof(double));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) { return (double)NAN; }
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {
+        for (size_t i = 0; i < n; i++) { out[i] = rm_mex_get(result, i); }
+    }
+    mxDestroyArray(result);
+    return valid ? 0 : (double)NAN;
+}
+static float rm_mex_callback_f32(const float *x, size_t n, float *out)
+{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, mxSINGLE_CLASS, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof(float));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) { return NAN; }
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {
+        for (size_t i = 0; i < n; i++) { out[i] = (float)rm_mex_get(result, i); }
+    }
+    mxDestroyArray(result);
+    return valid ? 0 : NAN;
+}
 static int32_t rm_mex_margules_ln_gamma_f64(const double *in, double *out,
     rm_activity_error_detail *detail)
 {
@@ -68,10 +96,10 @@ static void rm_mex_wilson_ln_gamma_array(mxArray **res, const mxArray *const *ar
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = lambda.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_wilson_ln_gamma(&lambda, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_wilson_ln_gamma(&lambda, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -92,9 +120,9 @@ static void rm_mex_wilson_ln_gamma_f32_array(mxArray **res, const mxArray *const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = lambda.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_wilson_ln_gamma_f32(&lambda, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -117,7 +145,7 @@ static void rm_mex_wilson_gibbs_excess_array(mxArray **res, const mxArray *const
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_wilson_gibbs_excess(&lambda, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    const int32_t code = rm_activity_wilson_gibbs_excess(&lambda, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -162,10 +190,10 @@ static void rm_mex_nrtl_ln_gamma_array(mxArray **res, const mxArray *const *args
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 2 * model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_nrtl_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -188,9 +216,9 @@ static void rm_mex_nrtl_ln_gamma_f32_array(mxArray **res, const mxArray *const *
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 2 * model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_nrtl_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -215,7 +243,7 @@ static void rm_mex_nrtl_gibbs_excess_array(mxArray **res, const mxArray *const *
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_nrtl_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    const int32_t code = rm_activity_nrtl_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -264,10 +292,10 @@ static void rm_mex_uniquac_ln_gamma_array(mxArray **res, const mxArray *const *a
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_uniquac_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -292,9 +320,9 @@ static void rm_mex_uniquac_ln_gamma_f32_array(mxArray **res, const mxArray *cons
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_uniquac_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -321,7 +349,7 @@ static void rm_mex_uniquac_gibbs_excess_array(mxArray **res, const mxArray *cons
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_uniquac_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    const int32_t code = rm_activity_uniquac_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -364,7 +392,7 @@ static void rm_mex_regular_ln_gamma_array(mxArray **res, const mxArray *const *a
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    const int32_t code = rm_activity_regular_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -398,7 +426,7 @@ static void rm_mex_regular_gibbs_excess_array(mxArray **res, const mxArray *cons
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    const int32_t code = rm_activity_regular_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -432,7 +460,7 @@ static void rm_mex_regular_flory_huggins_ln_gamma_array(mxArray **res, const mxA
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -466,7 +494,7 @@ static void rm_mex_regular_flory_huggins_gibbs_excess_array(mxArray **res, const
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_flory_huggins_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    const int32_t code = rm_activity_regular_flory_huggins_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -514,10 +542,10 @@ static void rm_mex_unifac_ln_gamma_array(mxArray **res, const mxArray *const *ar
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_unifac_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -548,9 +576,9 @@ static void rm_mex_unifac_ln_gamma_f32_array(mxArray **res, const mxArray *const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -582,10 +610,10 @@ static void rm_mex_unifac_gibbs_excess_array(mxArray **res, const mxArray *const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_unifac_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -616,9 +644,9 @@ static void rm_mex_unifac_gibbs_excess_f32_array(mxArray **res, const mxArray *c
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -650,10 +678,10 @@ static void rm_mex_unifac_dortmund_ln_gamma_array(mxArray **res, const mxArray *
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_unifac_dortmund_ln_gamma(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -684,9 +712,9 @@ static void rm_mex_unifac_dortmund_ln_gamma_f32_array(mxArray **res, const mxArr
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -718,10 +746,10 @@ static void rm_mex_unifac_dortmund_gibbs_excess_array(mxArray **res, const mxArr
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_unifac_dortmund_gibbs_excess(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -752,9 +780,9 @@ static void rm_mex_unifac_dortmund_gibbs_excess_f32_array(mxArray **res, const m
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 3 * model.groups.r_len + model.groups.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -826,10 +854,10 @@ static void rm_mex_nrtl_ln_gamma_dn_array(mxArray **res, const mxArray *const *a
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = 2 * model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_nrtl_ln_gamma_dn(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -852,9 +880,9 @@ static void rm_mex_nrtl_ln_gamma_dn_f32_array(mxArray **res, const mxArray *cons
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count * x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = 2 * model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_nrtl_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -872,7 +900,7 @@ static void rm_mex_regular_ln_gamma_dn_array(mxArray **res, const mxArray *const
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_ln_gamma_dn(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    const int32_t code = rm_activity_regular_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -906,7 +934,7 @@ static void rm_mex_regular_flory_huggins_ln_gamma_dn_array(mxArray **res, const 
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma_dn(&model, (double)rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -948,10 +976,10 @@ static void rm_mex_uniquac_ln_gamma_dn_array(mxArray **res, const mxArray *const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
-    const int32_t code = rm_activity_uniquac_ln_gamma_dn(&model, (double)rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -976,9 +1004,9 @@ static void rm_mex_uniquac_ln_gamma_dn_f32_array(mxArray **res, const mxArray *c
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count * x_count;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = model.tau.n;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_uniquac_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
@@ -991,16 +1019,15 @@ static void rm_mex_bubble_pressure_array(mxArray **res, const mxArray *const *ar
     const double *psat = rm_mex_vector(&arena, args[0], sizeof(double), 0);
     const size_t x_count = mxGetNumberOfElements(args[1]);
     const double *x = rm_mex_vector(&arena, args[1], sizeof(double), 0);
-    mxArray *handle = mxDuplicateArray(args[2]);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t y_count = psat_count;
-    res[1] = mxCreateNumericMatrix((mwSize)y_count, 1, mxDOUBLE_CLASS, mxREAL);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxDOUBLE_CLASS, mxREAL);
     mxArray *previous = rm_mex_handle;
-    rm_mex_handle = handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
     const int32_t code = rm_activity_bubble_pressure(psat, psat_count, x, x_count, rm_mex_callback, (double *)mxGetData(res[1]), y_count, (double *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
     rm_mex_handle = previous;
-    mxDestroyArray(handle);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -1012,16 +1039,15 @@ static void rm_mex_bubble_pressure_f32_array(mxArray **res, const mxArray *const
     const float *psat = rm_mex_vector(&arena, args[0], sizeof(float), 1);
     const size_t x_count = mxGetNumberOfElements(args[1]);
     const float *x = rm_mex_vector(&arena, args[1], sizeof(float), 1);
-    mxArray *handle = mxDuplicateArray(args[2]);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t y_count = psat_count;
-    res[1] = mxCreateNumericMatrix((mwSize)y_count, 1, mxSINGLE_CLASS, mxREAL);
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxSINGLE_CLASS, mxREAL);
     mxArray *previous = rm_mex_handle;
-    rm_mex_handle = handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
     const int32_t code = rm_activity_bubble_pressure_f32(psat, psat_count, x, x_count, rm_mex_callback_f32, (float *)mxGetData(res[1]), y_count, (float *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
     rm_mex_handle = previous;
-    mxDestroyArray(handle);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -1033,18 +1059,17 @@ static void rm_mex_dew_pressure_array(mxArray **res, const mxArray *const *args)
     const double *psat = rm_mex_vector(&arena, args[0], sizeof(double), 0);
     const size_t y_count = mxGetNumberOfElements(args[1]);
     const double *y = rm_mex_vector(&arena, args[1], sizeof(double), 0);
-    mxArray *handle = mxDuplicateArray(args[2]);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
-    const size_t x_count = psat_count;
-    res[1] = mxCreateNumericMatrix((mwSize)x_count, 1, mxDOUBLE_CLASS, mxREAL);
     const size_t work_count = psat_count;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    const size_t x_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxDOUBLE_CLASS, mxREAL);
     mxArray *previous = rm_mex_handle;
-    rm_mex_handle = handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
     const int32_t code = rm_activity_dew_pressure(psat, psat_count, y, y_count, rm_mex_callback, work, work_count, (double *)mxGetData(res[1]), x_count, (double *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
     rm_mex_handle = previous;
-    mxDestroyArray(handle);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
@@ -1056,18 +1081,17 @@ static void rm_mex_dew_pressure_f32_array(mxArray **res, const mxArray *const *a
     const float *psat = rm_mex_vector(&arena, args[0], sizeof(float), 1);
     const size_t y_count = mxGetNumberOfElements(args[1]);
     const float *y = rm_mex_vector(&arena, args[1], sizeof(float), 1);
-    mxArray *handle = mxDuplicateArray(args[2]);
     const size_t out_count = 1;
-    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
-    const size_t x_count = psat_count;
-    res[1] = mxCreateNumericMatrix((mwSize)x_count, 1, mxSINGLE_CLASS, mxREAL);
     const size_t work_count = psat_count;
     float *work = rm_mex_alloc(&arena, work_count, sizeof(float));
+    const size_t x_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxSINGLE_CLASS, mxREAL);
     mxArray *previous = rm_mex_handle;
-    rm_mex_handle = handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
     const int32_t code = rm_activity_dew_pressure_f32(psat, psat_count, y, y_count, rm_mex_callback_f32, work, work_count, (float *)mxGetData(res[1]), x_count, (float *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
     rm_mex_handle = previous;
-    mxDestroyArray(handle);
     rm_mex_free(&arena);
     if (code != 0) { rm_mex_fail(code, &detail); }
 }
