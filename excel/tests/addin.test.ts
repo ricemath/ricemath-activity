@@ -66,6 +66,8 @@ await test("Given invalid manifest resources or XML, when validated, then the ch
     original.replace("/excel/src/functions.html", "/missing.html"),
     original.replace("</OfficeApp>", "</Wrong>"),
     original.replace("0.1.0.0", "0.2.0.0"),
+    original + "<",
+    original.replace('<Namespace resid="Namespace"', '<Namespace resid="Page.Url"'),
   ]) {
     writeFileSync(file("manifest.xml"), changed);
     const result = run("check-manifest");
