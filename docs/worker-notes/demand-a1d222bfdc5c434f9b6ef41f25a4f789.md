@@ -44,3 +44,4 @@ Mutation progress: {'total_mutants': 56, 'caught': 55, 'missed': 1, 'timeout': 0
 Mutation progress: {'total_mutants': 70, 'caught': 69, 'missed': 1, 'timeout': 0, 'unviable': 0}; rerunning final gate after boundary test enhancement.
 Mutation progress: {'total_mutants': 89, 'caught': 88, 'missed': 1, 'timeout': 0, 'unviable': 0}; rerunning final gate after boundary test enhancement.
 Mutation progress: {'total_mutants': 108, 'caught': 107, 'missed': 1, 'timeout': 0, 'unviable': 0}; rerunning final gate after boundary test enhancement.
+About five minutes remain. Final scope comparison confirms tests-only source changes; complete gate passed twice. Will finish targeted proof and record any broad-scan limit.
