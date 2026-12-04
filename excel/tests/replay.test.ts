@@ -11,10 +11,9 @@ const wasm = process.env.RICEMATH_ACTIVITY_WASM;
 assert.ok(wasm, "RICEMATH_ACTIVITY_WASM must name the wasm module");
 const activity = await load(readFileSync(wasm));
 setEngine(activity);
-const bindings = functions as unknown as Record<
-  string,
-  (...args: (number | number[][])[]) => number | string | number[][]
->;
+type Binding = (...args: (number | number[][])[]) => number | string | number[][];
+const bindings = functions as unknown as Record<string, Binding>;
+const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
 const names = activity.functionNames.filter((name) => !/^(bubble|dew)_pressure$/.test(name));
 await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
   for (const member of Object.keys(activity.f64).filter(
@@ -22,12 +21,7 @@ await test("Given wrapper members, when inspected, then each non-callback has a 
   )) {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
-    assert.ok(
-      readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8").includes(
-        `@customfunction ${name.toUpperCase()}\n`,
-      ),
-      member,
-    );
+    assert.ok(source.includes(`@customfunction ${name.toUpperCase()}\n`), member);
   }
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
@@ -51,8 +45,7 @@ await test("Given native results, when replayed, then every bound f64 line has e
       continue;
     }
     seen.add(name);
-    const invoke = (): number | string | number[][] =>
-      fn(...argumentsFor(name, numbers(args ?? "-")));
+    const invoke = (): ReturnType<Binding> => fn(...argumentsFor(name, numbers(args ?? "-")));
     if (Number(status) === 0) {
       const value = invoke();
       const flat = Array.isArray(value) ? value.flat() : [value];
