@@ -112,7 +112,7 @@ grep() {
   for (const comment of ["", "// eslint-" + "disable-next-line rule -- documented reason"]) {
     const result = spawnSync("bash", ["-c", prelude + section], {
       encoding: "utf8",
-      env: { ...process.env, CANDIDATE: comment },
+      env: { ...process.env, CANDIDATE: comment ? `excel/src/example.ts:7:${comment}` : "" },
       timeout: 5000,
     });
     assert.equal(result.status, 0, result.stderr);
