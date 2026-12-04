@@ -197,7 +197,8 @@ def array_call(fn: Fn, suffix: str) -> str:
         body += ["mxDestroyArray(rm_mex_handle);", "rm_mex_handle = previous;"]
     body += ["rm_mex_free(&arena);", "return code;"]
     return "\n".join([(f"static int32_t rm_mex_{fn.name}{suffix}_array(mxArray **res, "
-                       "const mxArray *const *args, rm_activity_error_detail *detail)"), "{"] + ["    " + b for b in body] + ["}"])
+                       "const mxArray *const *args, rm_activity_error_detail *detail)"), "{"]
+                     + ["    " + b for b in body] + ["}"])
 
 
 def callbacks() -> list[str]:
@@ -301,7 +302,8 @@ def wrapper(fn: Fn) -> str:
         "% An extra final output returns err instead of throwing for a C status.",
         "%",
         COPYRIGHT,
-        f"    [varargout{{1:max(nargout, 1)}}] = ricemath_activity_call('{fn.name}', {', '.join(args)});",
+        (f"    [varargout{{1:max(nargout, 1)}}] = ricemath_activity_call('{fn.name}', "
+         f"{', '.join(args)});"),
         "end",
         "",
     ]
