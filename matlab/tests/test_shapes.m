@@ -61,12 +61,15 @@ end
 %!   if isempty(models{k})
 %!     [p, fractions] = fn([2 3], [.3 .7], @(x) zeros(size(x)));
 %!     actual = [p; fractions];
+%!     small = fn(single([2 3]), [.3 .7], @(x) zeros(size(x)));
 %!     assert(size(fractions), [2 1]);
 %!   else
 %!     actual = fn(models{k}, 300, [.3 .7]);
 %!     assert(size(actual, 2), 1);
+%!     small = fn(models{k}, single(300), [.3 .7]);
 %!   end
 %!   assert(upper(num2hex(actual)), expected{k});
+%!   assert(class(small), 'single');
 %! end
 
 %!test
@@ -98,3 +101,15 @@ end
 %!   end_try_catch
 %!   assert(id, 'user:failure');
 %! end
+
+%!test
+%! for callback = {@(x) 1, @(x) [1i; 0], @(x) ones(2, 2), @(x) sparse([0; 0])}
+%!   id = '';
+%!   try
+%!     ricemath.activity.bubble_pressure([2 3], [.3 .7], callback{1});
+%!   catch err
+%!     id = err.identifier;
+%!   end_try_catch
+%!   assert(id, 'ricemath:activity:callback');
+%! end
+%! assert(ricemath.activity.bubble_pressure(2, 1, @(x) 0), 2);

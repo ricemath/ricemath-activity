@@ -2,7 +2,7 @@ function out = regular_ln_gamma(model, t, x)
 % REGULAR_LN_GAMMA Regular solution activity logarithms (no unit), t in K.
 %   out = ricemath.activity.regular_ln_gamma(model, t, x)
 %
-% Inputs (model structs follow the C header; slices are real vectors):
+% Inputs (model structs match the C header; slices are real vectors):
 %   model: real number
 %   t: real number
 %   x: real number

@@ -17,10 +17,12 @@ function [guarded, check] = ricemath_activity_guard(callback)
         end
         try
             out = callback(x);
-            if ~isnumeric(out) || ~isreal(out) || ~isvector(out) || numel(out) ~= numel(x)
+            if ~isnumeric(out) || ~isreal(out) || issparse(out) ...
+                    || ~isvector(out) || numel(out) ~= numel(x)
                 error('ricemath:activity:callback', ...
                       'callback must return one real value per component');
             end
+            out = cast(out, class(x));
         catch err
             saved = err;
             out = NaN;

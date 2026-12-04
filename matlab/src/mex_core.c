@@ -116,7 +116,7 @@ static mxArray *rm_mex_invoke(mxArray *input)
 static int rm_mex_single(const mxArray *a)
 {
     if (mxIsSingle(a)) { return 1; }
-    if (mxIsStruct(a)) {
+    if (mxIsStruct(a) && mxGetNumberOfElements(a) > 0) {
         for (int i = 0; i < mxGetNumberOfFields(a); i++) {
             const mxArray *field = mxGetFieldByNumber(a, 0, i);
             if (field != NULL && rm_mex_single(field)) { return 1; }
@@ -193,14 +193,12 @@ static void rm_mex_arrays(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_
                           const mxArray *const *args)
 {
     int any_single = 0;
-        mxArray *res[2] = {NULL, NULL};
-        for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
-        if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
-        for (size_t j = 0; j < e->nout; j++) {
-            if (j == 0 || j < (size_t)nlhs) { plhs[j] = res[j]; }
-            else { mxDestroyArray(res[j]); }
-        }
- }
+    mxArray *res[2] = {NULL, NULL};
+    for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
+    if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
+    plhs[0] = res[0];
+    if (nlhs > 1) { plhs[1] = res[1]; } else if (res[1] != NULL) { mxDestroyArray(res[1]); }
+}
 
 static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
                          const mxArray *const *args)

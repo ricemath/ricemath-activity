@@ -150,7 +150,8 @@ def array_argument(param: str, fn: Fn, scalar: str, suffix: str) -> str:
         return "&" + name
     if typ.startswith("rm_activity_callback"):
         return f"rm_mex_callback{suffix}"
-    if name == "out" or ("pressure" in fn.name and name in {"x", "y"} and typ in {"double", "float"}):
+    phase = "pressure" in fn.name and name in {"x", "y"} and typ in {"double", "float"}
+    if name == "out" or phase:
         return f"({scalar} *)mxGetData(res[{int(name != 'out')}])"
     if name == "work" or param.startswith("const"):
         return name
@@ -275,12 +276,16 @@ def wrapper(fn: Fn) -> str:
         f"% {fn.name.upper()} {doc}.",
         f"%   {lhs} = ricemath.activity.{fn.name}({', '.join(args)})",
         "%",
-        "% Inputs (real arrays; a scalar is broadcast, the other shapes must agree):",
+        ("% Inputs (model structs match the C header; slices are real vectors):" if fn.complex
+         else "% Inputs (real arrays; a scalar is broadcast, the other shapes must agree):"),
     ]
     lines += [f"%   {a}: {UNITS.get(a, 'real number')}" for a in args]
-    lines += ["% Outputs (same shape as the inputs):"]
+    lines += ["% Outputs (buffers are column vectors):" if fn.complex
+              else "% Outputs (same shape as the inputs):"]
     if fn.params[-2].startswith("size_t"):
         lines.append("%   out: scratch entries, double")
+    elif fn.complex and len(outs) == 2:
+        lines += ["%   out: pressure in the caller unit", "%   fractions: phase mole fractions"]
     elif len(outs) == 2:
         lines += ["%   first: value for component 1, dimensionless"]
         lines += ["%   second: value for component 2, dimensionless"]
@@ -296,13 +301,6 @@ def wrapper(fn: Fn) -> str:
         "end",
         "",
     ]
-    if fn.complex:
-        lines = [line.replace(
-                              "Inputs (real arrays; a scalar is broadcast, the other shapes must agree)",
-                              "Inputs (model structs follow the C header; slices are real vectors)")
-                 .replace("Outputs (same shape as the inputs)",
-                          "Outputs (buffers are column vectors)")
-                 for line in lines]
     return "\n".join(lines)
 
 

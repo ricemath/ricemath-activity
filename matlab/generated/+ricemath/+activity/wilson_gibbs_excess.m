@@ -2,7 +2,7 @@ function out = wilson_gibbs_excess(lambda, t, x)
 % WILSON_GIBBS_EXCESS Wilson excess Gibbs energy gE/(R t) (no unit), t in K.
 %   out = ricemath.activity.wilson_gibbs_excess(lambda, t, x)
 %
-% Inputs (model structs follow the C header; slices are real vectors):
+% Inputs (model structs match the C header; slices are real vectors):
 %   lambda: real number
 %   t: real number
 %   x: real number
