@@ -148,7 +148,6 @@ The `Math::RiceMath::Activity` dist in `perl/` uses FFI::Platypus to call the C 
 It is not on CPAN; see [docs/perl.md](docs/perl.md).
 
 - MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
-
 ## Citations and licence
 
 The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
