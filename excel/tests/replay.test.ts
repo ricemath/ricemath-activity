@@ -27,12 +27,9 @@ function checkBindings(available: Record<string, Binding | undefined>): void {
 }
 await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
   checkBindings(bindings);
-  assert.throws(
-    () => {
-      checkBindings({ ...bindings, nrtl_ln_gamma: undefined });
-    },
-    /missing custom function for nrtlLnGamma/,
-  );
+  assert.throws(() => {
+    checkBindings({ ...bindings, nrtl_ln_gamma: undefined });
+  }, /missing custom function for nrtlLnGamma/);
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
   assert.deepEqual(numbers("-"), []);
