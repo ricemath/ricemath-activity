@@ -192,7 +192,7 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *nam
     size_t length = strlen(type); if (length < 4 || length > 7) { return 0; }
     int count = (int)length + 8; args[0] = module;
     for (int i = 0; i < count - 1; ++i) { text_operand(&operands[i + 1], buffers[i], i < 9 ? texts[i] : help); args[i + 1] = &operands[i + 1]; }
-    operands[5].xltype = xltypeNum; operands[5].val.num = 1;
+    args[5] = &operands[5]; args[5]->xltype = xltypeNum; args[5]->val.num = 1;
     return Excel12v(xlfRegister, &registration, count, args) == xlretSuccess && registration.xltype == xltypeNum;
 }
 int WINAPI xlAutoOpen(void) {
