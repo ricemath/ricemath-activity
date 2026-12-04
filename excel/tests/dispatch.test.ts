@@ -112,7 +112,12 @@ grep() {
   for (const comment of ["", "// eslint-" + "disable-next-line rule -- documented reason"]) {
     const result = spawnSync("bash", ["-c", prelude + section], {
       encoding: "utf8",
-      env: { ...process.env, CANDIDATE: comment ? `excel/src/example.ts:7:${comment}` : "" },
+      env: {
+        ...process.env,
+        // A file cannot contain tool packages, regardless of the host's installed tools.
+        RICEMATH_JS_TOOLS: new URL("../package.json", import.meta.url).pathname,
+        CANDIDATE: comment ? `excel/src/example.ts:7:${comment}` : "",
+      },
       timeout: 5000,
     });
     assert.equal(result.status, 0, result.stderr);

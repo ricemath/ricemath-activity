@@ -310,9 +310,10 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' --include
 '; then
   echo "FAIL: eslint-disable needs a named rule and a ' -- ' reason"; exit 1
 fi
-if [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+if ! have eslint; then :
+elif [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
   echo "SKIPPED: typescript-eslint is missing; Excel eslint"
-elif have eslint; then
+else
   eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 fi
 if have prettier; then prettier --config excel/package.json --check excel; fi
