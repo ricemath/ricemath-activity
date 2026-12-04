@@ -23,3 +23,13 @@ All new expected values follow exact arithmetic, the identical-component limit,
 or the documented convergence tolerance; no fixture values were added.
 
 KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed -47 bytes)
+
+Validation: cargo-mutants 27.1.0 checked all eight listed mutations against
+`--lib --test=mutants_2_binary_unifac`: four were caught and the four documented
+equivalents survived, with no timeouts. The same run caught the additional NRTL
+scratch-length `*` to `+` mutation using the one-component boundary case.
+The full 574-mutation sweep was attempted, then resumed by module with `--iterate`
+and the affected Rust suites; it did not finish within the session time limit.
+The earlier NRTL sweep used a copy predating the one-component enhancement;
+its sole survivor (`*` to `+`) was caught by the final targeted run.
+The complete project gate passed with its final line `GATE GREEN`.
