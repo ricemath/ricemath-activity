@@ -28,7 +28,9 @@ await test("Given wrapper members, when inspected, then each non-callback has a 
   checkBindings(bindings);
   const incomplete = { ...bindings };
   delete incomplete.nrtl_ln_gamma;
-  assert.throws(() => checkBindings(incomplete), /missing custom function for nrtlLnGamma/);
+  assert.throws(() => {
+    checkBindings(incomplete);
+  }, /missing custom function for nrtlLnGamma/);
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
   assert.deepEqual(numbers("-"), []);
@@ -55,7 +57,10 @@ await test("Given native results, when replayed, then every bound f64 line has e
     if (Number(status) === 0) {
       const value = invoke();
       if (Array.isArray(value))
-        assert.ok(value.every((column) => column.length === 1), `${name} must return a column`);
+        assert.ok(
+          value.every((column) => column.length === 1),
+          `${name} must return a column`,
+        );
       const flat = Array.isArray(value) ? value.flat() : [value];
       assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${String(id)}`);
     } else {
