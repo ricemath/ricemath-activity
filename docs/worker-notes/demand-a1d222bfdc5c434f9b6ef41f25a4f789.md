@@ -39,3 +39,4 @@ Mutation progress: {'total_mutants': 63, 'caught': 57, 'missed': 3, 'timeout': 0
 Mutation progress: {'total_mutants': 8, 'caught': 7, 'missed': 1, 'timeout': 0, 'unviable': 0}; gate green; continuing per-module scan.
 Mutation progress: {'total_mutants': 28, 'caught': 27, 'missed': 1, 'timeout': 0, 'unviable': 0}; gate green; continuing per-module scan.
 Binary sweep complete: only the three documented equivalents survive. Added single-component scratch boundary already covered by a doctest, so focused NRTL suites also catch multiply-to-add.
+Mutation progress: {'total_mutants': 42, 'caught': 41, 'missed': 1, 'timeout': 0, 'unviable': 0}; rerunning final gate after boundary test enhancement.
