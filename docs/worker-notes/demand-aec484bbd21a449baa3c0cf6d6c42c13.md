@@ -17,3 +17,4 @@ The first gate stopped at Go staticcheck because its default cache directory is 
 The retry has passed Rust and C checks again and reached Go checks with a writable cache. Both mutation runs have no MISSED entries; all required test and report work is written.
 Writable cache resolved staticcheck: Go static analysis reports 0 issues. The gate is now running Go race tests and the remaining binding checks.
 - 2026-12-04T05:49:03Z launcher: no commit for 60 s; 518 s elapsed. Files changed so far: capi/tests/mutants_1_missing_error.rs, docs/mutants/capi-1-missing-error.md, docs/worker-notes/demand-aec484bbd21a449baa3c0cf6d6c42c13.md.
+Go race tests and benchmarks passed. The gate continues through its cross-build matrix; there are no test failures and no further source edits.
