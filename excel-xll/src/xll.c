@@ -1,8 +1,9 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include <windows.h>
 #include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include "ricemath_activity.h"
 
 static excel_callback callback;
