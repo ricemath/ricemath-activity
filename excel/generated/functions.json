@@ -1,0 +1,895 @@
+{
+  "functions": [
+    {
+      "id": "MARGULES_LN_GAMMA",
+      "name": "MARGULES_LN_GAMMA",
+      "description": "Margules activity logarithms for a binary mixture.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Dimensionless finite infinite-dilution logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Dimensionless finite infinite-dilution logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Dimensionless finite mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MARGULES_GIBBS_EXCESS",
+      "name": "MARGULES_GIBBS_EXCESS",
+      "description": "Margules excess Gibbs energy for a binary mixture.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Dimensionless finite infinite-dilution logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Dimensionless finite infinite-dilution logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Dimensionless finite mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VAN_LAAR_LN_GAMMA",
+      "name": "VAN_LAAR_LN_GAMMA",
+      "description": "Van Laar activity logarithms for a binary mixture.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Dimensionless finite mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_GIBBS_EXCESS",
+      "name": "VAN_LAAR_GIBBS_EXCESS",
+      "description": "Van Laar excess Gibbs energy for a binary mixture.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Dimensionless finite mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MARGULES_LN_GAMMA_DX",
+      "name": "MARGULES_LN_GAMMA_DX",
+      "description": "Margules binary composition derivatives.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless infinite-dilution logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction in [0,1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MARGULES_STABILITY",
+      "name": "MARGULES_STABILITY",
+      "description": "Margules stability.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless infinite-dilution logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction in [0,1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VAN_LAAR_LN_GAMMA_DX",
+      "name": "VAN_LAAR_LN_GAMMA_DX",
+      "description": "Van Laar binary composition derivatives.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction in [0,1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_STABILITY",
+      "name": "VAN_LAAR_STABILITY",
+      "description": "Van Laar stability.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction in [0,1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NRTL_LN_GAMMA_DN",
+      "name": "NRTL_LN_GAMMA_DN",
+      "description": "NRTL scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite nonnegative dimensionless n*n entries, row-major.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NRTL_LN_GAMMA",
+      "name": "NRTL_LN_GAMMA",
+      "description": "NRTL activity logarithms.",
+      "parameters": [
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite nonnegative dimensionless n*n entries, row-major.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NRTL_GIBBS_EXCESS",
+      "name": "NRTL_GIBBS_EXCESS",
+      "description": "NRTL excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite nonnegative dimensionless n*n entries, row-major.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REGULAR_LN_GAMMA",
+      "name": "REGULAR_LN_GAMMA",
+      "description": "Regular solution activity logarithms.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REGULAR_GIBBS_EXCESS",
+      "name": "REGULAR_GIBBS_EXCESS",
+      "description": "Regular solution excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REGULAR_FLORY_HUGGINS_LN_GAMMA",
+      "name": "REGULAR_FLORY_HUGGINS_LN_GAMMA",
+      "description": "Regular solution flory huggins activity logarithms.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REGULAR_FLORY_HUGGINS_GIBBS_EXCESS",
+      "name": "REGULAR_FLORY_HUGGINS_GIBBS_EXCESS",
+      "description": "Regular solution flory huggins excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "REGULAR_LN_GAMMA_DN",
+      "name": "REGULAR_LN_GAMMA_DN",
+      "description": "Regular solution scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "REGULAR_FLORY_HUGGINS_LN_GAMMA_DN",
+      "name": "REGULAR_FLORY_HUGGINS_LN_GAMMA_DN",
+      "description": "Regular solution flory huggins scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "v",
+          "description": "Finite positive molar volumes, m^3/mol, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "delta",
+          "description": "Finite nonnegative solubility parameters, Pa^(1/2), n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_WORK_LEN",
+      "name": "UNIFAC_WORK_LEN",
+      "description": "UNIFAC scratch length.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Whole component count in [0,4294967295], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "g",
+          "description": "Whole subgroup count in [0,4294967295], dimensionless.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIFAC_LN_GAMMA",
+      "name": "UNIFAC_LN_GAMMA",
+      "description": "UNIFAC activity logarithms.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_GIBBS_EXCESS",
+      "name": "UNIFAC_GIBBS_EXCESS",
+      "description": "UNIFAC excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIFAC_DORTMUND_LN_GAMMA",
+      "name": "UNIFAC_DORTMUND_LN_GAMMA",
+      "description": "UNIFAC dortmund activity logarithms.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_DORTMUND_GIBBS_EXCESS",
+      "name": "UNIFAC_DORTMUND_GIBBS_EXCESS",
+      "description": "UNIFAC dortmund excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIQUAC_LN_GAMMA",
+      "name": "UNIQUAC_LN_GAMMA",
+      "description": "UNIQUAC activity logarithms.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite positive dimensionless volume parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite positive dimensionless area parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIQUAC_LN_GAMMA_DN",
+      "name": "UNIQUAC_LN_GAMMA_DN",
+      "description": "UNIQUAC scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite positive dimensionless volume parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite positive dimensionless area parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIQUAC_GIBBS_EXCESS",
+      "name": "UNIQUAC_GIBBS_EXCESS",
+      "description": "UNIQUAC excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite positive dimensionless volume parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite positive dimensionless area parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WILSON_LN_GAMMA",
+      "name": "WILSON_LN_GAMMA",
+      "description": "Wilson activity logarithms.",
+      "parameters": [
+        {
+          "name": "lambda",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WILSON_GIBBS_EXCESS",
+      "name": "WILSON_GIBBS_EXCESS",
+      "description": "Wilson excess Gibbs energy.",
+      "parameters": [
+        {
+          "name": "lambda",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}
