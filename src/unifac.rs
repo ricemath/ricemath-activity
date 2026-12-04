@@ -316,8 +316,7 @@ mod tests {
     #[test]
     fn subgroup_sizes_are_positive_and_additive() {
         // Given two subgroup volumes, when counted together, then sizes add exactly.
-        let groups = Groups::new(1, 1, &[2.0, 4.0], &[1.0, 2.0], &[0, 0], &[3.0, 2.0])
-            .unwrap();
+        let groups = Groups::new(1, 1, &[2.0, 4.0], &[1.0, 2.0], &[0, 0], &[3.0, 2.0]).unwrap();
         assert_eq!(sizes(&groups, groups.nu()), (14.0, 7.0));
     }
 }
