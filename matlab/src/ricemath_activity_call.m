@@ -16,5 +16,15 @@ function varargout = ricemath_activity_call(name, varargin)
     if ~ischar(name)
         error('ricemath:activity:invalid_input', 'name must be a character vector');
     end
-    [varargout{1:max(nargout, 1)}] = ricemath_activity_mex(name, varargin{:});
+    check = @() [];
+    if any(strcmp(name, {'bubble_pressure', 'dew_pressure'})) && numel(varargin) == 3
+        [varargin{3}, check] = ricemath_activity_guard(varargin{3});
+    end
+    try
+        [varargout{1:max(nargout, 1)}] = ricemath_activity_mex(name, varargin{:});
+    catch err
+        check();
+        rethrow(err);
+    end
+    check();
 end

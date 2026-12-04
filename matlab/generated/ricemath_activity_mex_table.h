@@ -8,7 +8,37 @@ typedef struct {
     size_t nout;
     int32_t (*call64)(const double *, double *, rm_activity_error_detail *);
     int32_t (*call32)(const float *, float *, rm_activity_error_detail *);
+    void (*array64)(mxArray **, const mxArray *const *);
+    void (*array32)(mxArray **, const mxArray *const *);
 } rm_mex_entry;
+static double rm_mex_callback(const double *x, size_t n, double *out)
+{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, mxDOUBLE_CLASS, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof(double));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) { return (double)NAN; }
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {
+        for (size_t i = 0; i < n; i++) { out[i] = rm_mex_get(result, i); }
+    }
+    mxDestroyArray(result);
+    return valid ? 0 : (double)NAN;
+}
+static float rm_mex_callback_f32(const float *x, size_t n, float *out)
+{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, mxSINGLE_CLASS, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof(float));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) { return NAN; }
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {
+        for (size_t i = 0; i < n; i++) { out[i] = (float)rm_mex_get(result, i); }
+    }
+    mxDestroyArray(result);
+    return valid ? 0 : NAN;
+}
 static int32_t rm_mex_margules_ln_gamma_f64(const double *in, double *out,
     rm_activity_error_detail *detail)
 {
@@ -48,6 +78,714 @@ static int32_t rm_mex_van_laar_gibbs_excess_f32(const float *in, float *out,
     rm_activity_error_detail *detail)
 {
     return rm_activity_van_laar_gibbs_excess_f32(in[0], in[1], in[2], out, detail);
+}
+static void rm_mex_wilson_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_interaction lambda = {0};
+    lambda.n = rm_mex_size(rm_mex_scalar(rm_mex_field(args[0], "n")));
+    lambda.a = rm_mex_vector(&arena, rm_mex_field(args[0], "a"), sizeof(double), 0);
+    lambda.a_len = mxGetNumberOfElements(rm_mex_field(args[0], "a"));
+    lambda.b = rm_mex_vector(&arena, rm_mex_field(args[0], "b"), sizeof(double), 0);
+    lambda.b_len = mxGetNumberOfElements(rm_mex_field(args[0], "b"));
+    lambda.e = rm_mex_vector(&arena, rm_mex_field(args[0], "e"), sizeof(double), 0);
+    lambda.e_len = mxGetNumberOfElements(rm_mex_field(args[0], "e"));
+    lambda.f = rm_mex_vector(&arena, rm_mex_field(args[0], "f"), sizeof(double), 0);
+    lambda.f_len = mxGetNumberOfElements(rm_mex_field(args[0], "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    const size_t work_count = lambda.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_wilson_ln_gamma(&lambda, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_wilson_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_interaction_f32 lambda = {0};
+    lambda.n = rm_mex_size(rm_mex_scalar(rm_mex_field(args[0], "n")));
+    lambda.a = rm_mex_vector(&arena, rm_mex_field(args[0], "a"), sizeof(float), 1);
+    lambda.a_len = mxGetNumberOfElements(rm_mex_field(args[0], "a"));
+    lambda.b = rm_mex_vector(&arena, rm_mex_field(args[0], "b"), sizeof(float), 1);
+    lambda.b_len = mxGetNumberOfElements(rm_mex_field(args[0], "b"));
+    lambda.e = rm_mex_vector(&arena, rm_mex_field(args[0], "e"), sizeof(float), 1);
+    lambda.e_len = mxGetNumberOfElements(rm_mex_field(args[0], "e"));
+    lambda.f = rm_mex_vector(&arena, rm_mex_field(args[0], "f"), sizeof(float), 1);
+    lambda.f_len = mxGetNumberOfElements(rm_mex_field(args[0], "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    const size_t work_count = lambda.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_wilson_ln_gamma_f32(&lambda, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_wilson_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_interaction lambda = {0};
+    lambda.n = rm_mex_size(rm_mex_scalar(rm_mex_field(args[0], "n")));
+    lambda.a = rm_mex_vector(&arena, rm_mex_field(args[0], "a"), sizeof(double), 0);
+    lambda.a_len = mxGetNumberOfElements(rm_mex_field(args[0], "a"));
+    lambda.b = rm_mex_vector(&arena, rm_mex_field(args[0], "b"), sizeof(double), 0);
+    lambda.b_len = mxGetNumberOfElements(rm_mex_field(args[0], "b"));
+    lambda.e = rm_mex_vector(&arena, rm_mex_field(args[0], "e"), sizeof(double), 0);
+    lambda.e_len = mxGetNumberOfElements(rm_mex_field(args[0], "e"));
+    lambda.f = rm_mex_vector(&arena, rm_mex_field(args[0], "f"), sizeof(double), 0);
+    lambda.f_len = mxGetNumberOfElements(rm_mex_field(args[0], "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_wilson_gibbs_excess(&lambda, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_wilson_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_interaction_f32 lambda = {0};
+    lambda.n = rm_mex_size(rm_mex_scalar(rm_mex_field(args[0], "n")));
+    lambda.a = rm_mex_vector(&arena, rm_mex_field(args[0], "a"), sizeof(float), 1);
+    lambda.a_len = mxGetNumberOfElements(rm_mex_field(args[0], "a"));
+    lambda.b = rm_mex_vector(&arena, rm_mex_field(args[0], "b"), sizeof(float), 1);
+    lambda.b_len = mxGetNumberOfElements(rm_mex_field(args[0], "b"));
+    lambda.e = rm_mex_vector(&arena, rm_mex_field(args[0], "e"), sizeof(float), 1);
+    lambda.e_len = mxGetNumberOfElements(rm_mex_field(args[0], "e"));
+    lambda.f = rm_mex_vector(&arena, rm_mex_field(args[0], "f"), sizeof(float), 1);
+    lambda.f_len = mxGetNumberOfElements(rm_mex_field(args[0], "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_wilson_gibbs_excess_f32(&lambda, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_nrtl_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(double), 0);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    const size_t work_count = 2 * model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_nrtl_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(float), 1);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    const size_t work_count = 2 * model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_nrtl_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(double), 0);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_nrtl_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(float), 1);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(double), 0);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(double), 0);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    const size_t work_count = model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(float), 1);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(float), 1);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    const size_t work_count = model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(double), 0);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(double), 0);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(float), 1);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(float), 1);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(double), 0);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(double), 0);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(double), 0);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(double), 0);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(double), 0);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(double), 0);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(double), 0);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac_f32 model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(float), 1);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(float), 1);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(float), 1);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(float), 1);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(float), 1);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(float), 1);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(float), 1);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(double), 0);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(double), 0);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(double), 0);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(double), 0);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(double), 0);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(double), 0);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(double), 0);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac_f32 model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(float), 1);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(float), 1);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(float), 1);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(float), 1);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(float), 1);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(float), 1);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(float), 1);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_dortmund_ln_gamma_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(double), 0);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(double), 0);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(double), 0);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(double), 0);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(double), 0);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(double), 0);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(double), 0);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_ln_gamma(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_dortmund_ln_gamma_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac_f32 model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(float), 1);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(float), 1);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(float), 1);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(float), 1);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(float), 1);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(float), 1);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(float), 1);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_ln_gamma_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_dortmund_gibbs_excess_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(double), 0);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(double), 0);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(double), 0);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(double), 0);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(double), 0);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(double), 0);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(double), 0);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = 1;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_gibbs_excess(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_unifac_dortmund_gibbs_excess_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_unifac_f32 model = {0};
+    model.groups.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "n")));
+    model.groups.m = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "groups"), "m")));
+    model.groups.r = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "r"), sizeof(float), 1);
+    model.groups.r_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "r"));
+    model.groups.q = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "q"), sizeof(float), 1);
+    model.groups.q_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "q"));
+    model.groups.main = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "main"), sizeof(size_t), 2);
+    model.groups.main_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "main"));
+    model.groups.nu = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "groups"), "nu"), sizeof(float), 1);
+    model.groups.nu_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "groups"), "nu"));
+    model.psi.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "psi"), "n")));
+    model.psi.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "a"), sizeof(float), 1);
+    model.psi.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "a"));
+    model.psi.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "b"), sizeof(float), 1);
+    model.psi.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "b"));
+    model.psi.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "e"), sizeof(float), 1);
+    model.psi.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "e"));
+    model.psi.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "psi"), "f"), sizeof(float), 1);
+    model.psi.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "psi"), "f"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = 1;
+    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_unifac_dortmund_gibbs_excess_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
 }
 static int32_t rm_mex_unifac_work_len_f64(const double *in, double *out,
     rm_activity_error_detail *detail)
@@ -97,16 +835,296 @@ static int32_t rm_mex_van_laar_stability_f32(const float *in, float *out,
 {
     return rm_activity_van_laar_stability_f32(in[0], in[1], in[2], out, detail);
 }
+static void rm_mex_nrtl_ln_gamma_dn_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(double), 0);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count * x_count;
+    const size_t work_count = 2 * model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_nrtl_ln_gamma_dn_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_nrtl_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.alpha = rm_mex_vector(&arena, rm_mex_field(args[0], "alpha"), sizeof(float), 1);
+    model.alpha_len = mxGetNumberOfElements(rm_mex_field(args[0], "alpha"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count * x_count;
+    const size_t work_count = 2 * model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_nrtl_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_ln_gamma_dn_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count * x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_ln_gamma_dn_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count * x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_ln_gamma_dn_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(double), 0);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(double), 0);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count * x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_regular_flory_huggins_ln_gamma_dn_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_regular_f32 model = {0};
+    model.v = rm_mex_vector(&arena, rm_mex_field(args[0], "v"), sizeof(float), 1);
+    model.v_len = mxGetNumberOfElements(rm_mex_field(args[0], "v"));
+    model.delta = rm_mex_vector(&arena, rm_mex_field(args[0], "delta"), sizeof(float), 1);
+    model.delta_len = mxGetNumberOfElements(rm_mex_field(args[0], "delta"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count * x_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_regular_flory_huggins_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_ln_gamma_dn_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(double), 0);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(double), 0);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(double), 0);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(double), 0);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(double), 0);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(double), 0);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
+    const size_t out_count = x_count * x_count;
+    const size_t work_count = model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_uniquac_ln_gamma_dn_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    rm_activity_uniquac_f32 model = {0};
+    model.tau.n = rm_mex_size(rm_mex_scalar(rm_mex_field(rm_mex_field(args[0], "tau"), "n")));
+    model.tau.a = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "a"), sizeof(float), 1);
+    model.tau.a_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "a"));
+    model.tau.b = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "b"), sizeof(float), 1);
+    model.tau.b_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "b"));
+    model.tau.e = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "e"), sizeof(float), 1);
+    model.tau.e_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "e"));
+    model.tau.f = rm_mex_vector(&arena, rm_mex_field(rm_mex_field(args[0], "tau"), "f"), sizeof(float), 1);
+    model.tau.f_len = mxGetNumberOfElements(rm_mex_field(rm_mex_field(args[0], "tau"), "f"));
+    model.r = rm_mex_vector(&arena, rm_mex_field(args[0], "r"), sizeof(float), 1);
+    model.r_len = mxGetNumberOfElements(rm_mex_field(args[0], "r"));
+    model.q = rm_mex_vector(&arena, rm_mex_field(args[0], "q"), sizeof(float), 1);
+    model.q_len = mxGetNumberOfElements(rm_mex_field(args[0], "q"));
+    const size_t x_count = mxGetNumberOfElements(args[2]);
+    const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
+    const size_t out_count = x_count * x_count;
+    const size_t work_count = model.tau.n;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    const int32_t code = rm_activity_uniquac_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, &detail);
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_bubble_pressure_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    const size_t psat_count = mxGetNumberOfElements(args[0]);
+    const double *psat = rm_mex_vector(&arena, args[0], sizeof(double), 0);
+    const size_t x_count = mxGetNumberOfElements(args[1]);
+    const double *x = rm_mex_vector(&arena, args[1], sizeof(double), 0);
+    const size_t out_count = 1;
+    const size_t y_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxDOUBLE_CLASS, mxREAL);
+    mxArray *previous = rm_mex_handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
+    const int32_t code = rm_activity_bubble_pressure(psat, psat_count, x, x_count, rm_mex_callback, (double *)mxGetData(res[1]), y_count, (double *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
+    rm_mex_handle = previous;
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_bubble_pressure_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    const size_t psat_count = mxGetNumberOfElements(args[0]);
+    const float *psat = rm_mex_vector(&arena, args[0], sizeof(float), 1);
+    const size_t x_count = mxGetNumberOfElements(args[1]);
+    const float *x = rm_mex_vector(&arena, args[1], sizeof(float), 1);
+    const size_t out_count = 1;
+    const size_t y_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxSINGLE_CLASS, mxREAL);
+    mxArray *previous = rm_mex_handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
+    const int32_t code = rm_activity_bubble_pressure_f32(psat, psat_count, x, x_count, rm_mex_callback_f32, (float *)mxGetData(res[1]), y_count, (float *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
+    rm_mex_handle = previous;
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_dew_pressure_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    const size_t psat_count = mxGetNumberOfElements(args[0]);
+    const double *psat = rm_mex_vector(&arena, args[0], sizeof(double), 0);
+    const size_t y_count = mxGetNumberOfElements(args[1]);
+    const double *y = rm_mex_vector(&arena, args[1], sizeof(double), 0);
+    const size_t out_count = 1;
+    const size_t work_count = psat_count;
+    double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
+    const size_t x_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxDOUBLE_CLASS, mxREAL);
+    mxArray *previous = rm_mex_handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
+    const int32_t code = rm_activity_dew_pressure(psat, psat_count, y, y_count, rm_mex_callback, work, work_count, (double *)mxGetData(res[1]), x_count, (double *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
+    rm_mex_handle = previous;
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
+static void rm_mex_dew_pressure_f32_array(mxArray **res, const mxArray *const *args)
+{
+    rm_mex_arena arena = {0};
+    rm_activity_error_detail detail = {0};
+    const size_t psat_count = mxGetNumberOfElements(args[0]);
+    const float *psat = rm_mex_vector(&arena, args[0], sizeof(float), 1);
+    const size_t y_count = mxGetNumberOfElements(args[1]);
+    const float *y = rm_mex_vector(&arena, args[1], sizeof(float), 1);
+    const size_t out_count = 1;
+    const size_t work_count = psat_count;
+    float *work = rm_mex_alloc(&arena, work_count, sizeof(float));
+    const size_t x_count = psat_count;
+    res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
+    res[1] = mxCreateNumericMatrix((mwSize)psat_count, 1, mxSINGLE_CLASS, mxREAL);
+    mxArray *previous = rm_mex_handle;
+    rm_mex_handle = mxDuplicateArray(args[2]);
+    const int32_t code = rm_activity_dew_pressure_f32(psat, psat_count, y, y_count, rm_mex_callback_f32, work, work_count, (float *)mxGetData(res[1]), x_count, (float *)mxGetData(res[0]), &detail);
+    mxDestroyArray(rm_mex_handle);
+    rm_mex_handle = previous;
+    rm_mex_free(&arena);
+    if (code != 0) { rm_mex_fail(code, &detail); }
+}
 static const rm_mex_entry rm_mex_table[] = {
-    {"margules_ln_gamma", 3, 2, rm_mex_margules_ln_gamma_f64, rm_mex_margules_ln_gamma_f32},
-    {"margules_gibbs_excess", 3, 1, rm_mex_margules_gibbs_excess_f64, rm_mex_margules_gibbs_excess_f32},
-    {"van_laar_ln_gamma", 3, 2, rm_mex_van_laar_ln_gamma_f64, rm_mex_van_laar_ln_gamma_f32},
-    {"van_laar_gibbs_excess", 3, 1, rm_mex_van_laar_gibbs_excess_f64, rm_mex_van_laar_gibbs_excess_f32},
-    {"unifac_work_len", 2, 1, rm_mex_unifac_work_len_f64, NULL},
-    {"margules_ln_gamma_dx", 3, 2, rm_mex_margules_ln_gamma_dx_f64, rm_mex_margules_ln_gamma_dx_f32},
-    {"margules_stability", 3, 1, rm_mex_margules_stability_f64, rm_mex_margules_stability_f32},
-    {"van_laar_ln_gamma_dx", 3, 2, rm_mex_van_laar_ln_gamma_dx_f64, rm_mex_van_laar_ln_gamma_dx_f32},
-    {"van_laar_stability", 3, 1, rm_mex_van_laar_stability_f64, rm_mex_van_laar_stability_f32},
+    {"margules_ln_gamma", 3, 2, rm_mex_margules_ln_gamma_f64, rm_mex_margules_ln_gamma_f32, NULL, NULL},
+    {"margules_gibbs_excess", 3, 1, rm_mex_margules_gibbs_excess_f64, rm_mex_margules_gibbs_excess_f32, NULL, NULL},
+    {"van_laar_ln_gamma", 3, 2, rm_mex_van_laar_ln_gamma_f64, rm_mex_van_laar_ln_gamma_f32, NULL, NULL},
+    {"van_laar_gibbs_excess", 3, 1, rm_mex_van_laar_gibbs_excess_f64, rm_mex_van_laar_gibbs_excess_f32, NULL, NULL},
+    {"wilson_ln_gamma", 3, 1, NULL, NULL, rm_mex_wilson_ln_gamma_array, rm_mex_wilson_ln_gamma_f32_array},
+    {"wilson_gibbs_excess", 3, 1, NULL, NULL, rm_mex_wilson_gibbs_excess_array, rm_mex_wilson_gibbs_excess_f32_array},
+    {"nrtl_ln_gamma", 3, 1, NULL, NULL, rm_mex_nrtl_ln_gamma_array, rm_mex_nrtl_ln_gamma_f32_array},
+    {"nrtl_gibbs_excess", 3, 1, NULL, NULL, rm_mex_nrtl_gibbs_excess_array, rm_mex_nrtl_gibbs_excess_f32_array},
+    {"uniquac_ln_gamma", 3, 1, NULL, NULL, rm_mex_uniquac_ln_gamma_array, rm_mex_uniquac_ln_gamma_f32_array},
+    {"uniquac_gibbs_excess", 3, 1, NULL, NULL, rm_mex_uniquac_gibbs_excess_array, rm_mex_uniquac_gibbs_excess_f32_array},
+    {"regular_ln_gamma", 3, 1, NULL, NULL, rm_mex_regular_ln_gamma_array, rm_mex_regular_ln_gamma_f32_array},
+    {"regular_gibbs_excess", 3, 1, NULL, NULL, rm_mex_regular_gibbs_excess_array, rm_mex_regular_gibbs_excess_f32_array},
+    {"regular_flory_huggins_ln_gamma", 3, 1, NULL, NULL, rm_mex_regular_flory_huggins_ln_gamma_array, rm_mex_regular_flory_huggins_ln_gamma_f32_array},
+    {"regular_flory_huggins_gibbs_excess", 3, 1, NULL, NULL, rm_mex_regular_flory_huggins_gibbs_excess_array, rm_mex_regular_flory_huggins_gibbs_excess_f32_array},
+    {"unifac_ln_gamma", 3, 1, NULL, NULL, rm_mex_unifac_ln_gamma_array, rm_mex_unifac_ln_gamma_f32_array},
+    {"unifac_gibbs_excess", 3, 1, NULL, NULL, rm_mex_unifac_gibbs_excess_array, rm_mex_unifac_gibbs_excess_f32_array},
+    {"unifac_dortmund_ln_gamma", 3, 1, NULL, NULL, rm_mex_unifac_dortmund_ln_gamma_array, rm_mex_unifac_dortmund_ln_gamma_f32_array},
+    {"unifac_dortmund_gibbs_excess", 3, 1, NULL, NULL, rm_mex_unifac_dortmund_gibbs_excess_array, rm_mex_unifac_dortmund_gibbs_excess_f32_array},
+    {"unifac_work_len", 2, 1, rm_mex_unifac_work_len_f64, NULL, NULL, NULL},
+    {"margules_ln_gamma_dx", 3, 2, rm_mex_margules_ln_gamma_dx_f64, rm_mex_margules_ln_gamma_dx_f32, NULL, NULL},
+    {"margules_stability", 3, 1, rm_mex_margules_stability_f64, rm_mex_margules_stability_f32, NULL, NULL},
+    {"van_laar_ln_gamma_dx", 3, 2, rm_mex_van_laar_ln_gamma_dx_f64, rm_mex_van_laar_ln_gamma_dx_f32, NULL, NULL},
+    {"van_laar_stability", 3, 1, rm_mex_van_laar_stability_f64, rm_mex_van_laar_stability_f32, NULL, NULL},
+    {"nrtl_ln_gamma_dn", 3, 1, NULL, NULL, rm_mex_nrtl_ln_gamma_dn_array, rm_mex_nrtl_ln_gamma_dn_f32_array},
+    {"regular_ln_gamma_dn", 3, 1, NULL, NULL, rm_mex_regular_ln_gamma_dn_array, rm_mex_regular_ln_gamma_dn_f32_array},
+    {"regular_flory_huggins_ln_gamma_dn", 3, 1, NULL, NULL, rm_mex_regular_flory_huggins_ln_gamma_dn_array, rm_mex_regular_flory_huggins_ln_gamma_dn_f32_array},
+    {"uniquac_ln_gamma_dn", 3, 1, NULL, NULL, rm_mex_uniquac_ln_gamma_dn_array, rm_mex_uniquac_ln_gamma_dn_f32_array},
+    {"bubble_pressure", 3, 2, NULL, NULL, rm_mex_bubble_pressure_array, rm_mex_bubble_pressure_f32_array},
+    {"dew_pressure", 3, 2, NULL, NULL, rm_mex_dew_pressure_array, rm_mex_dew_pressure_f32_array},
 };
 #define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])
 #endif
