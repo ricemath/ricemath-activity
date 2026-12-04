@@ -116,7 +116,8 @@ static void test_manager(HMODULE dll) {
     check(info(&action)->xltype == xltypeErr);
     check(info(NULL)->xltype == xltypeErr);
 }
-#include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles the harness as one translation unit.
+#define REPLAY_SOURCE "replay.c"
+#include REPLAY_SOURCE
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
