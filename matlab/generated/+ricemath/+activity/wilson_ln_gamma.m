@@ -1,0 +1,17 @@
+function out = wilson_ln_gamma(lambda, t, x)
+% WILSON_LN_GAMMA Wilson activity logarithms (no unit), t in K.
+%   out = ricemath.activity.wilson_ln_gamma(lambda, t, x)
+%
+% Inputs (model structs follow the C header; slices are real vectors):
+%   lambda: real number
+%   t: real number
+%   x: real number
+% Outputs (buffers are column vectors):
+%   out: scratch entries, double
+% A single input gives a single result (the _f32 export of the C library).
+% Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
+% the message is the detail text of the C library.
+%
+% Copyright (c) 2026 Kevin J. Rice
+    out = ricemath_activity_call('wilson_ln_gamma', lambda, t, x);
+end

@@ -51,7 +51,7 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
-        if name.endswith("_f32"):
+        if name.endswith("_f32") or name == "error_kind":
             continue
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])
@@ -105,7 +105,7 @@ def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
     """Initialize a C model recursively from matching MATLAB struct fields."""
     layout = re.search(r"typedef struct \{ ([^}]+) \} " + kind + r";", HEADER.read_text()).group(1)
     result = []
-    for field in layout.split("; ")[:-1]:
+    for field in layout.rstrip("; ").split("; "):
         typ, name = field.rsplit(" ", 1)
         name = name.lstrip("*")
         if name.endswith("_len"):

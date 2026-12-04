@@ -1,0 +1,17 @@
+function out = regular_flory_huggins_gibbs_excess(model, t, x)
+% REGULAR_FLORY_HUGGINS_GIBBS_EXCESS Regular solution with Flory-Huggins excess Gibbs energy gE/(R t) (no unit), t in K.
+%   out = ricemath.activity.regular_flory_huggins_gibbs_excess(model, t, x)
+%
+% Inputs (model structs follow the C header; slices are real vectors):
+%   model: real number
+%   t: real number
+%   x: real number
+% Outputs (buffers are column vectors):
+%   out: result, dimensionless
+% A single input gives a single result (the _f32 export of the C library).
+% Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
+% the message is the detail text of the C library.
+%
+% Copyright (c) 2026 Kevin J. Rice
+    out = ricemath_activity_call('regular_flory_huggins_gibbs_excess', model, t, x);
+end
