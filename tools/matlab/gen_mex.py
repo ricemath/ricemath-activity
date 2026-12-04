@@ -34,6 +34,7 @@ class Fn:
         self.params = params
         self.doc = doc
         self.f32 = False
+        self.complex = False
 
 
 def parse(text: str) -> tuple[list[Fn], list[Fn]]:
@@ -55,17 +56,24 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])
         ok = ok and all(SCALAR.match(p) for p in fn.params[:-2])
-        (bound if ok else skipped).append(fn)
+        fn.complex = not ok
+        bound.append(fn)
     return bound, skipped
 
 
 def outputs(fn: Fn) -> int:
     """Return two values for a binary activity logarithm result, otherwise one."""
+    if fn.complex:
+        return 2 if "pressure" in fn.name else 1
     return 2 if fn.name.endswith(("ln_gamma", "ln_gamma_dx")) else 1
 
 
 def names(fn: Fn) -> list[str]:
     """Input names."""
+    if fn.complex:
+        return [p.split()[-1].lstrip("*") for p in fn.params[:-1]
+                if not p.endswith("_len") and p.split()[-1].lstrip("*")
+                not in {"work", "out"} and not p.startswith(("double *", "float *"))]
     return [SCALAR.match(p).group(2) for p in fn.params[:-2]]
 
 
@@ -93,6 +101,114 @@ def call(fn: Fn, suffix: str) -> str:
     return "\n".join(lines + ["    " + b for b in body] + ["}"])
 
 
+def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
+    """Initialize a C model recursively from matching MATLAB struct fields."""
+    layout = re.search(r"typedef struct \{ ([^}]+) \} " + kind + r";", HEADER.read_text()).group(1)
+    result = []
+    for field in layout.split("; ")[:-1]:
+        typ, name = field.rsplit(" ", 1)
+        name = name.lstrip("*")
+        if name.endswith("_len"):
+            continue
+        value = f'rm_mex_field({source}, "{name}")'
+        target = f"{dest}.{name}"
+        if typ.startswith("rm_activity_"):
+            result += model_lines(typ, target, value, suffix)
+        elif typ == "size_t":
+            result.append(f"{target} = rm_mex_size(rm_mex_scalar({value}));")
+        else:
+            base = typ.removeprefix("const ")
+            result.append(f"{target} = rm_mex_vector(&arena, {value}, sizeof({base}), "
+                          f"{2 if base == 'size_t' else int(base == 'float')});")
+            result.append(f"{target}_len = mxGetNumberOfElements({value});")
+    return result
+
+
+def array_call(fn: Fn, suffix: str) -> str:
+    """Generate a typed slice adapter with caller-owned output and scratch storage."""
+    scalar = "float" if suffix else "double"
+    ins = names(fn)
+    body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
+    args = []
+    for param in fn.params[:-1]:
+        typ, name = param.rsplit(" ", 1)
+        name = name.lstrip("*")
+        typ = typ.replace("double", scalar) if name != "work" or "pressure" in fn.name else typ
+        if typ.startswith("const rm_activity_"):
+            kind = typ.removeprefix("const ") + suffix
+            body.append(f"{kind} {name} = {{0}};")
+            body += model_lines(kind, name, f"args[{ins.index(name)}]", suffix)
+            args.append(f"&{name}")
+        elif name in {"work_len", "out_len", "x_len", "y_len", "psat_len"}:
+            args.append(f"{name[:-4]}_count")
+        elif name in {"work", "out"} or (typ in {"double", "float"} and name not in ins):
+            continue
+        elif typ.startswith("rm_activity_callback"):
+            body.append(f"mxArray *handle = mxDuplicateArray(args[{ins.index(name)}]);")
+            args.append(f"rm_mex_callback{suffix}")
+        elif param.startswith("const"):
+            body += [f"const size_t {name}_count = mxGetNumberOfElements(args[{ins.index(name)}]);",
+                     f"const {scalar} *{name} = rm_mex_vector(&arena, args[{ins.index(name)}], "
+                     f"sizeof({scalar}), {int(bool(suffix))});"]
+            args.append(name)
+        else:
+            args.append(f"({typ})rm_mex_scalar(args[{ins.index(name)}])")
+    count = "y_count" if fn.name == "dew_pressure" else "x_count"
+    if "pressure" in fn.name:
+        count = "psat_count"
+    out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
+    if "gibbs" in fn.name or "pressure" in fn.name:
+        out_count = "1"
+    body += [f"const size_t out_count = {out_count};",
+             f"res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, "
+             f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);"]
+    if "pressure" in fn.name:
+        phase = "x" if fn.name == "dew_pressure" else "y"
+        body += [f"const size_t {phase}_count = psat_count;",
+                 f"res[1] = mxCreateNumericMatrix((mwSize){phase}_count, 1, "
+                 f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);"]
+    # Fill output and work pointers at their exact positions in the header.
+    args = []
+    for param in fn.params[:-1]:
+        typ, raw = param.rsplit(" ", 1)
+        name = raw.lstrip("*")
+        if name == "work":
+            length = count
+            if "unifac" in fn.name:
+                length = "3 * model.groups.r_len + model.groups.n"
+            elif "nrtl" in fn.name:
+                length = "2 * model.tau.n"
+            elif "wilson" in fn.name:
+                length = "lambda.n"
+            elif "uniquac" in fn.name:
+                length = "model.tau.n"
+            base = scalar if "pressure" in fn.name else "double"
+            body += [f"const size_t work_count = {length};",
+                     f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
+        if name == "out":
+            args.append(f"({scalar} *)mxGetData(res[0])")
+        elif name in ins and typ.startswith("const rm_activity_"):
+            args.append(f"&{name}")
+        elif name.endswith("_len"):
+            args.append(name[:-4] + "_count")
+        elif typ.startswith("rm_activity_callback"):
+            args.append(f"rm_mex_callback{suffix}")
+        elif "pressure" in fn.name and name in {"x", "y"} and not param.startswith("const"):
+            args.append(f"({scalar} *)mxGetData(res[1])")
+        elif name == "work" or param.startswith("const"):
+            args.append(name)
+        else:
+            args.append(f"({scalar})rm_mex_scalar(args[{ins.index(name)}])")
+    if "pressure" in fn.name:
+        body += ["mxArray *previous = rm_mex_handle;", "rm_mex_handle = handle;"]
+    body.append(f"const int32_t code = rm_activity_{fn.name}{suffix}({', '.join(args)}, &detail);")
+    if "pressure" in fn.name:
+        body += ["rm_mex_handle = previous;", "mxDestroyArray(handle);"]
+    body += ["rm_mex_free(&arena);", "if (code != 0) { rm_mex_fail(code, &detail); }"]
+    return "\n".join([f"static void rm_mex_{fn.name}{suffix}_array(mxArray **res, "
+                      "const mxArray *const *args)", "{"] + ["    " + b for b in body] + ["}"])
+
+
 def table(bound: list[Fn]) -> str:
     """Generate the gateway table header."""
     out = [
@@ -106,17 +222,27 @@ def table(bound: list[Fn]) -> str:
         "    size_t nout;",
         "    int32_t (*call64)(const double *, double *, rm_activity_error_detail *);",
         "    int32_t (*call32)(const float *, float *, rm_activity_error_detail *);",
+        "    void (*array64)(mxArray **, const mxArray *const *);",
+        "    void (*array32)(mxArray **, const mxArray *const *);",
         "} rm_mex_entry;",
     ]
     for fn in bound:
+        if fn.complex:
+            out.append(array_call(fn, ""))
+            out.append(array_call(fn, "_f32"))
+            continue
         out.append(call(fn, ""))
         if fn.f32:
             out.append(call(fn, "_f32"))
     out.append("static const rm_mex_entry rm_mex_table[] = {")
     for fn in bound:
+        if fn.complex:
+            out.append(f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, NULL, NULL, '
+                       f"rm_mex_{fn.name}_array, rm_mex_{fn.name}_f32_array}},")
+            continue
         c32 = f"rm_mex_{fn.name}_f32" if fn.f32 else "NULL"
         out.append(
-            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}}},'
+            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}, NULL, NULL}},'
         )
     out += [
         "};",
@@ -132,6 +258,9 @@ def wrapper(fn: Fn) -> str:
     args = names(fn)
     outs = ["first", "second"][: outputs(fn)] if outputs(fn) == 2 else ["out"]
     lhs = f"[{', '.join(outs)}]" if len(outs) > 1 else outs[0]
+    if fn.complex:
+        outs = ["out", "fractions"][:outputs(fn)]
+        lhs = f"[{', '.join(outs)}]" if len(outs) > 1 else outs[0]
     doc = fn.doc or "Scratch length of the UNIFAC models."
     doc = doc.rstrip(".")
     lines = [
@@ -160,6 +289,11 @@ def wrapper(fn: Fn) -> str:
         "end",
         "",
     ]
+    if fn.complex:
+        lines = [line.replace("Inputs (real arrays; a scalar is broadcast, the other shapes must agree)",
+                              "Inputs (model structs follow the C header; slices are real vectors)")
+                 .replace("Outputs (same shape as the inputs)", "Outputs (buffers are column vectors)")
+                 for line in lines]
     return "\n".join(lines)
 
 
@@ -197,7 +331,8 @@ def main() -> int:
         print("\n".join(fn.name for fn in bound))
         return 0
     if mode == "--list-skipped":
-        print("\n".join(fn.name for fn in skipped))
+        if skipped:
+            print("\n".join(fn.name for fn in skipped))
         return 0
     files = generate()
     if mode == "--check":
