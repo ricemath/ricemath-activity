@@ -31,15 +31,12 @@ pkg('load', 'ricemath-activity');
 ricemath.activity.version()
 ```
 
-`build_pkg(out_dir, mex_file)` returns the absolute archive path. Choose an output
-folder outside the checkout. It stages the runtime `.m` files from `matlab/src`,
-the generated `+ricemath` namespace, and the compiled gateway in `inst/`. It copies
-`DESCRIPTION` and both licence files, supplies the mandatory `COPYING` from the MIT
-licence, and writes `INDEX` from `python3 -I tools/matlab/gen_mex.py --list` plus
-`version`. Staging is removed on exit. Only the tarball remains in `out_dir`;
-package construction never writes into the checkout. Python 3 is needed to build
-the archive, but is not needed to use the installed package. Rebuild the gateway
-and archive for a different host or incompatible Octave ABI.
+`build_pkg(out_dir, mex_file)` returns the absolute archive path; `out_dir` must be
+outside the checkout. It stages `matlab/src/*.m`, generated `+ricemath`, and the MEX
+in `inst/`, copies `DESCRIPTION` and both licences (MIT also as mandatory `COPYING`),
+and writes `INDEX` from `python3 -I tools/matlab/gen_mex.py --list` plus `version`.
+Staging is removed on exit; only the tarball remains. Building requires Python 3;
+using the package does not. Rebuild for a different host or incompatible Octave ABI.
 
 ## Build with MATLAB
 
@@ -55,10 +52,9 @@ addpath(fullfile(pwd(), 'matlab', 'src'), fullfile(pwd(), 'matlab', 'generated')
         fullfile(pwd(), 'target', 'matlab'));
 ```
 
-MATLAB and its compiler setup require the owner's MATLAB licence. The gate has no
-MATLAB licence and does not run this command. Under decision D54, MATLAB `checkcode`
-is an owner step; the gate uses miss_hit and Octave. The Octave package builder
-uses Octave functions; MATLAB users use the source paths and their MATLAB MEX.
+MATLAB requires the owner's licence; the gate does not run this command.
+Under D54, MATLAB `checkcode` is an owner step; the gate uses miss_hit and Octave.
+MATLAB users use source paths and their MATLAB MEX; the package builder needs Octave.
 
 ## API
 
@@ -140,31 +136,26 @@ uses `ricemath:activity:callback`. Details are per call, with no saved error sta
 
 ## Bits
 
-Both precisions compute in f64 inside the Rust core, using libm, and round at the
-end. Single inputs are first narrowed to f32. The gateway returns the C export's
-bits; it does not implement separate model equations. The fixture replay compares
-hexadecimal results, error codes and detail fields against Rust export results
-for both precisions, including bubble/dew callbacks. No published parameters are
-shipped. Example numbers below are illustrative caller inputs.
+Both precisions compute in f64 with libm and round at the end; single inputs are
+first narrowed to f32. The gateway returns C export bits. Fixture replay compares
+hexadecimal results, error codes and details against Rust exports for both
+precisions, including bubble/dew callbacks. Example parameters are caller inputs.
 
 ## Lint and tests
 
-Run `nice -n 10 tools/gate.sh` from the checkout. Its MATLAB steps check generated
-files with `python3 -I tools/matlab/gen_mex.py --check`, run `mh_style matlab`,
-`mh_lint matlab`, `mh_metric --ci matlab`, lint the C gateway, build the MEX, and
-run every `matlab/tests/test_*.m` through `matlab/tests/run_tests.m`. Missing optional
-tools print SKIPPED. The replay reads generated fixtures and the Rust export
-results produced by the gate. Existing shape, callback and error tests also run.
+Run `nice -n 10 tools/gate.sh`. MATLAB steps run the generated check
+`python3 -I tools/matlab/gen_mex.py --check`, `mh_style matlab`, `mh_lint matlab`,
+`mh_metric --ci matlab`, C gateway lint, MEX build, and every `matlab/tests/test_*.m`
+through `matlab/tests/run_tests.m`. Missing optional tools print SKIPPED. Replay uses
+generated fixtures and gate-produced Rust exports; shape, callback and error tests run.
 A lint exception must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");`
 or `% mh:ignore_style -- <reason>`.
 
-`test_docs.m` checks that the following MATLAB block equals the example script,
-runs it with `evalc`, compares output line by line, and checks API coverage. It
-also changes a documented output line in memory to test the line diagnostic.
-`test_pkg.m` builds, installs locally, loads, calls and uninstalls the binary
-package in a separate Octave process with a temporary prefix and package list.
-It removes temporary folders with `onCleanup` and verifies that the loaded MEX
-comes from the temporary installation. These tests require no network access.
+`test_docs.m` checks script equality, `evalc` output lines and API coverage, then
+changes one output line in memory to verify its diagnostic. `test_pkg.m` builds,
+installs, loads, calls and uninstalls in a separate Octave process with a temporary
+prefix and package list, verifies the loaded MEX location, and cleans up with
+`onCleanup`. Neither test needs network access.
 
 ## Example
 
