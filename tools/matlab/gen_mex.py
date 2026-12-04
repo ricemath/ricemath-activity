@@ -19,7 +19,7 @@ DETAIL = "rm_activity_error_detail *detail"
 UNITS = {
     "model": "scalar struct with nested fields matching the C header (tables in row-major order)",
     "lambda": "interaction struct: n and real vectors a, b, e, f (empty tables are allowed)",
-    "ln_gamma": "function handle returning one real logarithm per component",
+    "ln_gamma": "function handle returning real logarithms",
     "psat": "real vector of saturation pressures in the caller unit",
     "x": "real vector of component mole amounts", "y": "real vector of vapor mole amounts",
     "a12": "dimensionless interaction parameter",
@@ -39,7 +39,6 @@ class Fn:
         self.params = params
         self.doc = doc
         self.f32 = False
-        self.complex = False
 
 
 def parse(text: str) -> tuple[list[Fn], list[Fn]]:

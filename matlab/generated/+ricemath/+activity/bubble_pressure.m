@@ -5,7 +5,7 @@ function [out, fractions] = bubble_pressure(psat, x, ln_gamma)
 % Inputs (model structs match the C header; slices are real vectors):
 %   psat: real vector of saturation pressures in the caller unit
 %   x: real vector of component mole amounts
-%   ln_gamma: function handle returning one real logarithm per component
+%   ln_gamma: function handle returning real logarithms
 % Outputs (buffers are column vectors):
 %   out: pressure in the caller unit
 %   fractions: phase mole fractions
