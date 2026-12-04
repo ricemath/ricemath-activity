@@ -8,3 +8,4 @@ Focused Octave suite passed all 18 blocks: 5700 replay rows across 29 functions,
 - 2026-12-04T12:44:05Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/worker-notes/demand-f127385c9b6244eeb2ddf9adeb8057de.md, excel/src/functions.ts, excel/tests/lib/fixtures.ts, excel/tests/replay.test.ts, matlab/src/mex_core.c.
 Full gate passed Rust std/no_std tests, rustdoc, microcontroller builds and C smoke checks (229 checks, zero failures); now checking Go and later bindings.
 Gate stopped at Staticcheck because its default home cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME in target/cache; no source workaround is needed.
+Gate rerun passed Staticcheck and golangci-lint (0 issues) using writable target/cache; Go race tests also passed.
