@@ -11,3 +11,4 @@ TypeScript source and test type checks, strict ESLint, Prettier, and git diff --
 Full gate stopped in existing Go staticcheck: its default cache is read-only in this sandbox. Rerun the unchanged gate with XDG_CACHE_HOME under target/; no project configuration change is needed.
 Gate rerun uses a writable target/cache directory. Focused regression and all Excel lint checks remain green; awaiting the remaining language checks.
 Writable-cache gate rerun passed Go staticcheck and golangci-lint (0 issues); Go race tests and remaining binding checks are running.
+Full gate passed Go race tests and benchmarks; cross builds are in progress. No further source changes are required by the focused regression.
