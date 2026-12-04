@@ -2,7 +2,7 @@ Mutants not caught before this row: 5; killed by this row: 5; listed as equivale
 
 | Location | Mutation | Test that kills it |
 |---|---|---|
-| `capi/src/lib.rs` `rm_activity_error_kind` | body replaced with `1` | `kind_masks_low_byte` checks codes 0, 4, 5, 3, 255 and 256. |
+| `capi/src/lib.rs` `rm_activity_error_kind` | body replaced with `1` | `kind_masks_low_byte` checks all seven kinds plus high-byte, unknown-kind and negative codes. |
 | `capi/src/lib.rs` `<RmActivityUniquac<T> as Missing>::missing` | body replaced with `None` | `uniquac_null_r_or_q_is_reported` expects code 260 with field `r` or `q`. |
 | `capi/src/lib.rs` same function, `null && len != 0` | `!=` to `==` | The same test passes a null pointer with length zero and expects no null-pointer error. |
 | `capi/src/lib.rs` `<RmActivityRegular<T> as Missing>::missing` | body replaced with `None` | `regular_null_v_or_delta_is_reported` expects code 260 with field `v` or `delta`. |
@@ -25,3 +25,10 @@ and preservation of scalar output bits. Null fields with length zero instead ret
 257 with the field and reason from the corresponding core Rust call. Text-copy tests
 cover the exact 31-byte field and 127-byte reason capacities and one-byte overflow,
 plus truncation inside a multibyte character.
+
+## Validation
+
+Both full runs with cargo-mutants 27.1.0 tested 66 mutations: 63 caught, two unviable,
+one timeout and no MISSED results. The timeout is the `copy_text` mutation described
+above; cargo-mutants exits 3 because of it. All five originally listed survivors are
+caught. The focused suite contains seven passing tests and completes in under one second.
