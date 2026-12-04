@@ -21,7 +21,9 @@ times out under the mutant; it is reported separately from the five killed survi
 `capi/tests/mutants_1_missing_error.rs` also checks all seven exact kind names and the
 unknown-kind fallback through the exported helpers. The null-field tests check code 260,
 field order, the fixed null-pointer reason, zero numeric fields and set bits, final nuls,
-and preservation of scalar output bits. Null fields with length zero instead return code
+and preservation of scalar output bits. Nonzero sentinels in every detail field ensure
+these assertions prove the caller's old numeric values and text terminators are overwritten.
+Null fields with length zero instead return code
 257 with the field and reason from the corresponding core Rust call. Text-copy tests
 cover the exact 31-byte field and 127-byte reason capacities and one-byte overflow,
 plus truncation inside a multibyte character.
