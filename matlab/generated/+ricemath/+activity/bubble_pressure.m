@@ -1,4 +1,4 @@
-function [out, fractions] = bubble_pressure(psat, x, ln_gamma)
+function varargout = bubble_pressure(psat, x, ln_gamma)
 % BUBBLE_PRESSURE Bubble pressure and vapor fractions, in the caller pressure unit.
 %   [out, fractions] = ricemath.activity.bubble_pressure(psat, x, ln_gamma)
 %
@@ -11,8 +11,8 @@ function [out, fractions] = bubble_pressure(psat, x, ln_gamma)
 %   fractions: phase mole fractions
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    [out, fractions] = ricemath_activity_call('bubble_pressure', psat, x, ln_gamma);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('bubble_pressure', psat, x, ln_gamma);
 end

@@ -1,4 +1,4 @@
-function out = unifac_work_len(n, g)
+function varargout = unifac_work_len(n, g)
 % UNIFAC_WORK_LEN Scratch length of the UNIFAC models.
 %   out = ricemath.activity.unifac_work_len(n, g)
 %
@@ -9,8 +9,8 @@ function out = unifac_work_len(n, g)
 %   out: scratch entries, double
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_activity_call('unifac_work_len', n, g);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('unifac_work_len', n, g);
 end
