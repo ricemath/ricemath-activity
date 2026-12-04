@@ -10,3 +10,4 @@ Gate is through lint checks and compiling workspace tests; final broad scan uses
 Mutation progress: {'total_mutants': 0, 'caught': 0, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
 Mutation progress: {'total_mutants': 2, 'caught': 2, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
 Mutation progress: {'total_mutants': 9, 'caught': 9, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
+Targeted mutation exposed a mistaken NRTL site reading: corrected regression to scratch length 3 versus required 4; both UNIFAC mutants caught.

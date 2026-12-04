@@ -3,13 +3,29 @@ use ricemath_activity::nrtl::nrtl_ln_gamma_dn;
 use ricemath_activity::{Error, Groups, Interaction, dew_pressure, unifac_ln_gamma};
 
 #[test]
-fn nrtl_derivative_rejects_one_entry_for_two_components() {
-    // Given two components, when only one matrix entry is supplied, then reject out.
+fn nrtl_derivative_checks_the_scratch_boundary() {
+    // Given two components, when scratch is one entry short, then reject work.
     let tau = Interaction::new(2, &[], &[], &[], &[]).unwrap();
     assert!(matches!(
-        nrtl_ln_gamma_dn(&tau, &[0.0; 4], 300.0, &[1.0; 2], &mut [0.0; 4], &mut [0.0]),
-        Err(Error::InvalidInput { name: "out", .. })
+        nrtl_ln_gamma_dn(
+            &tau,
+            &[0.0; 4],
+            300.0,
+            &[1.0; 2],
+            &mut [0.0; 3],
+            &mut [0.0; 4]
+        ),
+        Err(Error::InvalidInput { name: "work", .. })
     ));
+    nrtl_ln_gamma_dn(
+        &tau,
+        &[0.0; 4],
+        300.0,
+        &[1.0; 2],
+        &mut [0.0; 4],
+        &mut [0.0; 4],
+    )
+    .unwrap();
 }
 
 #[test]
