@@ -4,6 +4,7 @@
 #include <string.h>
 #include "xll_abi.h"
 #include <minwindef.h>
+#include <winnt.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
 #include <stringapiset.h>
@@ -84,7 +85,7 @@ static void test_functions(HMODULE dll) {
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
-    wchar_t path[1024];
+    WCHAR path[1024];
     if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
     HMODULE dll = LoadLibraryW(path);
     if (dll == NULL) { (void)fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 1; }
