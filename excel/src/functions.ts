@@ -1,71 +1,43 @@
-import type {
-  InteractionArgs,
-  UnifacArgs,
-  RegularArgs,
-  NrtlArgs,
-  UniquacArgs,
-} from "../../wasm/js/activity.js";
+import type * as Api from "../../wasm/js/activity.js";
 import { ActivityError, STATUS } from "../../wasm/js/activity.js";
 import { call, engine } from "./engine.ts";
-
-/**
- * Margules activity logarithms for a binary mixture.
+/** Margules activity logarithms for a binary mixture.
  * @customfunction MARGULES_LN_GAMMA
  * @param a12 Dimensionless finite infinite-dilution logarithm of component 1.
  * @param a21 Dimensionless finite infinite-dilution logarithm of component 2.
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
- * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
- */
+ * @returns Dimensionless ln gamma_1, ln gamma_2 as a column. */
 export function margules_ln_gamma(a12: number, a21: number, x1: number): R {
-  return call(() =>
-    engine()
-      .f64.margulesLnGamma({ a12, a21, x1 })
-      .ln_gamma.map((v) => [v]),
-  );
+  return call(() => column(engine().f64.margulesLnGamma({ a12, a21, x1 })));
 }
-
-/**
- * Margules excess Gibbs energy for a binary mixture.
+/** Margules excess Gibbs energy for a binary mixture.
  * @customfunction MARGULES_GIBBS_EXCESS
  * @param a12 Dimensionless finite infinite-dilution logarithm of component 1.
  * @param a21 Dimensionless finite infinite-dilution logarithm of component 2.
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
- * @returns Dimensionless gE / (R t).
- */
+ * @returns Dimensionless gE / (R t). */
 export function margules_gibbs_excess(a12: number, a21: number, x1: number): number {
   return call(() => engine().f64.margulesGibbsExcess({ a12, a21, x1 }).gibbs_excess);
 }
-
-/**
- * Van Laar activity logarithms for a binary mixture.
+/** Van Laar activity logarithms for a binary mixture.
  * @customfunction VAN_LAAR_LN_GAMMA
  * @param a12 Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.
  * @param a21 Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
- * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
- */
+ * @returns Dimensionless ln gamma_1, ln gamma_2 as a column. */
 export function van_laar_ln_gamma(a12: number, a21: number, x1: number): R {
-  return call(() =>
-    engine()
-      .f64.vanLaarLnGamma({ a12, a21, x1 })
-      .ln_gamma.map((v) => [v]),
-  );
+  return call(() => column(engine().f64.vanLaarLnGamma({ a12, a21, x1 })));
 }
-
-/**
- * Van Laar excess Gibbs energy for a binary mixture.
+/** Van Laar excess Gibbs energy for a binary mixture.
  * @customfunction VAN_LAAR_GIBBS_EXCESS
  * @param a12 Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.
  * @param a21 Dimensionless finite logarithm; both parameters zero or nonzero with the same sign.
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
- * @returns Dimensionless gE / (R t).
- */
+ * @returns Dimensionless gE / (R t). */
 export function van_laar_gibbs_excess(a12: number, a21: number, x1: number): number {
   return call(() => engine().f64.vanLaarGibbsExcess({ a12, a21, x1 }).gibbs_excess);
 }
-
 type R = number[][];
-
 // Packed ranges flatten row by row. [v] means length followed by v's entries.
 // Interactions: n,[a],[b],[e],[f]; a,e dimensionless, b K, f 1/K;
 // each coefficient list is empty or n*n finite entries with zero diagonal.
@@ -92,38 +64,30 @@ function unpack<S extends string, L extends string>(
   if (data.length) throw new ActivityError(1, "invalid_input", "range", "trailing entries");
   return out as Record<S, number> & Record<L, number[]>;
 }
-function interaction(range: R): Omit<InteractionArgs, "t" | "x"> {
+function interaction(range: R): Omit<Api.InteractionArgs, "t" | "x"> {
   return unpack(range, ["n"], ["a", "b", "e", "f"]);
 }
-function groupsArgs(groups: R, psi: R, t: number, x: R): UnifacArgs {
-  const group = unpack(groups, ["n", "m"], ["r", "q", "main", "nu"]);
-  const table = interaction(psi);
-  group.main.forEach((value) => integer(value, "main"));
-  return {
-    ...group,
-    ...table,
-    n: group.n,
-    psiN: table.n,
-    t,
-    x: x.flat(),
-  };
+function groupsArgs(groups: R, psi: R, t: number, x: R): Api.UnifacArgs {
+  const g = unpack(groups, ["n", "m"], ["r", "q", "main", "nu"]);
+  const p = interaction(psi);
+  g.main.forEach((value) => integer(value, "main"));
+  return { ...g, ...p, n: g.n, psiN: p.n, t, x: x.flat() };
 }
-function regular(v: R, delta: R, t: number, x: R): RegularArgs {
+function regular(v: R, delta: R, t: number, x: R): Api.RegularArgs {
   return { v: v.flat(), delta: delta.flat(), t, x: x.flat() };
 }
-function mixture(table: R, t: number, x: R): InteractionArgs {
+function mixture(table: R, t: number, x: R): Api.InteractionArgs {
   return { ...interaction(table), t, x: x.flat() };
 }
-function nrtl(tau: R, alpha: R, t: number, x: R): NrtlArgs {
+function nrtl(tau: R, alpha: R, t: number, x: R): Api.NrtlArgs {
   return { ...mixture(tau, t, x), alpha: alpha.flat() };
 }
-function uniquac(r: R, q: R, tau: R, t: number, x: R): UniquacArgs {
+function uniquac(r: R, q: R, tau: R, t: number, x: R): Api.UniquacArgs {
   return { ...mixture(tau, t, x), r: r.flat(), q: q.flat() };
 }
 function column(result: { ln_gamma?: readonly number[]; derivatives?: readonly number[] }): R {
   return (result.ln_gamma ?? result.derivatives ?? []).map((value) => [value]);
 }
-
 /** Margules binary composition derivatives.
  * @customfunction MARGULES_LN_GAMMA_DX
  * @param a12 Finite dimensionless logarithm.
