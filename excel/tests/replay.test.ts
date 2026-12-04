@@ -37,7 +37,7 @@ await test("Given native results, when replayed, then every bound f64 line has e
     const [, , index, id, args, expected, status] = row;
     assert.equal(row.length, 8);
     const name = activity.functionNames[Number(index)];
-    assert.ok(name);
+    assert.ok(name, `unknown wrapper function index ${String(index)}`);
     assert.ok(id === "0" || fixtures.has(`${name}/${String(id)}`), "fixture provenance");
     const fn = bindings[name];
     if (!fn) {
@@ -48,6 +48,8 @@ await test("Given native results, when replayed, then every bound f64 line has e
     const invoke = (): ReturnType<Binding> => fn(...argumentsFor(name, numbers(args ?? "-")));
     if (Number(status) === 0) {
       const value = invoke();
+      if (Array.isArray(value))
+        assert.ok(value.every((column) => column.length === 1), `${name} must return a column`);
       const flat = Array.isArray(value) ? value.flat() : [value];
       assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${String(id)}`);
     } else {
