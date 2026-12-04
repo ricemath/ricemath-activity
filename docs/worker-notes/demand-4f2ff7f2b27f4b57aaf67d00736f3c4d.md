@@ -8,3 +8,4 @@ Full gate: workspace Rust tests, doctests, lint-standard regression tests, and v
 Rust workspace and no_std suites passed; microcontroller builds, C header generation/symbol/compatibility checks, 229 C smoke checks, and documented C examples passed. Gate is checking Go and the remaining bindings.
 Gate stopped at Go staticcheck because the sandbox makes ~/.cache/staticcheck read-only. Rerunning the unchanged gate with XDG_CACHE_HOME in target/gate-cache to permit tool cache writes.
 - 2026-12-04T18:31:01Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-4f2ff7f2b27f4b57aaf67d00736f3c4d.md, excel-xll/src/xll_abi.h.
+The gate rerun with a writable tool cache again passed prerequisite tests, Rust suites, and C checks; waiting for the Go lint/build steps and remaining bindings.
