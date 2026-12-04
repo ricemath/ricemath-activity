@@ -119,7 +119,10 @@ def table(bound: list[Fn]) -> str:
             f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}}},'
         )
     out += [
-        "};", "#define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])", "#endif", ""
+        "};",
+        "#define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])",
+        "#endif",
+        "",
     ]
     return "\n".join(out)
 
@@ -205,8 +208,10 @@ def main() -> int:
                 bad += 1
                 sys.stdout.writelines(
                     difflib.unified_diff(
-                        have.splitlines(keepends=True), text.splitlines(keepends=True),
-                        str(path), "generated"
+                        have.splitlines(keepends=True),
+                        text.splitlines(keepends=True),
+                        str(path),
+                        "generated",
                     )
                 )
         stale = [p for p in WRAP.glob("*.m") if p not in files] if WRAP.exists() else []
