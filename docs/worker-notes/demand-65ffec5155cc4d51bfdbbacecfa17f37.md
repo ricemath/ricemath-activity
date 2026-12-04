@@ -3,3 +3,4 @@ Read the repository plan and provenance before using the local wrapper and Rust 
 Write dispatch tests first, then add strict lint configuration and all Excel gate steps.
 Run focused Node checks and the project gate; record timing and any unavailable tooling.
 Dispatch tests failed on the absent engine as required; implemented the six package files and checked the four signatures against the base (unchanged).
+Package typecheck and strict eslint pass; added all six gate stages and Node coverage for missing tools, lint exception enforcement, and unchanged Excel files.
