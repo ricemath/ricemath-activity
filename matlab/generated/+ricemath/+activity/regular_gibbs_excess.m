@@ -3,9 +3,9 @@ function out = regular_gibbs_excess(model, t, x)
 %   out = ricemath.activity.regular_gibbs_excess(model, t, x)
 %
 % Inputs (model structs match the C header; slices are real vectors):
-%   model: real number
+%   model: scalar struct with nested fields matching the C header (tables in row-major order)
 %   t: real number
-%   x: real number
+%   x: real vector of component mole amounts
 % Outputs (buffers are column vectors):
 %   out: result, dimensionless
 % A single input gives a single result (the _f32 export of the C library).
