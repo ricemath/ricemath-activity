@@ -16,3 +16,4 @@ All 411 Perl tests passed. MATLAB lint and Octave tests passed, including 5,700 
 Excel tests/build and XLL cross build, clang-tidy, and cppcheck all passed. Wine could not create its runtime directory under read-only /run/user/1000; rerunning with both cache and runtime directories inside target/.
 Final gate rerun uses writable XDG cache/runtime directories only as process environment. Prerequisite, Rust, C, Go, WebAssembly, and Python checks have passed again; awaiting Perl, MATLAB, Excel, and Wine completion.
 The final run passed Octave fixture replay, all 15 Excel tests, Excel lint/build, and XLL cross compilation. XLL lint and Wine harness are the only remaining gate steps.
+XLL lint passed again; Wine still selects read-only /run/user/1000 despite XDG_RUNTIME_DIR override. Checking the final harness with XDG_RUNTIME_DIR unset before another full run; no gate check has been removed or weakened.
