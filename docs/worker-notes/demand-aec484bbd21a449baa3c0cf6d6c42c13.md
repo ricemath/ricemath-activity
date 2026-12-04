@@ -18,3 +18,5 @@ The retry has passed Rust and C checks again and reached Go checks with a writab
 Writable cache resolved staticcheck: Go static analysis reports 0 issues. The gate is now running Go race tests and the remaining binding checks.
 - 2026-12-04T05:49:03Z launcher: no commit for 60 s; 518 s elapsed. Files changed so far: capi/tests/mutants_1_missing_error.rs, docs/mutants/capi-1-missing-error.md, docs/worker-notes/demand-aec484bbd21a449baa3c0cf6d6c42c13.md.
 Go race tests and benchmarks passed. The gate continues through its cross-build matrix; there are no test failures and no further source edits.
+Go cross builds passed. WebAssembly replay matched all 5700 rows bit-for-bit, and all 139 Python binding tests passed; Perl checks are running.
+Finished: the unchanged gate exits 0 and ends with GATE GREEN using XDG_CACHE_HOME=/tmp/activity-capi-check-cache. Both full mutation runs found no MISSED results; all five survivors are caught and the unbounded mutated copy_text loop is documented. Production code is unchanged.
