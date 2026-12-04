@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +12,7 @@ const root = mkdtempSync(join(tmpdir(), "activity-addin-"));
 cpSync(source, join(root, "excel"), { recursive: true });
 const file = (name: string): string => join(root, "excel", name);
 const read = (name: string): string => readFileSync(file(name), "utf8");
-function run(...args: string[]): ReturnType<typeof spawnSync<string>> {
+function run(...args: string[]): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [file("tools/addin.mjs"), ...args], {
     encoding: "utf8",
     timeout: 10000,
@@ -88,7 +89,7 @@ await test("Given registration, when Office becomes ready, then every metadata i
       },
     },
   });
-  globalThis.fetch = (() => Promise.reject(new Error("fetch sentinel"))) as typeof fetch;
+  globalThis.fetch = () => Promise.reject(new Error("fetch sentinel"));
   try {
     await import("../src/register.ts");
     assert.ok(ready);
