@@ -5,3 +5,4 @@ Will run focused tests and the project gate; no dependency or fixture changes.
 Inspected mutation sites; baseline mutation run started with two jobs; next add boundary and private-helper tests.
 Added out-length, large-amount normalization, dew convergence-count, and private size tests; next run focused tests.
 Focused tests pass (four new tests, 0.00 seconds); formatting adjusted; checking lint and mutation evidence.
+Four focused regressions pass and clippy passes; equivalence report written. Initial broad scan interrupted for focused eight-mutant proof and a faster full rerun.
