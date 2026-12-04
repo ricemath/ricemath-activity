@@ -59,11 +59,7 @@ export function van_laar_gibbs_excess(a12: number, a21: number, x1: number): num
 }
 
 type R = number[][];
-// Packed ranges flatten row by row. [v] means length followed by v's entries.
-// Interactions: n,[a],[b],[e],[f]; a,e dimensionless, b K, f 1/K;
-// each coefficient list is empty or n*n finite entries with zero diagonal.
-// Groups: n,m,[R],[Q],[main],[nu]; R,Q positive dimensionless, main in [0,m),
-// nu nonnegative whole counts, n*g entries with a positive sum per component.
+type Parts<S extends string, L extends string> = Record<S, number> & Record<L, number[]>;
 function integer(value: number, name: string): number {
   if (!Number.isInteger(value) || value < 0 || value > 4294967295)
     throw new ActivityError(STATUS.INVALID_INPUT, "invalid_input", name, "needs a whole u32");
@@ -73,7 +69,7 @@ function unpack<S extends string, L extends string>(
   range: R,
   scalars: S[],
   lists: L[],
-): Record<S, number> & Record<L, number[]> {
+): Parts<S, L> {
   const data = range.flat();
   const out: Record<string, number | number[]> = {};
   for (const name of scalars) out[name] = integer(data.shift() ?? NaN, name);
@@ -83,7 +79,7 @@ function unpack<S extends string, L extends string>(
     out[name] = data.splice(0, length);
   }
   if (data.length) throw new ActivityError(1, "invalid_input", "range", "trailing entries");
-  return out as Record<S, number> & Record<L, number[]>;
+  return out as Parts<S, L>;
 }
 function interaction(range: R): Omit<Api.InteractionArgs, "t" | "x"> {
   return unpack(range, ["n"], ["a", "b", "e", "f"]);

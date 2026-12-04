@@ -1,14 +1,13 @@
 import { readFileSync, readdirSync } from "node:fs";
-
 export function rows(path: string | URL): string[][] {
   return readFileSync(path, "utf8")
     .split(/\r?\n/)
     .filter((line) => line && !line.startsWith("#"))
     .map((line) => line.split("\t"));
 }
+const view = new DataView(new ArrayBuffer(8));
 export function numbers(hex: string): number[] {
   if (hex === "-") return [];
-  const view = new DataView(new ArrayBuffer(8));
   return hex.split(",").map((value) => {
     view.setBigUint64(0, BigInt(`0x${value}`));
     return view.getFloat64(0);
@@ -16,7 +15,6 @@ export function numbers(hex: string): number[] {
 }
 export function bits(value: number | string): string {
   if (typeof value === "string") return BigInt(value).toString(16).padStart(16, "0");
-  const view = new DataView(new ArrayBuffer(8));
   view.setFloat64(0, value);
   return view.getBigUint64(0).toString(16).padStart(16, "0");
 }
@@ -32,14 +30,12 @@ export function argumentsFor(name: string, slots: number[]): (number | number[][
   };
   if (/^(margules|van_laar)_/.test(name) || name === "unifac_work_len") return data;
   if (name.startsWith("regular")) return [[list()], [list()], data.shift() ?? NaN, [data]];
-  const prefix: number[][][] = [];
-  if (name.startsWith("uniquac")) prefix.push([list()], [list()]);
+  const prefix = name.startsWith("uniquac") ? [[list()], [list()]] : [];
   if (name.startsWith("unifac")) prefix.push(packed(2));
   prefix.push(packed(1));
   if (name.startsWith("nrtl")) prefix.push([list()]);
   return [...prefix, data.shift() ?? NaN, [data]];
 }
-
 export function fixtureKeys(): Set<string> {
   const keys = new Set<string>();
   for (const folder of ["fixtures", "data"]) {
