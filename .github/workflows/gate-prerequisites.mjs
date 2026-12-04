@@ -115,3 +115,74 @@ test("Given required gate steps, then only repository-file guards can skip check
     assert.match(line, /SKIPPED: (?:no C files|no JavaScript files|excel\/(?:tools\/addin\.mjs|manifest\.xml) is missing)/);
   }
 });
+
+function releaseFiles(citation, zenodo) {
+  return sandbox((dir) => {
+    writeFileSync(join(dir, "CITATION.cff"), citation);
+    writeFileSync(join(dir, ".zenodo.json"), zenodo);
+    const start = gate.indexOf('step "release files: CITATION.cff and .zenodo.json"');
+    assert.notEqual(start, -1, "release validation step must exist");
+    const end = gate.indexOf('\nstep ', start + 1);
+    return spawnSync("/bin/bash", ["-c", `set -euo pipefail\nstep() { :; }\n${gate.slice(start, end)}`], {
+      cwd: dir, encoding: "utf8", timeout: 5000,
+      env: { PATH: dirname(process.execPath) + ":/usr/bin:/bin" },
+    });
+  });
+}
+
+test("Given real release files, when release validation runs, then blank owner fields pass", () => {
+  const result = releaseFiles(readFileSync(join(root, "CITATION.cff"), "utf8"), readFileSync(join(root, ".zenodo.json"), "utf8"));
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const file of ["CITATION.cff", ".zenodo.json"]) test(`Given filled doi in ${file}, when release validation runs, then it fails`, () => {
+  let citation = readFileSync(join(root, "CITATION.cff"), "utf8");
+  const zenodo = JSON.parse(readFileSync(join(root, ".zenodo.json"), "utf8"));
+  if (file === "CITATION.cff") citation += '\ndoi: "10.example/invalid"\n';
+  else zenodo.doi = "10.example/invalid";
+  const result = releaseFiles(citation, JSON.stringify(zenodo));
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /doi/);
+});
+
+for (const field of ["orcid", "date-released"]) test(`Given filled CFF ${field}, when release validation runs, then it fails`, () => {
+  const citation = readFileSync(join(root, "CITATION.cff"), "utf8") + `\n  ${field}: "filled"\n`;
+  const result = releaseFiles(citation, readFileSync(join(root, ".zenodo.json"), "utf8"));
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, new RegExp(field));
+});
+
+test("Given explicitly empty CFF owner fields, when release validation runs, then it passes", () => {
+  const citation = readFileSync(join(root, "CITATION.cff"), "utf8") + '\norcid: ""\ndoi: ""\ndate-released: ""\n';
+  const result = releaseFiles(citation, readFileSync(join(root, ".zenodo.json"), "utf8"));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const field of ["title", "license", "publication_date", "orcid"]) test(`Given invalid Zenodo ${field}, when release validation runs, then it fails`, () => {
+  const zenodo = JSON.parse(readFileSync(join(root, ".zenodo.json"), "utf8"));
+  if (field === "orcid") zenodo.creators.push({ name: "Rice, Kevin J.", orcid: "filled" });
+  else zenodo[field] = "filled";
+  const result = releaseFiles(readFileSync(join(root, "CITATION.cff"), "utf8"), JSON.stringify(zenodo));
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, new RegExp(field));
+});
+
+test("Given malformed Zenodo JSON, when release validation runs, then it fails", () => {
+  const result = releaseFiles(readFileSync(join(root, "CITATION.cff"), "utf8"), "{");
+  assert.equal(result.status, 1, result.stderr);
+});
+
+test("Given CI workflow, when inspected, then push and pull requests run setup, prerequisites and gate with pinned actions", () => {
+  const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(ci, /^name: gate$/m);
+  assert.match(ci, /^on: \[push, pull_request\]$/m);
+  assert.match(ci, /permissions:\n  contents: read/);
+  assert.match(ci, /jobs:\n  gate:\n    runs-on: ubuntu-24\.04/);
+  assert.match(ci, /bash \.github\/workflows\/gate-setup\.sh[\s\S]*node --test \.github\/workflows\/gate-prerequisites\.mjs[\s\S]*nice -n 10 tools\/gate\.sh/);
+  assert.equal(workflow(ci).status, 0);
+  assert.doesNotMatch(ci, /dtolnay\/rust-toolchain/);
+  assert.match(ci, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
+  assert.match(ci, /rustup default 1\.100\.1/);
+});

@@ -61,6 +61,48 @@ if (existsSync(folder)) {
 }
 JS
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I <<'PY'
+import json
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(f"gate: ERROR: release files: {message}")
+
+
+# Read the scalar fields of the seed CFF without a YAML dependency.
+citation = Path("CITATION.cff").read_text(encoding="utf-8")
+fields = {}
+for line in citation.splitlines():
+    match = re.match(r"^([a-z-]+):\s*(.*?)\s*$", line)
+    if match:
+        key, value = match.groups()
+        require(key not in fields, f"duplicate CFF field {key}")
+        fields[key] = value
+require(fields.get("cff-version") == "1.2.0", "cff-version must be 1.2.0")
+title = fields.get("title", "")
+if title.startswith('"'):
+    title = json.loads(title)
+elif title.startswith("'") and title.endswith("'"):
+    title = title[1:-1].replace("''", "'")
+require(isinstance(title, str) and bool(title.strip()), "CFF title is required")
+require(fields.get("license") == '"MIT OR Apache-2.0"', "CFF license must be MIT OR Apache-2.0")
+for match in re.finditer(r'^\s*(?:-\s*)?(orcid|doi|date-released):\s*([^\n]*)$', citation, re.MULTILINE):
+    require(match[2].strip() == '""', f"CFF {match[1]} must be absent or an empty string")
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(zenodo.get("title") == title, "Zenodo title must match CFF title")
+require(zenodo.get("license") == "MIT OR Apache-2.0", "Zenodo license must be MIT OR Apache-2.0")
+for key in ("doi", "publication_date"):
+    require(zenodo.get(key) == "", f"Zenodo {key} must be an empty string")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), "Zenodo creators are required")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", "Zenodo creator orcid must be an empty string")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
