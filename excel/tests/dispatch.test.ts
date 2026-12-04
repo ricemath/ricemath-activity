@@ -50,8 +50,18 @@ await test("Given invalid input, when called, then NUM names the input", (): voi
 });
 
 await test("Given wrapper errors, when mapped, then NUM or VALUE and details survive", (): void => {
-  for (const status of [STATUS.INVALID_INPUT, STATUS.NO_VALUE, STATUS.NOT_CONVERGED]) {
-    const code = status === STATUS.NOT_CONVERGED ? "#VALUE!" : "#NUM!";
+  for (const status of [
+    STATUS.INVALID_INPUT,
+    STATUS.NO_VALUE,
+    STATUS.NOT_CONVERGED,
+    STATUS.NULL_POINTER,
+    STATUS.PANIC,
+    STATUS.UNKNOWN_ERROR,
+    STATUS.BAD_CALL,
+    769,
+  ]) {
+    const kind = status & 255;
+    const code = kind === STATUS.INVALID_INPUT || kind === STATUS.NO_VALUE ? "#NUM!" : "#VALUE!";
     assert.throws(
       () =>
         call((): never => {
@@ -64,6 +74,10 @@ await test("Given wrapper errors, when mapped, then NUM or VALUE and details sur
         error.message.includes("reason"),
     );
   }
+  assert.throws(
+    () => functions.margules_ln_gamma(Number.MAX_VALUE, -Number.MAX_VALUE, 0.5),
+    /#NUM!/,
+  );
   const original = new Error("unrelated");
   assert.throws(
     () =>
@@ -105,7 +119,12 @@ grep() {
     assert.match(result.stdout, /SKIPPED: eslint/);
     assert.match(result.stdout, /GATE GREEN\n$/);
   }
-  for (const comment of ["// eslint-" + "disable", "// eslint-" + "disable-next-line rule"]) {
+  for (const comment of [
+    "// eslint-" + "disable",
+    "// eslint-" + "disable-next-line rule",
+    "// eslint-" + "disable-next-line -- reason",
+    "// eslint-" + "disable-next-line rule --   ",
+  ]) {
     const result = spawnSync("bash", ["-c", prelude + section], {
       encoding: "utf8",
       env: { ...process.env, CANDIDATE: `excel/src/example.ts:7:${comment}` },
