@@ -30,3 +30,4 @@ Mutation progress: {'total_mutants': 2, 'caught': 1, 'missed': 1, 'timeout': 0, 
 Mutation progress: {'total_mutants': 13, 'caught': 11, 'missed': 2, 'timeout': 0, 'unviable': 0}; continuing verification.
 Mutation progress: {'total_mutants': 26, 'caught': 23, 'missed': 2, 'timeout': 0, 'unviable': 1}; continuing verification.
 Mutation progress: {'total_mutants': 38, 'caught': 35, 'missed': 2, 'timeout': 0, 'unviable': 1}; continuing verification.
+GATE GREEN: full project gate passes with writable caches. Full scan resumed per module with its direct test suites to reduce redundant linking; four targeted mutants already caught.
