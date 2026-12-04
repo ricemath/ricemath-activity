@@ -32,3 +32,7 @@ Both full runs with cargo-mutants 27.1.0 tested 66 mutations: 63 caught, two unv
 one timeout and no MISSED results. The timeout is the `copy_text` mutation described
 above; cargo-mutants exits 3 because of it. All five originally listed survivors are
 caught. The focused suite contains seven passing tests and completes in under one second.
+
+`XDG_CACHE_HOME=/tmp/activity-capi-check-cache nice -n 10 tools/gate.sh` exits 0
+and ends with `GATE GREEN`. The cache override avoids a read-only default Go
+staticcheck cache; the gate itself is unchanged.
