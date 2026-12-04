@@ -10,3 +10,4 @@ Gate stopped at Go staticcheck because the sandbox makes ~/.cache/staticcheck re
 - 2026-12-04T18:31:01Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-4f2ff7f2b27f4b57aaf67d00736f3c4d.md, excel-xll/src/xll_abi.h.
 The gate rerun with a writable tool cache again passed prerequisite tests, Rust suites, and C checks; waiting for the Go lint/build steps and remaining bindings.
 With the writable cache, Go staticcheck and golangci-lint completed with zero issues. Go race-test execution is still running; no additional source changes are needed so far.
+Go race tests and all one-shot benchmarks passed; cross builds are populating the writable cache for five target pairs. Full gate remains running.
