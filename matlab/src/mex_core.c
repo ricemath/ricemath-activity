@@ -226,9 +226,8 @@ static int32_t rm_mex_scalars(const rm_mex_entry *e, mxArray **res, size_t nres,
     }
     if (single) {
         return rm_mex_run32(e, res, nres, args, shape.count, detail);
-    } else {
-        return rm_mex_run64(e, res, nres, args, shape.count, detail);
     }
+    return rm_mex_run64(e, res, nres, args, shape.count, detail);
 }
 
 static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
@@ -255,9 +254,10 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     } else {
         code = rm_mex_scalars(e, res, nres, args, &detail);
     }
+    const size_t requested = (size_t)(nlhs > 0 ? nlhs : 1);
     for (size_t j = 0; j < nres; j++) {
         if (code != 0) { mxDestroyArray(res[j]); res[j] = mxCreateDoubleMatrix(0, 0, mxREAL); }
-        if (j < (size_t)(nlhs > 0 ? nlhs : 1)) { plhs[j] = res[j]; }
+        if (j < requested) { plhs[j] = res[j]; }
         else { mxDestroyArray(res[j]); }
     }
     if ((size_t)nlhs > nres) {
