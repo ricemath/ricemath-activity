@@ -4,3 +4,4 @@ I will run focused regression tests and the declared tools/gate.sh gate, recordi
 Focused prerequisite/workflow tests: all 51 passed. Reproducing the XLL clang-tidy failure before applying the source correction requested by the review.
 Reproduced the exact readability-use-concise-preprocessor-directives error in both XLL translation units. Changed only the equivalent Win64 conditional to #ifndef; full nice -n 10 tools/gate.sh is running with all checks enabled.
 The full gate has passed prerequisite regression tests, workflow pinning, fixture/spec/doc checks, formatting, Rust lint, and C lint; it is proceeding through the remaining language and target checks.
+Full gate: workspace Rust tests, doctests, lint-standard regression tests, and validation-report comparison passed; no_std host tests are compiling next.
