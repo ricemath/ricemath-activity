@@ -23,7 +23,8 @@ static size_t read_hex(char *text, double *values) {
 }
 static XLOPER12 replay_slice(XLOPER12 *cells_in, size_t start, size_t n) {
     XLOPER12 out = {0}; out.xltype = xltypeMulti;
-    out.val.array.lparray = cells_in + start; out.val.array.rows = 1; out.val.array.columns = (int32_t)n;
+    out.val.array.lparray = cells_in + start; out.val.array.rows = n > 0 && n % 2 == 0 ? 2 : 1;
+    out.val.array.columns = (int32_t)(n / (size_t)out.val.array.rows);
     return out;
 }
 static size_t wire_list(const double *a, size_t length, size_t *pos) {
