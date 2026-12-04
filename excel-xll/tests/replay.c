@@ -32,6 +32,33 @@ static size_t wire_list(const double *a, size_t length, size_t *pos) {
     if ((double)n != a[*pos]) { return SIZE_MAX; }
     ++*pos; size_t start = *pos; *pos += n; return start;
 }
+static size_t replay_parts(size_t id, const double *a, size_t length, XLOPER12 *data, XLOPER12 *parts, size_t *tail) {
+    size_t count = 0; size_t pos = 0;
+    int regular = (id >= 10 && id <= 13) || id == 24 || id == 25;
+    int uniquac = id == 8 || id == 9 || id == 26;
+    int groups = id >= 14 && id <= 17;
+    if (regular || uniquac) {
+        for (size_t i = 0; i < 2; ++i) {
+            size_t start = wire_list(a, length, &pos); if (start == SIZE_MAX) { return SIZE_MAX; }
+            parts[count++] = replay_slice(data, start, pos - start);
+        }
+    }
+    if (groups) {
+        pos = 2;
+        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return SIZE_MAX; } }
+        parts[count++] = replay_slice(data, 0, pos);
+    }
+    if (!regular) {
+        size_t start = pos; ++pos;
+        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return SIZE_MAX; } }
+        parts[count++] = replay_slice(data, start, pos - start);
+    }
+    if (id == 6 || id == 7 || id == 23) {
+        size_t start = wire_list(a, length, &pos); if (start == SIZE_MAX) { return SIZE_MAX; }
+        parts[count++] = replay_slice(data, start, pos - start);
+    }
+    *tail = pos; return count;
+}
 static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t length) {
     typedef XLOPER12 *(WINAPI *two)(double, double);
     typedef XLOPER12 *(WINAPI *three)(double, double, double);
@@ -44,30 +71,8 @@ static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t lengt
     }
     XLOPER12 data[16384];
     for (size_t i = 0; i < length; ++i) { data[i].xltype = xltypeNum; data[i].val.num = a[i]; }
-    XLOPER12 parts[3] = {0}; size_t pos = 0; size_t count = 0;
-    int regular = (id >= 10 && id <= 13) || id == 24 || id == 25;
-    int uniquac = id == 8 || id == 9 || id == 26;
-    int groups = id >= 14 && id <= 17;
-    if (regular || uniquac) {
-        for (size_t i = 0; i < 2; ++i) {
-            size_t start = wire_list(a, length, &pos); if (start == SIZE_MAX) { return NULL; }
-            parts[count++] = replay_slice(data, start, pos - start);
-        }
-    }
-    if (groups) {
-        pos = 2;
-        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return NULL; } }
-        parts[count++] = replay_slice(data, 0, pos);
-    }
-    if (!regular) {
-        size_t start = pos; ++pos;
-        for (size_t i = 0; i < 4; ++i) { if (wire_list(a, length, &pos) == SIZE_MAX) { return NULL; } }
-        parts[count++] = replay_slice(data, start, pos - start);
-    }
-    if (id == 6 || id == 7 || id == 23) {
-        size_t start = wire_list(a, length, &pos); if (start == SIZE_MAX) { return NULL; }
-        parts[count++] = replay_slice(data, start, pos - start);
-    }
+    XLOPER12 parts[3] = {0}; size_t pos = 0; size_t count = replay_parts(id, a, length, data, parts, &pos);
+    if (count == SIZE_MAX) { return NULL; }
     if (pos >= length) { return NULL; }
     double t = a[pos++]; XLOPER12 x = replay_slice(data, pos, length - pos);
     if (count == 1) { model3 call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call); return call(&parts[0], t, &x); }
@@ -88,30 +93,36 @@ static int replay_equal(const XLOPER12 *out, const double *want, size_t n, int s
     }
     return 1;
 }
+typedef struct { unsigned bad, rows, skipped, total, end; unsigned valid[27]; } replay_counts;
+static void replay_row(HMODULE dll, char *line, replay_counts *c) {
+    static double args[16384]; static double expected[16384];
+    char *fields[8]; size_t count = 0; char *token = strtok(line, "\t\r\n");
+    while (token != NULL && count < 8) { fields[count++] = token; token = strtok(NULL, "\t\r\n"); }
+    if (count != 8 || token != NULL || strcmp(fields[0], "R") != 0) { ++c->bad; return; }
+    ++c->total; if (strcmp(fields[1], "f64") != 0) { return; }
+    size_t id = (size_t)strtoul(fields[2], NULL, 10);
+    if (id >= 27) { ++c->skipped; return; }
+    char name[96]; (void)snprintf(name, sizeof name, "xll_%s", wire_names[id]);
+    FARPROC address = GetProcAddress(dll, name);
+    size_t n = read_hex(fields[4], args); size_t width = read_hex(fields[5], expected);
+    int status = (int)strtol(fields[6], NULL, 10); ++c->rows;
+    int ok = address != NULL && n != SIZE_MAX && width != SIZE_MAX && replay_equal(replay_call(address, id, args, n), expected, width, status);
+    if (!ok) {
+        if (c->bad < 10) { (void)fprintf(stderr, "XLL difference: %s case %s status %d\n", name, fields[3], status); }
+        ++c->bad; return;
+    }
+    if (status == 0) { ++c->valid[id]; }
+}
 static unsigned replay(HMODULE dll, const char *path) {
     if (path == NULL) { return 1; }
     FILE *file = fopen(path, "r"); if (file == NULL) { (void)fprintf(stderr, "Missing results: %s\n", path); return 1; }
-    static char line[524288]; double args[16384]; double expected[16384];
-    unsigned bad = 0; unsigned rows = 0; unsigned skipped = 0; unsigned total = 0; unsigned end = UINT32_MAX;
-    unsigned valid[27] = {0};
+    static char line[524288]; replay_counts c = {0}; c.end = UINT32_MAX;
     while (fgets(line, sizeof line, file) != NULL) {
-        if (strncmp(line, "END ", 4) == 0) { end = (unsigned)strtoul(line + 4, NULL, 10); continue; }
-        char *fields[8]; size_t count = 0; char *token = strtok(line, "\t\r\n");
-        while (token != NULL && count < 8) { fields[count++] = token; token = strtok(NULL, "\t\r\n"); }
-        if (count != 8 || strcmp(fields[0], "R") != 0) { ++bad; continue; }
-        ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
-        size_t id = (size_t)strtoul(fields[2], NULL, 10);
-        if (id >= 27) { ++skipped; continue; }
-        char name[96]; (void)snprintf(name, sizeof name, "xll_%s", wire_names[id]);
-        FARPROC address = GetProcAddress(dll, name);
-        size_t n = read_hex(fields[4], args); size_t width = read_hex(fields[5], expected);
-        int status = (int)strtol(fields[6], NULL, 10); ++rows;
-        int ok = address != NULL && n != SIZE_MAX && width != SIZE_MAX && replay_equal(replay_call(address, id, args, n), expected, width, status);
-        if (!ok) { if (bad < 10) { (void)fprintf(stderr, "XLL difference: %s case %s status %d\n", name, fields[3], status); } ++bad; }
-        else if (status == 0) { ++valid[id]; }
+        if (strncmp(line, "END ", 4) == 0) { c.end = (unsigned)strtoul(line + 4, NULL, 10); }
+        else { replay_row(dll, line, &c); }
     }
-    if (ferror(file) != 0 || total != end) { ++bad; }
+    if (ferror(file) != 0 || c.total != c.end) { ++c.bad; }
     (void)fclose(file);
-    for (size_t i = 0; i < 27; ++i) { if (valid[i] == 0) { (void)fprintf(stderr, "Missing valid replay: rm_activity_%s\n", wire_names[i]); ++bad; } }
-    (void)printf("XLL replay: %u f64 rows, %u unregistered rows, %u differences\n", rows, skipped, bad); return bad;
+    for (size_t i = 0; i < 27; ++i) { if (c.valid[i] == 0) { (void)fprintf(stderr, "Missing valid replay: rm_activity_%s\n", wire_names[i]); ++c.bad; } }
+    (void)printf("XLL replay: %u f64 rows, %u unregistered rows, %u differences\n", c.rows, c.skipped, c.bad); return c.bad;
 }
