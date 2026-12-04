@@ -94,6 +94,7 @@ await test("Given missing tools, when Excel gate runs, then it skips and preserv
   const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
   const section = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
   const directory = new URL("../", import.meta.url);
+  const names = await readdir(directory, { recursive: true });
   const files = await readdir(directory, { recursive: true, withFileTypes: true });
   const paths = files
     .filter((file): boolean => file.isFile())
@@ -136,4 +137,5 @@ grep() {
     assert.match(result.stdout, /excel\/src\/example.ts:7:/);
   }
   assert.deepEqual(await Promise.all(paths.map((file): Promise<Buffer> => readFile(file))), before);
+  assert.deepEqual(await readdir(directory, { recursive: true }), names);
 });
