@@ -20,12 +20,12 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count != 14) { ++failures; return 1; }
+    if (fn != xlfRegister || count != 13) { ++failures; return 1; }
     if (reject_registration) { return 1; }
     check(text_is(args[2], "QBBB$"));
     check(text_is(args[6], "ricemath activity"));
     check(text_is(args[4], "a12,a21,x1"));
-    check(args[10]->xltype == xltypeStr && args[10]->val.str[0] > 0);
+    check(args[9]->xltype == xltypeStr && args[9]->val.str[0] > 0);
     unsigned matches = 0;
     for (size_t i = 0; i < 4; ++i) {
         char name[96];
