@@ -1,4 +1,4 @@
-Mutants not caught before this row: 5; killed by this row: 5 (new tests; the `-=` timeout mutant is also killed); listed as equivalent: 0.
+Mutants not caught before this row: 5; killed by this row: 5; listed as equivalent: 0.
 
 | Location | Mutation | Test that kills it |
 |---|---|---|
@@ -14,4 +14,14 @@ Mutants not caught before this row: 5; killed by this row: 5 (new tests; the `-=
 changing, because `end /= 1` keeps the same value. With real code `end` falls by one until a boundary, and
 index 0 is always a boundary, so it stops. The changed line can therefore loop with no limit when the text has
 a multibyte character across the cut. The test `copied_text_cuts_at_char_boundary` reaches this path and
-would hang under the mutant (a kill by timeout). No code was changed in this row.
+times out under the mutant; it is reported separately from the five killed survivors. No production code was changed in this row.
+
+## Observable checks
+
+`capi/tests/mutants_1_missing_error.rs` also checks all seven exact kind names and the
+unknown-kind fallback through the exported helpers. The null-field tests check code 260,
+field order, the fixed null-pointer reason, zero numeric fields and set bits, final nuls,
+and preservation of scalar output bits. Null fields with length zero instead return code
+257 with the field and reason from the corresponding core Rust call. Text-copy tests
+cover the exact 31-byte field and 127-byte reason capacities and one-byte overflow,
+plus truncation inside a multibyte character.

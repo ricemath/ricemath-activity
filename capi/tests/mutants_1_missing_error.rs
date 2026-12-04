@@ -295,12 +295,13 @@ fn assert_core_invalid(detail: &RmActivityErrorDetail, result: Result<f64, Error
 #[test]
 fn reason_text_fits_or_truncates_at_exact_capacity() {
     // Given text at either side of the 127-byte capacity, copying keeps a final nul.
-    let exact = "r".repeat(127);
-    let over = "r".repeat(128);
-    for reason in [exact, over] {
-        let reason = Box::leak(reason.into_boxed_str());
+    const LONG: &str = concat!(
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    );
+    for reason in [LONG.get(..127).expect("127-byte prefix"), LONG] {
         let d = fault_of(&Error::InvalidInput { name: "r", reason }, &[]).detail();
-        assert_eq!(text(&d.reason), vec![b'r'; 127]);
+        assert_eq!(text(&d.reason), LONG.as_bytes()[..127]);
         assert_eq!(d.reason[127], 0);
     }
 }
