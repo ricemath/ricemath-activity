@@ -90,9 +90,34 @@ await test("Given wrapper errors, when mapped, then NUM or VALUE and details sur
   assert.throws(() => functions.margules_ln_gamma(1, 2, -1), TypeError);
 });
 
-await test("Given missing tools, when Excel gate runs, then it skips and preserves files", async (): Promise<void> => {
+function lintCheck(section: string, comment: string): ReturnType<typeof spawnSync> {
+  const prelude = `set -euo pipefail
+step() { :; }
+eslint() { :; }
+prettier() { :; }
+grep() {
+  if [ "$1" = "-rnE" ]; then
+    if [ -n "$CANDIDATE" ]; then printf '%s\\n' "$CANDIDATE"; else return 1; fi
+  else command grep "$@"; fi
+}
+`;
+  return spawnSync("bash", ["-c", prelude + section], {
+    encoding: "utf8",
+    env: { ...process.env, CANDIDATE: comment ? `excel/src/example.ts:7:${comment}` : "" },
+    timeout: 5000,
+  });
+}
+
+await test("Given missing tools, when Excel gate runs, then it fails and preserves files", async (): Promise<void> => {
   const gate = await readFile(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-  const section = gate.slice(gate.indexOf('JS_TOOLS="${RICEMATH_JS_TOOLS:'));
+  const prerequisites = gate.slice(
+    gate.indexOf("fail()"),
+    gate.indexOf('step "gate prerequisite regression tests"'),
+  );
+  const section = gate.slice(
+    gate.indexOf('step "Excel: eslint'),
+    gate.indexOf('step "Excel: manifest check"'),
+  );
   const directory = new URL("../", import.meta.url);
   const names = await readdir(directory, { recursive: true });
   const files = await readdir(directory, { recursive: true, withFileTypes: true });
@@ -100,30 +125,34 @@ await test("Given missing tools, when Excel gate runs, then it skips and preserv
     .filter((file): boolean => file.isFile())
     .map((file): string => `${file.parentPath}/${file.name}`);
   const before = await Promise.all(paths.map((file): Promise<Buffer> => readFile(file)));
-  const prelude = `set -euo pipefail
-step() { :; }
-have() { echo "SKIPPED: $1 is not installed"; return 1; }
-grep() {
-  if [ "$1" = "-rnE" ]; then
-    if [ -n "$CANDIDATE" ]; then printf '%s\n' "$CANDIDATE"; else return 1; fi
-  else command grep "$@"; fi
-}
-`;
-  for (const comment of ["", "// eslint-" + "disable-next-line rule -- documented reason"]) {
-    const result = spawnSync("bash", ["-c", prelude + section], {
+  const result = spawnSync(
+    "bash",
+    [
+      "-c",
+      `set -euo pipefail
+command() { return 0; }
+rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }
+perl() { :; }
+python3() { :; }
+cargo() { :; }
+${prerequisites}`,
+    ],
+    {
       encoding: "utf8",
       env: {
         ...process.env,
         // A file cannot contain tool packages, regardless of the host's installed tools.
-        RICEMATH_JS_TOOLS: new URL("../package.json", import.meta.url).pathname,
-        CANDIDATE: comment ? `excel/src/example.ts:7:${comment}` : "",
+        JS_TOOLS: new URL("../package.json", import.meta.url).pathname,
       },
       timeout: 5000,
-    });
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /SKIPPED: tsc/);
-    assert.match(result.stdout, /SKIPPED: eslint/);
-    assert.match(result.stdout, /GATE GREEN\n$/);
+    },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /gate: ERROR: required JavaScript package @types\/node is missing/);
+  assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN/);
+  for (const comment of ["", "// eslint-" + "disable-next-line rule -- documented reason"]) {
+    const output = lintCheck(section, comment);
+    assert.equal(output.status, 0, String(output.stderr));
   }
   for (const comment of [
     "// eslint-" + "disable",
@@ -133,13 +162,9 @@ grep() {
     "// eslint-" + "disable-next-line rule -- reason // eslint-" + "disable",
     "/* eslint-" + "disable */ // eslint-" + "disable-next-line rule -- reason",
   ]) {
-    const result = spawnSync("bash", ["-c", prelude + section], {
-      encoding: "utf8",
-      env: { ...process.env, CANDIDATE: `excel/src/example.ts:7:${comment}` },
-      timeout: 5000,
-    });
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /excel\/src\/example.ts:7:/);
+    const output = lintCheck(section, comment);
+    assert.equal(output.status, 1);
+    assert.match(String(output.stdout), /excel\/src\/example.ts:7:/);
   }
   assert.deepEqual(await Promise.all(paths.map((file): Promise<Buffer> => readFile(file))), before);
   assert.deepEqual(await readdir(directory, { recursive: true }), names);
