@@ -60,3 +60,14 @@ await test("Given native results, when replayed, then every bound f64 line has e
     `Excel replay: ${String(replayed)} f64 lines with equal bits or mapped errors; ${String(unbound)} callback lines unbound`,
   );
 });
+
+await test("Given malformed packed ranges, when called, then Excel NUM names the rejected field", () => {
+  for (const value of [NaN, Infinity, -1, 0.5, 4294967296]) {
+    assert.throws(() => functions.unifac_work_len(value, 1), /#NUM!.*n/);
+    assert.throws(() => functions.unifac_work_len(1, value), /#NUM!.*g/);
+    assert.throws(() => functions.wilson_ln_gamma([[value, 0, 0, 0, 0]], 300, [[1]]), /#NUM!.*n/);
+  }
+  assert.throws(() => functions.wilson_ln_gamma([[1, 2, 0]], 300, [[1]]), /#NUM!.*a/);
+  assert.throws(() => functions.wilson_ln_gamma([[1, 0, 0, 0, 0, 7]], 300, [[1]]), /#NUM!.*range/);
+  assert.equal(functions.unifac_work_len(0, 0), 0);
+});
