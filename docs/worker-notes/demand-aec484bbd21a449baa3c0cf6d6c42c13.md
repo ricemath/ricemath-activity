@@ -5,3 +5,4 @@ I will run focused Rust tests and the declared project gate, and record the resu
 Existing tests cover the five listed mutations; the first mutation pass is running (66 mutations). I am strengthening observable details and core comparisons before the final pass.
 Focused baseline passed all six inherited tests. Added exact error detail masks, untouched scalar output bits, and core error comparisons for empty UNIQUAC and regular fields; added reason-buffer boundary coverage.
 Seven focused tests passed in 0.01 seconds. The first mutation run reproduced the copy_text /= timeout; its loop has no progress or iteration bound under the mutation. Production code remains unchanged.
+Workspace Clippy passed. The gate is running; the report now separates the timeout from the five killed survivors and describes numeric masks, text boundaries, and core error parity.
