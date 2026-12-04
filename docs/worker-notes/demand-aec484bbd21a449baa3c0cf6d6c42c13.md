@@ -14,3 +14,4 @@ The gate passed workspace tests, no_std host tests, and documentation checks. Th
 C smoke tests passed all 229 checks; core microcontroller compilation passed. Corrected the report table to describe all seven decoded kinds and boundary codes precisely.
 Second full mutation pass finished with the same result: 63 caught, 2 unviable, 1 documented timeout, no MISSED. Added the verified counts to the report; waiting for the gate to finish.
 The first gate stopped at Go staticcheck because its default cache directory is read-only. Retrying the unchanged gate with XDG_CACHE_HOME in writable /tmp; the second mutation pass is complete.
+The retry has passed Rust and C checks again and reached Go checks with a writable cache. Both mutation runs have no MISSED entries; all required test and report work is written.
