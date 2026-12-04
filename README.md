@@ -131,6 +131,7 @@ The functions return stateless error codes with optional caller-owned error deta
 The library is not published; see [docs/c-api.md](docs/c-api.md).
 
 A pure Go port of every function is in `go/` (package `activity`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
 
 ## JavaScript and WebAssembly
 
