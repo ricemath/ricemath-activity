@@ -11,3 +11,4 @@ Gate stopped at Go staticcheck because the sandbox makes ~/.cache/staticcheck re
 The gate rerun with a writable tool cache again passed prerequisite tests, Rust suites, and C checks; waiting for the Go lint/build steps and remaining bindings.
 With the writable cache, Go staticcheck and golangci-lint completed with zero issues. Go race-test execution is still running; no additional source changes are needed so far.
 Go race tests and all one-shot benchmarks passed; cross builds are populating the writable cache for five target pairs. Full gate remains running.
+Go cross builds and WebAssembly checks passed, including 5,700 fixture rows with equal bits; all 139 Python tests passed. Perl lint and formatting checks passed and the gate continues through binding tests.
