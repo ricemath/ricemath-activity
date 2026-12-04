@@ -1,4 +1,4 @@
-function out = regular_gibbs_excess(model, t, x)
+function varargout = regular_gibbs_excess(model, t, x)
 % REGULAR_GIBBS_EXCESS Regular solution excess Gibbs energy gE/(R t) (no unit), t in K.
 %   out = ricemath.activity.regular_gibbs_excess(model, t, x)
 %
@@ -10,8 +10,8 @@ function out = regular_gibbs_excess(model, t, x)
 %   out: result, dimensionless
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_activity_call('regular_gibbs_excess', model, t, x);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('regular_gibbs_excess', model, t, x);
 end

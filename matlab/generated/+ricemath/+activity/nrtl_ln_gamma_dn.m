@@ -1,4 +1,4 @@
-function out = nrtl_ln_gamma_dn(model, t, x)
+function varargout = nrtl_ln_gamma_dn(model, t, x)
 % NRTL_LN_GAMMA_DN NRTL composition derivatives (no unit), t in K.
 %   out = ricemath.activity.nrtl_ln_gamma_dn(model, t, x)
 %
@@ -10,8 +10,8 @@ function out = nrtl_ln_gamma_dn(model, t, x)
 %   out: scratch entries, double
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_activity_call('nrtl_ln_gamma_dn', model, t, x);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('nrtl_ln_gamma_dn', model, t, x);
 end
