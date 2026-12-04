@@ -1,13 +1,13 @@
 function test_part1()
-% TEST_PART1 Octave tests of the MEX gateway and the generated wrappers (part 1).
-%   test test_part1
-%
-% Run by run_tests.m. The expected bits below come from one run of the Rust C library
-% (rm_activity_margules_ln_gamma, rm_activity_van_laar_gibbs_excess and
-% rm_activity_unifac_work_len with a12 = 0.5, a21 = 0.8, x1 = 0.3 and n = 3, g = 5).
-% Errors: none.
-%
-% Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Octave tests of the MEX gateway and the generated wrappers (part 1).
+    %   test test_part1
+    %
+    % Run by run_tests.m. The expected bits below come from one run of the Rust C library
+    % (rm_activity_margules_ln_gamma, rm_activity_van_laar_gibbs_excess and
+    % rm_activity_unifac_work_len with a12 = 0.5, a21 = 0.8, x1 = 0.3 and n = 3, g = 5).
+    % Errors: none.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
     error('ricemath:test', 'run this file with test()');
 end
 
@@ -67,7 +67,8 @@ end
 
 %!test
 %! root = fullfile(fileparts(which('test_part1')), '..', '..');
-%! [status, out] = system(['python3 -I ', fullfile(root, 'tools', 'matlab', 'gen_mex.py'), ' --list']);
+%! generator = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, out] = system(['python3 -I "', generator, '" --list']);
 %! assert(status, 0);
 %! list = strsplit(strtrim(out), "\n");
 %! assert(numel(list) > 0);
