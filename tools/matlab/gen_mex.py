@@ -37,6 +37,7 @@ class Fn:
         self.params = params
         self.doc = doc
         self.f32 = False
+        self.complex = False
 
 
 def parse(text: str) -> tuple[list[Fn], list[Fn]]:
@@ -76,7 +77,7 @@ def names(fn: Fn) -> list[str]:
         return [p.split()[-1].lstrip("*") for p in fn.params[:-1]
                 if not p.endswith("_len") and p.split()[-1].lstrip("*")
                 not in {"work", "out"} and not p.startswith(("double *", "float *"))]
-    return [SCALAR.match(p).group(2) for p in fn.params[:-2]]
+    return [match.group(2) for p in fn.params[:-2] if (match := SCALAR.match(p))]
 
 
 def call(fn: Fn, suffix: str) -> str:
@@ -87,9 +88,8 @@ def call(fn: Fn, suffix: str) -> str:
     if size:
         body = ["size_t v = 0;"]
         args = [f"rm_mex_size(in[{i}])" for i in range(len(args))]
-        body.append(f"int32_t code = rm_activity_{fn.name}({', '.join(args)}, &v, detail);")
-        body.append("out[0] = (double)v;")
-        body.append("return code;")
+        body.extend((f"int32_t code = rm_activity_{fn.name}({', '.join(args)}, &v, detail);",
+                     "out[0] = (double)v;", "return code;"))
         head = "double"
     else:
         args = [f"in[{i}]" for i in range(len(args))]
@@ -105,7 +105,11 @@ def call(fn: Fn, suffix: str) -> str:
 
 def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
     """Initialize a C model recursively from matching MATLAB struct fields."""
-    layout = re.search(r"typedef struct \{ ([^}]+) \} " + kind + r";", HEADER.read_text()).group(1)
+    match = re.search(r"typedef struct \{ ([^}]+) \} " + kind + r";", HEADER.read_text())
+    if match is None:
+        message = f"missing model layout: {kind}"
+        raise ValueError(message)
+    layout = match.group(1)
     result = []
     for field in layout.rstrip("; ").split("; "):
         typ, name = field.rsplit(" ", 1)
@@ -120,9 +124,9 @@ def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
             result.append(f"{target} = rm_mex_size(rm_mex_scalar({value}));")
         else:
             base = typ.removeprefix("const ")
-            result.append(f"{target} = rm_mex_vector(&arena, {value}, sizeof({base}), "
-                          f"{2 if base == 'size_t' else int(base == 'float')});")
-            result.append(f"{target}_len = mxGetNumberOfElements({value});")
+            result.extend(((f"{target} = rm_mex_vector(&arena, {value}, sizeof({base}), "
+                            f"{2 if base == 'size_t' else int(base == 'float')});"),
+                           f"{target}_len = mxGetNumberOfElements({value});"))
     return result
 
 
@@ -212,8 +216,8 @@ def callbacks() -> list[str]:
     mxDestroyArray(result);
     return valid ? 0 : {nan};
 }}""" for scalar, suffix, cls, cast, nan in
-            [("double", "", "mxDOUBLE_CLASS", "", "(double)NAN"),
-             ("float", "_f32", "mxSINGLE_CLASS", "(float)", "NAN")]]
+            (("double", "", "mxDOUBLE_CLASS", "", "(double)NAN"),
+             ("float", "_f32", "mxSINGLE_CLASS", "(float)", "NAN"))]
 
 
 def table(bound: list[Fn]) -> str:
@@ -236,8 +240,7 @@ def table(bound: list[Fn]) -> str:
     out += callbacks()
     for fn in bound:
         if fn.complex:
-            out.append(array_call(fn, ""))
-            out.append(array_call(fn, "_f32"))
+            out.extend((array_call(fn, ""), array_call(fn, "_f32")))
             continue
         out.append(call(fn, ""))
         if fn.f32:
