@@ -108,7 +108,7 @@ function column(result: { ln_gamma?: readonly number[]; derivatives?: readonly n
 /** Margules binary composition derivatives.
  * @customfunction MARGULES_LN_GAMMA_DX
  * @param a12 Finite dimensionless logarithm.
- * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
+ * @param a21 Finite dimensionless infinite-dilution logarithm.
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless d(ln gamma_i)/dx1 as a column. */
 export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): R {
@@ -117,7 +117,7 @@ export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): R {
 /** Margules stability.
  * @customfunction MARGULES_STABILITY
  * @param a12 Finite dimensionless logarithm.
- * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
+ * @param a21 Finite dimensionless infinite-dilution logarithm.
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless stability; negative inside spinodal. */
 export function margules_stability(a12: number, a21: number, x1: number): number {
@@ -248,8 +248,8 @@ export function unifac_work_len(n: number, g: number): number | string {
 }
 /** UNIFAC activity logarithms.
  * @customfunction UNIFAC_LN_GAMMA
- * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
- * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
@@ -258,8 +258,8 @@ export function unifac_ln_gamma(groups: R, psi: R, t: number, x: R): R {
 }
 /** UNIFAC excess Gibbs energy.
  * @customfunction UNIFAC_GIBBS_EXCESS
- * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
- * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t). */
@@ -268,8 +268,8 @@ export function unifac_gibbs_excess(groups: R, psi: R, t: number, x: R): number 
 }
 /** UNIFAC dortmund activity logarithms.
  * @customfunction UNIFAC_DORTMUND_LN_GAMMA
- * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
- * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
@@ -278,8 +278,8 @@ export function unifac_dortmund_ln_gamma(groups: R, psi: R, t: number, x: R): R 
 }
 /** UNIFAC dortmund excess Gibbs energy.
  * @customfunction UNIFAC_DORTMUND_GIBBS_EXCESS
- * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
- * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t). */
