@@ -98,6 +98,7 @@ function interaction(range: R): Omit<InteractionArgs, "t" | "x"> {
 function groupsArgs(groups: R, psi: R, t: number, x: R): UnifacArgs {
   const group = unpack(groups, ["n", "m"], ["r", "q", "main", "nu"]);
   const table = interaction(psi);
+  group.main.forEach((value) => integer(value, "main"));
   return {
     ...group,
     ...table,
@@ -119,20 +120,20 @@ function nrtl(tau: R, alpha: R, t: number, x: R): NrtlArgs {
 function uniquac(r: R, q: R, tau: R, t: number, x: R): UniquacArgs {
   return { ...mixture(tau, t, x), r: r.flat(), q: q.flat() };
 }
-function column(values: readonly number[]): R {
-  return values.map((value) => [value]);
+function column(result: { ln_gamma?: readonly number[]; derivatives?: readonly number[] }): R {
+  return (result.ln_gamma ?? result.derivatives ?? []).map((value) => [value]);
 }
 
-/** margules ln gamma dx.
+/** Margules binary composition derivatives.
  * @customfunction MARGULES_LN_GAMMA_DX
  * @param a12 Finite dimensionless logarithm.
  * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless d(ln gamma_i)/dx1 as a column. */
 export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): R {
-  return call(() => column(engine().f64.margulesLnGammaDx({ a12, a21, x1 }).derivatives));
+  return call(() => column(engine().f64.margulesLnGammaDx({ a12, a21, x1 })));
 }
-/** margules stability.
+/** Margules stability.
  * @customfunction MARGULES_STABILITY
  * @param a12 Finite dimensionless logarithm.
  * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
@@ -141,16 +142,16 @@ export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): R {
 export function margules_stability(a12: number, a21: number, x1: number): number {
   return call(() => engine().f64.margulesStability({ a12, a21, x1 }).stability);
 }
-/** van laar ln gamma dx.
+/** Van Laar binary composition derivatives.
  * @customfunction VAN_LAAR_LN_GAMMA_DX
  * @param a12 Finite dimensionless logarithm.
  * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless d(ln gamma_i)/dx1 as a column. */
 export function van_laar_ln_gamma_dx(a12: number, a21: number, x1: number): R {
-  return call(() => column(engine().f64.vanLaarLnGammaDx({ a12, a21, x1 }).derivatives));
+  return call(() => column(engine().f64.vanLaarLnGammaDx({ a12, a21, x1 })));
 }
-/** van laar stability.
+/** Van Laar stability.
  * @customfunction VAN_LAAR_STABILITY
  * @param a12 Finite dimensionless logarithm.
  * @param a21 Finite dimensionless logarithm; van Laar parameters both zero or same nonzero sign.
@@ -159,7 +160,7 @@ export function van_laar_ln_gamma_dx(a12: number, a21: number, x1: number): R {
 export function van_laar_stability(a12: number, a21: number, x1: number): number {
   return call(() => engine().f64.vanLaarStability({ a12, a21, x1 }).stability);
 }
-/** nrtl ln gamma dn.
+/** NRTL scaled mole-amount derivatives.
  * @customfunction NRTL_LN_GAMMA_DN
  * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
@@ -167,9 +168,9 @@ export function van_laar_stability(a12: number, a21: number, x1: number): number
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column. */
 export function nrtl_ln_gamma_dn(tau: R, alpha: R, t: number, x: R): R {
-  return call(() => column(engine().f64.nrtlLnGammaDn(nrtl(tau, alpha, t, x)).derivatives));
+  return call(() => column(engine().f64.nrtlLnGammaDn(nrtl(tau, alpha, t, x))));
 }
-/** nrtl ln gamma.
+/** NRTL activity logarithms.
  * @customfunction NRTL_LN_GAMMA
  * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
@@ -177,9 +178,9 @@ export function nrtl_ln_gamma_dn(tau: R, alpha: R, t: number, x: R): R {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function nrtl_ln_gamma(tau: R, alpha: R, t: number, x: R): R {
-  return call(() => column(engine().f64.nrtlLnGamma(nrtl(tau, alpha, t, x)).ln_gamma));
+  return call(() => column(engine().f64.nrtlLnGamma(nrtl(tau, alpha, t, x))));
 }
-/** nrtl gibbs excess.
+/** NRTL excess Gibbs energy.
  * @customfunction NRTL_GIBBS_EXCESS
  * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
@@ -189,7 +190,7 @@ export function nrtl_ln_gamma(tau: R, alpha: R, t: number, x: R): R {
 export function nrtl_gibbs_excess(tau: R, alpha: R, t: number, x: R): number {
   return call(() => engine().f64.nrtlGibbsExcess(nrtl(tau, alpha, t, x)).gibbs_excess);
 }
-/** regular ln gamma.
+/** Regular solution activity logarithms.
  * @customfunction REGULAR_LN_GAMMA
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -197,9 +198,9 @@ export function nrtl_gibbs_excess(tau: R, alpha: R, t: number, x: R): number {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function regular_ln_gamma(v: R, delta: R, t: number, x: R): R {
-  return call(() => column(engine().f64.regularLnGamma(regular(v, delta, t, x)).ln_gamma));
+  return call(() => column(engine().f64.regularLnGamma(regular(v, delta, t, x))));
 }
-/** regular gibbs excess.
+/** Regular solution excess Gibbs energy.
  * @customfunction REGULAR_GIBBS_EXCESS
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -209,7 +210,7 @@ export function regular_ln_gamma(v: R, delta: R, t: number, x: R): R {
 export function regular_gibbs_excess(v: R, delta: R, t: number, x: R): number {
   return call(() => engine().f64.regularGibbsExcess(regular(v, delta, t, x)).gibbs_excess);
 }
-/** regular flory huggins ln gamma.
+/** Regular solution flory huggins activity logarithms.
  * @customfunction REGULAR_FLORY_HUGGINS_LN_GAMMA
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -217,11 +218,9 @@ export function regular_gibbs_excess(v: R, delta: R, t: number, x: R): number {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function regular_flory_huggins_ln_gamma(v: R, delta: R, t: number, x: R): R {
-  return call(() =>
-    column(engine().f64.regularFloryHugginsLnGamma(regular(v, delta, t, x)).ln_gamma),
-  );
+  return call(() => column(engine().f64.regularFloryHugginsLnGamma(regular(v, delta, t, x))));
 }
-/** regular flory huggins gibbs excess.
+/** Regular solution flory huggins excess Gibbs energy.
  * @customfunction REGULAR_FLORY_HUGGINS_GIBBS_EXCESS
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -233,7 +232,7 @@ export function regular_flory_huggins_gibbs_excess(v: R, delta: R, t: number, x:
     () => engine().f64.regularFloryHugginsGibbsExcess(regular(v, delta, t, x)).gibbs_excess,
   );
 }
-/** regular ln gamma dn.
+/** Regular solution scaled mole-amount derivatives.
  * @customfunction REGULAR_LN_GAMMA_DN
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -241,9 +240,9 @@ export function regular_flory_huggins_gibbs_excess(v: R, delta: R, t: number, x:
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column. */
 export function regular_ln_gamma_dn(v: R, delta: R, t: number, x: R): R {
-  return call(() => column(engine().f64.regularLnGammaDn(regular(v, delta, t, x)).derivatives));
+  return call(() => column(engine().f64.regularLnGammaDn(regular(v, delta, t, x))));
 }
-/** regular flory huggins ln gamma dn.
+/** Regular solution flory huggins scaled mole-amount derivatives.
  * @customfunction REGULAR_FLORY_HUGGINS_LN_GAMMA_DN
  * @param v Finite positive molar volumes, m^3/mol, n entries.
  * @param delta Finite nonnegative solubility parameters, Pa^(1/2), n entries.
@@ -251,11 +250,9 @@ export function regular_ln_gamma_dn(v: R, delta: R, t: number, x: R): R {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column. */
 export function regular_flory_huggins_ln_gamma_dn(v: R, delta: R, t: number, x: R): R {
-  return call(() =>
-    column(engine().f64.regularFloryHugginsLnGammaDn(regular(v, delta, t, x)).derivatives),
-  );
+  return call(() => column(engine().f64.regularFloryHugginsLnGammaDn(regular(v, delta, t, x))));
 }
-/** unifac work len.
+/** UNIFAC scratch length.
  * @customfunction UNIFAC_WORK_LEN
  * @param n Whole component count in [0,4294967295], dimensionless.
  * @param g Whole subgroup count in [0,4294967295], dimensionless.
@@ -266,7 +263,7 @@ export function unifac_work_len(n: number, g: number): number | string {
     return typeof value === "bigint" ? value.toString() : value;
   });
 }
-/** unifac ln gamma.
+/** UNIFAC activity logarithms.
  * @customfunction UNIFAC_LN_GAMMA
  * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
@@ -274,9 +271,9 @@ export function unifac_work_len(n: number, g: number): number | string {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function unifac_ln_gamma(groups: R, psi: R, t: number, x: R): R {
-  return call(() => column(engine().f64.unifacLnGamma(groupsArgs(groups, psi, t, x)).ln_gamma));
+  return call(() => column(engine().f64.unifacLnGamma(groupsArgs(groups, psi, t, x))));
 }
-/** unifac gibbs excess.
+/** UNIFAC excess Gibbs energy.
  * @customfunction UNIFAC_GIBBS_EXCESS
  * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
@@ -286,7 +283,7 @@ export function unifac_ln_gamma(groups: R, psi: R, t: number, x: R): R {
 export function unifac_gibbs_excess(groups: R, psi: R, t: number, x: R): number {
   return call(() => engine().f64.unifacGibbsExcess(groupsArgs(groups, psi, t, x)).gibbs_excess);
 }
-/** unifac dortmund ln gamma.
+/** UNIFAC dortmund activity logarithms.
  * @customfunction UNIFAC_DORTMUND_LN_GAMMA
  * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
@@ -294,11 +291,9 @@ export function unifac_gibbs_excess(groups: R, psi: R, t: number, x: R): number 
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function unifac_dortmund_ln_gamma(groups: R, psi: R, t: number, x: R): R {
-  return call(() =>
-    column(engine().f64.unifacDortmundLnGamma(groupsArgs(groups, psi, t, x)).ln_gamma),
-  );
+  return call(() => column(engine().f64.unifacDortmundLnGamma(groupsArgs(groups, psi, t, x))));
 }
-/** unifac dortmund gibbs excess.
+/** UNIFAC dortmund excess Gibbs energy.
  * @customfunction UNIFAC_DORTMUND_GIBBS_EXCESS
  * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
@@ -310,7 +305,7 @@ export function unifac_dortmund_gibbs_excess(groups: R, psi: R, t: number, x: R)
     () => engine().f64.unifacDortmundGibbsExcess(groupsArgs(groups, psi, t, x)).gibbs_excess,
   );
 }
-/** uniquac ln gamma.
+/** UNIQUAC activity logarithms.
  * @customfunction UNIQUAC_LN_GAMMA
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
@@ -319,9 +314,9 @@ export function unifac_dortmund_gibbs_excess(groups: R, psi: R, t: number, x: R)
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function uniquac_ln_gamma(r: R, q: R, tau: R, t: number, x: R): R {
-  return call(() => column(engine().f64.uniquacLnGamma(uniquac(r, q, tau, t, x)).ln_gamma));
+  return call(() => column(engine().f64.uniquacLnGamma(uniquac(r, q, tau, t, x))));
 }
-/** uniquac ln gamma dn.
+/** UNIQUAC scaled mole-amount derivatives.
  * @customfunction UNIQUAC_LN_GAMMA_DN
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
@@ -330,9 +325,9 @@ export function uniquac_ln_gamma(r: R, q: R, tau: R, t: number, x: R): R {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column. */
 export function uniquac_ln_gamma_dn(r: R, q: R, tau: R, t: number, x: R): R {
-  return call(() => column(engine().f64.uniquacLnGammaDn(uniquac(r, q, tau, t, x)).derivatives));
+  return call(() => column(engine().f64.uniquacLnGammaDn(uniquac(r, q, tau, t, x))));
 }
-/** uniquac gibbs excess.
+/** UNIQUAC excess Gibbs energy.
  * @customfunction UNIQUAC_GIBBS_EXCESS
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
@@ -343,16 +338,16 @@ export function uniquac_ln_gamma_dn(r: R, q: R, tau: R, t: number, x: R): R {
 export function uniquac_gibbs_excess(r: R, q: R, tau: R, t: number, x: R): number {
   return call(() => engine().f64.uniquacGibbsExcess(uniquac(r, q, tau, t, x)).gibbs_excess);
 }
-/** wilson ln gamma.
+/** Wilson activity logarithms.
  * @customfunction WILSON_LN_GAMMA
  * @param lambda Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
 export function wilson_ln_gamma(lambda: R, t: number, x: R): R {
-  return call(() => column(engine().f64.wilsonLnGamma(mixture(lambda, t, x)).ln_gamma));
+  return call(() => column(engine().f64.wilsonLnGamma(mixture(lambda, t, x))));
 }
-/** wilson gibbs excess.
+/** Wilson excess Gibbs energy.
  * @customfunction WILSON_GIBBS_EXCESS
  * @param lambda Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
