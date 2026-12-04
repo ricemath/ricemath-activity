@@ -29,6 +29,7 @@ class Fn:
     """One function of the C header."""
 
     def __init__(self, name: str, params: list[str], doc: str) -> None:
+        """Initialize the declaration and its associated header documentation."""
         self.name = name
         self.params = params
         self.doc = doc
@@ -59,7 +60,7 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
 
 
 def outputs(fn: Fn) -> int:
-    """A binary activity logarithm result holds two values."""
+    """Return two values for a binary activity logarithm result, otherwise one."""
     return 2 if fn.name.endswith(("ln_gamma", "ln_gamma_dx")) else 1
 
 
@@ -69,7 +70,7 @@ def names(fn: Fn) -> list[str]:
 
 
 def call(fn: Fn, suffix: str) -> str:
-    """The generated adapter for one scalar type."""
+    """Generate the adapter for one scalar type."""
     scalar = "float" if suffix else "double"
     size = fn.params[-2].startswith("size_t")
     args = names(fn)
@@ -93,7 +94,7 @@ def call(fn: Fn, suffix: str) -> str:
 
 
 def table(bound: list[Fn]) -> str:
-    """The gateway table header."""
+    """Generate the gateway table header."""
     out = [
         f"/* {BANNER} */",
         "#ifndef RICEMATH_ACTIVITY_MEX_TABLE_H",
@@ -117,7 +118,9 @@ def table(bound: list[Fn]) -> str:
         out.append(
             f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}}},'
         )
-    out += ["};", "#define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])", "#endif", ""]
+    out += [
+        "};", "#define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])", "#endif", ""
+    ]
     return "\n".join(out)
 
 
@@ -158,23 +161,19 @@ def wrapper(fn: Fn) -> str:
 
 
 def version_wrapper() -> str:
-    """The version wrapper."""
-    return "\n".join(
-        [
-            "function out = version()",
-            "% VERSION Version text of the C library.",
-            "%   out = ricemath.activity.version()",
-            "%",
-            "% Outputs:",
-            "%   out: character vector, the crate version",
-            "% Errors: none.",
-            "%",
-            COPYRIGHT,
-            "    out = ricemath_activity_call('version');",
-            "end",
-            "",
-        ]
-    )
+    """Generate the version wrapper."""
+    return f"""function out = version()
+% VERSION Version text of the C library.
+%   out = ricemath.activity.version()
+%
+% Outputs:
+%   out: character vector, the crate version
+% Errors: none.
+%
+{COPYRIGHT}
+    out = ricemath_activity_call('version');
+end
+"""
 
 
 def generate() -> dict[Path, str]:
@@ -206,7 +205,8 @@ def main() -> int:
                 bad += 1
                 sys.stdout.writelines(
                     difflib.unified_diff(
-                        have.splitlines(True), text.splitlines(True), str(path), "generated"
+                        have.splitlines(keepends=True), text.splitlines(keepends=True),
+                        str(path), "generated"
                     )
                 )
         stale = [p for p in WRAP.glob("*.m") if p not in files] if WRAP.exists() else []
