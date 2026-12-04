@@ -20,14 +20,14 @@
 %! assert(caught);
 %!test
 %! % Given a singular model, both forms report NoValue without stale details.
-%! [a, err] = ricemath.activity.van_laar_gibbs_excess(1, -1, 0.5);
+%! [a, err] = ricemath.activity.van_laar_gibbs_excess(realmax, realmax, 0.3);
 %! assert(isempty(a));
 %! assert(err.status, 2);
 %! assert(err.kind_name, 'no_value');
 %! assert(strncmp(err.message, 'no value: ', 10));
 %! caught = false;
 %! try
-%!   ricemath.activity.van_laar_gibbs_excess(1, -1, 0.5);
+%!   ricemath.activity.van_laar_gibbs_excess(realmax, realmax, 0.3);
 %! catch ex
 %!   caught = true;
 %!   assert(ex.identifier, 'ricemath:activity:no_value');

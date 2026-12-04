@@ -74,57 +74,57 @@ function args = decode_args(number, slots, small)
     % Mirror the documented wire layout, without any model equations.
     pos = 1;
     if any(number == [0:3 19:22])
-        args = {real_value(slots(1)), real_value(slots(2)), real_value(slots(3))};
+        args = {Real_Value(slots(1)), Real_Value(slots(2)), Real_Value(slots(3))};
     elseif number == 18
         args = num2cell(slots);
     elseif number >= 27
-        psat = vector();
-        x = vector();
+        psat = Vector();
+        x = Vector();
         args = {psat, x, @(v) NaN(size(v))};
     else
-        model = model_args(number);
-        t = real_value(slots(pos));
-        args = {model, t, real_value(slots(pos + 1:end))};
+        model = Model_Args(number);
+        t = Real_Value(slots(pos));
+        args = {model, t, Real_Value(slots(pos + 1:end))};
     end
 
-    function out = real_value(in)
+    function out = Real_Value(in)
         out = in;
         if small
             out = single(in);
         end
     end
 
-    function out = vector()
+    function out = Vector()
         count = slots(pos);
         pos = pos + 1;
-        out = real_value(slots(pos:pos + count - 1));
+        out = Real_Value(slots(pos:pos + count - 1));
         pos = pos + count;
     end
 
-    function out = interaction()
+    function out = Interaction()
         out = struct('n', slots(pos));
         pos = pos + 1;
         for key = {'a', 'b', 'e', 'f'}
-            out.(key{1}) = vector();
+            out.(key{1}) = Vector();
         end
     end
 
-    function out = model_args(id)
+    function out = Model_Args(id)
         if any(id == [8 9 26])
-            out = struct('r', vector(), 'q', vector(), 'tau', interaction());
+            out = struct('r', Vector(), 'q', Vector(), 'tau', Interaction());
         elseif any(id == [10:13 24 25])
-            out = struct('v', vector(), 'delta', vector());
+            out = struct('v', Vector(), 'delta', Vector());
         elseif any(id == 14:17)
             groups = struct('n', slots(pos), 'm', slots(pos + 1));
             pos = pos + 2;
             for key = {'r', 'q', 'main', 'nu'}
-                groups.(key{1}) = vector();
+                groups.(key{1}) = Vector();
             end
-            out = struct('groups', groups, 'psi', interaction());
+            out = struct('groups', groups, 'psi', Interaction());
         else
-            out = interaction();
+            out = Interaction();
             if any(id == [6 7 23])
-                out = struct('tau', out, 'alpha', vector());
+                out = struct('tau', out, 'alpha', Vector());
             end
         end
     end
