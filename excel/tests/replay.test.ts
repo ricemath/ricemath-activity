@@ -22,6 +22,12 @@ await test("Given wrapper members, when inspected, then each non-callback has a 
   )) {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
     assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
+    assert.ok(
+      readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8").includes(
+        `@customfunction ${name.toUpperCase()}\n`,
+      ),
+      member,
+    );
   }
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
