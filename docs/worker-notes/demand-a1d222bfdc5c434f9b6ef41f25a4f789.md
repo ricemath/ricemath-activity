@@ -9,3 +9,4 @@ Four focused regressions pass and clippy passes; equivalence report written. Ini
 Gate is through lint checks and compiling workspace tests; final broad scan uses four workers with a two-task CPU cap.
 Mutation progress: {'total_mutants': 0, 'caught': 0, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
 Mutation progress: {'total_mutants': 2, 'caught': 2, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
+Mutation progress: {'total_mutants': 9, 'caught': 9, 'missed': 0, 'timeout': 0, 'unviable': 0}; gate and mutation checks continue.
