@@ -84,17 +84,29 @@ await test("Given registration, when Office becomes ready, then every metadata i
       },
     },
     CustomFunctions: {
+      Error,
+      ErrorCode: { invalidNumber: "num", notAvailable: "na", invalidValue: "value" },
       associate(id: string): void {
         ids.push(id);
       },
     },
   });
-  globalThis.fetch = () => Promise.reject(new Error("fetch sentinel"));
+  globalThis.fetch = (): Promise<Response> => Promise.reject(new Error("fetch sentinel"));
   try {
     await import("../src/register.ts");
     assert.ok(ready);
     await assert.rejects(ready(), /fetch sentinel/);
     assert.equal(ids.length, 0);
+    const wasm = process.env.RICEMATH_ACTIVITY_WASM;
+    if (wasm) {
+      globalThis.fetch = (): Promise<Response> => Promise.resolve(new Response(readFileSync(wasm)));
+      await ready();
+      const metadata = JSON.parse(read("generated/functions.json")) as {
+        functions: { id: string }[];
+      };
+      assert.deepEqual(ids.sort(), metadata.functions.map((f) => f.id).sort());
+      assert.throws(() => functions.margules_ln_gamma(1, 2, -1), /num/);
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }

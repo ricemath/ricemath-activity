@@ -75,7 +75,9 @@ function xml(text) {
   const stack = [];
   let roots = 0;
   const clean = text.replace(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>/g, "");
-  for (const token of clean.match(/<[^>]*>|[^<]+/g) ?? []) {
+  const tokens = clean.match(/<[^>]*>|[^<]+/g) ?? [];
+  if (tokens.join("") !== clean) fail("Malformed XML token");
+  for (const token of tokens) {
     if (!token.startsWith("<")) {
       if (
         (!stack.length && token.trim()) ||
