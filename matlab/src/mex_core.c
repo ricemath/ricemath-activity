@@ -225,24 +225,24 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
         for (size_t i = 0; i < nin; i++) { any_single |= rm_mex_single(args[i]); }
         code = any_single ? e->array32(res, args, &detail) : e->array64(res, args, &detail);
     } else {
-    for (size_t i = 0; i < nin; i++) {
-        if (!rm_mex_is_real(args[i]) || mxIsSparse(args[i])) {
-            mexErrMsgIdAndTxt(RM_MEX_INVALID, "inputs must be real double or single arrays");
+        for (size_t i = 0; i < nin; i++) {
+            if (!rm_mex_is_real(args[i]) || mxIsSparse(args[i])) {
+                mexErrMsgIdAndTxt(RM_MEX_INVALID, "inputs must be real double or single arrays");
+            }
+            any_single = any_single || mxIsSingle(args[i]);
         }
-        any_single = any_single || mxIsSingle(args[i]);
-    }
-    const int single = any_single && e->call32 != NULL;
-    const rm_mex_shape shape = rm_mex_shape_of(nin, args);
-    const size_t nres = e->nout;
-    for (size_t j = 0; j < nres; j++) {
-        res[j] = mxCreateNumericArray(shape.ndim, shape.dims,
-                                       single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
-    }
-    if (single) {
-        code = rm_mex_run32(e, res, nres, args, shape.count, &detail);
-    } else {
-        code = rm_mex_run64(e, res, nres, args, shape.count, &detail);
-    }
+        const int single = any_single && e->call32 != NULL;
+        const rm_mex_shape shape = rm_mex_shape_of(nin, args);
+        const size_t nres = e->nout;
+        for (size_t j = 0; j < nres; j++) {
+            res[j] = mxCreateNumericArray(shape.ndim, shape.dims,
+                                           single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+        }
+        if (single) {
+            code = rm_mex_run32(e, res, nres, args, shape.count, &detail);
+        } else {
+            code = rm_mex_run64(e, res, nres, args, shape.count, &detail);
+        }
     }
     for (size_t j = 0; j < e->nout; j++) {
         if (code != 0) { mxDestroyArray(res[j]); res[j] = mxCreateDoubleMatrix(0, 0, mxREAL); }
