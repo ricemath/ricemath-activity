@@ -21,10 +21,14 @@ function test_docs(doc)
     for k = 1:numel(want)
         assert(strcmp(got{k}, want{k}), sprintf('example output line %d differs', k));
     end
-    files = dir(fullfile(root, 'matlab', 'generated', '+ricemath', '+activity', '*.m'));
-    for k = 1:numel(files)
-        [~, name] = fileparts(files(k).name);
-        assert(~isempty(strfind(doc, ['`' name '`'])), ['undocumented function: ' name]);
+    generator = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+    quoted = ['''' strrep(generator, '''', '''"''"''') ''''];
+    [status, listing] = system(['python3 -I ' quoted ' --list']);
+    assert(status == 0, 'could not list the generated API');
+    names = [strsplit(strtrim(listing), '\n'), {'version'}];
+    for k = 1:numel(names)
+        assert(~isempty(strfind(doc, ['`' names{k} '`'])), ...
+               ['undocumented function: ' names{k}]);
     end
 end
 
