@@ -126,7 +126,7 @@ export function van_laar_stability(a12: number, a21: number, x1: number): number
 }
 /** NRTL scaled mole-amount derivatives.
  * @customfunction NRTL_LN_GAMMA_DN
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -136,7 +136,7 @@ export function nrtl_ln_gamma_dn(tau: R, alpha: R, t: number, x: R): R {
 }
 /** NRTL activity logarithms.
  * @customfunction NRTL_LN_GAMMA
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -146,7 +146,7 @@ export function nrtl_ln_gamma(tau: R, alpha: R, t: number, x: R): R {
 }
 /** NRTL excess Gibbs energy.
  * @customfunction NRTL_GIBBS_EXCESS
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -224,12 +224,14 @@ export function regular_flory_huggins_ln_gamma_dn(v: R, delta: R, t: number, x: 
 export function unifac_work_len(n: number, g: number): number | string {
   return call(() => {
     const value = engine().f64.unifacWorkLen({ n: integer(n, "n"), g: integer(g, "g") }).work_len;
-    return typeof value === "bigint" ? value.toString() : value;
+    return typeof value === "bigint" && value > 9007199254740992n
+      ? value.toString()
+      : Number(value);
   });
 }
 /** UNIFAC activity logarithms.
  * @customfunction UNIFAC_LN_GAMMA
- * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -239,7 +241,7 @@ export function unifac_ln_gamma(groups: R, psi: R, t: number, x: R): R {
 }
 /** UNIFAC excess Gibbs energy.
  * @customfunction UNIFAC_GIBBS_EXCESS
- * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -249,7 +251,7 @@ export function unifac_gibbs_excess(groups: R, psi: R, t: number, x: R): number 
 }
 /** UNIFAC dortmund activity logarithms.
  * @customfunction UNIFAC_DORTMUND_LN_GAMMA
- * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -259,7 +261,7 @@ export function unifac_dortmund_ln_gamma(groups: R, psi: R, t: number, x: R): R 
 }
 /** UNIFAC dortmund excess Gibbs energy.
  * @customfunction UNIFAC_DORTMUND_GIBBS_EXCESS
- * @param groups Packed n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; dimensionless, positive R,Q; whole main<m and counts.
  * @param psi Packed m,[a],[b],[e],[f] for ln psi; finite zero-diagonal coefficients in 1,K,1,1/K.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
@@ -273,7 +275,7 @@ export function unifac_dortmund_gibbs_excess(groups: R, psi: R, t: number, x: R)
  * @customfunction UNIQUAC_LN_GAMMA
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
@@ -284,7 +286,7 @@ export function uniquac_ln_gamma(r: R, q: R, tau: R, t: number, x: R): R {
  * @customfunction UNIQUAC_LN_GAMMA_DN
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column. */
@@ -295,7 +297,7 @@ export function uniquac_ln_gamma_dn(r: R, q: R, tau: R, t: number, x: R): R {
  * @customfunction UNIQUAC_GIBBS_EXCESS
  * @param r Finite positive dimensionless volume parameters, n entries.
  * @param q Finite positive dimensionless area parameters, n entries.
- * @param tau Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t). */
@@ -304,7 +306,7 @@ export function uniquac_gibbs_excess(r: R, q: R, tau: R, t: number, x: R): numbe
 }
 /** Wilson activity logarithms.
  * @customfunction WILSON_LN_GAMMA
- * @param lambda Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column. */
@@ -313,7 +315,7 @@ export function wilson_ln_gamma(lambda: R, t: number, x: R): R {
 }
 /** Wilson excess Gibbs energy.
  * @customfunction WILSON_GIBBS_EXCESS
- * @param lambda Packed n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
  * @param t Finite positive temperature in K.
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t). */
