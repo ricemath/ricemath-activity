@@ -17,12 +17,8 @@ require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is no
 require_target() {
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
-  case "
-$installed
-" in
-    *"
-$1
-"*) ;;
+  case $'\n'"$installed"$'\n' in
+    *$'\n'"$1"$'\n'*) ;;
     *) fail "required Rust target $1 is not installed (rustup target add $1)" ;;
   esac
 }
@@ -121,7 +117,7 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-  cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
+cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
@@ -129,75 +125,74 @@ step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-activity-capi
 mkdir -p target/capi
 step "C library: header names equal the exported symbols"
-  nm -D --defined-only target/release/libricemath_activity_capi.so | awk '{print $NF}' | grep '^rm_activity_' | sort > target/capi/exported
-  sed -n -E '/^(int32_t |const char \*)/s/^[^(]*[ *](rm_activity_[a-z0-9_]+)\(.*/\1/p' capi/include/ricemath_activity.h | sort > target/capi/declared
-  test -s target/capi/exported
-  test -s target/capi/declared
-  diff -u target/capi/exported target/capi/declared
+nm -D --defined-only target/release/libricemath_activity_capi.so | awk '{print $NF}' | grep '^rm_activity_' | sort > target/capi/exported
+sed -n -E '/^(int32_t |const char \*)/s/^[^(]*[ *](rm_activity_[a-z0-9_]+)\(.*/\1/p' capi/include/ricemath_activity.h | sort > target/capi/declared
+test -s target/capi/exported
+test -s target/capi/declared
+diff -u target/capi/exported target/capi/declared
 step "C library: header is valid C99 and C++11"
-  echo '#include "ricemath_activity.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
-  echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
+echo '#include "ricemath_activity.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
+echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
 step "C library: C99 smoke test"
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
-  target/capi/smoke
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
+target/capi/smoke
 step "C library: no_std static library for thumbv7em-none-eabihf"
-  cargo rustc --offline --locked $J --release -p ricemath-activity-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
-  test -s target/thumbv7em-none-eabihf/release/libricemath_activity_capi.a
+cargo rustc --offline --locked $J --release -p ricemath-activity-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
+test -s target/thumbv7em-none-eabihf/release/libricemath_activity_capi.a
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/example
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_activity_capi -lm -o target/capi/example-shared
-  awk '/^<!-- expected output of capi\/examples\/example.c -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/c-api.md > target/capi/example.expected
-  test -s target/capi/example.expected
-  target/capi/example > target/capi/example.actual
-  diff -u target/capi/example.expected target/capi/example.actual
-  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
-  diff -u target/capi/example.expected target/capi/example-shared.actual
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/example
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_activity_capi -lm -o target/capi/example-shared
+awk '/^<!-- expected output of capi\/examples\/example.c -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/c-api.md > target/capi/example.expected
+test -s target/capi/example.expected
+target/capi/example > target/capi/example.actual
+diff -u target/capi/example.expected target/capi/example.actual
+LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+diff -u target/capi/example.expected target/capi/example-shared.actual
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 
 step "Go: build, vet, standard library only (go/)"
-  test ! -e go/go.sum
-  ! grep -q '^require' go/go.mod
-  (cd go && go build ./... && go vet ./...)
+test ! -e go/go.sum
+! grep -q '^require' go/go.mod
+(cd go && go build ./... && go vet ./...)
 step "Go: gofumpt -l and goimports -l print nothing"
-  for tool in gofumpt goimports; do
-      out=$("$tool" -l go)
-      if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-  done
+for tool in gofumpt goimports; do
+  out=$("$tool" -l go)
+  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
+done
 step "Go: staticcheck and golangci-lint"
-  (cd go && staticcheck ./...)
-  (cd go && golangci-lint run ./...)
+(cd go && staticcheck ./...)
+(cd go && golangci-lint run ./...)
 step "Go: tests with the race detector, benchmarks once"
-    (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
+(cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
-  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
-    (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
-  done
-  (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+  (cd go && CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}" go build ./...)
+done
+(cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
-  cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
-  mkdir -p target/wasm
-  cp target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/activity.wasm
-  node wasm/tests/check-types.mjs target/wasm/activity.wasm
-  cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/wasm/fixture_results.tsv
-  node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
+cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
+mkdir -p target/wasm
+cp target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/activity.wasm
+node wasm/tests/check-types.mjs target/wasm/activity.wasm
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/wasm/fixture_results.tsv
+node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
-  awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/wasm.md > target/wasm/example.expected
-  test -s target/wasm/example.expected
-  node wasm/js/example.mjs target/wasm/activity.wasm > target/wasm/example.actual
-  diff -u target/wasm/example.expected target/wasm/example.actual
+awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/wasm.md > target/wasm/example.expected
+test -s target/wasm/example.expected
+node wasm/js/example.mjs target/wasm/activity.wasm > target/wasm/example.actual
+diff -u target/wasm/example.expected target/wasm/example.actual
 
 step "Python: ruff check and ruff format --check (python/)"
-  ruff check --config tools/lint/ruff.toml python
-  ruff format --config tools/lint/ruff.toml --check python
+ruff check --config tools/lint/ruff.toml python
+ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
-  mkdir -p target/python
-  cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/python/fixture_results.tsv
-  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
-
+mkdir -p target/python
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/python/fixture_results.tsv
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do
@@ -209,21 +204,21 @@ for f in $(find perl -name '*.pm' | sort); do
 done
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-  perlcritic --profile perl/.perlcriticrc $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort)
+perlcritic --profile perl/.perlcriticrc $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort)
 if grep -rnE '##[[:space:]]*no critic' perl --include='*.pm' --include='*.t' --include='*.pl' --include=Makefile.PL | grep -vE '## *no critic \([A-Za-z]+(::[A-Za-z]+)*\) -- .+'; then
-  echo "FAIL: ## no critic needs a named policy and a ' -- ' reason"; exit 1
+echo "FAIL: ## no critic needs a named policy and a ' -- ' reason"; exit 1
 fi
 
 step "Perl: perltidy -st shows no change"
-  for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do
-    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-  done
+for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do
+  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+done
 
 step "Perl: tests under prove"
-  cargo build --offline --locked $J --release -p ricemath-activity-capi
-  mkdir -p target/perl
-  cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/perl/fixture_results.tsv
-  RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+cargo build --offline --locked $J --release -p ricemath-activity-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
@@ -241,19 +236,18 @@ done
 mh_metric --ci matlab
 
 step "MATLAB: MEX gateway C lint"
-  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
-  OCT_INCLUDE=$(mkoctfile -p OCTINCLUDEDIR)
-    gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -isystem "$OCT_INCLUDE" -c matlab/src/mex_core.c -o /dev/null
-  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$OCT_INCLUDE"
-  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC -I "$OCT_INCLUDE" matlab/src/mex_core.c
+M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+OCT_INCLUDE=$(mkoctfile -p OCTINCLUDEDIR)
+gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $M_INC -isystem "$OCT_INCLUDE" -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$OCT_INCLUDE"
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC -I "$OCT_INCLUDE" matlab/src/mex_core.c
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-  cargo build --offline --locked $J --release -p ricemath-activity-capi
-  mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_activity_mex.mex
-  cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/matlab/fixture_results.tsv
-  RICEMATH_ACTIVITY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-
+cargo build --offline --locked $J --release -p ricemath-activity-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_activity_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/matlab/fixture_results.tsv
+RICEMATH_ACTIVITY_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
@@ -263,8 +257,8 @@ else
 fi
 
 step "Excel: tsc --strict --noEmit"
-  tsc -p excel/tsconfig.json --noEmit
-    tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+tsc -p excel/tsconfig.json --noEmit
+tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' --include='*.js' | awk '
@@ -276,7 +270,7 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' --include
 '; then
   echo "FAIL: eslint-disable needs a named rule and a ' -- ' reason"; exit 1
 fi
-  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 prettier --config excel/package.json --check excel
 
 step "Excel: manifest check"
@@ -287,7 +281,7 @@ else
 fi
 
 step "Excel: custom functions under Node over the wasm module"
-  RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" RICEMATH_ACTIVITY_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" RICEMATH_ACTIVITY_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then
@@ -300,24 +294,24 @@ XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
 XLL_FLAGS="-std=c11 -O2 -static-libgcc -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
 step "XLL: capi static library (windows-gnu)"
-  cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-activity-capi
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-activity-capi
 step "XLL: cross build with -Werror"
-  mkdir -p target/xll
-  NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-activity-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/^note: native-static-libs: //p')
-  NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
-  XLL_LIB="target/$XLL_TARGET/release/libricemath_activity_capi.a"
-  "$XLL_CC" $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_activity.xll
-  "$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-activity-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/^note: native-static-libs: //p')
+NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+XLL_LIB="target/$XLL_TARGET/release/libricemath_activity_capi.a"
+"$XLL_CC" $XLL_FLAGS -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_activity.xll
+"$XLL_CC" $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
 step "XLL: clang-tidy and cppcheck"
-    XLL_SYSTEM="-idirafter /usr/x86_64-w64-mingw32/include"
-    XLL_RESOURCE_ROOT=$(dirname "$(readlink -f "$(command -v clang-tidy)")")/../lib/clang
-    for XLL_RESOURCE_INC in "$XLL_RESOURCE_ROOT"/*/include; do
-      if [ -d "$XLL_RESOURCE_INC" ]; then XLL_SYSTEM="-isystem $XLL_RESOURCE_INC -isystem /usr/x86_64-w64-mingw32/include"; break; fi
-    done
-    clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -Icapi/include -Iexcel-xll/src $XLL_SYSTEM
-    cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+XLL_SYSTEM="-idirafter /usr/x86_64-w64-mingw32/include"
+XLL_RESOURCE_ROOT=$(dirname "$(readlink -f "$(command -v clang-tidy)")")/../lib/clang
+for XLL_RESOURCE_INC in "$XLL_RESOURCE_ROOT"/*/include; do
+  if [ -d "$XLL_RESOURCE_INC" ]; then XLL_SYSTEM="-isystem $XLL_RESOURCE_INC -isystem /usr/x86_64-w64-mingw32/include"; break; fi
+done
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- -std=c11 --target=x86_64-w64-mingw32 -Icapi/include -Iexcel-xll/src $XLL_SYSTEM
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
-  cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/xll/fixture_results.tsv
-  WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_activity.xll target/xll/fixture_results.tsv tests/fixtures
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_activity.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'

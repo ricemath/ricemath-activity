@@ -105,3 +105,13 @@ for (const ref of ["actions/checkout@v4", `actions/checkout@${"a".repeat(40)}`, 
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /workflow action must be pinned/);
 });
+
+test("Given required gate steps, then only repository-file guards can skip checks", () => {
+  assert.doesNotMatch(gate, /\bhave(?:_go)?\s|\bxll_ready\b|CGO_ENABLED=0 go test/);
+  assert.equal((gate.match(/rustup target list/g) ?? []).length, 1);
+  const skips = gate.split("\n").filter((line) => line.includes("SKIPPED:"));
+  assert.equal(skips.length, 5);
+  for (const line of skips) {
+    assert.match(line, /SKIPPED: (?:no C files|no JavaScript files|excel\/(?:tools\/addin\.mjs|manifest\.xml) is missing)/);
+  }
+});
