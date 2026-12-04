@@ -15,3 +15,4 @@ Corrected NRTL boundary test passes; rerunning the eight targets and resuming fu
 Gate stopped at staticcheck cache write outside sandbox; rerun redirects XDG, Go and golangci caches into target.
 Mutation progress: {'total_mutants': None, 'caught': None, 'missed': None, 'timeout': None, 'unviable': None}; continuing verification.
 Mutation progress: {'total_mutants': 1, 'caught': 1, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
+Mutation progress: {'total_mutants': 8, 'caught': 8, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
