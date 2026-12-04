@@ -23,7 +23,6 @@ static size_t rm_mex_size(double v)
     return (size_t)v;
 }
 
-#include "ricemath_activity_mex_table.h"
 
 typedef struct {
     mwSize ndim;
@@ -53,6 +52,93 @@ static void rm_mex_fail(int32_t code, const rm_activity_error_detail *detail)
     const char *text = detail->reason[0] != '\0' ? detail->reason : kind;
     (void)snprintf(id, sizeof id, "ricemath:activity:%s", kind);
     mexErrMsgIdAndTxt(id, "%s", text);
+}
+
+/* MATLAB owns arena allocations if a validation error exits the gateway. */
+typedef struct { void *items[32]; size_t count; } rm_mex_arena;
+static void *rm_mex_alloc(rm_mex_arena *arena, size_t n, size_t width)
+{
+    if (arena->count == 32 || n > (size_t)PTRDIFF_MAX / width) {
+        mexErrMsgIdAndTxt(RM_MEX_INVALID, "buffer size is too large");
+    }
+    void *p = mxCalloc(n == 0 ? 1 : n, width);
+    arena->items[arena->count++] = p;
+    return p;
+}
+static void rm_mex_free(const rm_mex_arena *arena)
+{
+    for (size_t i = 0; i < arena->count; i++) { mxFree(arena->items[i]); }
+}
+static double rm_mex_scalar(const mxArray *a)
+{
+    if (!rm_mex_is_real(a) || mxIsSparse(a) || mxGetNumberOfElements(a) != 1) {
+        mexErrMsgIdAndTxt(RM_MEX_INVALID, "expected a real scalar");
+    }
+    return rm_mex_get(a, 0);
+}
+static const mxArray *rm_mex_field(const mxArray *a, const char *name)
+{
+    const mxArray *field = mxIsStruct(a) && mxGetNumberOfElements(a) == 1
+        ? mxGetField(a, 0, name) : NULL;
+    if (field == NULL) { mexErrMsgIdAndTxt(RM_MEX_INVALID, "missing model field %s", name); }
+    return field;
+}
+static void *rm_mex_vector(rm_mex_arena *arena, const mxArray *a, size_t width, int kind)
+{
+    if (!rm_mex_is_real(a) || mxIsSparse(a) || mxGetNumberOfDimensions(a) != 2
+        || (mxGetNumberOfElements(a) != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
+        mexErrMsgIdAndTxt(RM_MEX_INVALID, "expected a real vector");
+    }
+    const size_t n = mxGetNumberOfElements(a);
+    void *p = rm_mex_alloc(arena, n, width);
+    for (size_t i = 0; i < n; i++) {
+        const double v = rm_mex_get(a, i);
+        if (kind == 2) { ((size_t *)p)[i] = rm_mex_size(v); }
+        else if (kind == 1) { ((float *)p)[i] = (float)v; }
+        else { ((double *)p)[i] = v; }
+    }
+    return p;
+}
+/* A stack of synchronous handles permits callbacks to reenter the gateway. */
+static mxArray *rm_mex_handle = NULL;
+static mxArray *rm_mex_invoke(mxArray *input)
+{
+    mxArray *result = NULL;
+    mxArray *args[2] = {rm_mex_handle, input};
+    const int status = mexCallMATLAB(1, &result, 2, args, "feval");
+    mxDestroyArray(input);
+    if (status != 0) { return NULL; }
+    return result;
+}
+#define RM_MEX_CALLBACK(SUFFIX, TYPE, CLASS) \
+static TYPE rm_mex_callback##SUFFIX(const TYPE *x, size_t n, TYPE *out) \
+{ \
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, CLASS, mxREAL); \
+    (void)memcpy(mxGetData(input), x, n * sizeof(TYPE)); \
+    mxArray *result = rm_mex_invoke(input); \
+    if (result == NULL) { return (TYPE)NAN; } \
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result) \
+        && mxGetNumberOfElements(result) == n; \
+    if (valid) { \
+        for (size_t i = 0; i < n; i++) { out[i] = (TYPE)rm_mex_get(result, i); } \
+    } \
+    mxDestroyArray(result); \
+    return valid ? (TYPE)0 : (TYPE)NAN; \
+}
+RM_MEX_CALLBACK(, double, mxDOUBLE_CLASS)
+RM_MEX_CALLBACK(_f32, float, mxSINGLE_CLASS)
+#include "ricemath_activity_mex_table.h"
+
+static int rm_mex_single(const mxArray *a)
+{
+    if (mxIsSingle(a)) { return 1; }
+    if (mxIsStruct(a)) {
+        for (int i = 0; i < mxGetNumberOfFields(a); i++) {
+            const mxArray *field = mxGetFieldByNumber(a, 0, i);
+            if (field != NULL && rm_mex_single(field)) { return 1; }
+        }
+    }
+    return 0;
 }
 
 static rm_mex_shape rm_mex_shape_of(size_t nin, const mxArray *const *args)
@@ -129,8 +215,18 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     if (nlhs < 0 || (size_t)nlhs > e->nout) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s returns at most %d outputs", e->name, (int)e->nout);
     }
+    if (e->array64 != NULL) {
+        mxArray *res[2] = {NULL, NULL};
+        for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
+        if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
+        for (size_t j = 0; j < e->nout; j++) {
+            if (j == 0 || j < (size_t)nlhs) { plhs[j] = res[j]; }
+            else { mxDestroyArray(res[j]); }
+        }
+        return;
+    }
     for (size_t i = 0; i < nin; i++) {
-        if (!rm_mex_is_real(args[i])) {
+        if (!rm_mex_is_real(args[i]) || mxIsSparse(args[i])) {
             mexErrMsgIdAndTxt(RM_MEX_INVALID, "inputs must be real double or single arrays");
         }
         any_single = any_single || mxIsSingle(args[i]);
