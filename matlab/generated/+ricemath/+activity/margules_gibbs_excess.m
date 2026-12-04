@@ -1,4 +1,4 @@
-function out = margules_gibbs_excess(a12, a21, x1)
+function varargout = margules_gibbs_excess(a12, a21, x1)
 % MARGULES_GIBBS_EXCESS Margules excess Gibbs energy gE/(R t) (no unit).
 %   out = ricemath.activity.margules_gibbs_excess(a12, a21, x1)
 %
@@ -10,8 +10,8 @@ function out = margules_gibbs_excess(a12, a21, x1)
 %   out: result, dimensionless
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_activity_call('margules_gibbs_excess', a12, a21, x1);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('margules_gibbs_excess', a12, a21, x1);
 end

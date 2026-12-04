@@ -45,13 +45,31 @@ static double rm_mex_get(const mxArray *a, size_t i)
     return p[i];
 }
 
-static void rm_mex_fail(int32_t code, const rm_activity_error_detail *detail)
+/* Return only numeric fields marked present by the caller-owned C detail. */
+static mxArray *rm_mex_error(int32_t code, const rm_activity_error_detail *d)
 {
-    char id[96];
-    const char *kind = rm_activity_error_kind_name(rm_activity_error_kind(code));
-    const char *text = detail->reason[0] != '\0' ? detail->reason : kind;
-    (void)snprintf(id, sizeof id, "ricemath:activity:%s", kind);
-    mexErrMsgIdAndTxt(id, "%s", text);
+    const char *fields[] = {"status", "kind_name", "field", "reason"};
+    mxArray *out = mxCreateStructMatrix(1, 1, 4, fields);
+    mxSetField(out, 0, "status", mxCreateDoubleScalar((double)code));
+    mxSetField(out, 0, "kind_name",
+        mxCreateString(rm_activity_error_kind_name(rm_activity_error_kind(code))));
+    mxSetField(out, 0, "field", mxCreateString(d->field));
+    mxSetField(out, 0, "reason", mxCreateString(d->reason));
+    const char *names[] = {"expected", "found", "index", "expected_value", "found_value"};
+    const uint64_t integers[] = {d->expected, d->found, d->index};
+    const double values[] = {d->expected_value, d->found_value};
+    for (size_t i = 0; i < 5; i++) {
+        if ((d->set & ((uint32_t)1 << i)) != 0) {
+            mxArray *value;
+            if (i < 3) {
+                value = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+                *(uint64_t *)mxGetData(value) = integers[i];
+            } else { value = mxCreateDoubleScalar(values[i - 3]); }
+            (void)mxAddField(out, names[i]);
+            mxSetField(out, 0, names[i], value);
+        }
+    }
+    return out;
 }
 
 /* MATLAB owns arena allocations if a validation error exits the gateway. */
@@ -150,55 +168,44 @@ static rm_mex_shape rm_mex_shape_of(size_t nin, const mxArray *const *args)
     return s;
 }
 
-static void rm_mex_run64(const rm_mex_entry *e, mxArray *const *res, size_t nres,
-                         const mxArray *const *args, size_t count)
+static int32_t rm_mex_run64(const rm_mex_entry *e, mxArray *const *res, size_t nres,
+                         const mxArray *const *args, size_t count, rm_activity_error_detail *detail)
 {
     for (size_t k = 0; k < count; k++) {
         double in[RM_MEX_MAX_IN] = {0.0};
         double out[RM_MEX_MAX_OUT] = {0.0};
-        rm_activity_error_detail detail = {0};
         for (size_t i = 0; i < e->nin; i++) {
             in[i] = rm_mex_get(args[i], mxGetNumberOfElements(args[i]) == 1 ? 0 : k);
         }
-        const int32_t code = e->call64(in, out, &detail);
+        const int32_t code = e->call64(in, out, detail);
         if (code != 0) {
-            rm_mex_fail(code, &detail);
+            return code;
         }
         for (size_t j = 0; j < nres; j++) {
             ((double *)mxGetData(res[j]))[k] = out[j];
         }
     }
+    return 0;
 }
 
-static void rm_mex_run32(const rm_mex_entry *e, mxArray *const *res, size_t nres,
-                         const mxArray *const *args, size_t count)
+static int32_t rm_mex_run32(const rm_mex_entry *e, mxArray *const *res, size_t nres,
+                         const mxArray *const *args, size_t count, rm_activity_error_detail *detail)
 {
     for (size_t k = 0; k < count; k++) {
         float in[RM_MEX_MAX_IN] = {0.0F};
         float out[RM_MEX_MAX_OUT] = {0.0F};
-        rm_activity_error_detail detail = {0};
         for (size_t i = 0; i < e->nin; i++) {
             in[i] = (float)rm_mex_get(args[i], mxGetNumberOfElements(args[i]) == 1 ? 0 : k);
         }
-        const int32_t code = e->call32(in, out, &detail);
+        const int32_t code = e->call32(in, out, detail);
         if (code != 0) {
-            rm_mex_fail(code, &detail);
+            return code;
         }
         for (size_t j = 0; j < nres; j++) {
             ((float *)mxGetData(res[j]))[k] = out[j];
         }
     }
-}
-
-static void rm_mex_arrays(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
-                          const mxArray *const *args)
-{
-    int any_single = 0;
-    mxArray *res[2] = {NULL, NULL};
-    for (size_t i = 0; i < nin; i++) { any_single = any_single || rm_mex_single(args[i]); }
-    if (any_single) { e->array32(res, args); } else { e->array64(res, args); }
-    plhs[0] = res[0];
-    if (nlhs > 1) { plhs[1] = res[1]; } else if (res[1] != NULL) { mxDestroyArray(res[1]); }
+    return 0;
 }
 
 static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
@@ -208,10 +215,16 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     if (nin != e->nin) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s expects %d input arguments", e->name, (int)e->nin);
     }
-    if (nlhs < 0 || (size_t)nlhs > e->nout) {
+    if (nlhs < 0 || (size_t)nlhs > e->nout + 1) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s returns at most %d outputs", e->name, (int)e->nout);
     }
-    if (e->array64 != NULL) { rm_mex_arrays(e, nlhs, plhs, nin, args); return; }
+    rm_activity_error_detail detail = {0};
+    mxArray *res[2] = {NULL, NULL};
+    int32_t code;
+    if (e->array64 != NULL) {
+        for (size_t i = 0; i < nin; i++) { any_single |= rm_mex_single(args[i]); }
+        code = any_single ? e->array32(res, args, &detail) : e->array64(res, args, &detail);
+    } else {
     for (size_t i = 0; i < nin; i++) {
         if (!rm_mex_is_real(args[i]) || mxIsSparse(args[i])) {
             mexErrMsgIdAndTxt(RM_MEX_INVALID, "inputs must be real double or single arrays");
@@ -220,15 +233,24 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     }
     const int single = any_single && e->call32 != NULL;
     const rm_mex_shape shape = rm_mex_shape_of(nin, args);
-    const size_t nres = nlhs > 1 ? (size_t)nlhs : 1;
+    const size_t nres = e->nout;
     for (size_t j = 0; j < nres; j++) {
-        plhs[j] = mxCreateNumericArray(shape.ndim, shape.dims,
+        res[j] = mxCreateNumericArray(shape.ndim, shape.dims,
                                        single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
     }
     if (single) {
-        rm_mex_run32(e, plhs, nres, args, shape.count);
+        code = rm_mex_run32(e, res, nres, args, shape.count, &detail);
     } else {
-        rm_mex_run64(e, plhs, nres, args, shape.count);
+        code = rm_mex_run64(e, res, nres, args, shape.count, &detail);
+    }
+    }
+    for (size_t j = 0; j < e->nout; j++) {
+        if (code != 0) { mxDestroyArray(res[j]); res[j] = mxCreateDoubleMatrix(0, 0, mxREAL); }
+        if (j < (size_t)(nlhs > 0 ? nlhs : 1)) { plhs[j] = res[j]; }
+        else { mxDestroyArray(res[j]); }
+    }
+    if ((size_t)nlhs > e->nout) {
+        plhs[e->nout] = code != 0 ? rm_mex_error(code, &detail) : mxCreateDoubleMatrix(0, 0, mxREAL);
     }
 }
 

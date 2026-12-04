@@ -1,4 +1,4 @@
-function out = unifac_gibbs_excess(model, t, x)
+function varargout = unifac_gibbs_excess(model, t, x)
 % UNIFAC_GIBBS_EXCESS UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K.
 %   out = ricemath.activity.unifac_gibbs_excess(model, t, x)
 %
@@ -10,8 +10,8 @@ function out = unifac_gibbs_excess(model, t, x)
 %   out: result, dimensionless
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
-% the message is the detail text of the C library.
+% An extra final output returns err instead of throwing for a C status.
 %
 % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_activity_call('unifac_gibbs_excess', model, t, x);
+    [varargout{1:max(nargout, 1)}] = ricemath_activity_call('unifac_gibbs_excess', model, t, x);
 end
