@@ -4,3 +4,4 @@ Write dispatch tests first, then add strict lint configuration and all Excel gat
 Run focused Node checks and the project gate; record timing and any unavailable tooling.
 Dispatch tests failed on the absent engine as required; implemented the six package files and checked the four signatures against the base (unchanged).
 Package typecheck and strict eslint pass; added all six gate stages and Node coverage for missing tools, lint exception enforcement, and unchanged Excel files.
+The wasm target built successfully; an early focused run raced that build and saw a missing artifact, so reran after completion. Full project gate is running.
