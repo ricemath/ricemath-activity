@@ -44,7 +44,7 @@ static XLOPER12 *replay_call(FARPROC address, size_t id, double *a, size_t lengt
     }
     XLOPER12 data[16384];
     for (size_t i = 0; i < length; ++i) { data[i].xltype = xltypeNum; data[i].val.num = a[i]; }
-    XLOPER12 parts[3] = {{0}}; size_t pos = 0; size_t count = 0;
+    XLOPER12 parts[3] = {0}; size_t pos = 0; size_t count = 0;
     int regular = (id >= 10 && id <= 13) || id == 24 || id == 25;
     int uniquac = id == 8 || id == 9 || id == 26;
     int groups = id >= 14 && id <= 17;
