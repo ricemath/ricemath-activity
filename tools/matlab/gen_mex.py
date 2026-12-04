@@ -17,6 +17,9 @@ SCALAR = re.compile(r"^(double|float|size_t) ([a-z0-9_]+)$")
 OUTPUT = re.compile(r"^(double|float|size_t) \*out$")
 DETAIL = "rm_activity_error_detail *detail"
 UNITS = {
+    "model": "scalar struct with nested fields matching the C header (tables in row-major order)",
+    "lambda": "interaction struct: n and real vectors a, b, e, f (empty tables are allowed)",
+    "ln_gamma": "function handle returning real logarithms",
     "a12": "dimensionless interaction parameter",
     "a21": "dimensionless interaction parameter",
     "x1": "mole fraction of component 1, dimensionless",
@@ -34,6 +37,7 @@ class Fn:
         self.params = params
         self.doc = doc
         self.f32 = False
+        self.complex = False
 
 
 def parse(text: str) -> tuple[list[Fn], list[Fn]]:
@@ -50,23 +54,30 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
-        if name.endswith("_f32"):
+        if name.endswith("_f32") or name == "error_kind":
             continue
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])
         ok = ok and all(SCALAR.match(p) for p in fn.params[:-2])
-        (bound if ok else skipped).append(fn)
+        fn.complex = not ok
+        bound.append(fn)
     return bound, skipped
 
 
 def outputs(fn: Fn) -> int:
     """Return two values for a binary activity logarithm result, otherwise one."""
+    if fn.complex:
+        return 2 if "pressure" in fn.name else 1
     return 2 if fn.name.endswith(("ln_gamma", "ln_gamma_dx")) else 1
 
 
 def names(fn: Fn) -> list[str]:
     """Input names."""
-    return [SCALAR.match(p).group(2) for p in fn.params[:-2]]
+    if fn.complex:
+        return [p.split()[-1].lstrip("*") for p in fn.params[:-1]
+                if not p.endswith("_len") and p.split()[-1].lstrip("*")
+                not in {"work", "out"} and not p.startswith(("double *", "float *"))]
+    return [match.group(2) for p in fn.params[:-2] if (match := SCALAR.match(p))]
 
 
 def call(fn: Fn, suffix: str) -> str:
@@ -77,9 +88,8 @@ def call(fn: Fn, suffix: str) -> str:
     if size:
         body = ["size_t v = 0;"]
         args = [f"rm_mex_size(in[{i}])" for i in range(len(args))]
-        body.append(f"int32_t code = rm_activity_{fn.name}({', '.join(args)}, &v, detail);")
-        body.append("out[0] = (double)v;")
-        body.append("return code;")
+        body.extend((f"int32_t code = rm_activity_{fn.name}({', '.join(args)}, &v, detail);",
+                     "out[0] = (double)v;", "return code;"))
         head = "double"
     else:
         args = [f"in[{i}]" for i in range(len(args))]
@@ -91,6 +101,123 @@ def call(fn: Fn, suffix: str) -> str:
         "{",
     ]
     return "\n".join(lines + ["    " + b for b in body] + ["}"])
+
+
+def model_lines(kind: str, dest: str, source: str, suffix: str) -> list[str]:
+    """Initialize a C model recursively from matching MATLAB struct fields."""
+    match = re.search(r"typedef struct \{ ([^}]+) \} " + kind + r";", HEADER.read_text())
+    if match is None:
+        message = f"missing model layout: {kind}"
+        raise ValueError(message)
+    layout = match.group(1)
+    result = []
+    for field in layout.rstrip("; ").split("; "):
+        typ, name = field.rsplit(" ", 1)
+        name = name.lstrip("*")
+        if name.endswith("_len"):
+            continue
+        value = f'rm_mex_field({source}, "{name}")'
+        target = f"{dest}.{name}"
+        if typ.startswith("rm_activity_"):
+            result += model_lines(typ, target, value, suffix)
+        elif typ == "size_t":
+            result.append(f"{target} = rm_mex_size(rm_mex_scalar({value}));")
+        else:
+            base = typ.removeprefix("const ")
+            result.extend(((f"{target} = rm_mex_vector(&arena, {value}, sizeof({base}), "
+                            f"{2 if base == 'size_t' else int(base == 'float')});"),
+                           f"{target}_len = mxGetNumberOfElements({value});"))
+    return result
+
+
+def array_inputs(fn: Fn, scalar: str, suffix: str) -> list[str]:
+    """Read only public inputs, leaving lengths and scratch private to the adapter."""
+    body = []
+    for i, name in enumerate(names(fn)):
+        param = next(p for p in fn.params if p.split()[-1].lstrip("*") == name)
+        if param.startswith("const rm_activity_"):
+            kind = param.split()[1] + suffix
+            body += [f"{kind} {name} = {{0}};", *model_lines(kind, name, f"args[{i}]", suffix)]
+        elif param.startswith("const"):
+            body += [f"const size_t {name}_count = mxGetNumberOfElements(args[{i}]);",
+                     (f"const {scalar} *{name} = rm_mex_vector(&arena, args[{i}], "
+                      f"sizeof({scalar}), {int(bool(suffix))});")]
+    return body
+
+
+def array_argument(param: str, fn: Fn, scalar: str, suffix: str) -> str:
+    """Map a header parameter to its private buffer or public MATLAB input."""
+    typ, name = param.rsplit(" ", 1)
+    name = name.lstrip("*")
+    if name.endswith("_len"):
+        return name[:-4] + "_count"
+    if typ.startswith("const rm_activity_"):
+        return "&" + name
+    if typ.startswith("rm_activity_callback"):
+        return f"rm_mex_callback{suffix}"
+    phase = "pressure" in fn.name and name in {"x", "y"} and typ in {"double", "float"}
+    if name == "out" or phase:
+        return f"({scalar} *)mxGetData(res[{int(name != 'out')}])"
+    if name == "work" or param.startswith("const"):
+        return name
+    cast = "(float)" if suffix else ""
+    return f"{cast}rm_mex_scalar(args[{names(fn).index(name)}])"
+
+
+def array_call(fn: Fn, suffix: str) -> str:
+    """Generate a typed adapter with disjoint output and scratch storage."""
+    scalar = "float" if suffix else "double"
+    pressure = "pressure" in fn.name
+    count = "psat_count" if pressure else "x_count"
+    out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
+    if "gibbs" in fn.name or pressure:
+        out_count = "1"
+    body = ["rm_mex_arena arena = {0};", "rm_activity_error_detail detail = {0};"]
+    body += [*array_inputs(fn, scalar, suffix), f"const size_t out_count = {out_count};"]
+    lengths = {"nrtl": "2 * model.tau.n", "uniquac": "model.tau.n", "wilson": "lambda.n",
+               "unifac": "3 * model.groups.r_len + model.groups.n"}
+    if any(p.endswith("*work") for p in fn.params):
+        length = lengths.get(fn.name.split("_")[0], count)
+        base = scalar if pressure else "double"
+        body += [f"const size_t work_count = {length};",
+                 f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
+    if pressure:
+        phase = "x" if fn.name == "dew_pressure" else "y"
+        body += [f"const size_t {phase}_count = psat_count;"]
+    for i in range(outputs(fn)):
+        length = count if i else "out_count"
+        body.append(f"res[{i}] = mxCreateNumericMatrix((mwSize){length}, 1, "
+                    f"{'mxSINGLE_CLASS' if suffix else 'mxDOUBLE_CLASS'}, mxREAL);")
+    if pressure:
+        body += ["mxArray *previous = rm_mex_handle;",
+                 f"rm_mex_handle = mxDuplicateArray(args[{names(fn).index('ln_gamma')}]);"]
+    args = [array_argument(p, fn, scalar, suffix) for p in fn.params[:-1]]
+    body.append(f"const int32_t code = rm_activity_{fn.name}{suffix}({', '.join(args)}, &detail);")
+    if pressure:
+        body += ["mxDestroyArray(rm_mex_handle);", "rm_mex_handle = previous;"]
+    body += ["rm_mex_free(&arena);", "if (code != 0) { rm_mex_fail(code, &detail); }"]
+    return "\n".join([(f"static void rm_mex_{fn.name}{suffix}_array(mxArray **res, "
+                       "const mxArray *const *args)"), "{"] + ["    " + b for b in body] + ["}"])
+
+
+def callbacks() -> list[str]:
+    """Emit both typed callback bridges without a function-defining macro."""
+    return [f"""static {scalar} rm_mex_callback{suffix}(const {scalar} *x, size_t n, {scalar} *out)
+{{
+    mxArray *input = mxCreateNumericMatrix((mwSize)n, 1, {cls}, mxREAL);
+    (void)memcpy(mxGetData(input), x, n * sizeof({scalar}));
+    mxArray *result = rm_mex_invoke(input);
+    if (result == NULL) {{ return {nan}; }}
+    const int valid = rm_mex_is_real(result) && !mxIsSparse(result)
+        && mxGetNumberOfElements(result) == n;
+    if (valid) {{
+        for (size_t i = 0; i < n; i++) {{ out[i] = {cast}rm_mex_get(result, i); }}
+    }}
+    mxDestroyArray(result);
+    return valid ? 0 : {nan};
+}}""" for scalar, suffix, cls, cast, nan in
+            (("double", "", "mxDOUBLE_CLASS", "", "(double)NAN"),
+             ("float", "_f32", "mxSINGLE_CLASS", "(float)", "NAN"))]
 
 
 def table(bound: list[Fn]) -> str:
@@ -106,17 +233,28 @@ def table(bound: list[Fn]) -> str:
         "    size_t nout;",
         "    int32_t (*call64)(const double *, double *, rm_activity_error_detail *);",
         "    int32_t (*call32)(const float *, float *, rm_activity_error_detail *);",
+        "    void (*array64)(mxArray **, const mxArray *const *);",
+        "    void (*array32)(mxArray **, const mxArray *const *);",
         "} rm_mex_entry;",
     ]
+    out += callbacks()
     for fn in bound:
+        if fn.complex:
+            out.extend((array_call(fn, ""), array_call(fn, "_f32")))
+            continue
         out.append(call(fn, ""))
         if fn.f32:
             out.append(call(fn, "_f32"))
     out.append("static const rm_mex_entry rm_mex_table[] = {")
     for fn in bound:
+        if fn.complex:
+            out.append(f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, NULL, NULL, '
+                       f"rm_mex_{fn.name}_array, rm_mex_{fn.name}_f32_array}},")
+            continue
         c32 = f"rm_mex_{fn.name}_f32" if fn.f32 else "NULL"
         out.append(
-            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, rm_mex_{fn.name}_f64, {c32}}},'
+            f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, '
+            f'rm_mex_{fn.name}_f64, {c32}, NULL, NULL}},'
         )
     out += [
         "};",
@@ -132,6 +270,9 @@ def wrapper(fn: Fn) -> str:
     args = names(fn)
     outs = ["first", "second"][: outputs(fn)] if outputs(fn) == 2 else ["out"]
     lhs = f"[{', '.join(outs)}]" if len(outs) > 1 else outs[0]
+    if fn.complex:
+        outs = ["out", "fractions"][:outputs(fn)]
+        lhs = f"[{', '.join(outs)}]" if len(outs) > 1 else outs[0]
     doc = fn.doc or "Scratch length of the UNIFAC models."
     doc = doc.rstrip(".")
     lines = [
@@ -139,12 +280,16 @@ def wrapper(fn: Fn) -> str:
         f"% {fn.name.upper()} {doc}.",
         f"%   {lhs} = ricemath.activity.{fn.name}({', '.join(args)})",
         "%",
-        "% Inputs (real arrays; a scalar is broadcast, the other shapes must agree):",
+        ("% Inputs (model structs match the C header; slices are real vectors):" if fn.complex
+         else "% Inputs (real arrays; a scalar is broadcast, the other shapes must agree):"),
     ]
     lines += [f"%   {a}: {UNITS.get(a, 'real number')}" for a in args]
-    lines += ["% Outputs (same shape as the inputs):"]
+    lines += ["% Outputs (buffers are column vectors):" if fn.complex
+              else "% Outputs (same shape as the inputs):"]
     if fn.params[-2].startswith("size_t"):
         lines.append("%   out: scratch entries, double")
+    elif fn.complex and len(outs) == 2:
+        lines += ["%   out: pressure in the caller unit", "%   fractions: phase mole fractions"]
     elif len(outs) == 2:
         lines += ["%   first: value for component 1, dimensionless"]
         lines += ["%   second: value for component 2, dimensionless"]
@@ -197,7 +342,8 @@ def main() -> int:
         print("\n".join(fn.name for fn in bound))
         return 0
     if mode == "--list-skipped":
-        print("\n".join(fn.name for fn in skipped))
+        if skipped:
+            print("\n".join(fn.name for fn in skipped))
         return 0
     files = generate()
     if mode == "--check":
