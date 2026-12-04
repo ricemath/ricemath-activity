@@ -21,11 +21,23 @@ await test("Given JSDoc, when checked, then metadata has all 27 functions and ra
   const result = run("functions-json", "--check");
   assert.equal(result.status, 0, result.stderr);
   const metadata = JSON.parse(read("generated/functions.json")) as {
-    functions: { id: string; parameters: { dimensionality: string }[]; result: { dimensionality: string } }[];
+    functions: {
+      id: string;
+      parameters: { dimensionality: string }[];
+      result: { dimensionality: string };
+    }[];
   };
   assert.equal(metadata.functions.length, 27);
-  assert.deepEqual(metadata.functions.map((f) => f.id).sort(), Object.keys(functions).map((f) => f.toUpperCase()).sort());
-  assert.equal(metadata.functions.find((f) => f.id === "NRTL_LN_GAMMA")?.parameters[0]?.dimensionality, "matrix");
+  assert.deepEqual(
+    metadata.functions.map((f) => f.id).sort(),
+    Object.keys(functions)
+      .map((f) => f.toUpperCase())
+      .sort(),
+  );
+  assert.equal(
+    metadata.functions.find((f) => f.id === "NRTL_LN_GAMMA")?.parameters[0]?.dimensionality,
+    "matrix",
+  );
   assert.equal(metadata.functions[0]?.result.dimensionality, "matrix");
 });
 await test("Given changed or empty documentation, when checked, then the function is named", (): void => {
@@ -38,7 +50,10 @@ await test("Given changed or empty documentation, when checked, then the functio
     assert.match(result.stderr, /MARGULES_LN_GAMMA/);
     assert.equal(read("generated/functions.json"), metadata);
   }
-  writeFileSync(file("src/functions.ts"), original.replace("Margules activity logarithms for a binary mixture.", ""));
+  writeFileSync(
+    file("src/functions.ts"),
+    original.replace("Margules activity logarithms for a binary mixture.", ""),
+  );
   assert.match(run("functions-json").stderr, /MARGULES_LN_GAMMA/);
   writeFileSync(file("src/functions.ts"), original);
 });
@@ -46,7 +61,7 @@ await test("Given invalid manifest resources or XML, when validated, then the ch
   const original = read("manifest.xml");
   assert.equal(run("check-manifest").status, 0);
   for (const changed of [
-    original.replace(">ACTIVITY<", ">WRONG<"),
+    original.replace('DefaultValue="ACTIVITY"', 'DefaultValue="WRONG"'),
     original.replace("/excel/src/functions.html", "/missing.html"),
     original.replace("</OfficeApp>", "</Wrong>"),
     original.replace("0.1.0.0", "0.2.0.0"),
@@ -62,8 +77,16 @@ await test("Given registration, when Office becomes ready, then every metadata i
   let ready: (() => Promise<void>) | undefined;
   const originalFetch = globalThis.fetch;
   Object.assign(globalThis, {
-    Office: { onReady(callback: () => Promise<void>): void { ready = callback; } },
-    CustomFunctions: { associate(id: string): void { ids.push(id); } },
+    Office: {
+      onReady(callback: () => Promise<void>): void {
+        ready = callback;
+      },
+    },
+    CustomFunctions: {
+      associate(id: string): void {
+        ids.push(id);
+      },
+    },
   });
   globalThis.fetch = (() => Promise.reject(new Error("fetch sentinel"))) as typeof fetch;
   try {
@@ -77,6 +100,9 @@ await test("Given registration, when Office becomes ready, then every metadata i
   const register = read("src/register.ts");
   const entries = [...register.matchAll(/^  ([A-Z][A-Z_]+): functions\.([a-z_]+),/gm)];
   const metadata = JSON.parse(read("generated/functions.json")) as { functions: { id: string }[] };
-  assert.deepEqual(entries.map((entry) => entry[1]).sort(), metadata.functions.map((f) => f.id).sort());
+  assert.deepEqual(
+    entries.map((entry) => entry[1]).sort(),
+    metadata.functions.map((f) => f.id).sort(),
+  );
   for (const entry of entries) assert.equal(entry[1], entry[2]?.toUpperCase());
 });
