@@ -9,3 +9,4 @@ Focused Octave suite passed all 18 blocks: 5700 replay rows across 29 functions,
 Full gate passed Rust std/no_std tests, rustdoc, microcontroller builds and C smoke checks (229 checks, zero failures); now checking Go and later bindings.
 Gate stopped at Staticcheck because its default home cache is read-only in this sandbox. Rerun with XDG_CACHE_HOME in target/cache; no source workaround is needed.
 Gate rerun passed Staticcheck and golangci-lint (0 issues) using writable target/cache; Go race tests also passed.
+Gate cross-builds and WebAssembly replay passed; WebAssembly matched all 5700 rows. Python binding tests are now running.
