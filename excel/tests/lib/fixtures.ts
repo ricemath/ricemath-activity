@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 export function rows(path: string | URL): string[][] {
   return readFileSync(path, "utf8")
@@ -40,29 +40,13 @@ export function argumentsFor(name: string, slots: number[]): (number | number[][
   return [...prefix, data.shift() ?? NaN, [data]];
 }
 
-export function fixtureCount(): number {
-  let count = 3; // The native generator adds three work-length calls per precision.
-  for (const stem of [
-    "cases",
-    "values",
-    "values_f32",
-    "binary_dx",
-    "binary_dx_f32",
-    "nrtl_dn",
-    "nrtl_dn_f32",
-    "regular_dn",
-    "regular_dn_f32",
-    "uniquac_dn",
-    "uniquac_dn_f32",
-  ]) {
-    const path = `${stem.startsWith("cases") || stem.startsWith("values") ? "fixtures" : "data"}/${stem}.tsv`;
-    const fixture = rows(new URL(`../../../tests/${path}`, import.meta.url)).slice(1);
-    if (stem === "cases" || stem.endsWith("f32")) continue;
-    count += fixture.filter(
-      (row) =>
-        !["InvalidInput:work", "InvalidInput:out"].includes(row[5] ?? "") &&
-        (stem === "values" || row[4] === "-"),
-    ).length;
+export function fixtureKeys(): Set<string> {
+  const keys = new Set<string>();
+  for (const folder of ["fixtures", "data"]) {
+    const base = new URL(`../../../tests/${folder}/`, import.meta.url);
+    for (const file of readdirSync(base).filter((name) => name.endsWith(".tsv")))
+      for (const row of rows(new URL(file, base)).slice(1))
+        keys.add(`${row[0] ?? ""}/${row[1] ?? ""}`);
   }
-  return count;
+  return keys;
 }
