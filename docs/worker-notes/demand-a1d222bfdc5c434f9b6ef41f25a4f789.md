@@ -1,6 +1,4 @@
-# Worker notes: demand-a1d222bfdc5c434f9b6ef41f25a4f789
-
-- 2026-12-04T01:53:53Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-04T01:54:54Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-a1d222bfdc5c434f9b6ef41f25a4f789.md.
-- 2026-12-04T01:55:55Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-a1d222bfdc5c434f9b6ef41f25a4f789.md.
-- 2026-12-04T01:56:55Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-a1d222bfdc5c434f9b6ef41f25a4f789.md.
+Will inspect the eight mutation sites and existing Rust test helpers.
+Will add tests using exact identities or existing fixtures, with no production changes.
+Will check each listed mutation and document any equivalent mutations.
+Will run focused tests and the project gate; no dependency or fixture changes.
