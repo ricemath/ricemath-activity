@@ -17,3 +17,4 @@ Mutation progress: {'total_mutants': None, 'caught': None, 'missed': None, 'time
 Mutation progress: {'total_mutants': 1, 'caught': 1, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
 Mutation progress: {'total_mutants': 8, 'caught': 8, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
 Mutation progress: {'total_mutants': 20, 'caught': 20, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
+Mutation progress: {'total_mutants': 31, 'caught': 31, 'missed': 0, 'timeout': 0, 'unviable': 0}; continuing verification.
