@@ -24,6 +24,8 @@ fn kind_masks_low_byte() {
     for (code, kind) in [
         (0, 0),
         (1, 1),
+        (258, 2),
+        (262, 6),
         (260, 4),
         (0x205, 5),
         (0x1_0003, 3),
@@ -137,8 +139,17 @@ fn table(t: &Tab) -> RmActivityInteraction<f64> {
     }
 }
 fn blank() -> RmActivityErrorDetail {
-    // SAFETY: the struct holds only integers, floats and char arrays; zero is valid.
-    unsafe { core::mem::zeroed() }
+    RmActivityErrorDetail {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    }
 }
 fn field(d: &RmActivityErrorDetail) -> String {
     String::from_utf8(text(&d.field)).unwrap_or_default()
@@ -146,7 +157,7 @@ fn field(d: &RmActivityErrorDetail) -> String {
 
 fn uniquac(model: &RmActivityUniquac<f64>) -> RmActivityErrorDetail {
     let x = [0.4, 0.6];
-    let mut out = 0.0;
+    let mut out = -123.5_f64;
     let mut d = blank();
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
@@ -154,6 +165,18 @@ fn uniquac(model: &RmActivityUniquac<f64>) -> RmActivityErrorDetail {
         rm_activity_uniquac_gibbs_excess(model, 300.0, x.as_ptr(), 2, &raw mut out, &raw mut d)
     };
     assert_eq!(rc, d.code);
+    assert_ne!(rc, 0);
+    assert_eq!(out.to_bits(), (-123.5_f64).to_bits());
+    assert_eq!(d.set, 0);
+    assert_eq!((d.expected, d.found, d.index), (0, 0, 0));
+    assert_eq!(d.expected_value.to_bits(), 0);
+    assert_eq!(d.found_value.to_bits(), 0);
+    assert_eq!(d.field[31], 0);
+    assert_eq!(d.reason[127], 0);
+    if rm_activity_error_kind(rc) == RM_ACTIVITY_NULL_POINTER {
+        assert_eq!(text(&d.reason), b"the pointer is null");
+        assert_eq!(name_of(rm_activity_error_kind(rc)), "null_pointer");
+    }
     d
 }
 
@@ -185,17 +208,25 @@ fn uniquac_null_r_or_q_is_reported() {
         300.0,
         &[0.4, 0.6],
     );
-    assert!(want.is_err());
-    assert_eq!(rm_activity_error_kind(d.code), RM_ACTIVITY_INVALID_INPUT);
+    assert_core_invalid(&d, want);
     let d = uniquac(&mk(rq.as_ptr(), 2, ptr::null(), 0));
-    assert_eq!(rm_activity_error_kind(d.code), RM_ACTIVITY_INVALID_INPUT);
+    assert_core_invalid(
+        &d,
+        core_api::uniquac::uniquac_gibbs_excess(
+            &rq,
+            &[],
+            &Interaction::new(2, &t.a, &t.b, &t.e, &t.f).expect("table"),
+            300.0,
+            &[0.4, 0.6],
+        ),
+    );
     let d = uniquac(&mk(ptr::null(), 0, ptr::null(), 1));
     assert_eq!((d.code, field(&d).as_str()), (260, "q"));
 }
 
 fn regular(model: &RmActivityRegular<f64>) -> RmActivityErrorDetail {
     let x = [0.4, 0.6];
-    let mut out = 0.0;
+    let mut out = -123.5_f64;
     let mut d = blank();
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
@@ -203,6 +234,18 @@ fn regular(model: &RmActivityRegular<f64>) -> RmActivityErrorDetail {
         rm_activity_regular_gibbs_excess(model, 300.0, x.as_ptr(), 2, &raw mut out, &raw mut d)
     };
     assert_eq!(rc, d.code);
+    assert_ne!(rc, 0);
+    assert_eq!(out.to_bits(), (-123.5_f64).to_bits());
+    assert_eq!(d.set, 0);
+    assert_eq!((d.expected, d.found, d.index), (0, 0, 0));
+    assert_eq!(d.expected_value.to_bits(), 0);
+    assert_eq!(d.found_value.to_bits(), 0);
+    assert_eq!(d.field[31], 0);
+    assert_eq!(d.reason[127], 0);
+    if rm_activity_error_kind(rc) == RM_ACTIVITY_NULL_POINTER {
+        assert_eq!(text(&d.reason), b"the pointer is null");
+        assert_eq!(name_of(rm_activity_error_kind(rc)), "null_pointer");
+    }
     d
 }
 
@@ -222,9 +265,42 @@ fn regular_null_v_or_delta_is_reported() {
     let d = regular(&mk(ptr::null(), 1, ptr::null(), 1));
     assert_eq!((d.code, field(&d).as_str()), (260, "v"));
     let d = regular(&mk(ptr::null(), 0, vd.as_ptr(), 2));
-    assert_eq!(rm_activity_error_kind(d.code), RM_ACTIVITY_INVALID_INPUT);
+    assert_core_invalid(
+        &d,
+        core_api::regular::regular_gibbs_excess(&[], &vd, 300.0, &[0.4, 0.6]),
+    );
     let d = regular(&mk(vd.as_ptr(), 2, ptr::null(), 0));
-    assert_eq!(rm_activity_error_kind(d.code), RM_ACTIVITY_INVALID_INPUT);
+    assert_core_invalid(
+        &d,
+        core_api::regular::regular_gibbs_excess(&vd, &[], 300.0, &[0.4, 0.6]),
+    );
     let d = regular(&mk(ptr::null(), 0, ptr::null(), 1));
     assert_eq!((d.code, field(&d).as_str()), (260, "delta"));
+}
+
+fn assert_core_invalid(detail: &RmActivityErrorDetail, result: Result<f64, Error>) {
+    let Error::InvalidInput { name, reason } = result.expect_err("empty field") else {
+        panic!("expected invalid core input");
+    };
+    assert_eq!(detail.code, 257);
+    assert_eq!(rm_activity_error_kind(detail.code), 1);
+    assert_eq!(
+        name_of(rm_activity_error_kind(detail.code)),
+        "invalid_input"
+    );
+    assert_eq!(text(&detail.field), name.as_bytes());
+    assert_eq!(text(&detail.reason), reason.as_bytes());
+}
+
+#[test]
+fn reason_text_fits_or_truncates_at_exact_capacity() {
+    // Given text at either side of the 127-byte capacity, copying keeps a final nul.
+    let exact = "r".repeat(127);
+    let over = "r".repeat(128);
+    for reason in [exact, over] {
+        let reason = Box::leak(reason.into_boxed_str());
+        let d = fault_of(&Error::InvalidInput { name: "r", reason }, &[]).detail();
+        assert_eq!(text(&d.reason), vec![b'r'; 127]);
+        assert_eq!(d.reason[127], 0);
+    }
 }
