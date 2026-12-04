@@ -1,3 +1,4 @@
+import type { InteractionArgs, UnifacArgs } from "../../wasm/js/activity.js";
 import { ActivityError, STATUS } from "../../wasm/js/activity.js";
 import { call, engine } from "./engine.ts";
 
@@ -9,7 +10,7 @@ import { call, engine } from "./engine.ts";
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
-export function margules_ln_gamma(a12: number, a21: number, x1: number): number[][] {
+export function margules_ln_gamma(a12: number, a21: number, x1: number): Range {
   return call(() =>
     engine()
       .f64.margulesLnGamma({ a12, a21, x1 })
@@ -37,7 +38,7 @@ export function margules_gibbs_excess(a12: number, a21: number, x1: number): num
  * @param x1 Dimensionless finite mole fraction of component 1 in [0, 1].
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
-export function van_laar_ln_gamma(a12: number, a21: number, x1: number): number[][] {
+export function van_laar_ln_gamma(a12: number, a21: number, x1: number): Range {
   return call(() =>
     engine()
       .f64.vanLaarLnGamma({ a12, a21, x1 })
@@ -57,6 +58,8 @@ export function van_laar_gibbs_excess(a12: number, a21: number, x1: number): num
   return call(() => engine().f64.vanLaarGibbsExcess({ a12, a21, x1 }).gibbs_excess);
 }
 
+type Range = number[][];
+
 // Packed ranges flatten row by row. [v] means length followed by v's entries.
 // Interactions: n,[a],[b],[e],[f]; a,e dimensionless, b K, f 1/K;
 // each coefficient list is empty or n*n finite entries with zero diagonal.
@@ -68,7 +71,7 @@ function integer(value: number, name: string): number {
   return value;
 }
 function unpack(
-  range: number[][],
+  range: Range,
   scalars: string[],
   lists: string[],
 ): Record<string, number | number[]> {
@@ -83,19 +86,10 @@ function unpack(
   if (data.length) throw new ActivityError(1, "invalid_input", "range", "trailing entries");
   return out;
 }
-function interaction(range: number[][]): import("../../wasm/js/activity.js").InteractionArgs {
-  return unpack(
-    range,
-    ["n"],
-    ["a", "b", "e", "f"],
-  ) as unknown as import("../../wasm/js/activity.js").InteractionArgs;
+function interaction(range: Range): InteractionArgs {
+  return unpack(range, ["n"], ["a", "b", "e", "f"]) as unknown as InteractionArgs;
 }
-function groupsArgs(
-  groups: number[][],
-  psi: number[][],
-  t: number,
-  x: number[][],
-): import("../../wasm/js/activity.js").UnifacArgs {
+function groupsArgs(groups: Range, psi: Range, t: number, x: Range): UnifacArgs {
   const group = unpack(groups, ["n", "m"], ["r", "q", "main", "nu"]);
   const table = interaction(psi);
   return {
@@ -105,9 +99,9 @@ function groupsArgs(
     psiN: table.n,
     t,
     x: x.flat(),
-  } as import("../../wasm/js/activity.js").UnifacArgs;
+  } as UnifacArgs;
 }
-function column(values: readonly number[]): number[][] {
+function column(values: readonly number[]): Range {
   return values.map((value) => [value]);
 }
 
@@ -118,7 +112,7 @@ function column(values: readonly number[]): number[][] {
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless d(ln gamma_i)/dx1 as a column.
  */
-export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): number[][] {
+export function margules_ln_gamma_dx(a12: number, a21: number, x1: number): Range {
   return call(() => column(engine().f64.margulesLnGammaDx({ a12, a21, x1 }).derivatives));
 }
 
@@ -140,7 +134,7 @@ export function margules_stability(a12: number, a21: number, x1: number): number
  * @param x1 Finite dimensionless mole fraction in [0,1].
  * @returns Dimensionless d(ln gamma_i)/dx1 as a column.
  */
-export function van_laar_ln_gamma_dx(a12: number, a21: number, x1: number): number[][] {
+export function van_laar_ln_gamma_dx(a12: number, a21: number, x1: number): Range {
   return call(() => column(engine().f64.vanLaarLnGammaDx({ a12, a21, x1 }).derivatives));
 }
 
@@ -163,12 +157,7 @@ export function van_laar_stability(a12: number, a21: number, x1: number): number
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column.
  */
-export function nrtl_ln_gamma_dn(
-  tau: number[][],
-  alpha: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function nrtl_ln_gamma_dn(tau: Range, alpha: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.nrtlLnGammaDn({ ...interaction(tau), alpha: alpha.flat(), t, x: x.flat() })
@@ -185,12 +174,7 @@ export function nrtl_ln_gamma_dn(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function nrtl_ln_gamma(
-  tau: number[][],
-  alpha: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function nrtl_ln_gamma(tau: Range, alpha: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.nrtlLnGamma({ ...interaction(tau), alpha: alpha.flat(), t, x: x.flat() })
@@ -207,12 +191,7 @@ export function nrtl_ln_gamma(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t).
  */
-export function nrtl_gibbs_excess(
-  tau: number[][],
-  alpha: number[][],
-  t: number,
-  x: number[][],
-): number {
+export function nrtl_gibbs_excess(tau: Range, alpha: Range, t: number, x: Range): number {
   return call(
     () =>
       engine().f64.nrtlGibbsExcess({ ...interaction(tau), alpha: alpha.flat(), t, x: x.flat() })
@@ -228,12 +207,7 @@ export function nrtl_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function regular_ln_gamma(
-  v: number[][],
-  delta: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function regular_ln_gamma(v: Range, delta: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.regularLnGamma({ v: v.flat(), delta: delta.flat(), t, x: x.flat() }).ln_gamma,
@@ -249,12 +223,7 @@ export function regular_ln_gamma(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t).
  */
-export function regular_gibbs_excess(
-  v: number[][],
-  delta: number[][],
-  t: number,
-  x: number[][],
-): number {
+export function regular_gibbs_excess(v: Range, delta: Range, t: number, x: Range): number {
   return call(
     () =>
       engine().f64.regularGibbsExcess({ v: v.flat(), delta: delta.flat(), t, x: x.flat() })
@@ -270,12 +239,7 @@ export function regular_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function regular_flory_huggins_ln_gamma(
-  v: number[][],
-  delta: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function regular_flory_huggins_ln_gamma(v: Range, delta: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.regularFloryHugginsLnGamma({ v: v.flat(), delta: delta.flat(), t, x: x.flat() })
@@ -293,10 +257,10 @@ export function regular_flory_huggins_ln_gamma(
  * @returns Dimensionless gE/(R t).
  */
 export function regular_flory_huggins_gibbs_excess(
-  v: number[][],
-  delta: number[][],
+  v: Range,
+  delta: Range,
   t: number,
-  x: number[][],
+  x: Range,
 ): number {
   return call(
     () =>
@@ -317,12 +281,7 @@ export function regular_flory_huggins_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column.
  */
-export function regular_ln_gamma_dn(
-  v: number[][],
-  delta: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function regular_ln_gamma_dn(v: Range, delta: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.regularLnGammaDn({ v: v.flat(), delta: delta.flat(), t, x: x.flat() })
@@ -340,11 +299,11 @@ export function regular_ln_gamma_dn(
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column.
  */
 export function regular_flory_huggins_ln_gamma_dn(
-  v: number[][],
-  delta: number[][],
+  v: Range,
+  delta: Range,
   t: number,
-  x: number[][],
-): number[][] {
+  x: Range,
+): Range {
   return call(() =>
     column(
       engine().f64.regularFloryHugginsLnGammaDn({
@@ -378,12 +337,7 @@ export function unifac_work_len(n: number, g: number): number | string {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function unifac_ln_gamma(
-  groups: number[][],
-  psi: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function unifac_ln_gamma(groups: Range, psi: Range, t: number, x: Range): Range {
   return call(() => column(engine().f64.unifacLnGamma(groupsArgs(groups, psi, t, x)).ln_gamma));
 }
 
@@ -395,12 +349,7 @@ export function unifac_ln_gamma(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t).
  */
-export function unifac_gibbs_excess(
-  groups: number[][],
-  psi: number[][],
-  t: number,
-  x: number[][],
-): number {
+export function unifac_gibbs_excess(groups: Range, psi: Range, t: number, x: Range): number {
   return call(() => engine().f64.unifacGibbsExcess(groupsArgs(groups, psi, t, x)).gibbs_excess);
 }
 
@@ -412,12 +361,7 @@ export function unifac_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function unifac_dortmund_ln_gamma(
-  groups: number[][],
-  psi: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function unifac_dortmund_ln_gamma(groups: Range, psi: Range, t: number, x: Range): Range {
   return call(() =>
     column(engine().f64.unifacDortmundLnGamma(groupsArgs(groups, psi, t, x)).ln_gamma),
   );
@@ -432,10 +376,10 @@ export function unifac_dortmund_ln_gamma(
  * @returns Dimensionless gE/(R t).
  */
 export function unifac_dortmund_gibbs_excess(
-  groups: number[][],
-  psi: number[][],
+  groups: Range,
+  psi: Range,
   t: number,
-  x: number[][],
+  x: Range,
 ): number {
   return call(
     () => engine().f64.unifacDortmundGibbsExcess(groupsArgs(groups, psi, t, x)).gibbs_excess,
@@ -451,13 +395,7 @@ export function unifac_dortmund_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function uniquac_ln_gamma(
-  r: number[][],
-  q: number[][],
-  tau: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function uniquac_ln_gamma(r: Range, q: Range, tau: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.uniquacLnGamma({ ...interaction(tau), r: r.flat(), q: q.flat(), t, x: x.flat() })
@@ -475,13 +413,7 @@ export function uniquac_ln_gamma(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column.
  */
-export function uniquac_ln_gamma_dn(
-  r: number[][],
-  q: number[][],
-  tau: number[][],
-  t: number,
-  x: number[][],
-): number[][] {
+export function uniquac_ln_gamma_dn(r: Range, q: Range, tau: Range, t: number, x: Range): Range {
   return call(() =>
     column(
       engine().f64.uniquacLnGammaDn({
@@ -504,13 +436,7 @@ export function uniquac_ln_gamma_dn(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t).
  */
-export function uniquac_gibbs_excess(
-  r: number[][],
-  q: number[][],
-  tau: number[][],
-  t: number,
-  x: number[][],
-): number {
+export function uniquac_gibbs_excess(r: Range, q: Range, tau: Range, t: number, x: Range): number {
   return call(
     () =>
       engine().f64.uniquacGibbsExcess({
@@ -530,7 +456,7 @@ export function uniquac_gibbs_excess(
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless ln gamma_i as a column.
  */
-export function wilson_ln_gamma(lambda: number[][], t: number, x: number[][]): number[][] {
+export function wilson_ln_gamma(lambda: Range, t: number, x: Range): Range {
   return call(() =>
     column(engine().f64.wilsonLnGamma({ ...interaction(lambda), t, x: x.flat() }).ln_gamma),
   );
@@ -543,7 +469,7 @@ export function wilson_ln_gamma(lambda: number[][], t: number, x: number[][]): n
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Dimensionless gE/(R t).
  */
-export function wilson_gibbs_excess(lambda: number[][], t: number, x: number[][]): number {
+export function wilson_gibbs_excess(lambda: Range, t: number, x: Range): number {
   return call(
     () => engine().f64.wilsonGibbsExcess({ ...interaction(lambda), t, x: x.flat() }).gibbs_excess,
   );
