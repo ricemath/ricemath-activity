@@ -11,3 +11,5 @@ The second mutation baseline passed. The gate has passed format, Clippy, Rust/C/
 The gate workspace tests passed, including all seven row tests in 0.08 seconds. The second mutation pass again reproduced only the documented copy_text timeout so far.
 Workspace tests and the strengthened boundary checks are green. Waiting for the remaining gate checks and final mutation summary; no additional code changes are needed.
 The gate passed workspace tests, no_std host tests, and documentation checks. The final mutation pass and platform/binding gate checks are still running.
+C smoke tests passed all 229 checks; core microcontroller compilation passed. Corrected the report table to describe all seven decoded kinds and boundary codes precisely.
+Second full mutation pass finished with the same result: 63 caught, 2 unviable, 1 documented timeout, no MISSED. Added the verified counts to the report; waiting for the gate to finish.
