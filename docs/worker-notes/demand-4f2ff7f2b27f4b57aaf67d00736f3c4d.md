@@ -15,3 +15,4 @@ Go cross builds and WebAssembly checks passed, including 5,700 fixture rows with
 All 411 Perl tests passed. MATLAB lint and Octave tests passed, including 5,700 replay rows across 29 functions with zero differences. Excel checks are now running before the final XLL checks.
 Excel tests/build and XLL cross build, clang-tidy, and cppcheck all passed. Wine could not create its runtime directory under read-only /run/user/1000; rerunning with both cache and runtime directories inside target/.
 Final gate rerun uses writable XDG cache/runtime directories only as process environment. Prerequisite, Rust, C, Go, WebAssembly, and Python checks have passed again; awaiting Perl, MATLAB, Excel, and Wine completion.
+The final run passed Octave fixture replay, all 15 Excel tests, Excel lint/build, and XLL cross compilation. XLL lint and Wine harness are the only remaining gate steps.
