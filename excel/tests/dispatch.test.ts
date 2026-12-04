@@ -124,6 +124,8 @@ grep() {
     "// eslint-" + "disable-next-line rule",
     "// eslint-" + "disable-next-line -- reason",
     "// eslint-" + "disable-next-line rule --   ",
+    "// eslint-" + "disable-next-line rule -- reason // eslint-" + "disable",
+    "/* eslint-" + "disable */ // eslint-" + "disable-next-line rule -- reason",
   ]) {
     const result = spawnSync("bash", ["-c", prelude + section], {
       encoding: "utf8",

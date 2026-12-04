@@ -301,7 +301,13 @@ if have tsc; then
 fi
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
-if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' --include='*.js' | grep -vE '// eslint-disable-next-line [@A-Za-z0-9_/-]+ -- [^[:space:]].*'; then
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' --include='*.js' | awk '
+  gsub(/eslint-disable/, "&") != 1 ||
+  $0 !~ /^[^:]+:[0-9]+:[[:space:]]*\/\/ eslint-disable-next-line [@A-Za-z0-9_/-]+ -- [^[:space:]].*$/ {
+    print; bad = 1
+  }
+  END { exit !bad }
+'; then
   echo "FAIL: eslint-disable needs a named rule and a ' -- ' reason"; exit 1
 fi
 if [ ! -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
