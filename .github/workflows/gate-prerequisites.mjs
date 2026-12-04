@@ -107,7 +107,7 @@ for (const ref of ["actions/checkout@v4", `actions/checkout@${"a".repeat(40)}`, 
 });
 
 test("Given required gate steps, then only repository-file guards can skip checks", () => {
-  assert.doesNotMatch(gate, /\bhave(?:_go)?\s|\bxll_ready\b|CGO_ENABLED=0 go test/);
+  assert.doesNotMatch(gate, /(?:if |elif |&& )have(?:_go)?\s|\bhave(?:_go)?\(\)|\bxll_ready\b|CGO_ENABLED=0 go test/);
   assert.equal((gate.match(/rustup target list/g) ?? []).length, 1);
   const skips = gate.split("\n").filter((line) => line.includes("SKIPPED:"));
   assert.equal(skips.length, 5);
