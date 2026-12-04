@@ -53,7 +53,7 @@ end
 %!test
 %! id = '';
 %! try
-%!   ricemath.activity.margules_stability(0.5, 0.8);
+%!   ricemath_activity_call('margules_stability', 0.5, 0.8);
 %! catch err
 %!   id = err.identifier;
 %! end_try_catch
