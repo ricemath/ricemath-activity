@@ -35,14 +35,12 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *nam
     const char *const texts[] = {procedure, "QBBB$", name, "a12,a21,x1", "", "ricemath activity", "", "", help,
         "Dimensionless finite logarithm of component 1.", "Dimensionless finite logarithm of component 2.",
         "Dimensionless finite mole fraction of component 1 in [0, 1]."};
-    XLOPER12 operands[14] = {{0}}, *args[14], registration = {0};
+    XLOPER12 operands[13] = {{0}}, *args[13], registration = {0};
     XCHAR buffers[12][256] = {{0}};
     args[0] = module;
     for (size_t i = 0; i < 12; ++i) { text_operand(&operands[i + 1], buffers[i], texts[i]); args[i + 1] = &operands[i + 1]; }
     operands[5].xltype = xltypeNum; operands[5].val.num = 1;
-    operands[13].xltype = xltypeMissing; args[13] = &operands[13];
-    /* xlfRegister's final help argument needs a trailing empty string. */
-    int rc = callback(xlfRegister, 14, args, &registration);
+    int rc = callback(xlfRegister, 13, args, &registration);
     return rc == xlretSuccess && registration.xltype == xltypeNum;
 }
 int WINAPI xlAutoOpen(void) {
