@@ -212,14 +212,19 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
                          const mxArray *const *args)
 {
     int any_single = 0;
+    const size_t nres = e->nout;
+    if (nres > RM_MEX_MAX_OUT) {
+        mexErrMsgIdAndTxt(RM_MEX_INVALID, "gateway output count is too large");
+        return;
+    }
     if (nin != e->nin) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s expects %d input arguments", e->name, (int)e->nin);
     }
-    if (nlhs < 0 || (size_t)nlhs > e->nout + 1) {
+    if (nlhs < 0 || (size_t)nlhs > nres + 1) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s returns at most %d outputs", e->name, (int)e->nout);
     }
     rm_activity_error_detail detail = {0};
-    mxArray *res[2] = {NULL, NULL};
+    mxArray *res[RM_MEX_MAX_OUT] = {NULL, NULL};
     int32_t code;
     if (e->array64 != NULL) {
         for (size_t i = 0; i < nin; i++) { any_single |= rm_mex_single(args[i]); }
@@ -233,7 +238,6 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
         }
         const int single = any_single && e->call32 != NULL;
         const rm_mex_shape shape = rm_mex_shape_of(nin, args);
-        const size_t nres = e->nout;
         for (size_t j = 0; j < nres; j++) {
             res[j] = mxCreateNumericArray(shape.ndim, shape.dims,
                                            single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
@@ -244,13 +248,13 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
             code = rm_mex_run64(e, res, nres, args, shape.count, &detail);
         }
     }
-    for (size_t j = 0; j < e->nout; j++) {
+    for (size_t j = 0; j < nres; j++) {
         if (code != 0) { mxDestroyArray(res[j]); res[j] = mxCreateDoubleMatrix(0, 0, mxREAL); }
         if (j < (size_t)(nlhs > 0 ? nlhs : 1)) { plhs[j] = res[j]; }
         else { mxDestroyArray(res[j]); }
     }
-    if ((size_t)nlhs > e->nout) {
-        plhs[e->nout] = code != 0 ? rm_mex_error(code, &detail) : mxCreateDoubleMatrix(0, 0, mxREAL);
+    if ((size_t)nlhs > nres) {
+        plhs[nres] = code != 0 ? rm_mex_error(code, &detail) : mxCreateDoubleMatrix(0, 0, mxREAL);
     }
 }
 
