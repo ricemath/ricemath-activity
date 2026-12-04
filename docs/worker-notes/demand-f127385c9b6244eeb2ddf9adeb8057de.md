@@ -14,3 +14,5 @@ Gate exposed two MEX Clang-Tidy findings after the pointer fix: removed else aft
 Focused MEX Clang-Tidy now exits 0. Running the full gate again with the two lint fixes and writable cache.
 Clang-Tidy passed in the gate; cppcheck then required any_single scoped inside its array branch. Applied that local declaration change; rerunning the gate.
 Full gate now passes all MATLAB style, metric and C lint checks; rebuilt MEX and is running Octave tests.
+Final validation: XDG_CACHE_HOME=/home/kevin/.cache/skybuild-keeper-runs/run-78861-3de1816b9a20453d88118a6d91633c8e/demand-f127385c9b6244eeb2ddf9adeb8057de-20261204-064053/work/target/cache nice -n 10 tools/gate.sh exited 0 and ended GATE GREEN. All 18 Octave test blocks passed; replay matched 5700 rows across 29 functions. Focused Octave suite measured 30.112 seconds.
+Complete: fixed scalar detail-pointer forwarding and three MEX lint findings; only matlab/src/mex_core.c and this required worker note were changed in this session.
