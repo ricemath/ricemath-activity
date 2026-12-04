@@ -63,3 +63,15 @@
 %! assert(isempty(r));
 %! assert(err.status, 769);
 %! assert(err.field, 'x1');
+%!test
+%! % Given a model error, the two-output form returns its full parameter code.
+%! model = struct('n', 2, 'a', [], 'b', [], 'e', [], 'f', []);
+%! [r, err] = ricemath.activity.wilson_ln_gamma(model, 0, [.3 .7]);
+%! assert(isempty(r));
+%! assert(err.status, 513);
+%! assert(err.field, 't');
+%! assert(err.message, 'invalid input t: must be finite and greater than 0');
+%! assert(sort(fieldnames(err)), sort({'status'; 'kind_name'; 'field'; 'reason'; 'message'}));
+%! [r, err] = ricemath.activity.wilson_ln_gamma(model, 300, [.3 .7]);
+%! assert(r, [0; 0]);
+%! assert(isempty(err));
