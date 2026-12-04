@@ -19,11 +19,12 @@
 %! end
 %! assert(caught);
 %!test
-%! % Given a singular model, both forms report NoValue without stale details.
+%! % Given overflowing arithmetic, both forms report NoValue without stale details.
 %! [a, err] = ricemath.activity.van_laar_gibbs_excess(realmax, realmax, 0.3);
 %! assert(isempty(a));
 %! assert(err.status, 2);
 %! assert(err.kind_name, 'no_value');
+%! assert(sort(fieldnames(err)), sort({'status'; 'kind_name'; 'field'; 'reason'; 'message'}));
 %! assert(strncmp(err.message, 'no value: ', 10));
 %! caught = false;
 %! try
@@ -37,3 +38,28 @@
 %! [a, err] = ricemath.activity.margules_gibbs_excess(0, 0, 0.5);
 %! assert(a, 0);
 %! assert(isempty(err));
+%!test
+%! % Given an oscillating dew iteration, both forms preserve the step count.
+%! callback = @(x) [100 * (x(1) - 0.5); 0];
+%! [p, x, err] = ricemath.activity.dew_pressure([2 3], [.3 .7], callback);
+%! assert(isempty(p) && isempty(x));
+%! assert(err.status, 3);
+%! assert(err.kind_name, 'not_converged');
+%! assert(err.found, uint64(200));
+%! assert(err.message, 'not converged after 200 steps');
+%! assert(~isfield(err, 'expected'));
+%! caught = false;
+%! try
+%!   ricemath.activity.dew_pressure([2 3], [.3 .7], callback);
+%! catch ex
+%!   caught = true;
+%!   assert(ex.identifier, 'ricemath:activity:not_converged');
+%!   assert(ex.message, err.message);
+%! end
+%! assert(caught);
+%!test
+%! % Given a later invalid array element, the error form discards partial results.
+%! [r, err] = ricemath.activity.margules_gibbs_excess(1, 1, [0.5 NaN]);
+%! assert(isempty(r));
+%! assert(err.status, 769);
+%! assert(err.field, 'x1');
