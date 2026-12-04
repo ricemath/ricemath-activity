@@ -117,6 +117,7 @@ static void test_manager(HMODULE dll) {
     check(info(NULL)->xltype == xltypeErr);
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the harness as one translation unit.
+#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate builds the harness as one translation unit.
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -136,6 +137,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) { check(seen[i] == 1); }
     test_functions(dll);
     failures += replay(dll, argc > 2 ? argv[2] : NULL);
+    failures += docs_check(dll);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
