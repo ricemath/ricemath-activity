@@ -49,6 +49,7 @@ function replay_row(f, name, number)
     field = '-';
     if ~isempty(err)
         status = mod(err.status, 256);
+        check_error(err, number);
         if ~isempty(err.field)
             field = err.field;
         end
@@ -59,6 +60,37 @@ function replay_row(f, name, number)
     actual = double(vertcat(result{1:count}));
     expected = from_hex(f{6});
     assert(typecast(actual(:), 'uint64'), typecast(expected(:), 'uint64'));
+end
+
+function check_error(err, number)
+    % The native record holds the core kind; the C code also identifies its parameter.
+    kinds = {'invalid_input', 'no_value', 'not_converged'};
+    kind = mod(err.status, 256);
+    assert(err.kind_name, kinds{kind});
+    expected = kind;
+    fields = {'status'; 'kind_name'; 'field'; 'reason'; 'message'};
+    if kind == 1
+        position = 0;
+        if any(number == [0:3 19:22])
+            position = find(strcmp(err.field, {'a12', 'a21', 'x1'})) - 1;
+        elseif number >= 27
+            position = 2 * any(strcmp(err.field, {'x', 'y'}));
+        elseif strcmp(err.field, 't')
+            position = 1;
+        elseif strcmp(err.field, 'x')
+            position = 2;
+        end
+        expected = kind + 256 * (position + 1);
+        assert(err.message, sprintf('invalid input %s: %s', err.field, err.reason));
+    elseif kind == 2
+        assert(err.message, ['no value: ' err.reason]);
+    else
+        fields{end + 1} = 'found';
+        assert(isa(err.found, 'uint64'));
+        assert(err.message, sprintf('not converged after %.17g steps', double(err.found)));
+    end
+    assert(err.status, expected);
+    assert(sort(fieldnames(err)), sort(fields));
 end
 
 function values = from_hex(text)
