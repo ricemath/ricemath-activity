@@ -21,8 +21,7 @@
 %!            uniquac, [], []};
 %!endfunction
 %!test
-%! % Expected hex bits from one run of each Rust function through its C export,
-%! % using the invented inputs in cases(), t=300, x=[.3 .7], psat=[2 3], ideal callback.
+%! % Bits from one Rust C-export run: cases(), t=300, x=[.3 .7], psat=[2 3], ideal callback.
 %! expected = { ...
 %!   ['BFD415E7C0F561DC'; 'BFB09BB692FBC400']; ... % wilson_ln_gamma
 %!   ['BFC1DD3E273825B4']; ... % wilson_gibbs_excess

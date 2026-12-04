@@ -133,8 +133,7 @@ def array_inputs(fn: Fn, scalar: str, suffix: str) -> list[str]:
         param = next(p for p in fn.params if p.split()[-1].lstrip("*") == name)
         if param.startswith("const rm_activity_"):
             kind = param.split()[1] + suffix
-            body += [f"{kind} {name} = {{0}};"]
-            body += model_lines(kind, name, f"args[{i}]", suffix)
+            body += [f"{kind} {name} = {{0}};", *model_lines(kind, name, f"args[{i}]", suffix)]
         elif param.startswith("const"):
             body += [f"const size_t {name}_count = mxGetNumberOfElements(args[{i}]);",
                      (f"const {scalar} *{name} = rm_mex_vector(&arena, args[{i}], "
