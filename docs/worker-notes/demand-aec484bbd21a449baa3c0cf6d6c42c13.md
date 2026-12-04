@@ -10,3 +10,4 @@ First full mutation pass completed: 66 tested, 63 caught, 2 unviable, 1 timeout,
 The second mutation baseline passed. The gate has passed format, Clippy, Rust/C/Python/shell lint and is still in workspace tests; no production source changes are present.
 The gate workspace tests passed, including all seven row tests in 0.08 seconds. The second mutation pass again reproduced only the documented copy_text timeout so far.
 Workspace tests and the strengthened boundary checks are green. Waiting for the remaining gate checks and final mutation summary; no additional code changes are needed.
+The gate passed workspace tests, no_std host tests, and documentation checks. The final mutation pass and platform/binding gate checks are still running.
