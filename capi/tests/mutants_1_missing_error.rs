@@ -57,17 +57,37 @@ fn kind_names_are_exact() {
 #[test]
 fn copied_text_truncates_with_final_nul() {
     let long: &'static str = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEF";
-    let fault = fault_of(&Error::InvalidInput { name: long, reason: "short" }, &[]);
+    let fault = fault_of(
+        &Error::InvalidInput {
+            name: long,
+            reason: "short",
+        },
+        &[],
+    );
     let d = fault.detail();
     assert_eq!(text(&d.field), long.as_bytes()[..31]);
     assert_eq!(d.field[31], 0);
     assert_eq!(text(&d.reason), b"short");
     // Exactly 31 bytes fit whole; 32 bytes lose the last one.
     let fit: &'static str = "0123456789012345678901234567890";
-    let d = fault_of(&Error::InvalidInput { name: fit, reason: "r" }, &[]).detail();
+    let d = fault_of(
+        &Error::InvalidInput {
+            name: fit,
+            reason: "r",
+        },
+        &[],
+    )
+    .detail();
     assert_eq!(text(&d.field), fit.as_bytes());
     let over: &'static str = "01234567890123456789012345678901";
-    let d = fault_of(&Error::InvalidInput { name: over, reason: "r" }, &[]).detail();
+    let d = fault_of(
+        &Error::InvalidInput {
+            name: over,
+            reason: "r",
+        },
+        &[],
+    )
+    .detail();
     assert_eq!(text(&d.field), &over.as_bytes()[..31]);
     assert_eq!(d.field[31], 0);
 }
@@ -76,7 +96,14 @@ fn copied_text_truncates_with_final_nul() {
 fn copied_text_cuts_at_char_boundary() {
     // 20 two-byte characters: byte 31 is inside a character, so 30 bytes remain.
     let wide: &'static str = "éééééééééééééééééééé";
-    let d = fault_of(&Error::InvalidInput { name: wide, reason: "r" }, &[]).detail();
+    let d = fault_of(
+        &Error::InvalidInput {
+            name: wide,
+            reason: "r",
+        },
+        &[],
+    )
+    .detail();
     assert_eq!(text(&d.field), &wide.as_bytes()[..30]);
     assert_eq!(d.field[30], 0);
     assert_eq!(d.field[31], 0);
@@ -124,7 +151,7 @@ fn uniquac(model: &RmActivityUniquac<f64>) -> RmActivityErrorDetail {
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
     let rc = unsafe {
-        rm_activity_uniquac_gibbs_excess(model, 300.0, x.as_ptr(), 2, &mut out, &mut d)
+        rm_activity_uniquac_gibbs_excess(model, 300.0, x.as_ptr(), 2, &raw mut out, &raw mut d)
     };
     assert_eq!(rc, d.code);
     d
@@ -173,7 +200,7 @@ fn regular(model: &RmActivityRegular<f64>) -> RmActivityErrorDetail {
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
     let rc = unsafe {
-        rm_activity_regular_gibbs_excess(model, 300.0, x.as_ptr(), 2, &mut out, &mut d)
+        rm_activity_regular_gibbs_excess(model, 300.0, x.as_ptr(), 2, &raw mut out, &raw mut d)
     };
     assert_eq!(rc, d.code);
     d
