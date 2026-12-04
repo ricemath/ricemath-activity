@@ -203,3 +203,9 @@ results with `%.12g` (12 significant digits, with trailing zeros omitted).
 The final call uses an invalid mole fraction and returns `#NUM!`.
 
 <!-- expected output of the XLL harness example -->
+```text
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,0.37) = 0.2149182
+ACTIVITY.WILSON_GIBBS_EXCESS(lambda,300,x) = -0
+ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,300,x) = 0.841906485299
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,-1) = #NUM!
+```
