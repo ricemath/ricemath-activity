@@ -42,7 +42,11 @@ fn given_javascript_without_node_when_gate_runs_then_it_fails() {
             .unwrap()
             .contains("node: command not found")
     );
-    assert!(!String::from_utf8(output.stdout).unwrap().contains("SKIPPED"));
+    assert!(
+        !String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("SKIPPED")
+    );
 }
 
 #[test]
