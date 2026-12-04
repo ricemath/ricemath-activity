@@ -147,6 +147,33 @@ for (const file of ["CITATION.cff", ".zenodo.json"]) test(`Given filled doi in $
   assert.match(result.stderr, /doi/);
 });
 
+for (const field of ["orcid", "date-released"]) test(`Given filled CFF ${field}, when release validation runs, then it fails`, () => {
+  const citation = readFileSync(join(root, "CITATION.cff"), "utf8") + `\n  ${field}: "filled"\n`;
+  const result = releaseFiles(citation, readFileSync(join(root, ".zenodo.json"), "utf8"));
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, new RegExp(field));
+});
+
+test("Given explicitly empty CFF owner fields, when release validation runs, then it passes", () => {
+  const citation = readFileSync(join(root, "CITATION.cff"), "utf8") + '\norcid: ""\ndoi: ""\ndate-released: ""\n';
+  const result = releaseFiles(citation, readFileSync(join(root, ".zenodo.json"), "utf8"));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const field of ["title", "license", "publication_date", "orcid"]) test(`Given invalid Zenodo ${field}, when release validation runs, then it fails`, () => {
+  const zenodo = JSON.parse(readFileSync(join(root, ".zenodo.json"), "utf8"));
+  if (field === "orcid") zenodo.creators.push({ name: "Rice, Kevin J.", orcid: "filled" });
+  else zenodo[field] = "filled";
+  const result = releaseFiles(readFileSync(join(root, "CITATION.cff"), "utf8"), JSON.stringify(zenodo));
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, new RegExp(field));
+});
+
+test("Given malformed Zenodo JSON, when release validation runs, then it fails", () => {
+  const result = releaseFiles(readFileSync(join(root, "CITATION.cff"), "utf8"), "{");
+  assert.equal(result.status, 1, result.stderr);
+});
+
 test("Given CI workflow, when inspected, then push and pull requests run setup, prerequisites and gate with pinned actions", () => {
   const ci = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.match(ci, /^name: gate$/m);
