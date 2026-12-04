@@ -233,7 +233,6 @@ static int32_t rm_mex_scalars(const rm_mex_entry *e, mxArray **res, size_t nres,
 static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t nin,
                          const mxArray *const *args)
 {
-    int any_single = 0;
     const size_t nres = e->nout;
     if (nres > RM_MEX_MAX_OUT) {
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "gateway output count is too large");
@@ -249,6 +248,7 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
     mxArray *res[RM_MEX_MAX_OUT] = {NULL, NULL};
     int32_t code;
     if (e->array64 != NULL) {
+        int any_single = 0;
         for (size_t i = 0; i < nin; i++) { any_single |= rm_mex_single(args[i]); }
         code = any_single ? e->array32(res, args, &detail) : e->array64(res, args, &detail);
     } else {

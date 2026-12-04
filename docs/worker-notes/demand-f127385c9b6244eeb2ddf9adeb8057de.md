@@ -12,3 +12,4 @@ Gate rerun passed Staticcheck and golangci-lint (0 issues) using writable target
 Gate cross-builds and WebAssembly replay passed; WebAssembly matched all 5700 rows. Python binding tests are now running.
 Gate exposed two MEX Clang-Tidy findings after the pointer fix: removed else after return and moved the requested output count outside the loop to meet complexity 20.
 Focused MEX Clang-Tidy now exits 0. Running the full gate again with the two lint fixes and writable cache.
+Clang-Tidy passed in the gate; cppcheck then required any_single scoped inside its array branch. Applied that local declaration change; rerunning the gate.
