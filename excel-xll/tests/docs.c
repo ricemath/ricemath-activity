@@ -55,10 +55,7 @@ static int docs_examples(HMODULE dll, char lines[4][256]) {
     (void)snprintf(lines[3], 256, "ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,-1) = #NUM!");
     return 1;
 }
-static unsigned docs_check(HMODULE dll) {
-    const char *path = "docs/excel-xll.md";
-    FILE *file = fopen(path, "r");
-    if (file == NULL) { (void)fprintf(stderr, "Missing XLL document: %s\n", path); return 1; }
+static unsigned docs_table(FILE *file) {
     unsigned documented[sizeof names / sizeof names[0]] = {0};
     int marker = 0; char line[1024];
     while (docs_line(file, line, sizeof line)) {
@@ -73,17 +70,24 @@ static unsigned docs_check(HMODULE dll) {
         if (documented[i] != 1) { (void)fprintf(stderr, "XLL document: ACTIVITY.%s has %u table rows\n", names[i], documented[i]); ++bad; }
     }
     if (!marker) { (void)fprintf(stderr, "XLL document: missing example marker\n"); ++bad; }
+    return bad;
+}
+static unsigned docs_output(FILE *file, HMODULE dll) {
     char lines[4][256] = {{0}};
-    if (!docs_examples(dll, lines)) { (void)fprintf(stderr, "XLL document: example call failed\n"); ++bad; }
-    else {
-        for (size_t i = 0; i < 4; ++i) { (void)puts(lines[i]); }
-        if (marker && docs_equal(file, "```text", 0)) {
-            for (unsigned i = 0; i < 4; ++i) {
-                if (!docs_equal(file, lines[i], i + 1)) { ++bad; break; }
-            }
-            if (bad == 0 && !docs_equal(file, "```", 5)) { ++bad; }
-        } else { ++bad; }
+    if (!docs_examples(dll, lines)) { (void)fprintf(stderr, "XLL document: example call failed\n"); return 1; }
+    for (size_t i = 0; i < 4; ++i) { (void)puts(lines[i]); }
+    if (!docs_equal(file, "```text", 0)) { return 1; }
+    for (unsigned i = 0; i < 4; ++i) {
+        if (!docs_equal(file, lines[i], i + 1)) { return 1; }
     }
+    return docs_equal(file, "```", 5) ? 0 : 1;
+}
+static unsigned docs_check(HMODULE dll) {
+    const char *path = "docs/excel-xll.md";
+    FILE *file = fopen(path, "r");
+    if (file == NULL) { (void)fprintf(stderr, "Missing XLL document: %s\n", path); return 1; }
+    unsigned bad = docs_table(file);
+    if (bad == 0) { bad += docs_output(file, dll); }
     if (ferror(file)) { ++bad; }
     (void)fclose(file);
     return bad;
