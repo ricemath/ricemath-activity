@@ -43,11 +43,12 @@ await test("Given native results, when replayed, then every bound f64 line has e
       continue;
     }
     seen.add(name);
-    const invoke = (): number | string | number[][] => fn(...argumentsFor(name, numbers(args!)));
+    const invoke = (): number | string | number[][] =>
+      fn(...argumentsFor(name, numbers(args ?? "-")));
     if (Number(status) === 0) {
       const value = invoke();
       const flat = Array.isArray(value) ? value.flat() : [value];
-      assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${id}`);
+      assert.equal(flat.map(bits).join(",") || "-", expected, `${name} case ${String(id)}`);
     } else {
       const code = [1, 2].includes(Number(status) & 255) ? "#NUM!" : "#VALUE!";
       assert.throws(
@@ -55,20 +56,20 @@ await test("Given native results, when replayed, then every bound f64 line has e
         (error: unknown) =>
           error instanceof Error &&
           error.message.includes(code) &&
-          (detail === "-" || error.message.includes(detail!)),
-        `${name} case ${id}`,
+          (detail === "-" || error.message.includes(detail ?? "-")),
+        `${name} case ${String(id)}`,
       );
     }
     replayed++;
   }
   assert.deepEqual([...seen].sort(), [...names].sort());
   console.log(
-    `Excel replay: ${replayed} f64 lines with equal bits or mapped errors; ${unbound} callback lines unbound`,
+    `Excel replay: ${String(replayed)} f64 lines with equal bits or mapped errors; ${String(unbound)} callback lines unbound`,
   );
 });
 await test("Given fixtures and absent fields, when read, then tab rows and dash bits are preserved", () => {
   assert.deepEqual(numbers("-"), []);
-  assert.equal(bits(numbers("8000000000000000")[0]!), "8000000000000000");
+  assert.equal(bits(numbers("8000000000000000")[0] ?? NaN), "8000000000000000");
   for (const file of [
     "fixtures/cases.tsv",
     "fixtures/values.tsv",
@@ -78,10 +79,10 @@ await test("Given fixtures and absent fields, when read, then tab rows and dash 
       `data/${name}_f32.tsv`,
     ]),
   ]) {
-    const fixture = rows(new URL(`../../tests/${file}`, new URL("../../", import.meta.url)));
+    const fixture = rows(new URL(`../../tests/${file}`, import.meta.url));
     assert.ok(fixture.length > 1, file);
     assert.ok(
-      fixture.every((row) => row.length === fixture[0]!.length),
+      fixture.every((row) => row.length === fixture[0]?.length),
       file,
     );
   }

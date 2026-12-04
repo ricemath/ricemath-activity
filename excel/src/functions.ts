@@ -70,11 +70,11 @@ function integer(value: number, name: string): number {
     throw new ActivityError(STATUS.INVALID_INPUT, "invalid_input", name, "needs a whole u32");
   return value;
 }
-function unpack(
+function unpack<S extends string, L extends string>(
   range: Range,
-  scalars: string[],
-  lists: string[],
-): Record<string, number | number[]> {
+  scalars: S[],
+  lists: L[],
+): Record<S, number> & Record<L, number[]> {
   const data = range.flat();
   const out: Record<string, number | number[]> = {};
   for (const name of scalars) out[name] = integer(data.shift() ?? NaN, name);
@@ -84,10 +84,10 @@ function unpack(
     out[name] = data.splice(0, length);
   }
   if (data.length) throw new ActivityError(1, "invalid_input", "range", "trailing entries");
-  return out;
+  return out as Record<S, number> & Record<L, number[]>;
 }
-function interaction(range: Range): InteractionArgs {
-  return unpack(range, ["n"], ["a", "b", "e", "f"]) as unknown as InteractionArgs;
+function interaction(range: Range): Omit<InteractionArgs, "t" | "x"> {
+  return unpack(range, ["n"], ["a", "b", "e", "f"]);
 }
 function groupsArgs(groups: Range, psi: Range, t: number, x: Range): UnifacArgs {
   const group = unpack(groups, ["n", "m"], ["r", "q", "main", "nu"]);
@@ -99,7 +99,7 @@ function groupsArgs(groups: Range, psi: Range, t: number, x: Range): UnifacArgs 
     psiN: table.n,
     t,
     x: x.flat(),
-  } as UnifacArgs;
+  };
 }
 function column(values: readonly number[]): Range {
   return values.map((value) => [value]);
