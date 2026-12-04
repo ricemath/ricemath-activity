@@ -13,3 +13,4 @@ Gate cross-builds and WebAssembly replay passed; WebAssembly matched all 5700 ro
 Gate exposed two MEX Clang-Tidy findings after the pointer fix: removed else after return and moved the requested output count outside the loop to meet complexity 20.
 Focused MEX Clang-Tidy now exits 0. Running the full gate again with the two lint fixes and writable cache.
 Clang-Tidy passed in the gate; cppcheck then required any_single scoped inside its array branch. Applied that local declaration change; rerunning the gate.
+Full gate now passes all MATLAB style, metric and C lint checks; rebuilt MEX and is running Octave tests.
