@@ -138,17 +138,17 @@ fn table(t: &Tab) -> RmActivityInteraction<f64> {
         f_len: 4,
     }
 }
-fn blank() -> RmActivityErrorDetail {
+fn dirty_detail() -> RmActivityErrorDetail {
     RmActivityErrorDetail {
-        code: 0,
-        set: 0,
-        expected: 0,
-        found: 0,
-        index: 0,
-        expected_value: 0.0,
-        found_value: 0.0,
-        field: [0; 32],
-        reason: [0; 128],
+        code: -1,
+        set: u32::MAX,
+        expected: u64::MAX,
+        found: u64::MAX,
+        index: u64::MAX,
+        expected_value: -123.5,
+        found_value: -123.5,
+        field: [0x5a; 32],
+        reason: [0x5a; 128],
     }
 }
 fn field(d: &RmActivityErrorDetail) -> String {
@@ -158,7 +158,7 @@ fn field(d: &RmActivityErrorDetail) -> String {
 fn uniquac(model: &RmActivityUniquac<f64>) -> RmActivityErrorDetail {
     let x = [0.4, 0.6];
     let mut out = -123.5_f64;
-    let mut d = blank();
+    let mut d = dirty_detail();
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
     let rc = unsafe {
@@ -227,7 +227,7 @@ fn uniquac_null_r_or_q_is_reported() {
 fn regular(model: &RmActivityRegular<f64>) -> RmActivityErrorDetail {
     let x = [0.4, 0.6];
     let mut out = -123.5_f64;
-    let mut d = blank();
+    let mut d = dirty_detail();
     // SAFETY: all non-null pointers are valid for their lengths; null ones have the length
     // zero or are reported before use.
     let rc = unsafe {
