@@ -2,7 +2,7 @@ function out = nrtl_gibbs_excess(model, t, x)
 % NRTL_GIBBS_EXCESS NRTL excess Gibbs energy gE/(R t) (no unit), t in K.
 %   out = ricemath.activity.nrtl_gibbs_excess(model, t, x)
 %
-% Inputs (model structs follow the C header; slices are real vectors):
+% Inputs (model structs match the C header; slices are real vectors):
 %   model: real number
 %   t: real number
 %   x: real number

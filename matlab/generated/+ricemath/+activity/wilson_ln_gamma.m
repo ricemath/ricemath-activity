@@ -2,7 +2,7 @@ function out = wilson_ln_gamma(lambda, t, x)
 % WILSON_LN_GAMMA Wilson activity logarithms (no unit), t in K.
 %   out = ricemath.activity.wilson_ln_gamma(lambda, t, x)
 %
-% Inputs (model structs follow the C header; slices are real vectors):
+% Inputs (model structs match the C header; slices are real vectors):
 %   lambda: real number
 %   t: real number
 %   x: real number
