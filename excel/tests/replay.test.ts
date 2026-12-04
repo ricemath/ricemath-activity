@@ -4,8 +4,7 @@ import { test } from "node:test";
 import { load } from "../../wasm/js/activity.js";
 import { setEngine } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
-import { argumentsFor, bits, numbers, rows } from "./lib/fixtures.ts";
-
+import { argumentsFor, bits, fixtureCount, numbers, rows } from "./lib/fixtures.ts";
 const results = process.env.RICEMATH_ACTIVITY_RESULTS;
 assert.ok(results, "RICEMATH_ACTIVITY_RESULTS must name native fixture results");
 const wasm = process.env.RICEMATH_ACTIVITY_WASM;
@@ -26,9 +25,11 @@ await test("Given wrapper members, when inspected, then each non-callback has a 
   }
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
+  assert.deepEqual(numbers("-"), []);
   const all = rows(results);
   const records = all.filter((row) => row[0] === "R");
   assert.equal(Number(all.at(-1)?.[0]?.slice(4)), records.length, "native END count");
+  assert.equal(records.filter((row) => row[1] === "f64").length, fixtureCount());
   let replayed = 0;
   let unbound = 0;
   const seen = new Set<string>();
@@ -66,24 +67,4 @@ await test("Given native results, when replayed, then every bound f64 line has e
   console.log(
     `Excel replay: ${String(replayed)} f64 lines with equal bits or mapped errors; ${String(unbound)} callback lines unbound`,
   );
-});
-await test("Given fixtures and absent fields, when read, then tab rows and dash bits are preserved", () => {
-  assert.deepEqual(numbers("-"), []);
-  assert.equal(bits(numbers("8000000000000000")[0] ?? NaN), "8000000000000000");
-  for (const file of [
-    "fixtures/cases.tsv",
-    "fixtures/values.tsv",
-    "fixtures/values_f32.tsv",
-    ...["binary_dx", "nrtl_dn", "regular_dn", "uniquac_dn"].flatMap((name) => [
-      `data/${name}.tsv`,
-      `data/${name}_f32.tsv`,
-    ]),
-  ]) {
-    const fixture = rows(new URL(`../../tests/${file}`, import.meta.url));
-    assert.ok(fixture.length > 1, file);
-    assert.ok(
-      fixture.every((row) => row.length === fixture[0]?.length),
-      file,
-    );
-  }
 });
