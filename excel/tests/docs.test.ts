@@ -44,7 +44,9 @@ await test("Given one changed output line, when compared, then the failure names
     const changed = [...lines];
     changed[index] = `${changed[index] ?? ""} changed`;
     assert.throws(
-      (): void => compareLines(output, changed.join("\n")),
+      (): void => {
+        compareLines(output, changed.join("\n"));
+      },
       new RegExp(`example output line ${String(index + 1)}\\b`),
     );
   }
