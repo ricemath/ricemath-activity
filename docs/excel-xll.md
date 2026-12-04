@@ -110,7 +110,7 @@ Run from the repository root. Prerequisites for the XLL steps are mingw-w64
 for the runtime harness. The project gate builds and checks all bindings:
 
 ```sh
-nice -n 10 sh tools/gate.sh
+nice -n 10 tools/gate.sh
 ```
 
 Its XLL steps build the C static library with
