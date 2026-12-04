@@ -12,3 +12,5 @@ Full gate stopped in existing Go staticcheck: its default cache is read-only in 
 Gate rerun uses a writable target/cache directory. Focused regression and all Excel lint checks remain green; awaiting the remaining language checks.
 Writable-cache gate rerun passed Go staticcheck and golangci-lint (0 issues); Go race tests and remaining binding checks are running.
 Full gate passed Go race tests and benchmarks; cross builds are in progress. No further source changes are required by the focused regression.
+Full gate passed Go cross builds, wasm replay (5700 equal-bit rows), Python checks (139 tests), and proceeded to Perl and MATLAB checks.
+Complete project gate: XDG_CACHE_HOME=/home/kevin/.cache/skybuild-keeper-runs/run-76587-7fb8a659d5534c1bb860b336e6819450/demand-b9caf9c9ca3d40fabdaeaa9ba52d9175-20261203-231446/work/target/cache nice -n 10 bash tools/gate.sh exited 0 and ended GATE GREEN. Excel type checks, strict ESLint, and Prettier passed; all five dispatch tests passed in 0.235 seconds. Optional later-row add-in files were correctly skipped.
