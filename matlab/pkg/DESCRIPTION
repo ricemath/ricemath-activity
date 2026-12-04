@@ -1,0 +1,11 @@
+Name: ricemath-activity
+Version: 0.1.0
+Date: 2026-12-04
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Title: Liquid activity coefficients
+Description: MATLAB/Octave functions over the RiceMath Activity C library.
+ Caller inputs supply all model and group parameters.
+Categories: Chemistry
+Depends: octave (>= 8.0.0)
+License: MIT OR Apache-2.0
