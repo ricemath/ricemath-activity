@@ -9,7 +9,11 @@ import { call, engine } from "./engine.ts";
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
 export function margules_ln_gamma(a12: number, a21: number, x1: number): number[][] {
-  return call(() => engine().f64.margulesLnGamma({ a12, a21, x1 }).ln_gamma.map((v) => [v]));
+  return call(() =>
+    engine()
+      .f64.margulesLnGamma({ a12, a21, x1 })
+      .ln_gamma.map((v) => [v]),
+  );
 }
 
 /**
@@ -33,7 +37,11 @@ export function margules_gibbs_excess(a12: number, a21: number, x1: number): num
  * @returns Dimensionless ln gamma_1, ln gamma_2 as a column.
  */
 export function van_laar_ln_gamma(a12: number, a21: number, x1: number): number[][] {
-  return call(() => engine().f64.vanLaarLnGamma({ a12, a21, x1 }).ln_gamma.map((v) => [v]));
+  return call(() =>
+    engine()
+      .f64.vanLaarLnGamma({ a12, a21, x1 })
+      .ln_gamma.map((v) => [v]),
+  );
 }
 
 /**
