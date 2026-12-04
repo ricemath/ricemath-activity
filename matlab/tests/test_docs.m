@@ -14,7 +14,7 @@ function test_docs(doc)
            'documented MATLAB block differs from example.m');
     expected = regexp(doc, [marker '\s*```text\n([\s\S]*?)```'], 'tokens', 'once');
     assert(~isempty(expected), 'expected output block is missing');
-    actual = evalc('run(script)');
+    actual = evalc('eval(fileread(script))');
     want = strsplit(expected{1}, '\n');
     got = strsplit(actual, '\n');
     assert(numel(got) == numel(want), 'example output line count differs');
