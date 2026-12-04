@@ -1,0 +1,183 @@
+# MATLAB and Octave functions
+
+## Status
+
+The `ricemath.activity` functions are not published. They call the Rust core through
+one MEX gateway and the C library. Model and group parameters are caller inputs;
+no parameter database is included. The Octave binary package requires Octave 8 or
+newer and a compatible host architecture and Octave MEX ABI.
+
+## Build with Octave
+
+From the repository root, use the gate's Linux build commands:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-activity-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_activity_mex.mex
+```
+
+In Octave, add absolute paths so running a script from another folder also works:
+
+```octave
+root = pwd();
+addpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), ...
+        fullfile(root, 'target', 'matlab'), fullfile(root, 'matlab', 'pkg'));
+run(fullfile(root, 'matlab', 'examples', 'example.m'));
+out_dir = tempname();
+archive = build_pkg(out_dir, fullfile(root, 'target', 'matlab', 'ricemath_activity_mex.mex'));
+pkg('install', '-local', archive);
+pkg('load', 'ricemath-activity');
+ricemath.activity.version()
+```
+
+`build_pkg(out_dir, mex_file)` returns the absolute archive path; `out_dir` must be
+outside the checkout. It stages `matlab/src/*.m`, generated `+ricemath`, and the MEX
+in `inst/`, copies `DESCRIPTION` and both licences (MIT also as mandatory `COPYING`),
+and writes `INDEX` from `python3 -I tools/matlab/gen_mex.py --list` plus `version`.
+Staging is removed on exit; only the tarball remains. Building requires Python 3;
+using the package does not. Rebuild for a different host or incompatible Octave ABI.
+
+## Build with MATLAB
+
+Build the C static library with the cargo command above. On Linux, from MATLAB at
+the repository root, use:
+
+```octave
+mex('-R2018a', '-Icapi/include', '-Imatlab/src', '-Imatlab/generated', ...
+    'matlab/src/mex_core.c', 'target/release/libricemath_activity_capi.a', ...
+    '-ldl', '-lpthread', '-lm', '-outdir', 'target/matlab', ...
+    '-output', 'ricemath_activity_mex');
+addpath(fullfile(pwd(), 'matlab', 'src'), fullfile(pwd(), 'matlab', 'generated'), ...
+        fullfile(pwd(), 'target', 'matlab'));
+```
+
+MATLAB requires the owner's licence; the gate does not run this command.
+Under D54, MATLAB `checkcode` is an owner step; the gate uses miss_hit and Octave.
+MATLAB users use source paths and their MATLAB MEX; the package builder needs Octave.
+
+## API
+
+Prefix MATLAB calls with `ricemath.activity.`. Numerical C exports except
+`unifac_work_len` also have `_f32` forms, selected when any numeric input (including
+nested fields) is `single`; otherwise double is used. Work lengths return double.
+Sizes/counts are whole numeric values. Sparse and complex inputs are rejected.
+
+Binary arguments accept arrays with scalar broadcasting; nonscalar shapes must
+agree, and outputs keep that shape. Compositions are real vectors; activity and
+flattened derivative outputs are columns. The MEX allocates outputs and scratch;
+callers pass no C pointers, lengths or work arrays. Derivatives use row-major
+order: element `(i,j)` is at `(i-1)*n+j` in the output vector.
+
+| Function | C export | MATLAB call arguments | Result fields / outputs |
+|---|---|---|---|
+| `bubble_pressure` | `rm_activity_bubble_pressure` | `bubble_pressure(psat, x, ln_gamma)` | pressure, phase fractions (`y` for bubble; `x` for dew) |
+| `dew_pressure` | `rm_activity_dew_pressure` | `dew_pressure(psat, y, ln_gamma)` | pressure, phase fractions (`y` for bubble; `x` for dew) |
+| `margules_gibbs_excess` | `rm_activity_margules_gibbs_excess` | `margules_gibbs_excess(a12, a21, x1)` | dimensionless gE/(RT) |
+| `margules_ln_gamma` | `rm_activity_margules_ln_gamma` | `margules_ln_gamma(a12, a21, x1)` | component 1, component 2 (separate arrays) |
+| `margules_ln_gamma_dx` | `rm_activity_margules_ln_gamma_dx` | `margules_ln_gamma_dx(a12, a21, x1)` | component 1, component 2 (separate arrays) |
+| `margules_stability` | `rm_activity_margules_stability` | `margules_stability(a12, a21, x1)` | dimensionless stability D |
+| `nrtl_gibbs_excess` | `rm_activity_nrtl_gibbs_excess` | `nrtl_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `nrtl_ln_gamma` | `rm_activity_nrtl_ln_gamma` | `nrtl_ln_gamma(model, t, x)` | n activity logarithms |
+| `nrtl_ln_gamma_dn` | `rm_activity_nrtl_ln_gamma_dn` | `nrtl_ln_gamma_dn(model, t, x)` | n*n derivatives, row-major vector |
+| `regular_flory_huggins_gibbs_excess` | `rm_activity_regular_flory_huggins_gibbs_excess` | `regular_flory_huggins_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `regular_flory_huggins_ln_gamma` | `rm_activity_regular_flory_huggins_ln_gamma` | `regular_flory_huggins_ln_gamma(model, t, x)` | n activity logarithms |
+| `regular_flory_huggins_ln_gamma_dn` | `rm_activity_regular_flory_huggins_ln_gamma_dn` | `regular_flory_huggins_ln_gamma_dn(model, t, x)` | n*n derivatives, row-major vector |
+| `regular_gibbs_excess` | `rm_activity_regular_gibbs_excess` | `regular_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `regular_ln_gamma` | `rm_activity_regular_ln_gamma` | `regular_ln_gamma(model, t, x)` | n activity logarithms |
+| `regular_ln_gamma_dn` | `rm_activity_regular_ln_gamma_dn` | `regular_ln_gamma_dn(model, t, x)` | n*n derivatives, row-major vector |
+| `unifac_dortmund_gibbs_excess` | `rm_activity_unifac_dortmund_gibbs_excess` | `unifac_dortmund_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `unifac_dortmund_ln_gamma` | `rm_activity_unifac_dortmund_ln_gamma` | `unifac_dortmund_ln_gamma(model, t, x)` | n activity logarithms |
+| `unifac_gibbs_excess` | `rm_activity_unifac_gibbs_excess` | `unifac_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `unifac_ln_gamma` | `rm_activity_unifac_ln_gamma` | `unifac_ln_gamma(model, t, x)` | n activity logarithms |
+| `unifac_work_len` | `rm_activity_unifac_work_len` | `unifac_work_len(n, g)` | scratch entry count |
+| `uniquac_gibbs_excess` | `rm_activity_uniquac_gibbs_excess` | `uniquac_gibbs_excess(model, t, x)` | dimensionless gE/(RT) |
+| `uniquac_ln_gamma` | `rm_activity_uniquac_ln_gamma` | `uniquac_ln_gamma(model, t, x)` | n activity logarithms |
+| `uniquac_ln_gamma_dn` | `rm_activity_uniquac_ln_gamma_dn` | `uniquac_ln_gamma_dn(model, t, x)` | n*n derivatives, row-major vector |
+| `van_laar_gibbs_excess` | `rm_activity_van_laar_gibbs_excess` | `van_laar_gibbs_excess(a12, a21, x1)` | dimensionless gE/(RT) |
+| `van_laar_ln_gamma` | `rm_activity_van_laar_ln_gamma` | `van_laar_ln_gamma(a12, a21, x1)` | component 1, component 2 (separate arrays) |
+| `van_laar_ln_gamma_dx` | `rm_activity_van_laar_ln_gamma_dx` | `van_laar_ln_gamma_dx(a12, a21, x1)` | component 1, component 2 (separate arrays) |
+| `van_laar_stability` | `rm_activity_van_laar_stability` | `van_laar_stability(a12, a21, x1)` | dimensionless stability D |
+| `version` | `rm_activity_version` | `version()` | character vector |
+| `wilson_gibbs_excess` | `rm_activity_wilson_gibbs_excess` | `wilson_gibbs_excess(lambda, t, x)` | dimensionless gE/(RT) |
+| `wilson_ln_gamma` | `rm_activity_wilson_ln_gamma` | `wilson_ln_gamma(lambda, t, x)` | n activity logarithms |
+
+Interactions have fields `n`, `a`, `b`, `e`, `f`; tables are row-major n*n vectors
+with zero diagonals, or empty for zero. `lambda` is a Wilson interaction. NRTL has
+`tau` (interaction), `alpha`; UNIQUAC has `tau`, `r`, `q`; regular has `v`, `delta`.
+UNIFAC has `groups`, `psi` (main-group interaction). Groups have `n`, `m`, `r`, `q`,
+`main` (zero-based indices), `nu` (component-major). See [C API](c-api.md) for lengths,
+units and validation. t is in K; x/y are nonnegative mole amounts with positive finite
+sum; binary x1 is in [0,1]; psat uses one pressure unit. Pressure callbacks take a
+composition column and return one real activity logarithm per component; original
+callback exceptions are rethrown after C returns.
+
+Ordinary outputs throw on C errors. One extra output returns an error struct:
+`[value, err] = ricemath.activity.wilson_gibbs_excess(...)`; two-result functions
+(binary activity logarithms, pressure/fractions) use `[first, second, err]`.
+Success leaves `err` empty; failure leaves numerical outputs empty. `version()` has
+no error output. Shape/type validation and callback exceptions always throw.
+
+An error has `status` (full C code), `kind_name`, `field` (core field), `reason`
+and `message`. Optional fields `expected`, `found`, `index` are uint64;
+`expected_value`, `found_value` are double. A field exists only when its C detail
+bit is set. `status = kind + 256*(position+1)` when a zero-based C parameter
+position applies; otherwise it is just the kind. Exceptions use identifiers
+`ricemath:activity:invalid_input`, `ricemath:activity:no_value`,
+`ricemath:activity:not_converged`, `ricemath:activity:null_pointer`,
+`ricemath:activity:panic`, `ricemath:activity:unknown_error`; callback validation
+uses `ricemath:activity:callback`. Details are per call, with no saved error state.
+
+## Bits
+
+Both precisions compute in f64 with libm and round at the end; single inputs are
+first narrowed to f32. The gateway returns C export bits. Fixture replay compares
+hexadecimal results, error codes and details against Rust exports for both
+precisions, including bubble/dew callbacks. Example parameters are caller inputs.
+
+## Lint and tests
+
+Run `nice -n 10 tools/gate.sh`. MATLAB steps run the generated check
+`python3 -I tools/matlab/gen_mex.py --check`, `mh_style matlab`, `mh_lint matlab`,
+`mh_metric --ci matlab`, C gateway lint, MEX build, and every `matlab/tests/test_*.m`
+through `matlab/tests/run_tests.m`. Missing optional tools print SKIPPED. Replay uses
+generated fixtures and gate-produced Rust exports; shape, callback and error tests run.
+A lint exception must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");`
+or `% mh:ignore_style -- <reason>`.
+
+`test_docs.m` checks script equality, `evalc` output lines and API coverage, then
+changes one output line in memory to verify its diagnostic. `test_pkg.m` builds,
+installs, loads, calls and uninstalls in a separate Octave process with a temporary
+prefix and package list, verifies the loaded MEX location, and cleans up with
+`onCleanup`. Neither test needs network access.
+
+## Example
+
+Run [matlab/examples/example.m](../matlab/examples/example.m) after setup:
+
+```matlab
+% EXAMPLE Caller-supplied illustrative parameters; no parameter database.
+% Copyright (c) 2026 Kevin J. Rice
+lambda = struct('n', 2, 'a', [0 -0.3 0.2 0], 'b', [], 'e', [], 'f', []);
+lg = ricemath.activity.wilson_ln_gamma(lambda, 350, [0.4 0.6]);
+fprintf('Wilson ln gamma: %.12g %.12g\n', lg(1), lg(2));
+ge = ricemath.activity.margules_gibbs_excess(1.2, 0.8, 0.4);
+fprintf('Margules gE/(RT): %.12g\n', ge);
+regular = struct('v', [8e-5 1.2e-4], 'delta', [15000 18000]);
+ge = ricemath.activity.regular_gibbs_excess(regular, 350, [0.4 0.6]);
+fprintf('Regular gE/(RT): %.12g\n', ge);
+[p, y] = ricemath.activity.bubble_pressure([2 3], [0.4 0.6], @(x) zeros(size(x)));
+fprintf('Bubble pressure: %.12g; vapor: %.12g %.12g\n', p, y(1), y(2));
+[value, err] = ricemath.activity.wilson_gibbs_excess(lambda, 0, [0.4 0.6]);
+fprintf('Error: %.12g %s (%s); empty result: %.12g\n', ...
+        err.status, err.kind_name, err.field, isempty(value));
+```
+
+<!-- expected output of matlab/examples/example.m -->
+```text
+Wilson ln gamma: 0.0221426408085 0.0130623574013
+Margules gE/(RT): 0.2496
+Regular gE/(RT): 0.0685155921474
+Bubble pressure: 2.6; vapor: 0.307692307692 0.692307692308
+Error: 513 invalid_input (t); empty result: 1
+```
