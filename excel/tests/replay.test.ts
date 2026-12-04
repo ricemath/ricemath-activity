@@ -15,14 +15,20 @@ type Binding = (...args: (number | number[][])[]) => number | string | number[][
 const bindings = functions as unknown as Record<string, Binding>;
 const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
 const names = activity.functionNames.filter((name) => !/^(bubble|dew)_pressure$/.test(name));
-await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
+function checkBindings(available: Record<string, Binding>): void {
   for (const member of Object.keys(activity.f64).filter(
     (key) => key !== "call" && !/^(bubble|dew)Pressure$/.test(key),
   )) {
     const name = member.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-    assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
+    assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
     assert.ok(source.includes(`@customfunction ${name.toUpperCase()}\n`), member);
   }
+}
+await test("Given wrapper members, when inspected, then each non-callback has a custom function", () => {
+  checkBindings(bindings);
+  const incomplete = { ...bindings };
+  delete incomplete.nrtl_ln_gamma;
+  assert.throws(() => checkBindings(incomplete), /missing custom function for nrtlLnGamma/);
 });
 await test("Given native results, when replayed, then every bound f64 line has equal bits or mapped error", () => {
   assert.deepEqual(numbers("-"), []);
