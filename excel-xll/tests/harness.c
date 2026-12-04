@@ -95,6 +95,7 @@ static void test_manager(HMODULE dll) {
     check(info(&action)->xltype == xltypeErr);
     check(info(NULL)->xltype == xltypeErr);
 }
+#include "replay.c"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -113,6 +114,7 @@ int main(int argc, char **argv) {
     check(open_addin() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     test_functions(dll);
+    failures += replay(dll, argc > 2 ? argv[2] : NULL);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
