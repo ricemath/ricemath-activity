@@ -8,3 +8,4 @@ Focused dispatch tests pass (5/5). Testing an absent RICEMATH_JS_TOOLS prefix be
 Reproduced failure: with no typescript-eslint, missing-tools test expected SKIPPED: eslint but gate only reported the missing plugin. Gate now checks eslint availability first; regression test forces an absent tools prefix without creating files.
 Fix verified: 5/5 focused tests pass both with installed tools and with a nonexistent RICEMATH_JS_TOOLS prefix (0.52–0.57 seconds). The regression now forces missing packages independently of host setup. Full gate continues.
 TypeScript source and test type checks, strict ESLint, Prettier, and git diff --check all pass. Full gate has passed Rust, no_std, C smoke (229 checks), and reached Go checks.
+Full gate stopped in existing Go staticcheck: its default cache is read-only in this sandbox. Rerun the unchanged gate with XDG_CACHE_HOME under target/; no project configuration change is needed.
