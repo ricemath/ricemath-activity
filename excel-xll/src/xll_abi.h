@@ -41,5 +41,5 @@ _Static_assert(offsetof(XLOPER12, xltype) == 24, "Win64 XLOPER12 tag");
 typedef int (WINAPI *excel_callback)(int, int, XLOPER12 **, XLOPER12 *);
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 __declspec(dllexport) int WINAPI xlAutoClose(void);
-__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action);
+__declspec(dllexport) XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action);
 #endif

@@ -2,6 +2,9 @@
 #include "ricemath_activity.h"
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 
 static const char *const names[] = {"MARGULES_LN_GAMMA", "MARGULES_GIBBS_EXCESS", "VAN_LAAR_LN_GAMMA", "VAN_LAAR_GIBBS_EXCESS"};
 static unsigned seen[4];
@@ -36,43 +39,63 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     result->xltype = xltypeNum; result->val.num = 1;
     return xlretSuccess;
 }
+typedef XLOPER12 *(WINAPI *udf)(double, double, double);
+typedef int32_t (*core_function)(double, double, double, double *, rm_activity_error_detail *);
+static void same_bits(double expected, double found) {
+    uint64_t a = 0;
+    uint64_t b = 0;
+    memcpy(&a, &expected, sizeof a); memcpy(&b, &found, sizeof b);
+    check(a == b);
+}
+static void check_result(const XLOPER12 *out, const double *expected, int width) {
+    if (width == 1) { check(out->xltype == xltypeNum); same_bits(expected[0], out->val.num); return; }
+    check(out->xltype == xltypeMulti);
+    if (out->xltype != xltypeMulti) { return; }
+    check(out->val.array.rows == 1 && out->val.array.columns == 2);
+    if (out->val.array.rows != 1 || out->val.array.columns != 2 || out->val.array.lparray == NULL) { return; }
+    for (size_t j = 0; j < 2; ++j) {
+        check(out->val.array.lparray[j].xltype == xltypeNum);
+        same_bits(expected[j], out->val.array.lparray[j].val.num);
+    }
+}
+static void test_udf(HMODULE dll, const char *name, core_function core, int width) {
+    udf call = NULL;
+    FARPROC address = GetProcAddress(dll, name);
+    memcpy((void *)&call, (const void *)&address, sizeof call);
+    if (call == NULL) { ++failures; return; }
+    const double fractions[] = {0, 0.37, 1};
+    for (size_t k = 0; k < 3; ++k) {
+        double expected[2] = {0};
+        check(core(0.7, 1.3, fractions[k], expected, NULL) == 0);
+        check_result(call(0.7, 1.3, fractions[k]), expected, width);
+    }
+    const XLOPER12 *bad = call(0.7, 1.3, -1);
+    check(bad->xltype == xltypeErr && bad->val.err == xlerrNum);
+}
+static void test_functions(HMODULE dll) {
+    test_udf(dll, "xll_margules_ln_gamma", rm_activity_margules_ln_gamma, 2);
+    test_udf(dll, "xll_margules_gibbs_excess", rm_activity_margules_gibbs_excess, 1);
+    test_udf(dll, "xll_van_laar_ln_gamma", rm_activity_van_laar_ln_gamma, 2);
+    test_udf(dll, "xll_van_laar_gibbs_excess", rm_activity_van_laar_gibbs_excess, 1);
+}
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
-    HMODULE dll = LoadLibraryA(argv[1]);
+    WCHAR path[1024];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 1; }
+    HMODULE dll = LoadLibraryW(path);
     if (dll == NULL) { (void)fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 1; }
     typedef int (WINAPI *lifecycle)(void);
-    lifecycle open_addin = NULL, close_addin = NULL;
+    lifecycle open_addin = NULL;
+    lifecycle close_addin = NULL;
     FARPROC address = GetProcAddress(dll, "xlAutoOpen");
-    memcpy(&open_addin, &address, sizeof open_addin);
+    memcpy((void *)&open_addin, (const void *)&address, sizeof open_addin);
     address = GetProcAddress(dll, "xlAutoClose");
-    memcpy(&close_addin, &address, sizeof close_addin);
+    memcpy((void *)&close_addin, (const void *)&address, sizeof close_addin);
     if (open_addin == NULL || close_addin == NULL) { return 1; }
     reject_registration = 1; check(open_addin() == 0); reject_registration = 0;
     check(open_addin() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
-#define UDF(name, id, shape, help) do { \
-    typedef XLOPER12 *(WINAPI *udf)(double, double, double); \
-    udf call = NULL; address = GetProcAddress(dll, "xll_" #name); \
-    memcpy(&call, &address, sizeof call); \
-    if (call == NULL) { ++failures; break; } \
-    const double fractions[] = {0, 0.37, 1}; \
-    for (size_t k = 0; k < 3; ++k) { \
-        double expected[2] = {0}; \
-        check(rm_activity_##name(0.7, 1.3, fractions[k], expected, NULL) == 0); \
-        XLOPER12 *out = call(0.7, 1.3, fractions[k]); \
-        if (shape == 2) { \
-            check(out->xltype == xltypeMulti && out->val.array.rows == 1 && out->val.array.columns == 2); \
-            if (out->xltype == xltypeMulti) { for (size_t j = 0; j < 2; ++j) { \
-                check(out->val.array.lparray[j].xltype == xltypeNum); \
-                check(memcmp(&expected[j], &out->val.array.lparray[j].val.num, sizeof(double)) == 0); \
-            } } \
-        } else { check(out->xltype == xltypeNum && memcmp(expected, &out->val.num, sizeof(double)) == 0); } \
-    } \
-    XLOPER12 *bad = call(0.7, 1.3, -1); \
-    check(bad->xltype == xltypeErr && bad->val.err == xlerrNum); \
-} while (0);
-#include "udf_list.h"
-#undef UDF
+    test_functions(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
     (void)printf("XLL harness: %u failures\n", failures);
