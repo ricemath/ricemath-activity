@@ -83,6 +83,18 @@ static void test_functions(HMODULE dll) {
     test_udf(dll, "xll_van_laar_ln_gamma", rm_activity_van_laar_ln_gamma, 2);
     test_udf(dll, "xll_van_laar_gibbs_excess", rm_activity_van_laar_gibbs_excess, 1);
 }
+static void test_manager(HMODULE dll) {
+    typedef XLOPER12 *(WINAPI *manager)(const XLOPER12 *);
+    manager info = NULL;
+    FARPROC address = GetProcAddress(dll, "xlAddInManagerInfo12");
+    memcpy((void *)&info, (const void *)&address, sizeof info);
+    if (info == NULL) { ++failures; return; }
+    XLOPER12 action = {0}; action.xltype = xltypeNum; action.val.num = 1;
+    check(text_is(info(&action), "ricemath activity"));
+    action.val.num = 2;
+    check(info(&action)->xltype == xltypeErr);
+    check(info(NULL)->xltype == xltypeErr);
+}
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -101,6 +113,7 @@ int main(int argc, char **argv) {
     check(open_addin() == 1);
     for (size_t i = 0; i < 4; ++i) { check(seen[i] == 1); }
     test_functions(dll);
+    test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
     (void)printf("XLL harness: %u failures\n", failures);

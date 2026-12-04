@@ -7,6 +7,9 @@
 #include "ricemath_activity.h"
 
 static excel_callback callback;
+static int Excel12v(int fn, XLOPER12 *out, int count, XLOPER12 **args) {
+    return callback(fn, count, args, out);
+}
 static _Thread_local XLOPER12 result;
 static _Thread_local XLOPER12 cells[2];
 static XLOPER12 *binary_result(int32_t code, const double *values, int width) {
@@ -47,7 +50,7 @@ static int register_udf(XLOPER12 *module, const char *procedure, const char *nam
     args[0] = module;
     for (size_t i = 0; i < 12; ++i) { text_operand(&operands[i + 1], buffers[i], texts[i]); args[i + 1] = &operands[i + 1]; }
     args[5]->xltype = xltypeNum; args[5]->val.num = 1;
-    int rc = callback(xlfRegister, 13, args, &registration);
+    int rc = Excel12v(xlfRegister, &registration, 13, args);
     return rc == xlretSuccess && registration.xltype == xltypeNum;
 }
 int WINAPI xlAutoOpen(void) {
@@ -55,13 +58,13 @@ int WINAPI xlAutoOpen(void) {
     memcpy((void *)&callback, (const void *)&address, sizeof callback);
     if (callback == NULL) { return 0; }
     XLOPER12 module = {0};
-    if (callback(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }
+    if (Excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
 #define UDF(name, id, shape, help) ok = register_udf(&module, "xll_" #name, "ACTIVITY." #id, help) && ok;
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *args[] = {&module};
-    (void)callback(xlFree, 1, args, NULL);
+    (void)Excel12v(xlFree, NULL, 1, args);
     return ok;
 }
 int WINAPI xlAutoClose(void) { return 1; }
