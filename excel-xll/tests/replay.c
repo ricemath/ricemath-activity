@@ -1,6 +1,12 @@
 /* Included by harness.c: independent wire ids keep registration omissions observable. */
-#include <stdlib.h>
 #include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "xll_abi.h"
+#include <libloaderapi.h>
 static const char *const wire_names[] = {
     "margules_ln_gamma", "margules_gibbs_excess", "van_laar_ln_gamma", "van_laar_gibbs_excess",
     "wilson_ln_gamma", "wilson_gibbs_excess", "nrtl_ln_gamma", "nrtl_gibbs_excess",
