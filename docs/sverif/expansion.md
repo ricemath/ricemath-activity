@@ -4,7 +4,8 @@ This is a proposal, not a change to PLAN.md or an authorization to implement it.
 Inputs: PLAN.md (scope cuts, G1–G8, Later), PROVENANCE.md, all twelve
 spec/*.yaml files, src/lib.rs exports, src/interaction.rs module documentation,
 src/vle.rs module documentation, and docs/sverif/dod.md (especially D1.18,
-D5.1–D5.18 and D7). No reference values or parameter tables are added.
+D5.1–D5.18 and D7). No reference values or parameter tables are added. The session-required worker
+note is the sole additional deliverable outside docs/sverif/.
 
 SKIPPED: external downloads, upstream module inventories, papers/books and pinned
 mpmath/numpy documentation. Network access is prohibited in this session; no
@@ -37,8 +38,9 @@ independent high-precision check used by the existing specs. X is unavailable;
 it would require owner authorization and a pinned, permitted implementation.
 
 Every signature below is a Rust sketch: `T: Float`, `I = Interaction<'_, T>`,
-`G = Groups<'_, T>`, `E = Error`. Closure bounds and proposed workspace contracts
-are expanded in the selected drafts. No new public type is approved here.
+`G = Groups<'_, T>`, `E = Error`. Closure callbacks are fallible and write into caller outputs; precise callback
+bounds for unselected solver ideas await their API decision. Selected drafts
+expand the numerical and workspace contracts. No new public type is approved here.
 O/S never call the crate under test; P checks identities and metamorphic cases.
 New generator work needs a separately authorized oracle row: this row cannot
 change tools, fixtures or tests/common. Fixtures are generated, never typed.
@@ -69,7 +71,7 @@ MATLAB and Excel surfaces need a separate owner decision before a done bar is se
 | S8 Sibling | `unifac_lyngby_ln_gamma(groups: &G, psi: &I, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), E>` | Support the other named UNIFAC variant when requested; L cut 3. | L only; variant paper and parameter terms not checked. | O new formula; S Gibbs derivative; P limits; X unavailable. | At least 4m +D | Owner-approved source/licence record, model and group conventions; no borrowed tables. |
 | S9 Sibling | `psrk_mixing<T>(groups: &G, psi: &I, t: T, x: &[T], eos: &[T], out: &mut [T]) -> Result<(), E>` | Couple group activity predictions to an EOS mixing rule; L PSRK exclusion. | L only; PSRK source and data rights unverified. | O coupled reference; S thermodynamic derivatives; P reduction limits. | At least 6m +D | Joint cubic-EOS ownership/API and approved research; no new crate dependency now. |
 | S10 Sibling | `electrolyte_ln_gamma<T>(charges: &[i32], molality: &[T], t: T, solvent: &[T], out: &mut [T]) -> Result<(), E>` | Address charged-solute activities outside neutral-mixture models; L electrolyte exclusion. | L only; model/source and parameter rights undecided. | O chosen model; S chemical-potential consistency; P neutrality/dilution. | At least 6m +D | Choose model, standard state and solvent properties; separate catalog ownership decision. |
-| S11 Sibling | `lookup_interaction<'a>(ids: &[u32], t: T, out: &'a mut [T]) -> Result<(), E>` | Remove manual parameter transcription when redistribution is legal; L cut 1. | Published UNIFAC/Dortmund/NRTL/UNIQUAC tables: licence NOT checked, may not read. | O generated provenance checks; P lookup orientation; X only if authorized. | At least 4m per licensed dataset +D | Blocked on owner rights check and approved dataset/version; no values obtained here. |
+| S11 Sibling | `lookup_interaction<'a, T>(ids: &[u32], t: T, out: &'a mut [T]) -> Result<(), E>` | Remove manual parameter transcription when redistribution is legal; L cut 1. | Published UNIFAC/Dortmund/NRTL/UNIQUAC tables: licence NOT checked, may not read. | O generated provenance checks; P lookup orientation; X only if authorized. | At least 4m per licensed dataset +D | Blocked on owner rights check and approved dataset/version; no values obtained here. |
 | A1 Adjacent | `bubble_temperature<T, F>(p: T, bracket: [T; 2], x: &[T], equilibrium: F, work: &mut [T], y: &mut [T]) -> Result<T, E>` | Invert bubble pressure when pressure is the controlled variable; V, proposed process use. | V/L; root-solver source not checked; caller psat/model callbacks. | O bracketed high-precision root; S pressure substitution; P ideal limits. | At least 3m +D | THERMO-7 owns equilibrium; saturation-pressure/property crate owns psat, shelf ID unavailable; bracket/callback policy. |
 | A2 Adjacent | `gamma_phi_residual<T>(p: T, psat: &[T], ln_gamma: &[T], ln_phi: &[T], x: &[T], y: &[T], out: &mut [T]) -> Result<(), E>` | Use a nonideal vapor with the liquid model; L gamma-phi exclusion and V. | L/V; fugacity/pressure-correction reference not checked; caller data. | O equilibrium residual; S ideal-vapor reduction; P pressure units. | At least 4m +D | Cubic-EOS catalog crate owns vapor phi (shelf ID unavailable); agree standard states and correction policy. |
 | A3 Adjacent | `fit_margules<T>(x1: &[T], observed_ln_gamma: &[T], weights: &[T]) -> Result<[T; 2], E>` | Estimate caller parameters from experimental activity values; B, proposed calibration use. | B; regression reference not checked; observations retain their own source terms. | O high-precision least squares; S residual normal equations; P synthetic recovery. | At least 3m +D | Regression/optimization catalog crate should own fit solver (shelf ID unavailable); conditioning and weights policy. |
@@ -98,7 +100,7 @@ Ranked start order and decisions before work (best first):
 
 1. C1 — [wilson_energy_coefficients](proposed/wilson_energy_coefficients.yaml): approve J/mol-to-K orientation and coefficient rounding.
 2. C2 — [regular_volume](proposed/regular_volume.yaml): approve additive volumes and normalized volume amounts.
-3. C3 — [margules_batch](proposed/margules_batch.yaml): approve point-major output, empty input and first-invalid-index policy.
+3. C3 — [margules_batch](proposed/margules_batch.yaml): approve point-major output, empty input and prevalidation policy.
 4. S1 — [wilson_dn](proposed/wilson_dn.yaml): approve scratch constant and scaled-mole-amount matrix contract.
 5. S2 — [nrtl_dt](proposed/nrtl_dt.yaml): approve fixed alpha/geometry and per-K derivative policy.
 6. S3 — NRTL excess enthalpy: approve thermodynamic source and J/mol convention; schedule after S2.
