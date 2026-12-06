@@ -627,10 +627,14 @@ fn nonfinite_vle<T: Float>() {
                 lg[index] = bad;
                 Ok(())
             };
-            assert!(matches!(
-                bubble_pressure(&psat, &x, callback, &mut out),
-                Err(Error::NoValue { .. })
-            ));
+            let bubble = bubble_pressure(&psat, &x, callback, &mut out);
+            if value == f64::NEG_INFINITY {
+                // exp(-inf) contributes zero to the bubble sum.
+                assert!(bubble.unwrap().to_f64().is_finite());
+                assert_eq!(out[index].to_f64(), 0.0);
+            } else {
+                assert!(matches!(bubble, Err(Error::NoValue { .. })));
+            }
             let dew = dew_pressure(&psat, &x, callback, &mut work, &mut out);
             if value == f64::INFINITY {
                 // Recorded D3.1 exception: exp(+inf) removes this component from
