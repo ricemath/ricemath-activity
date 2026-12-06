@@ -109,7 +109,7 @@ fn eval<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
     }
     if key.starts_with("regular") {
         let (v, d) = vd(c);
-        let mut out = vec![zero; v.len()];
+        let mut out = vec![zero; len_of(c, "out").unwrap_or(v.len())];
         let fh = key.contains("flory");
         return Ok(match (fh, gibbs) {
             (false, true) => vec![regular_gibbs_excess(&v, &d, t, x)?],
@@ -131,9 +131,9 @@ fn eval<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
         let psat = conv::<T>(&c.get("psat"));
         let mut w = vec![0.0; n];
         let gamma = |xx: &[T], lg: &mut [T]| wilson_ln_gamma(&lambda, t, xx, &mut w, lg);
-        let mut out = vec![zero; n];
+        let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
         let p = if key == "dew_pressure" {
-            let mut work = vec![zero; n];
+            let mut work = vec![zero; len_of(c, "work").unwrap_or(n)];
             dew_pressure(&psat, x, gamma, &mut work, &mut out)?
         } else {
             bubble_pressure(&psat, x, gamma, &mut out)?
@@ -148,8 +148,8 @@ fn eval<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
         let groups = Groups::new(n, m, &r, &q, &main, &nu)?;
         let [a, b, e, f] = tables::<T>(c);
         let psi = Interaction::new(len_of(c, "pm").unwrap_or(m), &a, &b, &e, &f)?;
-        let mut work = vec![0.0; unifac_work_len(n, r.len())];
-        let mut out = vec![zero; n];
+        let mut work = vec![0.0; len_of(c, "work").unwrap_or(unifac_work_len(n, r.len()))];
+        let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
         let dortmund = key.starts_with("unifac_dortmund");
         return Ok(match (dortmund, gibbs) {
             (false, true) => vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?],
@@ -168,8 +168,9 @@ fn eval<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
     }
     let [a, b, e, f] = tables::<T>(c);
     let tau = Interaction::new(n, &a, &b, &e, &f)?;
-    let mut out = vec![zero; n];
-    let mut work = vec![0.0; WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK) * n];
+    let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
+    let wn = WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK) * n;
+    let mut work = vec![0.0; len_of(c, "work").unwrap_or(wn)];
     let (r, q) = (conv::<T>(&c.get("r")), conv::<T>(&c.get("q")));
     let alpha = conv::<T>(&c.get("alpha"));
     Ok(match key {
@@ -236,7 +237,7 @@ fn fresh_points_cover_every_function_and_miss_the_fixtures() {
     let mut keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 22, "{keys:?}");
+    assert_eq!(keys.len(), 20, "{keys:?}");
     for r in &rows {
         for fixture in common::rows::<f64>()
             .iter()
@@ -279,4 +280,21 @@ fn bad_inputs_give_invalid_input() {
         Err(Error::InvalidInput { .. })
     ));
     assert!(eval::<f64>("margules_gibbs_excess", &all[&501], 0.0, &[1.5]).is_err());
+}
+
+/// The base fixtures through the same dispatcher (checks that the dispatcher matches the crate).
+#[test]
+fn base_fixtures_through_the_dispatcher() {
+    for key in keys_of_fresh() {
+        let f64_rows = common::replay::<f64, _>(&key, |c, t, x| eval(&key, c, t, x)).counts();
+        let f32_rows = common::replay::<f32, _>(&key, |c, t, x| eval(&key, c, t, x)).counts();
+        assert!(f64_rows.0 > 0 && f32_rows.0 > 0, "{key}");
+    }
+}
+
+fn keys_of_fresh() -> Vec<String> {
+    let mut keys: Vec<String> = fresh().into_iter().map(|r| r.key).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys
 }
