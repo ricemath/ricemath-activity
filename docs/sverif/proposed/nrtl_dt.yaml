@@ -1,0 +1,36 @@
+# Draft only; temperature dependence belongs to Interaction, not alpha or x.
+name: nrtl_dt
+module: nrtl
+status: proposed
+row: PROPOSED-NRTL-DT
+functions: [nrtl_ln_gamma_dt]
+signatures: |
+  pub fn nrtl_ln_gamma_dt<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+summary: "Temperature derivative of NRTL activity logarithms in K^-1, with alpha, mole amounts and all Interaction coefficients fixed."
+fixture: "proposed generated nrtl_dt.tsv and f32 twin; not created here"
+formula: "Differentiate G5 E(t) and the S_j/C_j/activity expressions of spec/nrtl.yaml by the chain rule. Differentiate all four a,b,e,f terms; a alone has zero slope. No production finite differences; index-order sums and f64 arithmetic."
+range_note: >
+  tau prechecked; alpha exactly n*n finite nonnegative, t finite positive K,
+  x exactly n finite nonnegative with positive finite sum, work then out checked.
+  out exactly n; proposed NRTL_DT_WORK*n scratch constant fixed before implementation.
+  Fixed alpha excludes temperature-dependent nonrandomness models.
+  InvalidInput for domain/shape, NoValue for nonfinite intermediate/result/narrowing.
+  Zero mole amounts allowed; no allocation; libm only; final rounding once to T.
+citations:
+  - source: "Repository NRTL expression and four-term temperature interaction form"
+    locator: "spec/nrtl.yaml formula and range_note; PLAN.md G5"
+    read: direct
+  - source: "Renon and Prausnitz (1968); publisher copyright; paper not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated cases activating each temperature coefficient separately and together, when evaluated, then independent 60-digit analytic slopes meet mirror-measured bounds; test argument errors, exact/short work and f32 overflow."
+    test: tests/nrtl_dt.rs
+  - route: S
+    what: "Given independent 250-digit NRTL activity expressions with coefficients fixed, when differentiated in temperature using central differences and step refinement, then O agrees before rounding."
+    test: tests/nrtl_dt.rs
+  - route: P
+    what: "Given only constant a coefficients, when slopes run, then outputs are zero; test ideal tau, alpha=0, n=1, zero amounts, permutation, doubled amounts, f32 rounded-f64 bits and finite-difference consistency away from cancellation."
+    test: tests/nrtl_dt.rs
+types: [f32, f64]
