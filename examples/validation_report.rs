@@ -1,14 +1,5 @@
 //! Writes the validation report (JSON) to the path of the first argument.
 
-#[expect(
-    clippy::panic,
-    clippy::indexing_slicing,
-    dead_code,
-    reason = "shared test helper reused by the validation report example"
-)]
-#[path = "../tests/common/mod.rs"]
-mod common;
-
 use common::{Case, conv};
 use ricemath_activity::{
     Error, Float, Groups, Interaction, NRTL_WORK, UNIQUAC_WORK, WILSON_WORK, bubble_pressure,
@@ -285,4 +276,14 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     lines::<f32>("f32", &mut all, &k32);
     std::fs::write(path, format!("[\n{}\n]\n", all.join(",\n")))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn given_malformed_fixture_when_parsed_then_error_is_returned() {
+        assert!(super::common::parse_row("missing columns").is_err());
+        assert!(super::common::parse_row("key\tbad\t-\t-\t-\tNoValue\t-\t-\t-").is_err());
+        assert!(super::common::parse_case("bad\tn\t2").is_err());
+    }
 }
