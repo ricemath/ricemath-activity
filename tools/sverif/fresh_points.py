@@ -10,6 +10,7 @@ code) is not available: `--upstream-src PATH` is accepted and recorded as SKIPPE
 from __future__ import annotations
 
 import argparse
+import importlib
 import pathlib
 import sys
 
@@ -17,8 +18,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 for extra in sorted((ROOT / "target" / "sverif-venv").glob("lib/python*/site-packages")):
     sys.path.append(str(extra))
-
-import importlib
 
 mpmath = importlib.import_module("mpmath")
 np = importlib.import_module("numpy")
@@ -52,6 +51,60 @@ def draw(rng: np.random.Generator, n: int, kind: int) -> list[float]:
     return x
 
 
+def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> list[str]:
+    """Return the rows of the fresh points of one function."""
+    k64, k32 = ks
+    out: list[str] = []
+    specs = [s for s in gf.SPECS if s[0] == fn and not s[4]]
+    cids = sorted({s[1] for s in specs})
+    taken = 0
+    attempts = 0
+    while taken < PER_FUNCTION and attempts < 200:
+        attempts += 1
+        cid = cids[int(rng.integers(len(cids)))]
+        ts = [s[2] for s in specs if s[1] == cid and s[2] is not None]
+        n = len(next(s[3] for s in specs if s[1] == cid))
+        t = None
+        if ts:
+            lo, hi = min(ts), max(ts)
+            t = (
+                gf.f32(rng.uniform(lo, hi))
+                if taken % 3 == 0
+                else (gf.f32(lo + 0.5) if taken % 3 == 1 else gf.f32(hi - 0.5))
+            )
+        x = draw(rng, n, taken % 3)
+        if (fn, cid, t, tuple(x)) in known or sum(x) <= 0:
+            continue
+        try:
+            with mpmath.workdps(gf.O_DPS):
+                o = gf.FUNCS[fn](gf.fm.Mp(), gf.CASES[cid], t, x)
+                m32 = gf.mirror(fn, gf.CASES[cid], t, x, f32_type=True)
+        except (ZeroDivisionError, ValueError, OverflowError):
+            continue
+        if not o or not all(np.isfinite(float(v)) for v in [*o, *m32]):
+            continue
+        known.add((fn, cid, t, tuple(x)))
+        taken += 1
+        for i, ov in enumerate(o):
+            out.append(
+                "\t".join(
+                    [
+                        fn,
+                        str(cid),
+                        "-" if t is None else gf.fmt(t),
+                        ",".join(gf.fmt(v) for v in x),
+                        str(i),
+                        f"{mpmath.nstr(ov, 17)}",
+                        "-",
+                        gf.fmt(gf.scale_of(fn, ov)),
+                        str(k64[fn]),
+                        str(k32[fn]),
+                    ]
+                )
+            )
+    return out
+
+
 def main() -> int:
     """Write the file."""
     ap = argparse.ArgumentParser(description=__doc__)
@@ -70,45 +123,15 @@ def main() -> int:
     k64, k32 = key_factors("values.tsv"), key_factors("values_f32.tsv")
     rng = np.random.default_rng(20261206)
     upstream = "none"
-    out = []
+    out: list[str] = []
     for fn in gf.FUNCS:
-        specs = [s for s in gf.SPECS if s[0] == fn and not s[4]]
-        cids = sorted({s[1] for s in specs})
-        taken = 0
-        attempts = 0
-        while taken < PER_FUNCTION and attempts < 200:
-            attempts += 1
-            cid = cids[int(rng.integers(len(cids)))]
-            ts = [s[2] for s in specs if s[1] == cid and s[2] is not None]
-            n = len(next(s[3] for s in specs if s[1] == cid))
-            t = None
-            if ts:
-                lo, hi = min(ts), max(ts)
-                t = gf.f32(rng.uniform(lo, hi)) if taken % 3 == 0 else (
-                    gf.f32(lo + 0.5) if taken % 3 == 1 else gf.f32(hi - 0.5))
-            x = draw(rng, n, taken % 3)
-            if (fn, cid, t, tuple(x)) in known or sum(x) <= 0:
-                continue
-            try:
-                with mpmath.workdps(gf.O_DPS):
-                    o = gf.FUNCS[fn](gf.fm.Mp(), gf.CASES[cid], t, x)
-                    m32 = gf.mirror(fn, gf.CASES[cid], t, x, f32_type=True)
-            except (ZeroDivisionError, ValueError, OverflowError):
-                continue
-            if not o or not all(np.isfinite(float(v)) for v in [*o, *m32]):
-                continue
-            known.add((fn, cid, t, tuple(x)))
-            taken += 1
-            for i, ov in enumerate(o):
-                out.append("\t".join([
-                    fn, str(cid), "-" if t is None else gf.fmt(t),
-                    ",".join(gf.fmt(v) for v in x), str(i), f"{mpmath.nstr(ov, 17)}", "-",
-                    gf.fmt(gf.scale_of(fn, ov)), str(k64[fn]), str(k32[fn]),
-                ]))
+        out.extend(one_function(fn, known, rng, (k64, k32)))
     if args.upstream_src:
         print("SKIPPED: route X, no upstream code is read in this repository", file=sys.stderr)
-    head = (f"# generator: tools/sverif/fresh_points.py {args.date} mpmath "
-            f"{mpmath.__version__} upstream {upstream}")
+    head = (
+        f"# generator: tools/sverif/fresh_points.py {args.date} mpmath "
+        f"{mpmath.__version__} upstream {upstream}"
+    )
     cols = "function\tcase\tt\tx\ti\to\tupstream\tscale\tk64\tk32"
     path = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
     path.write_text("\n".join([head, cols, *out]) + "\n", encoding="utf-8")
