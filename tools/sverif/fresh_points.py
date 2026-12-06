@@ -18,10 +18,11 @@ sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 for extra in sorted((ROOT / "target" / "sverif-venv").glob("lib/python*/site-packages")):
     sys.path.append(str(extra))
 
-import mpmath  # noqa: E402
-import numpy as np  # noqa: E402
+import importlib
 
-import gen_fixtures as gf  # noqa: E402
+mpmath = importlib.import_module("mpmath")
+np = importlib.import_module("numpy")
+gf = importlib.import_module("gen_fixtures")
 
 PER_FUNCTION = 6
 
