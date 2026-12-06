@@ -167,7 +167,8 @@ mod common {
                 .get(r.i.unwrap_or(usize::MAX))
                 .map_or(f64::NAN, |y| y.to_f64());
             let bound = r.k * eps * r.scale;
-            if !((y - r.o).abs() <= bound) {
+            let within = (y - r.o).abs() <= bound;
+            if !within {
                 return Err(format!("{} case {}: failed route O", r.key, r.case).into());
             }
         }
@@ -469,10 +470,49 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     #[test]
     fn given_malformed_fixture_when_parsed_then_error_is_returned() {
-        assert!(super::common::parse_row("missing columns").is_err());
-        assert!(super::common::parse_row("key\tbad\t-\t-\t-\tNoValue\t-\t-\t-").is_err());
-        assert!(super::common::parse_case("bad\tn\t2").is_err());
+        assert!(common::parse_row("missing columns").is_err());
+        assert!(common::parse_row("key\tbad\t-\t-\t-\tNoValue\t-\t-\t-").is_err());
+        assert!(common::parse_case("bad\tn\t2").is_err());
+        assert!(common::parse_case("missing columns").is_err());
+        for row in common::rows::<f64>().unwrap() {
+            if row.error.is_none() {
+                // Mutate a generated row, without inventing fixture values.
+                let text = format!(
+                    "{}\t{}\t{}\t-\t-\t-\tbad\t{}\t{}",
+                    row.key, row.case, row.t, row.scale, row.k
+                );
+                assert!(common::parse_row(&text).is_err());
+                break;
+            }
+        }
+    }
+
+    #[test]
+    fn given_wrong_results_when_replayed_then_report_fails() {
+        let models: [Model<f64>; 3] = [
+            |_, _, _| Ok(Vec::new()),
+            |_, _, _| Ok(vec![f64::NAN; 6]),
+            |_, _, _| Err(Error::NoValue { reason: "probe" }),
+        ];
+        for model in models {
+            assert!(common::replay("wilson_ln_gamma", model).is_err());
+        }
+        assert!(common::replay("missing_function", wilson_l::<f64>).is_err());
+    }
+
+    #[test]
+    fn given_fixtures_when_reported_then_json_is_byte_identical() {
+        let mut all = Vec::new();
+        let k64: [(&str, Model<f64>); 20] = keys!(f64);
+        let k32: [(&str, Model<f32>); 20] = keys!(f32);
+        lines("f64", &mut all, &k64).unwrap();
+        lines("f32", &mut all, &k32).unwrap();
+        assert_eq!(
+            format!("[\n{}\n]\n", all.join(",\n")),
+            include_str!("../docs/validation-report.json")
+        );
     }
 }
