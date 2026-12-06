@@ -1,0 +1,36 @@
+# Draft only; matches the scaled mole-amount convention of nrtl_dn.
+name: wilson_dn
+module: wilson
+status: proposed
+row: PROPOSED-WILSON-DN
+functions: [wilson_ln_gamma_dn]
+signatures: |
+  pub fn wilson_ln_gamma_dn<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+summary: "Row-major matrix D_ij = sum(N)*d ln_gamma_i/d N_j at fixed t and fixed interaction coefficients."
+fixture: "proposed generated wilson_dn.tsv and f32 twin; not created here"
+formula: "Differentiate the Wilson S_i and activity expressions in spec/wilson.yaml using sum(N)*d xn_m/d N_j = delta_mj-xn_m, as in spec/nrtl_dn.yaml; no finite differences in production. Freeze operation order before implementation."
+range_note: >
+  Interaction remains prechecked; t finite positive K; x exactly n finite nonnegative
+  mole amounts with finite positive sum; work then out validated in that order.
+  out exactly checked n*n; work at least proposed WILSON_DN_WORK*n (constant
+  to be fixed with the method before implementation). Output dimensionless, endpoints allowed.
+  InvalidInput for domain/shape, NoValue for nonfinite intermediates/narrowing.
+  Compute in f64 and round once; no allocation; libm only.
+citations:
+  - source: "Repository Wilson expression and scaled composition chain rule"
+    locator: "spec/wilson.yaml formula; spec/nrtl_dn.yaml formula and summary"
+    read: direct
+  - source: "Wilson (1964); publisher copyright; paper not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated asymmetric Wilson cases, when evaluated, then 60-digit analytic derivatives meet independently mirrored matrix bounds; test every argument error, work boundary and checked-size overflow."
+    test: tests/wilson_dn.rs
+  - route: S
+    what: "Given independent 250-digit Wilson activity formulas, when central-differenced by mole amount with step refinement, then scaled matrices agree with O before rounding; zero-amount cases use analytic limits."
+    test: tests/wilson_dn.rs
+  - route: P
+    what: "Given valid matrices, when symmetry and both composition-weighted null sums are checked, then residuals meet derived bounds; include n=1, ideal Lambda, zero/near-zero amounts, permutation, doubled amounts and f32 rounded-f64 bits."
+    test: tests/wilson_dn.rs
+types: [f32, f64]

@@ -1,0 +1,35 @@
+# Draft only; fixture and tests below are future artifacts.
+name: wilson_energy_coefficients
+module: interaction
+status: proposed
+row: PROPOSED-WILSON-ENERGY-COEFFICIENTS
+functions: [wilson_energy_coefficients]
+signatures: |
+  pub fn wilson_energy_coefficients<T: Float>(v: &[T], energy: &[T], a: &mut [T], b: &mut [T]) -> Result<(), Error>
+summary: "Fill caller-owned Interaction coefficients from constant volumes and pair energy differences in J/mol; no parameter lookup."
+fixture: "proposed generated wilson_energy_coefficients.tsv and f32 twin; not created here"
+formula: "Derive a_ij = ln(v_j/v_i), b_ij = -energy_ij/GAS_CONSTANT from the physical Wilson mapping in src/interaction.rs; e and f remain absent. Compute in f64, round coefficients once to T; diagonal exactly zero."
+range_note: >
+  Validate v first: n>=1, finite positive m^3/mol; energy exactly n*n finite J/mol,
+  diagonal zero; a then b exactly n*n, with checked size multiplication.
+  InvalidInput names the first invalid argument; nonfinite computation or narrowing gives NoValue.
+  Outputs are coefficients, not ln gamma; subsequent f32 model evaluation uses rounded coefficients.
+  Allocation-free, libm only; proposed log-ratio operation order must be frozen before coding.
+citations:
+  - source: "Repository physical Wilson coefficient mapping"
+    locator: "src/interaction.rs module documentation, common forms paragraph"
+    read: direct
+  - source: "Wilson (1964); publisher copyright; paper not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated volume/energy cases, when conversion runs, then 60-digit independent mpmath coefficients meet mirror-measured k*eps*max(abs(o),1); include size overflow and every input error."
+    test: tests/wilson_energy_coefficients.rs
+  - route: S
+    what: "Given the rounded coefficient contract, when independent 250-digit physical Lambda and coefficient reconstructions are compared, then rounding-aware agreement holds; no crate call in the oracle."
+    test: tests/wilson_energy_coefficients.rs
+  - route: P
+    what: "Given equal volumes/zero energies, when converted, then coefficients are zero; scaling all volumes leaves coefficients within measured bounds; test swapped indices, extreme ratios, n=1, f32 coefficient rounding bits and one-short outputs."
+    test: tests/wilson_energy_coefficients.rs
+types: [f32, f64]
