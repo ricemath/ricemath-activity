@@ -1,0 +1,37 @@
+# Draft only; batch means repeated scalar semantics, not SIMD.
+name: margules_batch
+module: binary
+status: proposed
+row: PROPOSED-MARGULES-BATCH
+functions: [margules_ln_gamma_batch]
+signatures: |
+  pub fn margules_ln_gamma_batch<T: Float>(a12: T, a21: T, x1: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "One parameter pair and a composition sweep, with flat point-major [ln_gamma_1, ln_gamma_2] output."
+fixture: "proposed generated margules_batch.tsv and f32 twin; not created here"
+formula: "Apply the existing spec/binary.yaml Margules expression independently to each x1 value in index order; retain scalar f64 operation order and final T rounding."
+range_note: >
+  Check finite a12 then a21, then all finite x1 in [0,1], then out length
+  exactly 2*x1.len() using checked multiplication; first failing argument follows G1.
+  Empty batch succeeds with empty out after checking parameters.
+  Prevalidate all inputs before computation; outputs may be partial on arithmetic NoValue.
+  No allocation/workspace, no parameter broadcasting; parameters and output are dimensionless.
+  InvalidInput for domain/length, NoValue for nonfinite result or narrowing.
+  Existing Error names x1; it carries no new invalid-index field.
+citations:
+  - source: "Repository two-parameter Margules activity expression and endpoint rules"
+    locator: "spec/binary.yaml formula and range_note"
+    read: direct
+  - source: "Margules (1895); publisher copyright; paper not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated batches, when evaluated, then each pair meets independent 60-digit polynomial bounds; oracle does not call the scalar crate function; include NaN/Inf at first/middle/last positions and wrong lengths."
+    test: tests/margules_batch.rs
+  - route: S
+    what: "Given the independent 250-digit binary excess Gibbs expression, when differentiated by mole amount at each point, then O agrees before rounding; handle pure endpoints by limits."
+    test: tests/margules_batch.rs
+  - route: P
+    what: "Given empty/singleton/multiple-point batches, when evaluated, then layout and scalar bits agree; test endpoints, parameter exchange with reversed composition, ideal coefficients, output overflow, and f32 rounded-f64 bits."
+    test: tests/margules_batch.rs
+types: [f32, f64]

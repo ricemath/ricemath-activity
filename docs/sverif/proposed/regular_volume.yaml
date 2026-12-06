@@ -1,0 +1,37 @@
+# Draft only; additive volumes are an explicit model assumption.
+name: regular_volume
+module: regular
+status: proposed
+row: PROPOSED-REGULAR-VOLUME
+functions: [regular_ln_gamma_from_volume_amounts]
+signatures: |
+  pub fn regular_ln_gamma_from_volume_amounts<T: Float>(v: &[T], delta: &[T], t: T, phi: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "Regular-solution activity logarithms from unnormalized volume amounts, avoiding caller conversion to mole amounts."
+fixture: "proposed generated regular_volume.tsv and f32 twin; not created here"
+formula: "Normalize phi in f64; replace the volume-fraction mean dbar in spec/regular.yaml by sum_i normalized_phi_i*delta_i. Use its existing energetic expression; do not round intermediate mole amounts through T. Index-order sums, final rounding once."
+range_note: >
+  Validate v positive finite m^3/mol, n>=1; delta exactly n finite nonnegative
+  Pa^(1/2); t finite positive K; phi exactly n finite nonnegative volume amounts
+  with finite positive sum; out exactly n, in that argument order.
+  phi may use any common volume unit; assume additive component volumes.
+  Output dimensionless; zero phi gives the limiting absent-component value.
+  InvalidInput for domain/shape, NoValue for nonfinite intermediate/result/narrowing.
+  No allocation, no workspace, libm only; omit the Flory-Huggins variant from this row.
+citations:
+  - source: "Repository regular-solution volume-fraction mean and input rules"
+    locator: "spec/regular.yaml formula and range_note"
+    read: direct
+  - source: "Hildebrand and Scott; publisher copyright; book not read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Given generated volume-amount cases, when evaluated, then an independent 60-digit volume-mean formula meets mirror-measured bounds; test every argument domain and length error."
+    test: tests/regular_volume.rs
+  - route: S
+    what: "Given independently converted mole amounts phi_i/v_i at 250 digits, when differentiating N*gE/(R*t), then activity limits agree with O, including absent components."
+    test: tests/regular_volume.rs
+  - route: P
+    what: "Given phi_i proportional to x_i*v_i, when both interfaces run, then outputs agree within combined bounds; test equal delta, pure/n=1, permutation, scale by two, subnormal amounts and f32 rounded-f64 bits."
+    test: tests/regular_volume.rs
+types: [f32, f64]
