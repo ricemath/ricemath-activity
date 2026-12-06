@@ -83,92 +83,95 @@ fn tables<T: Float>(c: &Case) -> [Vec<T>; 4] {
     ["a", "b", "e", "f"].map(|name| conv::<T>(&c.get(name)))
 }
 
-fn groups_of<T: Float>(c: &Case) -> Result<(Vec<T>, Vec<T>, Vec<usize>, Vec<T>), Error> {
-    Ok((
-        conv(&c.get("R")),
-        conv(&c.get("Q")),
-        c.get("main"),
-        conv(&c.get("nu")),
-    ))
+fn zeros<T: Float>(c: &Case, name: &str, default: usize) -> Vec<T> {
+    vec![T::from_f64(0.0); len_of(c, name).unwrap_or(default)]
+}
+
+fn eval_binary<T: Float>(key: &str, c: &Case, x: &[T]) -> Result<Vec<T>, Error> {
+    let (a, b) = (conv::<T>(&c.get("a12"))[0], conv::<T>(&c.get("a21"))[0]);
+    Ok(match key {
+        "margules_ln_gamma" => margules_ln_gamma(a, b, x[0])?.to_vec(),
+        "margules_gibbs_excess" => vec![margules_gibbs_excess(a, b, x[0])?],
+        "van_laar_ln_gamma" => van_laar_ln_gamma(a, b, x[0])?.to_vec(),
+        _ => vec![van_laar_gibbs_excess(a, b, x[0])?],
+    })
+}
+
+fn eval_regular<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    let (v, d) = (conv::<T>(&c.get("v")), conv::<T>(&c.get("delta")));
+    let mut out = zeros::<T>(c, "out", v.len());
+    match key {
+        "regular_gibbs_excess" => return Ok(vec![regular_gibbs_excess(&v, &d, t, x)?]),
+        "regular_flory_huggins_gibbs_excess" => {
+            return Ok(vec![regular_flory_huggins_gibbs_excess(&v, &d, t, x)?]);
+        }
+        "regular_ln_gamma" => regular_ln_gamma(&v, &d, t, x, &mut out)?,
+        _ => regular_flory_huggins_ln_gamma(&v, &d, t, x, &mut out)?,
+    }
+    Ok(out)
+}
+
+fn eval_vle<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    let n = c.get::<usize>("n")[0];
+    let [a, b, e, f] = tables::<T>(c);
+    let lambda = Interaction::new(n, &a, &b, &e, &f)?;
+    let psat = conv::<T>(&c.get("psat"));
+    let mut w = vec![0.0; n];
+    let gamma = |xx: &[T], lg: &mut [T]| wilson_ln_gamma(&lambda, t, xx, &mut w, lg);
+    let mut out = zeros::<T>(c, "out", n);
+    let p = if key == "dew_pressure" {
+        let mut work = zeros::<T>(c, "work", n);
+        dew_pressure(&psat, x, gamma, &mut work, &mut out)?
+    } else {
+        bubble_pressure(&psat, x, gamma, &mut out)?
+    };
+    out.insert(0, p);
+    Ok(out)
+}
+
+fn eval_unifac<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    let n = c.get::<usize>("n")[0];
+    let m = c.get::<usize>("m")[0];
+    let (r, q) = (conv::<T>(&c.get("R")), conv::<T>(&c.get("Q")));
+    let (main, nu) = (c.get::<usize>("main"), conv::<T>(&c.get("nu")));
+    let groups = Groups::new(n, m, &r, &q, &main, &nu)?;
+    let [a, b, e, f] = tables::<T>(c);
+    let psi = Interaction::new(len_of(c, "pm").unwrap_or(m), &a, &b, &e, &f)?;
+    let mut work = vec![0.0; len_of(c, "work").unwrap_or(unifac_work_len(n, r.len()))];
+    let mut out = zeros::<T>(c, "out", n);
+    match key {
+        "unifac_gibbs_excess" => {
+            return Ok(vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?]);
+        }
+        "unifac_dortmund_gibbs_excess" => {
+            return Ok(vec![unifac_dortmund_gibbs_excess(
+                &groups, &psi, t, x, &mut work,
+            )?]);
+        }
+        "unifac_ln_gamma" => unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?,
+        _ => unifac_dortmund_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?,
+    }
+    Ok(out)
 }
 
 /// Evaluate the function `key` for the case `c`: the outputs as a vector.
 fn eval<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
-    let zero = T::from_f64(0.0);
-    let gibbs = key.ends_with("gibbs_excess");
-    let ab = |c: &Case| (conv::<T>(&c.get("a12"))[0], conv::<T>(&c.get("a21"))[0]);
-    let vd = |c: &Case| (conv::<T>(&c.get("v")), conv::<T>(&c.get("delta")));
     if key.starts_with("margules") || key.starts_with("van_laar") {
-        let (a, b) = ab(c);
-        return Ok(match key {
-            "margules_ln_gamma" => margules_ln_gamma(a, b, x[0])?.to_vec(),
-            "margules_gibbs_excess" => vec![margules_gibbs_excess(a, b, x[0])?],
-            "van_laar_ln_gamma" => van_laar_ln_gamma(a, b, x[0])?.to_vec(),
-            _ => vec![van_laar_gibbs_excess(a, b, x[0])?],
-        });
+        return eval_binary(key, c, x);
     }
     if key.starts_with("regular") {
-        let (v, d) = vd(c);
-        let mut out = vec![zero; len_of(c, "out").unwrap_or(v.len())];
-        let fh = key.contains("flory");
-        return Ok(match (fh, gibbs) {
-            (false, true) => vec![regular_gibbs_excess(&v, &d, t, x)?],
-            (true, true) => vec![regular_flory_huggins_gibbs_excess(&v, &d, t, x)?],
-            (false, false) => {
-                regular_ln_gamma(&v, &d, t, x, &mut out)?;
-                out
-            }
-            (true, false) => {
-                regular_flory_huggins_ln_gamma(&v, &d, t, x, &mut out)?;
-                out
-            }
-        });
+        return eval_regular(key, c, t, x);
     }
     if key.ends_with("_pressure") {
-        let n = c.get::<usize>("n")[0];
-        let [a, b, e, f] = tables::<T>(c);
-        let lambda = Interaction::new(n, &a, &b, &e, &f)?;
-        let psat = conv::<T>(&c.get("psat"));
-        let mut w = vec![0.0; n];
-        let gamma = |xx: &[T], lg: &mut [T]| wilson_ln_gamma(&lambda, t, xx, &mut w, lg);
-        let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
-        let p = if key == "dew_pressure" {
-            let mut work = vec![zero; len_of(c, "work").unwrap_or(n)];
-            dew_pressure(&psat, x, gamma, &mut work, &mut out)?
-        } else {
-            bubble_pressure(&psat, x, gamma, &mut out)?
-        };
-        out.insert(0, p);
-        return Ok(out);
+        return eval_vle(key, c, t, x);
+    }
+    if key.starts_with("unifac") {
+        return eval_unifac(key, c, t, x);
     }
     let n = c.get::<usize>("n")[0];
-    if key.starts_with("unifac") {
-        let m = c.get::<usize>("m")[0];
-        let (r, q, main, nu) = groups_of::<T>(c)?;
-        let groups = Groups::new(n, m, &r, &q, &main, &nu)?;
-        let [a, b, e, f] = tables::<T>(c);
-        let psi = Interaction::new(len_of(c, "pm").unwrap_or(m), &a, &b, &e, &f)?;
-        let mut work = vec![0.0; len_of(c, "work").unwrap_or(unifac_work_len(n, r.len()))];
-        let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
-        let dortmund = key.starts_with("unifac_dortmund");
-        return Ok(match (dortmund, gibbs) {
-            (false, true) => vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?],
-            (true, true) => vec![unifac_dortmund_gibbs_excess(
-                &groups, &psi, t, x, &mut work,
-            )?],
-            (false, false) => {
-                unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?;
-                out
-            }
-            (true, false) => {
-                unifac_dortmund_ln_gamma(&groups, &psi, t, x, &mut work, &mut out)?;
-                out
-            }
-        });
-    }
     let [a, b, e, f] = tables::<T>(c);
     let tau = Interaction::new(n, &a, &b, &e, &f)?;
-    let mut out = vec![zero; len_of(c, "out").unwrap_or(n)];
+    let mut out = zeros::<T>(c, "out", n);
     let wn = WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK) * n;
     let mut work = vec![0.0; len_of(c, "work").unwrap_or(wn)];
     let (r, q) = (conv::<T>(&c.get("r")), conv::<T>(&c.get("q")));
@@ -243,13 +246,13 @@ fn fresh_points_cover_every_function_and_miss_the_fixtures() {
             .iter()
             .filter(|f| f.key == r.key && f.case == r.case)
         {
-            let same_t = (fixture.t as f32).to_bits() == (r.t as f32).to_bits();
+            let same_t = fixture.t.to_bits() == r.t.to_bits();
             let same_x = fixture.x.len() == r.x.len()
                 && fixture
                     .x
                     .iter()
                     .zip(&r.x)
-                    .all(|(a, b)| (*a as f32) == (*b as f32));
+                    .all(|(a, b)| a.to_bits() == b.to_bits());
             assert!(
                 !(same_t && same_x),
                 "fixture input again: {} case {}",
@@ -265,7 +268,7 @@ fn bad_inputs_give_invalid_input() {
     let all = common::cases();
     let c = &all[&1];
     let n = c.get::<usize>("n")[0];
-    let x = vec![1.0 / n as f64; n];
+    let x = vec![0.5; n];
     assert!(matches!(
         eval::<f64>("wilson_ln_gamma", c, f64::NAN, &x),
         Err(Error::InvalidInput { .. })
