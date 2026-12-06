@@ -305,9 +305,10 @@ fn keys_of_fresh() -> Vec<String> {
 // Given one nonfinite scalar/element and otherwise valid inputs, each public
 // fallible numeric entry point must identify that argument (both precisions).
 fn invalid_named<R: core::fmt::Debug>(result: Result<R, Error>, name: &str, call: &str) {
+    let error = result.expect_err(call);
     assert!(
-        matches!(result, Err(Error::InvalidInput { name: got, .. }) if got == name),
-        "{call}: expected InvalidInput:{name}, got {result:?}"
+        matches!(error, Error::InvalidInput { name: got, .. } if got == name),
+        "{call}: expected InvalidInput:{name}, got {error:?}"
     );
 }
 
@@ -319,179 +320,231 @@ fn probe<T: Float>(values: &[f64], field: &str, index: usize, bad: T, name: &str
     result
 }
 
-fn nonfinite_model_inputs<T: Float>() {
-    use ricemath_activity::binary::{
-        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
-    };
-    use ricemath_activity::nrtl::nrtl_ln_gamma_dn;
-    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
-    use ricemath_activity::uniquac::uniquac_ln_gamma_dn;
-    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
-    let geometry = conv::<T>(&[1.0, 2.0]);
-    let counts = conv::<T>(&[1.0, 0.0, 0.0, 1.0]);
-    let groups = Groups::new(2, 2, &geometry, &geometry, &[0, 1], &counts).unwrap();
+fn nonfinite_positions<T: Float>(fields: &[(&str, usize)], mut check: impl FnMut(&str, usize, T)) {
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        let bad = T::from_f64(value);
-        for (field, len) in [
-            ("t", 1),
-            ("x", 2),
-            ("r", 2),
-            ("q", 2),
-            ("alpha", 4),
-            ("v", 2),
-            ("delta", 2),
-        ] {
+        for &(field, len) in fields {
             for index in 0..len {
-                let t = if field == "t" {
-                    bad
-                } else {
-                    T::from_f64(317.0)
-                };
-                let x = probe(&[0.3, 0.7], field, index, bad, "x");
-                let r = probe(&[1.2, 2.1], field, index, bad, "r");
-                let q = probe(&[0.9, 1.6], field, index, bad, "q");
-                let alpha = probe(&[0.0, 0.3, 0.2, 0.0], field, index, bad, "alpha");
-                let v = probe(&[0.0001, 0.0002], field, index, bad, "v");
-                let delta = probe(&[15000.0, 18000.0], field, index, bad, "delta");
-                let mut work = [0.0; 64];
-                let mut out = [T::from_f64(0.0); 2];
-                let mut matrix = [T::from_f64(0.0); 4];
-                if ["t", "x"].contains(&field) {
-                    invalid_named(
-                        wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out),
-                        field,
-                        "wilson_ln_gamma",
-                    );
-                    invalid_named(
-                        wilson_gibbs_excess(&interaction, t, &x),
-                        field,
-                        "wilson_gibbs_excess",
-                    );
-                    invalid_named(
-                        unifac_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
-                        field,
-                        "unifac_ln_gamma",
-                    );
-                    invalid_named(
-                        unifac_gibbs_excess(&groups, &interaction, t, &x, &mut work),
-                        field,
-                        "unifac_gibbs_excess",
-                    );
-                    invalid_named(
-                        unifac_dortmund_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
-                        field,
-                        "unifac_dortmund_ln_gamma",
-                    );
-                    invalid_named(
-                        unifac_dortmund_gibbs_excess(&groups, &interaction, t, &x, &mut work),
-                        field,
-                        "unifac_dortmund_gibbs_excess",
-                    );
-                }
-                if ["t", "x", "alpha"].contains(&field) {
-                    invalid_named(
-                        nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out),
-                        field,
-                        "nrtl_ln_gamma",
-                    );
-                    invalid_named(
-                        nrtl_gibbs_excess(&interaction, &alpha, t, &x),
-                        field,
-                        "nrtl_gibbs_excess",
-                    );
-                    invalid_named(
-                        nrtl_ln_gamma_dn(&interaction, &alpha, t, &x, &mut work, &mut matrix),
-                        field,
-                        "nrtl_ln_gamma_dn",
-                    );
-                }
-                if ["r", "q", "t", "x"].contains(&field) {
-                    invalid_named(
-                        uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out),
-                        field,
-                        "uniquac_ln_gamma",
-                    );
-                    invalid_named(
-                        uniquac_gibbs_excess(&r, &q, &interaction, t, &x),
-                        field,
-                        "uniquac_gibbs_excess",
-                    );
-                    invalid_named(
-                        uniquac_ln_gamma_dn(&r, &q, &interaction, t, &x, &mut work, &mut matrix),
-                        field,
-                        "uniquac_ln_gamma_dn",
-                    );
-                }
-                if ["v", "delta", "t", "x"].contains(&field) {
-                    invalid_named(
-                        regular_ln_gamma(&v, &delta, t, &x, &mut out),
-                        field,
-                        "regular_ln_gamma",
-                    );
-                    invalid_named(
-                        regular_gibbs_excess(&v, &delta, t, &x),
-                        field,
-                        "regular_gibbs_excess",
-                    );
-                    invalid_named(
-                        regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out),
-                        field,
-                        "regular_flory_huggins_ln_gamma",
-                    );
-                    invalid_named(
-                        regular_flory_huggins_gibbs_excess(&v, &delta, t, &x),
-                        field,
-                        "regular_flory_huggins_gibbs_excess",
-                    );
-                    invalid_named(
-                        regular_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
-                        field,
-                        "regular_ln_gamma_dn",
-                    );
-                    invalid_named(
-                        regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
-                        field,
-                        "regular_flory_huggins_ln_gamma_dn",
-                    );
-                }
+                check(field, index, T::from_f64(value));
             }
-        }
-        for field in ["a12", "a21", "x1"] {
-            let a = if field == "a12" {
-                bad
-            } else {
-                T::from_f64(1.2)
-            };
-            let b = if field == "a21" {
-                bad
-            } else {
-                T::from_f64(0.8)
-            };
-            let x = if field == "x1" { bad } else { T::from_f64(0.4) };
-            invalid_named(margules_ln_gamma(a, b, x), field, "margules_ln_gamma");
-            invalid_named(
-                margules_gibbs_excess(a, b, x),
-                field,
-                "margules_gibbs_excess",
-            );
-            invalid_named(van_laar_ln_gamma(a, b, x), field, "van_laar_ln_gamma");
-            invalid_named(
-                van_laar_gibbs_excess(a, b, x),
-                field,
-                "van_laar_gibbs_excess",
-            );
-            invalid_named(margules_ln_gamma_dx(a, b, x), field, "margules_ln_gamma_dx");
-            invalid_named(van_laar_ln_gamma_dx(a, b, x), field, "van_laar_ln_gamma_dx");
-            invalid_named(margules_stability(a, b, x), field, "margules_stability");
-            invalid_named(van_laar_stability(a, b, x), field, "van_laar_stability");
         }
     }
 }
 
+fn nonfinite_group_inputs<T: Float>() {
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let geometry = conv::<T>(&[1.0, 2.0]);
+    let counts = conv::<T>(&[1.0, 0.0, 0.0, 1.0]);
+    let groups = Groups::new(2, 2, &geometry, &geometry, &[0, 1], &counts).unwrap();
+    nonfinite_positions::<T>(&[("t", 1), ("x", 2)], |field, index, bad| {
+        let t = if field == "t" {
+            bad
+        } else {
+            T::from_f64(317.0)
+        };
+        let x = probe(&[0.3, 0.7], field, index, bad, "x");
+        let mut work = [0.0; 64];
+        let mut out = [T::from_f64(0.0); 2];
+
+        invalid_named(
+            wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out),
+            field,
+            "wilson_ln_gamma",
+        );
+        invalid_named(
+            wilson_gibbs_excess(&interaction, t, &x),
+            field,
+            "wilson_gibbs_excess",
+        );
+        invalid_named(
+            unifac_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+            field,
+            "unifac_ln_gamma",
+        );
+        invalid_named(
+            unifac_gibbs_excess(&groups, &interaction, t, &x, &mut work),
+            field,
+            "unifac_gibbs_excess",
+        );
+        invalid_named(
+            unifac_dortmund_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+            field,
+            "unifac_dortmund_ln_gamma",
+        );
+        invalid_named(
+            unifac_dortmund_gibbs_excess(&groups, &interaction, t, &x, &mut work),
+            field,
+            "unifac_dortmund_gibbs_excess",
+        );
+    });
+}
+
+fn nonfinite_nrtl_inputs<T: Float>() {
+    use ricemath_activity::nrtl::nrtl_ln_gamma_dn;
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    nonfinite_positions::<T>(&[("t", 1), ("x", 2), ("alpha", 4)], |field, index, bad| {
+        let t = if field == "t" {
+            bad
+        } else {
+            T::from_f64(317.0)
+        };
+        let x = probe(&[0.3, 0.7], field, index, bad, "x");
+        let alpha = probe(&[0.0, 0.3, 0.2, 0.0], field, index, bad, "alpha");
+        let mut work = [0.0; 64];
+        let mut out = [T::from_f64(0.0); 2];
+        let mut matrix = [T::from_f64(0.0); 4];
+
+        invalid_named(
+            nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out),
+            field,
+            "nrtl_ln_gamma",
+        );
+        invalid_named(
+            nrtl_gibbs_excess(&interaction, &alpha, t, &x),
+            field,
+            "nrtl_gibbs_excess",
+        );
+        invalid_named(
+            nrtl_ln_gamma_dn(&interaction, &alpha, t, &x, &mut work, &mut matrix),
+            field,
+            "nrtl_ln_gamma_dn",
+        );
+    });
+}
+
+fn nonfinite_uniquac_inputs<T: Float>() {
+    use ricemath_activity::uniquac::uniquac_ln_gamma_dn;
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    nonfinite_positions::<T>(
+        &[("r", 2), ("q", 2), ("t", 1), ("x", 2)],
+        |field, index, bad| {
+            let t = if field == "t" {
+                bad
+            } else {
+                T::from_f64(317.0)
+            };
+            let r = probe(&[1.2, 2.1], field, index, bad, "r");
+            let q = probe(&[0.9, 1.6], field, index, bad, "q");
+            let x = probe(&[0.3, 0.7], field, index, bad, "x");
+            let mut work = [0.0; 64];
+            let mut out = [T::from_f64(0.0); 2];
+            let mut matrix = [T::from_f64(0.0); 4];
+
+            invalid_named(
+                uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out),
+                field,
+                "uniquac_ln_gamma",
+            );
+            invalid_named(
+                uniquac_gibbs_excess(&r, &q, &interaction, t, &x),
+                field,
+                "uniquac_gibbs_excess",
+            );
+            invalid_named(
+                uniquac_ln_gamma_dn(&r, &q, &interaction, t, &x, &mut work, &mut matrix),
+                field,
+                "uniquac_ln_gamma_dn",
+            );
+        },
+    );
+}
+
+fn nonfinite_regular_inputs<T: Float>() {
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    nonfinite_positions::<T>(
+        &[("v", 2), ("delta", 2), ("t", 1), ("x", 2)],
+        |field, index, bad| {
+            let t = if field == "t" {
+                bad
+            } else {
+                T::from_f64(317.0)
+            };
+            let v = probe(&[0.0001, 0.0002], field, index, bad, "v");
+            let delta = probe(&[15000.0, 18000.0], field, index, bad, "delta");
+            let x = probe(&[0.3, 0.7], field, index, bad, "x");
+            let mut out = [T::from_f64(0.0); 2];
+            let mut matrix = [T::from_f64(0.0); 4];
+
+            invalid_named(
+                regular_ln_gamma(&v, &delta, t, &x, &mut out),
+                field,
+                "regular_ln_gamma",
+            );
+            invalid_named(
+                regular_gibbs_excess(&v, &delta, t, &x),
+                field,
+                "regular_gibbs_excess",
+            );
+            invalid_named(
+                regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out),
+                field,
+                "regular_flory_huggins_ln_gamma",
+            );
+            invalid_named(
+                regular_flory_huggins_gibbs_excess(&v, &delta, t, &x),
+                field,
+                "regular_flory_huggins_gibbs_excess",
+            );
+            invalid_named(
+                regular_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
+                field,
+                "regular_ln_gamma_dn",
+            );
+            invalid_named(
+                regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
+                field,
+                "regular_flory_huggins_ln_gamma_dn",
+            );
+        },
+    );
+}
+
+fn nonfinite_binary_inputs<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    nonfinite_positions::<T>(&[("a12", 1), ("a21", 1), ("x1", 1)], |field, _, bad| {
+        let a = if field == "a12" {
+            bad
+        } else {
+            T::from_f64(1.2)
+        };
+        let b = if field == "a21" {
+            bad
+        } else {
+            T::from_f64(0.8)
+        };
+        let x = if field == "x1" { bad } else { T::from_f64(0.4) };
+        invalid_named(margules_ln_gamma(a, b, x), field, "margules_ln_gamma");
+        invalid_named(
+            margules_gibbs_excess(a, b, x),
+            field,
+            "margules_gibbs_excess",
+        );
+        invalid_named(van_laar_ln_gamma(a, b, x), field, "van_laar_ln_gamma");
+        invalid_named(
+            van_laar_gibbs_excess(a, b, x),
+            field,
+            "van_laar_gibbs_excess",
+        );
+        invalid_named(margules_ln_gamma_dx(a, b, x), field, "margules_ln_gamma_dx");
+        invalid_named(van_laar_ln_gamma_dx(a, b, x), field, "van_laar_ln_gamma_dx");
+        invalid_named(margules_stability(a, b, x), field, "margules_stability");
+        invalid_named(van_laar_stability(a, b, x), field, "van_laar_stability");
+    });
+}
+
 #[test]
 fn every_model_rejects_each_nonfinite_input_position() {
-    nonfinite_model_inputs::<f64>();
-    nonfinite_model_inputs::<f32>();
+    nonfinite_group_inputs::<f64>();
+    nonfinite_group_inputs::<f32>();
+    nonfinite_nrtl_inputs::<f64>();
+    nonfinite_nrtl_inputs::<f32>();
+    nonfinite_uniquac_inputs::<f64>();
+    nonfinite_uniquac_inputs::<f32>();
+    nonfinite_regular_inputs::<f64>();
+    nonfinite_regular_inputs::<f32>();
+    nonfinite_binary_inputs::<f64>();
+    nonfinite_binary_inputs::<f32>();
 }
 
 fn nonfinite_constructors<T: Float>() {
@@ -578,10 +631,15 @@ fn nonfinite_vle<T: Float>() {
                 bubble_pressure(&psat, &x, callback, &mut out),
                 Err(Error::NoValue { .. })
             ));
-            assert!(matches!(
-                dew_pressure(&psat, &x, callback, &mut work, &mut out),
-                Err(Error::NoValue { .. })
-            ));
+            let dew = dew_pressure(&psat, &x, callback, &mut work, &mut out);
+            if value == f64::INFINITY {
+                // Recorded D3.1 exception: exp(+inf) removes this component from
+                // the reciprocal sum, allowing a finite pressure and zero fraction.
+                assert!(dew.unwrap().to_f64().is_finite());
+                assert_eq!(out[index].to_f64(), 0.0);
+            } else {
+                assert!(matches!(dew, Err(Error::NoValue { .. })));
+            }
         }
     }
 }
