@@ -2228,3 +2228,212 @@ fn f32_outputs_round_once_from_promoted_f64() {
         same(o32[i], o64[i]);
     }
 }
+
+/// The O/S/P execution map, one line per spec: `spec data | O tests | P tests`. The test file
+/// is `tests/<spec>.rs`. Data `-`: fixtures `tests/fixtures/values*.tsv`, and route S is the
+/// fresh replay (`fresh_route_s_f64`/`_f32`). Data `*`: `tests/data/<spec>{,_f32}.tsv`, whose
+/// header records the generator O/S agreement, and the O tests replay both files.
+const ROUTE_MAP: &str = "
+binary - | replay_margules_ln_gamma replay_margules_gibbs_excess replay_van_laar_ln_gamma replay_van_laar_gibbs_excess | dilution_and_gibbs_mean symmetric_margules f32_is_rounded_f64
+binary_dx * | oracle_rows_and_errors | oracle_rows_and_errors
+nrtl - | replay_ln_gamma replay_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem amounts_scale ideal_limit f32_is_the_rounded_f64
+nrtl_dn * | replay_o_s_and_rounding | replay_o_s_and_rounding ideal_derivative
+regular - | replay_ln_gamma replay_gibbs_excess replay_flory_huggins_ln_gamma replay_flory_huggins_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem equal_delta_is_zero_for_the_regular_form equal_volumes_drop_the_flory_term scale_keeps_the_bits f32_is_the_rounded_f64
+regular_dn * | oracle_rows_and_errors | central_difference_and_rounding
+unifac - | replay_ln_gamma_f64 replay_ln_gamma_f32 replay_gibbs_excess_f64 replay_gibbs_excess_f32 | gibbs_is_the_mean_of_ln_gamma gibbs_duhem one_main_group_has_zero_residual f32_is_the_rounded_f64
+unifac_dortmund - | replay_ln_gamma_f64 replay_ln_gamma_f32 replay_gibbs_excess_f64 replay_gibbs_excess_f32 | gibbs_is_the_mean_of_ln_gamma gibbs_duhem residual_matches_original f32_is_the_rounded_f64
+uniquac - | replay_ln_gamma replay_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem amounts_scale ideal_limit f32_is_the_rounded_f64
+uniquac_dn * | replay_o_s_and_rounding | replay_o_s_and_rounding ideal_derivative
+vle - | replay_bubble replay_dew | round_trips raoult_limit
+wilson - | replay_ln_gamma replay_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem scale_and_permutation ideal_limit f32_is_the_rounded_f64
+";
+
+fn repo_text(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The body of `#[test] fn name()` in `text`: it must exist and must not be ignored.
+fn executed_test<'a>(text: &'a str, file: &str, name: &str) -> &'a str {
+    let at = text
+        .find(&format!("fn {name}() {{"))
+        .unwrap_or_else(|| panic!("{file}: no test {name}"));
+    let before = text[..at].rsplit_once("\n}").map_or(&text[..at], |p| p.1);
+    assert!(before.contains("#[test]"), "{file}: {name} is not a test");
+    assert!(!before.contains("#[ignore"), "{file}: {name} is ignored");
+    let body = &text[at..];
+    body.find("\n}\n").map_or(body, |end| &body[..end])
+}
+
+/// Audits every map row against its spec, test file and fixtures; returns the functions checked.
+fn audit_route_map() -> usize {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/spec");
+    let rows: Vec<Vec<&str>> = ROUTE_MAP
+        .trim()
+        .lines()
+        .map(|l| l.split(" | ").collect())
+        .collect();
+    // Each row reads its own spec file, so the twelve rows cover the twelve files.
+    assert_eq!(std::fs::read_dir(dir).unwrap().count(), rows.len());
+    let this = repo_text("tests/sverif.rs");
+    for name in "fresh_route_s_f64 fresh_route_s_f32 fresh_points_f64 fresh_points_f32".split(' ') {
+        executed_test(&this, "tests/sverif.rs", name);
+    }
+    let fresh_rows = fresh();
+    rows.iter().map(|r| audit_map_row(r, &fresh_rows)).sum()
+}
+
+fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
+    let (name, data) = row[0].split_once(' ').unwrap();
+    let file = format!("tests/{name}.rs");
+    let spec = repo_text(&format!("spec/{name}.yaml"));
+    for route in ["O", "S", "P"] {
+        let claim = format!("  - route: {route}\n");
+        let at = spec
+            .find(&claim)
+            .unwrap_or_else(|| panic!("{name}: no route {route}"));
+        let rest = &spec[at + claim.len()..];
+        let next = rest.find("  - route:").unwrap_or(rest.len());
+        assert!(rest[..next].contains(&format!("test: {file}")), "{route}");
+    }
+    assert!(spec.contains("types: [f32, f64]"), "{name}: both widths");
+    let text = repo_text(&file);
+    let o: String = row[1]
+        .split(' ')
+        .map(|n| executed_test(&text, &file, n))
+        .collect();
+    assert!(o.contains("f64") && o.contains("f32"), "{name}");
+    for p in row[2].split(' ') {
+        let body = executed_test(&text, &file, p);
+        assert!(body.contains("assert"), "{name}: P {p}");
+    }
+    let line = spec
+        .lines()
+        .find_map(|l| l.strip_prefix("functions: ["))
+        .expect("functions");
+    let functions: Vec<&str> = line
+        .trim_end_matches(']')
+        .split(',')
+        .map(str::trim)
+        .collect();
+    for f in &functions {
+        if data == "-" {
+            let o = |rows: Vec<common::Row>| rows.iter().any(|r| r.key == *f && r.error.is_none());
+            let s = fresh_rows.iter().filter(|r| r.key == *f && r.s.is_finite());
+            let ok = o(common::rows::<f64>()) && o(common::rows::<f32>()) && s.count() >= 6;
+            assert!(ok, "{f}: O rows of both widths and 6 fresh S rows");
+            continue;
+        }
+        for stem in [name.to_string(), format!("{name}_f32")] {
+            let data = repo_text(&format!("tests/data/{stem}.tsv"));
+            let header: String = data.lines().take_while(|l| l.starts_with('#')).collect();
+            assert!(
+                header.contains("O:") && header.contains("S:"),
+                "{stem}: O/S header"
+            );
+            assert!(data.contains(&format!("\n{f}\t")), "{stem}: no rows of {f}");
+            assert!(o.contains(&format!("{stem}.tsv")), "{stem} not replayed");
+        }
+    }
+    functions.len()
+}
+
+#[test]
+// Given the twelve specs, when the map is audited, then each spec has executed O/S/P tests for both widths.
+fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
+    let start = std::time::Instant::now();
+    assert_eq!(audit_route_map(), 28);
+    assert!(start.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+#[should_panic(expected = "no test")]
+// Given a map row that names a test that does not exist, when audited, then the audit fails.
+fn route_map_audit_rejects_a_missing_test() {
+    executed_test(&repo_text("tests/wilson.rs"), "wilson", "replay_nothing");
+}
+
+#[test]
+#[should_panic(expected = "is ignored")]
+// Given an ignored test, when audited, then the audit does not count it as executed.
+fn route_map_audit_rejects_an_ignored_test() {
+    executed_test("}\n#[test]\n#[ignore]\nfn x() {\n}\n", "inline", "x");
+}
+
+/// The modules an O or S route may import: the standard library, mpmath, numpy and the
+/// oracle's own files. None of them can load the crate.
+const ROUTE_IMPORTS: &str = "collections __future__ argparse hashlib importlib math pathlib platform sys typing mpmath numpy formulas gen_fixtures";
+/// Names that would load or run the crate from a reference route.
+const ROUTE_BANNED: &str = "ricemath ctypes cffi subprocess os.system cargo target/release target/debug .so\" dlopen activity_";
+
+fn audit_route_source(name: &str, text: &str) {
+    let lower = text.to_lowercase();
+    for banned in ROUTE_BANNED.split(' ') {
+        assert!(!lower.contains(banned), "{name}: names {banned:?}");
+    }
+    for line in text.lines().map(str::trim_start) {
+        let module = line
+            .strip_prefix("import ")
+            .or_else(|| line.strip_prefix("from "))
+            .or_else(|| line.split("import_module(\"").nth(1));
+        if let Some(m) = module {
+            let root = m.split(['.', ' ', '"', ',']).next().unwrap_or("");
+            let ok = ROUTE_IMPORTS.split(' ').any(|r| r == root);
+            assert!(ok, "{name}: route imports {root:?}");
+        }
+    }
+}
+
+#[test]
+// Given the O/S generators, when their sources are audited, then no reference route calls the crate.
+fn reference_routes_never_call_the_crate() {
+    let mut files = 0;
+    for dir in ["tools/oracle", "tools/sverif"] {
+        for e in std::fs::read_dir(format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+            let path = e.unwrap().path();
+            if path.extension().is_some_and(|x| x == "py") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                audit_route_source(&path.display().to_string(), &text);
+                files += 1;
+            }
+        }
+    }
+    assert_eq!(files, 7);
+}
+
+#[test]
+#[should_panic(expected = "names \"ctypes\"")]
+// Given a route that loads the crate library, when audited, then the audit fails.
+fn route_audit_rejects_a_crate_call() {
+    audit_route_source("mutant.py", "import ctypes\n");
+}
+
+#[test]
+#[should_panic(expected = "route imports")]
+// Given a route that imports another package, when audited, then the audit fails.
+fn route_audit_rejects_a_foreign_import() {
+    audit_route_source("mutant.py", "from thermo import UNIFAC\n");
+}
+
+#[test]
+#[should_panic(expected = "vs")]
+// Given swapped outputs, when the property assertion `agree` runs, then it fails.
+fn property_agree_rejects_swapped_outputs() {
+    agree(&[0.25, -0.5], &[-0.5, 0.25], f64::EPSILON, 64.0, "swap");
+}
+
+#[test]
+#[should_panic(expected = "vs")]
+// Given a value 2 bounds away, when `agree` runs with its unchanged factor, then it fails.
+fn property_agree_rejects_a_value_beyond_its_bound() {
+    let e = f64::EPSILON;
+    agree(&[1.0 + 128.0 * e], &[1.0], e, 64.0, "2k");
+}
+
+#[test]
+#[should_panic(expected = "bound")]
+// Given a NaN or beyond-bound value, when the property assertion `close` runs, then it fails.
+fn property_close_rejects_nan_and_beyond_bound() {
+    close(0.5, 0.5, f64::EPSILON, 16.0);
+    close(f64::NAN, 0.0, f64::EPSILON, 16.0);
+}

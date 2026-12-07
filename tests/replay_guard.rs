@@ -80,6 +80,8 @@ fn replay_rejects_a_value_where_an_error_is_due() {
 /// and the bits of `t` and `x`.
 struct Oracle {
     map: HashMap<RowKey, Result<Vec<f64>, String>>,
+    /// The bound `k * eps * scale` of each output of a value row, unchanged from the fixture.
+    bounds: HashMap<RowKey, Vec<f64>>,
 }
 
 /// The key of a call: the function, the case, the bits of `t` and of `x`.
@@ -89,11 +91,17 @@ fn bits(a: &[f64]) -> Vec<u64> {
     a.iter().map(|v| v.to_bits()).collect()
 }
 
+fn key_of(r: &common::Row) -> RowKey {
+    (r.key.clone(), r.case, r.t.to_bits(), bits(&r.x))
+}
+
 impl Oracle {
     fn new<T: Float>() -> Self {
         let mut map: HashMap<_, Result<Vec<f64>, String>> = HashMap::new();
+        let mut bounds: HashMap<RowKey, Vec<f64>> = HashMap::new();
+        let eps = T::EPSILON.to_f64();
         for r in common::rows::<T>() {
-            let key = (r.key.clone(), r.case, r.t.to_bits(), bits(&r.x));
+            let key = key_of(&r);
             match (&r.error, r.i) {
                 (Some(e), _) => {
                     map.insert(key, Err(e.clone()));
@@ -106,11 +114,14 @@ impl Oracle {
                         }
                         v[i] = r.o;
                     }
+                    let b = bounds.entry(key_of(&r)).or_default();
+                    b.resize(b.len().max(i + 1), 0.0);
+                    b[i] = r.k * eps * r.scale;
                 }
                 (None, None) => panic!("{r:?}"),
             }
         }
-        Self { map }
+        Self { map, bounds }
     }
 
     fn get<T: Float>(&self, key: &str, c: usize, t: T, x: &[T]) -> Result<Vec<T>, Error> {
@@ -138,9 +149,8 @@ const NAMES: [&str; 23] = [
 
 fn helper_accepts_the_oracle<T: Float>() -> (usize, usize) {
     let oracle = Oracle::new::<T>();
-    let mut keys: Vec<String> = common::rows::<T>().into_iter().map(|r| r.key).collect();
-    keys.sort();
-    keys.dedup();
+    let keys: std::collections::BTreeSet<String> =
+        common::rows::<T>().into_iter().map(|r| r.key).collect();
     let mut total = (0, 0);
     for key in &keys {
         let (rows, errors) =
@@ -163,3 +173,140 @@ fn helper_accepts_the_f32_oracle() {
 
 const TOTAL_F64: (usize, usize) = (2651, 292);
 const TOTAL_F32: (usize, usize) = (2643, 296);
+
+/// A wrong behavior of the oracle (a mutant) for the sweeps below.
+#[derive(Clone, Copy)]
+enum Mutant {
+    /// Move each output by `factor` times its bound (bound 0: exact below 1, else `factor` ulp).
+    Shift {
+        factor: f64,
+        zero_only: bool,
+    },
+    /// Reverse the outputs; swap the error variant; give a value where an error is due.
+    Swap,
+    WrongError,
+    ValueForError,
+}
+
+impl Oracle {
+    fn mutant<T: Float>(
+        &self,
+        m: Mutant,
+        key: &str,
+        c: usize,
+        t: T,
+        x: &[T],
+    ) -> Result<Vec<T>, Error> {
+        let xs: Vec<f64> = x.iter().map(|v| v.to_f64()).collect();
+        let k = (key.to_string(), c, t.to_f64().to_bits(), bits(&xs));
+        let exact = self.get(key, c, t, x);
+        match (m, exact) {
+            (Mutant::Shift { factor, zero_only }, Ok(v)) => {
+                if zero_only && !xs.contains(&0.0) {
+                    return Ok(v);
+                }
+                let o = self.map[&k].as_ref().expect("value row");
+                // A scale-0 row (an exact zero fraction) has bound 0: inside keeps it exact,
+                // outside moves it by `factor` ulp of 1.
+                let unit = T::EPSILON.to_f64();
+                let step = |o: f64, b: f64| match (b > 0.0, factor >= 1.0) {
+                    (true, _) => b,
+                    (false, true) => unit * o.abs().max(1.0),
+                    (false, false) => 0.0,
+                };
+                Ok(o.iter()
+                    .zip(&self.bounds[&k])
+                    .map(|(o, b)| T::from_f64(o + factor * step(*o, *b)))
+                    .collect())
+            }
+            (Mutant::Swap, Ok(mut v)) => {
+                v.reverse();
+                Ok(v)
+            }
+            (Mutant::WrongError, Err(Error::InvalidInput { .. })) => {
+                Err(Error::NoValue { reason: "mutant" })
+            }
+            (Mutant::WrongError, Err(_)) => Err(Error::InvalidInput {
+                name: "x",
+                reason: "mutant",
+            }),
+            (Mutant::ValueForError, Err(_)) => Ok(vec![T::from_f64(0.0); 8]),
+            (_, exact) => exact,
+        }
+    }
+}
+
+/// True when the replay helper rejects the mutant for `key` with its `failed rows` list.
+fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
+    let run = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
+        common::replay::<T, _>(key, |c, t, x| oracle.mutant::<T>(m, key, c.id(), t, x));
+    }));
+    run.is_err_and(|p| {
+        p.downcast_ref::<String>()
+            .is_some_and(|s| s.contains("failed rows"))
+    })
+}
+
+/// Runs mutant `m` over every key with a row that `pick` selects, in under 5 s, and
+/// checks that at least `min` keys exist and each is rejected exactly when `want_reject`.
+fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool, min: usize) {
+    let start = std::time::Instant::now();
+    let oracle = Oracle::new::<T>();
+    let keys: std::collections::BTreeSet<String> = common::rows::<T>()
+        .into_iter()
+        .filter(pick)
+        .map(|r| r.key)
+        .collect();
+    let wrong: Vec<&String> = keys
+        .iter()
+        .filter(|k| rejected::<T>(&oracle, m, k) != want_reject)
+        .collect();
+    assert!(keys.len() >= min && wrong.is_empty(), "{wrong:?}");
+    assert!(start.elapsed().as_secs_f64() < 5.0, "over 5 s");
+}
+
+const fn shift(factor: f64, zero_only: bool) -> Mutant {
+    Mutant::Shift { factor, zero_only }
+}
+
+fn value(r: &common::Row) -> bool {
+    r.error.is_none()
+}
+
+fn bounds_are_tight<T: Float>() {
+    // Half a bound inside is accepted for every key; two bounds outside fails for every key.
+    sweep::<T>(shift(0.5, false), value, false, 20);
+    sweep::<T>(shift(2.0, false), value, true, 20);
+    // Only the exact-zero fraction rows move, by two bounds: still rejected.
+    sweep::<T>(
+        shift(2.0, true),
+        |r| value(r) && r.x.contains(&0.0),
+        true,
+        10,
+    );
+}
+
+#[test]
+// Given declared bounds, when each output moves by 0.5 or 2 bounds, then the helper accepts or rejects it (f64, f32).
+fn every_key_bound_is_tight_and_zero_fractions_are_checked() {
+    bounds_are_tight::<f64>();
+    bounds_are_tight::<f32>();
+}
+
+fn wrong_errors_and_swaps<T: Float>() {
+    sweep::<T>(Mutant::WrongError, |r| !value(r), true, 18);
+    sweep::<T>(Mutant::ValueForError, |r| !value(r), true, 18);
+    sweep::<T>(
+        Mutant::Swap,
+        |r| value(r) && r.i.is_some_and(|i| i > 0),
+        true,
+        10,
+    );
+}
+
+#[test]
+// Given error and multi-output rows, when errors are swapped or outputs reversed, then every key fails (f64, f32).
+fn every_key_rejects_wrong_errors_and_swapped_outputs() {
+    wrong_errors_and_swaps::<f64>();
+    wrong_errors_and_swaps::<f32>();
+}
