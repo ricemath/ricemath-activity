@@ -148,7 +148,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
 | D6.3 | gaps | Documentation audit: model specs have read:none/locator:missing citations, but item-level citation metadata is absent; shared items also listed |
 | D6.4 | gaps | Recheck read: src/lib.rs and src/float.rs describe f64 computation and final rounding globally, but Float/Error/shared constants and individual numerical item docs do not each state a policy or not-applicable classification. F3 remains open. |
-| D6.5 | partial | Numerical functions, Interaction and Groups methods have rustdoc examples; check_fn_docs.py passes. Float methods, Error fields and shared constants lack an explicit associated example for every item. Passing doctests alone cannot prove full item coverage; F3 remains open. |
+| D6.5 | partial | Numerical functions, Interaction and Groups methods have rustdoc examples; check_fn_docs.py passes; the gate executes 43 core doctests successfully. Float methods, Error fields and shared constants lack an explicit associated example for every item. Passing doctests alone cannot prove full item coverage; F3 remains open. |
 | D6.6 | partial | README.md states caller parameters/no published tables and ideal-vapor modified Raoult; PLAN.md Scope cuts lists exclusions. src/lib.rs still says every function is root-reexported although derivative APIs are module-qualified, and README C summary still says 18 model functions. Current additions need an explicit scope inventory; F3 remains open. |
 | D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
 | D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
@@ -352,6 +352,8 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   They check the report dispositions/stamp, specific skip reasons, and R3 row shape.
 - Focused validation after report edits: 25 passed, 0 failed, 0 ignored (2.47 s).
   Both new artifact tests complete in under 0.01 s. Formatting passes.
+  Workspace SVERIF also passes all 25 (3.16 s); replay_guard passes all seven
+  perturbation/acceptance checks (0.46 s), and all 43 core doctests pass.
 - Gate: pending final execution with the requested local temporary/cache folders.
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
