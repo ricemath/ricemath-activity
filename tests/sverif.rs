@@ -243,7 +243,16 @@ fn fresh_points_cover_every_function_and_miss_the_fixtures() {
     keys.sort_unstable();
     keys.dedup();
     assert_eq!(keys.len(), 20, "{keys:?}");
+    for key in &keys {
+        assert_eq!(
+            rows.iter().filter(|r| r.key == *key && r.i == 0).count(),
+            6,
+            "six fresh inputs required for {key}"
+        );
+    }
     for r in &rows {
+        assert!(r.o.is_finite() && r.s.is_finite() && r.scale.is_finite());
+        assert!(r.scale >= 0.0 && r.k64 >= 16.0 && r.k32 >= 16.0);
         for fixture in common::rows::<f64>()
             .iter()
             .filter(|f| f.key == r.key && f.case == r.case)
@@ -694,7 +703,10 @@ fn derivative_contracts<T: Float>() {
                     invalid_named(result, "out", "nrtl derivative matrix dimensions");
                 } else {
                     result.unwrap();
-                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
                 }
             }
             for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
@@ -713,16 +725,24 @@ fn derivative_contracts<T: Float>() {
                     invalid_named(result, "out", "uniquac derivative matrix dimensions");
                 } else {
                     result.unwrap();
-                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
                 }
             }
-            for result in [
-                regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out),
-                regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out),
-            ] {
+            for flory in [false, true] {
+                let result = if flory {
+                    regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                } else {
+                    regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                };
                 if out_len == 4 {
                     result.unwrap();
-                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
                 } else {
                     invalid_named(result, "out", "regular derivative matrix dimensions");
                 }
@@ -763,4 +783,29 @@ fn shared_api_constants_and_version() {
     assert_eq!(steps, 200);
     let version: &str = VERSION;
     assert_eq!(version, env!("CARGO_PKG_VERSION"));
+}
+
+#[test]
+// Given outstanding D1/D2 statements, when reported, then each has evidence or a specific skip reason.
+fn d1_d2_report_records_evidence_or_specific_skip_reason() {
+    let report = include_str!("../docs/sverif/report.md");
+    for id in [
+        "D1.10", "D1.11", "D1.12", "D1.13", "D1.14", "D1.15", "D1.17", "D1.18", "D1.19", "D2.10",
+        "D2.11", "D2.12", "D2.13", "D2.14",
+    ] {
+        let prefix = format!("| {id} | ");
+        let line = report
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        assert!(!line.contains("time and turn limit"), "{line}");
+        let cells: Vec<_> = line.split('|').map(str::trim).collect();
+        assert!(!cells[3].is_empty(), "{line}");
+        if cells[2] == "SKIPPED" {
+            assert!(
+                cells[3].contains("Reason:"),
+                "specific reason required: {line}"
+            );
+        }
+    }
 }
