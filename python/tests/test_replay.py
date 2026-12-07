@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
-import ricemath_activity as activity
+import pyrmactivity as activity
 
 # Stable wire order from wasm/src/lib.rs; integer positions are public call arguments.
 FUNCTIONS = (
