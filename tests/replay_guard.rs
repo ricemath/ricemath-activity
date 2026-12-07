@@ -181,12 +181,13 @@ const TOTAL_F32: (usize, usize) = (2643, 296);
 #[derive(Clone, Copy)]
 enum Mutant {
     /// Move each output by `factor` times its bound (bound 0: exact below 1, else `factor` ulp).
-    Shift { factor: f64, zero_only: bool },
-    /// Reverse the outputs.
+    Shift {
+        factor: f64,
+        zero_only: bool,
+    },
+    /// Reverse the outputs; swap the error variant; give a value where an error is due.
     Swap,
-    /// Turn `InvalidInput` into `NoValue` and `NoValue` into `InvalidInput`.
     WrongError,
-    /// Give a value where an error is due.
     ValueForError,
 }
 
@@ -298,14 +299,9 @@ fn bounds_are_tight<T: Float>() {
 }
 
 #[test]
-// Given declared bounds, when each output moves by 0.5 or 2 bounds, then the helper accepts or rejects it (f64).
-fn every_key_bound_is_tight_and_zero_fractions_are_checked_f64() {
+// Given declared bounds, when each output moves by 0.5 or 2 bounds, then the helper accepts or rejects it (f64, f32).
+fn every_key_bound_is_tight_and_zero_fractions_are_checked() {
     bounds_are_tight::<f64>();
-}
-
-#[test]
-// Given declared bounds, when each output moves by 0.5 or 2 bounds, then the helper accepts or rejects it (f32).
-fn every_key_bound_is_tight_and_zero_fractions_are_checked_f32() {
     bounds_are_tight::<f32>();
 }
 
@@ -321,13 +317,8 @@ fn wrong_errors_and_swaps<T: Float>() {
 }
 
 #[test]
-// Given error and multi-output rows, when errors are swapped or outputs reversed, then every key fails (f64).
-fn every_key_rejects_wrong_errors_and_swapped_outputs_f64() {
+// Given error and multi-output rows, when errors are swapped or outputs reversed, then every key fails (f64, f32).
+fn every_key_rejects_wrong_errors_and_swapped_outputs() {
     wrong_errors_and_swaps::<f64>();
-}
-
-#[test]
-// Given error and multi-output rows, when errors are swapped or outputs reversed, then every key fails (f32).
-fn every_key_rejects_wrong_errors_and_swapped_outputs_f32() {
     wrong_errors_and_swaps::<f32>();
 }
