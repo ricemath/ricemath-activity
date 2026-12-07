@@ -19,3 +19,4 @@ Focused mutation run finished: all four listed equivalents survived, one adjacen
 - 2026-12-07T01:02:57Z launcher: no commit for 60 s; 732 s elapsed. Files changed so far: docs/mutants/3-binary-unifac.md, docs/worker-notes/demand-c7478cae74e24ccaa22c6030adea41ee.md, tests/mutants_3_binary_unifac.rs.
 Sweep progress: 97 completed, 93 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
 Sweep progress: 104 completed, 100 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
+Sweep progress: 110 completed, 106 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
