@@ -9,19 +9,25 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
   `tests/sverif/generated/fresh_points.tsv`. All rows pass for f64 and f32 within the fixture factors of the key.
   No wrong result was found in the main range, near the ends of the composition and temperature ranges of the cases,
   or at the regime changes that the cases hold.
-- `cargo test --offline --test sverif`: 5 tests pass, 0 ignored (no finding of grade C, D or F).
+- Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; execution 2.65 s. See the positional input, Gibbs identity, binding and documentation audits below.
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Docs: `python3 -I tools/lint/check_fn_docs.py` prints `Public function rustdoc sections OK`.
 - Bindings (D5): replay files exist for the C API (capi/tests/replay.rs, capi/tests/mutants_1_missing_error.rs), Go pure
   (go/*_test.go), Go cgo (go/cgo/activitycgo_test.go) and Python ctypes (python/tests/test_replay.py). The Go tests name
-  the M, V and A functions. The per-function and per-error-variant coverage of each replay was not audited here.
+  the M, V and A functions. Follow-up audit below lists the calls and the uncovered error variants.
 
 ## Findings
 
-- F1 (grade B): statements that were not checked in this row are SKIPPED in the table below: D5 bindings, D6 doc text,
-  most of D3 (edge and error paths), D4 properties, D7 provenance, D1.10 to D1.15 and D1.17 to D1.19, and route S of the
-  fresh points. Reason: the 40 minute and 30 turn limit of the row. Proof: the table rows. Follow-up row SVERIF-FIX-1 in
-  docs/sverif/followups.md.
+- F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
+  the Gibbs identity test, and the binding/doc audits below. Other SKIPPED statements retain their original
+  status: no broader edge/property, fresh route S, provenance or upstream verification is inferred.
+- F2 (callback exception): with otherwise finite two-component inputs, bubble pressure accepts a callback
+  logarithm of negative infinity at either position; dew pressure accepts positive infinity at either position.
+  Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite
+  infinities give `NoValue`. This is observed behavior, not a claim that all callback nonfinite results are
+  rejected. Caller input positions still give the required named `InvalidInput`. Production code is unchanged.
+- F3 (documentation gaps): the public item audit below identifies missing item-level citation metadata and
+  units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
 
 ## Tools
 
@@ -72,14 +78,14 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D2.14 | SKIPPED | route S of the fresh points is not recomputed in fresh_points.py (only route O); the base fixtures carry their own S check; see F1 |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
-| D3.1 | yes | yes (partial): NaN t and wrong lengths give InvalidInput (bad_inputs_give_invalid_input); other positions not probed, see F1 |
+| D3.1 | partial | Caller inputs: every_model_rejects_each_nonfinite_input_position, constructors_reject_each_nonfinite_field_position, vle_nonfinite_inputs_and_callback_outcomes (both widths); callback exceptions F2 |
 | D3.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.6 | yes | yes (partial): short composition gives InvalidInput; work and out lengths covered by the base fixture error rows replayed in base_fixtures_through_the_dispatcher |
-| D3.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.8 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D3.7 | partial | All four coefficient tables, every position, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; other constructor boundaries remain unchecked here |
+| D3.8 | partial | All r/q/nu positions, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; integer/index/count boundaries remain unchecked here |
 | D3.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
@@ -92,7 +98,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D3.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.19 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D3.20 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.1 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
 | D4.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D4.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D4.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
@@ -110,27 +116,27 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D4.16 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D4.17 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D4.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.1 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.4 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.5 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D5.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D5.8 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D5.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.12 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.14 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.15 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.16 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.17 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.10 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.11 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.12 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.13 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.14 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.15 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.16 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
+| D5.17 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D6.1 | yes | yes (partial): `python3 -I tools/lint/check_fn_docs.py` prints "Public function rustdoc sections OK"; the doc text itself was not read, see F1 |
-| D6.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D6.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D6.1 | partial | Read all public numerical function/type/constant docs and shared methods; explicit shared-item gaps listed in Documentation audit |
+| D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
+| D6.3 | gaps | Documentation audit: model specs have read:none/locator:missing citations, but item-level citation metadata is absent; shared items also listed |
 | D6.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
@@ -146,3 +152,77 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
 
 SVERIF: B 2026-12-06 cbe8693a4391a1643066997e4ea3717526701da6
+
+## SVERIF-FIX-1: positional and property evidence
+
+Given a single NaN, positive infinity or negative infinity among otherwise valid caller inputs, when each
+fallible public numerical function is called, then `InvalidInput.name` matches that argument. Rust proof:
+`tests/sverif.rs::every_model_rejects_each_nonfinite_input_position` and
+`vle_nonfinite_inputs_and_callback_outcomes`, both f64 and f32. Each entry of every slice is probed,
+including NRTL's diagonal alpha entries. The 28 functions include all eight module-qualified derivative
+and stability additions. Checked parameter objects cannot hold invalid fields: their constructors are
+probed separately at every a/b/e/f and r/q/nu position in
+`constructors_reject_each_nonfinite_field_position`. Accessors, integer-only helpers and Float conversions
+have no fallible float-input contract. Work/output contents are caller storage, not numerical inputs.
+F2 records callback results separately from caller inputs; the callback test preserves the observed outcomes.
+
+Given each of the nine model pairs on six fresh interior compositions, when the activity values are
+weighted by normalized input amounts (binary: x1 and 1-x1), then their sum agrees with the independently
+called Gibbs function within that Gibbs key's factor. Rust proof:
+`tests/sverif.rs::every_model_gibbs_excess_is_the_weighted_activity_sum`, both widths. The factors come
+from the existing generated fresh-point rows, not from a new tolerance or copied expected value. These
+are property checks, not fresh route S calculations. Original/Dortmund Gibbs implementations themselves
+use an activity sum, so the identity adds less independence there than for closed-form Gibbs models.
+
+## Binding replay audit (surface on this checkout)
+
+Inventory shorthand, expanded here to make omissions unambiguous:
+
+- M (18): `wilson_ln_gamma`, `wilson_gibbs_excess`, `nrtl_ln_gamma`, `nrtl_gibbs_excess`,
+  `uniquac_ln_gamma`, `uniquac_gibbs_excess`, `unifac_ln_gamma`, `unifac_gibbs_excess`,
+  `unifac_dortmund_ln_gamma`, `unifac_dortmund_gibbs_excess`, `regular_ln_gamma`, `regular_gibbs_excess`,
+  `regular_flory_huggins_ln_gamma`, `regular_flory_huggins_gibbs_excess`, `margules_ln_gamma`,
+  `margules_gibbs_excess`, `van_laar_ln_gamma`, `van_laar_gibbs_excess`.
+- V (2): `bubble_pressure`, `dew_pressure`.
+- A (8): `margules_ln_gamma_dx`, `margules_stability`, `van_laar_ln_gamma_dx`, `van_laar_stability`,
+  `nrtl_ln_gamma_dn`, `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`, `uniquac_ln_gamma_dn`.
+
+| Replay | Calls read | Error variants covered or named gaps |
+|---|---|---|
+| C: `capi/tests/replay.rs::fixture_replay` | `table!` dispatches exactly M, each `rm_activity_` f64/`_f32` twin; 2424 rows per width, including 267 InvalidInput and 10 NoValue. Each call repeats with null detail and checks cleared/supplied details. | InvalidInput and NoValue replayed. NotConverged is not replayed. V and all A are outside this dispatch, although present in C. |
+| C supplemental: `capi/tests/smoke.c` | Calls M, V, A for both widths; calls `rm_activity_unifac_work_len`, `rm_activity_error_kind`, `rm_activity_error_kind_name`, `rm_activity_version`; checks layout offsets. | NullPointer triggered. Kind/name values 0..6 and unknown fallback checked; this does not trigger Panic or UnknownError. `capi/tests/mutants_1_missing_error.rs` also tests classification, null fields and text truncation. |
+| Go pure: model test files and `go/replay_test.go` | M and V replay both widths; `binary_test.go` replays four binary A functions from binary_dx files; `nrtl_test.go` dispatches nrtl and both regular A; `uniquac_test.go` dispatches UNIQUAC A. | Replay matcher checks named InvalidInput and NoValue. `vle_test.go::TestBubblePressureDewPressureNonfiniteAndIterationLimit` separately triggers NotConverged and checks propagated errors. `activity_test.go::TestErrors` checks Error/Is/As, fields and Steps for all three Go variants. |
+| Go pure shared surface | `interaction_test.go`, `groups_test.go`, `activity_test.go`, `unifac_test.go`: NewInteraction, NewGroups, Count, Eval, A/B/E/F, Components/Subgroups/MainGroups/R/Q/Main/Nu, UnifacWorkLen, Version, Float helpers and constants. | Constructors replay InvalidInput. No additional Go boundary exception type is declared. Version/work constants are checked separately from numerical replay. |
+| Go cgo: `go/cgo/activitycgo_test.go::TestAgreement` | Fixed cfloat64/cfloat32 lists call exactly M (CamelCase and F32 suffix); compares both C and pure Go with fixtures. `TestInteractionAccessorsAndWorkLen` calls UnifacWorkLen. | Named InvalidInput and NoValue checked by matches. NotConverged conversion is not exercised by this replay. V and A are absent from the cgo surface on this checkout, not missing implementations of that surface. No cgo-specific Version call is exposed. |
+| Python ctypes: `python/tests/test_replay.py` | FUNCTIONS lists M, V, A and unifac_work_len; compare_call calls each snake_case name and `_f32` twin. test_every_function_covered requires both widths for all 29 entries. Interaction and Groups constructed by argument adapters. | compare_call compares returned status kind and name against reference rows, but does not require each error kind to occur. Explicit tests in test_part1.py/test_part2.py exercise InvalidInput; reference replay also carries NoValue (failed_host returns NaN for V). NotConvergedError, NullPointerError, PanicError and UnknownError are declared but no trigger is established by these replays. |
+| Python supplemental: `python/tests/test_part1.py::test_contract` | Checks stub signatures, public exports and __version__ against Cargo.toml. | Missing library subprocess checks LibraryNotFoundError. ErrorKind values are built from C names; existence alone does not prove exception conversion for all six kinds. |
+
+C's internal `error_mapping` and `core_details_and_truncation` tests construct NotConverged and check
+code/Steps, but this is not a public dew iteration replay. Panic and future UnknownError remain named
+public-call coverage gaps here. C's unknown *kind-name* fallback is exercised, distinct from triggering
+an unknown core variant. wasm and other language replays retain their original SKIPPED rows: they were
+not part of this packet's four named replay audits. No pyo3/SIMD completion is inferred.
+
+## Documentation audit
+
+Read the rustdoc text of all 28 public numerical functions, `unifac_work_len`, the public constants,
+`Float`, `Error` and its variants/fields, `Interaction` and `Groups` with all public methods, and the
+module descriptions. The following names describe the actual gaps, not proposed documentation edits.
+
+| Items | Units and range evidence or gap | Citation evidence or gap |
+|---|---|---|
+| All M and V functions listed above | Function Usage/Errors sections state temperature/composition/parameter domains; module text supplies dimensionless activity logarithms. Regular volumes are m^3/mol and delta Pa^(1/2); Gibbs is gE/(R t); V uses caller psat units. | Model module docs point to specs, whose citations are read:none with locator missing. No numerical function's own rustdoc supplies the full source/read/locator record. V's spec is a modified-Raoult definition rather than a directly read source. |
+| All A functions listed above | Binary derivatives follow x2=1-x1 and module input rules; stability is 1+x1*d1. NRTL/UNIQUAC and regular docs define sum(x)-scaled mole derivatives and n*n layout, linking input domains to activities. Dimensionless derivative units are implied by these conventions rather than explicitly labeled on every item. | The four derivative specs name recalled sources with read:none/locator:missing; complete citation metadata is absent from individual function rustdoc. |
+| Interaction, Interaction::new, Interaction::count | Constructor gives n>0, finite square tables, zero diagonal, empty-table convention and coefficient units a/e dimensionless, b K, f 1/K; count is dimensionless. Type summary alone omits these domains but links construction through methods/module. | No item-level source/read/locator record. G5 is an internal design reference, not a literature citation. |
+| Groups, Groups::new, Groups::{components,subgroups,main_groups,r,q,main,nu} | Constructor and accessor Usage sections state dimensionless parameters/counts, positive dimensions/geometry, bounded indices and whole nonnegative counts. Type summary relies on constructor/module for details. | No complete item-level citation metadata; UNIFAC spec citations do not cover every accessor explicitly. |
+| Float, Float::{EPSILON,MANTISSA_DIGITS,from_f64,to_f64} | Sealed to f32/f64; epsilon, significand bits and conversion rounding are explained. Missing explicit units/not-applicable wording and conversion input domain for NaN/infinities. These conversions are infallible, not InvalidInput entry points. | No source/read/locator record. |
+| Error, Error::{InvalidInput,NoValue,NotConverged}, variant fields name/reason/steps | Variants explain invalid arguments, nonfinite intermediates and step count. Missing explicit units/not-applicable wording on the type/text fields; steps is a count without a stated public maximum (dew docs provide its own bound). | No source/read/locator record; internal API design, not a cited model. |
+| WILSON_WORK, NRTL_WORK, NRTL_DN_WORK, UNIQUAC_WORK, UNIQUAC_DN_WORK | Scratch entries per component and associated call are stated; WILSON_WORK/NRTL_DN_WORK do not explicitly say dimensionless/not applicable. NRTL/UNIQUAC WORK describe their stored quantities. | No complete item-level citation metadata. |
+| unifac_work_len | Gives 3*g+n scratch entries, n components/g subgroups and usage; does not explicitly state integer overflow range or units/not applicable. | No complete item-level citation metadata. |
+| DEW_STEPS | Describes maximum iteration count; lacks explicit units/not applicable and standalone range/error wording. | No source/read/locator record. |
+| GAS_CONSTANT | States J/(mol K) and origin as product of exact SI constants; fixed value has no caller input. | No source locator/read record for those SI constants. |
+| VERSION | States origin in Cargo.toml; lacks explicit units/range/not applicable language. | Cargo.toml is named, but no formal locator/read record; a model citation is not applicable. |
+
+Thus the packet's documentation audit is complete, with exceptions named. The stronger assertion that
+*every item already contains* units, range and a citation is not established and D6.3 is marked gaps.
+No new external source was read; existing read:none citations remain unchanged.
