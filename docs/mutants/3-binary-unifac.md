@@ -34,3 +34,18 @@ Validation: cargo-mutants 27.1.0 checked the four listed sites against
 `--lib --test=mutants_3_binary_unifac`: all four survived as expected, one
 adjacent mutation was caught, and none timed out (five mutations total).
 The command used two workers to respect the repository CPU limit.
+
+The unrestricted 369-mutation sweep and the affected-suite continuation were
+attempted but did not finish; every survivor reported during those attempts
+is included in the table above. The focused five-mutation run completed.
+Both standard and no_std Rust suites passed, including the three new tests
+(each suite reported 0.00 seconds for this test file); formatting, Clippy,
+and lint standard v1 passed.
+
+The project gate reached the final XLL harness after passing the Rust, C,
+Go, WebAssembly, Python, Perl, MATLAB and Office.js checks, but Wine could
+not create its server directory under read-only `/run/user/1000`.
+Writable workspace cache paths resolved an earlier staticcheck cache failure;
+setting a writable `XDG_RUNTIME_DIR` did not resolve the Wine failure.
+The gate therefore did not reach `GATE GREEN`; no gate or production source
+was changed to bypass it.

@@ -37,3 +37,6 @@ Sweep progress: 91 completed, 87 caught, 1 missed, 0 timeouts, 3 unviable. Conti
 Sweep progress: 101 completed, 96 caught, 1 missed, 0 timeouts, 4 unviable. Continuing verification.
 Sweep progress: 109 completed, 103 caught, 2 missed, 0 timeouts, 4 unviable. Continuing verification.
 The gate passed all language checks through the final XLL Wine harness, where Wine tried to create its runtime directory on read-only /run. Retrying the gate with XDG_RUNTIME_DIR under target/ as well as writable caches; stopping the broad mutation continuation to prioritize the required gate.
+The writable XDG_RUNTIME_DIR override did not help: a direct XLL harness check still failed because Wine targets read-only /run/user/1000. Stopped the redundant gate retry; this environment cannot complete the Wine gate check without changes outside task scope.
+Final: all four listed mutations are documented equivalents (zero killed), all three new tests pass, and standard/no_std tests plus lint checks passed. The broad sweep remains incomplete and the project gate is blocked only at the Wine runtime directory; both limitations are recorded in the mutation document.
+Final focused recheck passed all three tests in 0.01 seconds, and rustfmt --check passed; ready for review with the documented environment and full-sweep validation limits.
