@@ -20,3 +20,4 @@ Plan: read AGENTS.md, tests/sverif.rs, tests/replay_guard.rs, report.md; add tes
 - 2026-12-07T05:36:17Z launcher: no commit for 60 s; 1040 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-98cd2d8bfb934f719cbe3c0c0a774b33.md, tests/replay_guard.rs, tests/sverif.rs.
 - 2026-12-07T05:37:19Z launcher: no commit for 60 s; 1102 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-98cd2d8bfb934f719cbe3c0c0a774b33.md, tests/replay_guard.rs, tests/sverif.rs.
 - 2026-12-07T05:38:20Z launcher: no commit for 60 s; 1163 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-98cd2d8bfb934f719cbe3c0c0a774b33.md, tests/replay_guard.rs, tests/sverif.rs.
+- final: gate re-run on final tree exit 0, GATE GREEN. Done.
