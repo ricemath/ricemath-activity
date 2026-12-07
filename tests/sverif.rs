@@ -1302,10 +1302,10 @@ fn binary_sign_and_endpoint_rules<T: Float>() {
     // Derivative and stability pairs keep the same rules.
     use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     for x in [zero, one] {
-        invalid!("a21"; van_laar_ln_gamma_dx(zero, one, x), van_laar_stability(one, -one, x));
+        invalid!("a21"; van_laar_ln_gamma_dx(zero, one, x), van_laar_stability(one, v(-1.0), x));
     }
     van_laar_ln_gamma_dx(one, one, zero).unwrap();
-    van_laar_stability(-one, -one, one).unwrap();
+    van_laar_stability(v(-1.0), v(-1.0), one).unwrap();
     // D3.3: signed zero, smallest subnormal and MAX never panic and classify correctly.
     for bad in [f64::MAX, f64::from_bits(1), -0.0, f64::MIN_POSITIVE] {
         for r in [
@@ -1372,9 +1372,10 @@ fn paired_invalid_derivative_and_unifac<T: Float>() {
     invalid!("v"; regular_ln_gamma_dn(&[], &[nan], zero, &[], &mut []),
         regular_flory_huggins_ln_gamma_dn(&[], &[nan], zero, &[], &mut []));
     invalid!("a12"; margules_ln_gamma_dx(nan, nan, nan), margules_stability(nan, one, nan));
-    invalid!("a21"; margules_ln_gamma_dx(one, nan, nan), van_laar_stability(one, -one, nan));
+    invalid!("a21"; margules_ln_gamma_dx(one, nan, nan), van_laar_stability(one, v(-1.0), nan));
     invalid!("x1"; margules_ln_gamma_dx(one, one, v(2.0)));
-    let groups = Groups::new(2, 2, &[one, one], &[one, one], &[0, 1], &[one, zero, zero, one]).unwrap();
+    let (geo, counts) = ([one, one], [one, zero, zero, one]);
+    let groups = Groups::new(2, 2, &geo, &geo, &[0, 1], &counts).unwrap();
     let psi = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
     let mut work = [0.0; 64];
     let x = [v(0.5), v(0.5)];
