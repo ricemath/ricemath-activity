@@ -90,7 +90,8 @@ export interface Activity {
   readonly f32: Precision;
 }
 
+/** Without `source`, loads the activity.wasm file packaged next to activity.js. */
 export function load(
-  source: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
+  source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
   callbacks?: HostCallback[],
 ): Promise<Activity>;
