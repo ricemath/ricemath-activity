@@ -59,7 +59,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D1.12 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: NRTL matrix has exactly four entries for n=2; three/five fail as out, minimum work succeeds and one less fails as work, both widths and zero/interior amounts. |
 | D1.13 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: both regular matrices accept n*n=4 and reject three/five output entries, both widths, zero/interior amounts; equal geometry/delta gives the ideal matrix within rounding error. |
 | D1.14 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: UNIQUAC matrix has exactly n*n entries, short/long out rejected, minimum work succeeds and one less fails, both widths and zero/interior amounts. |
-| D1.15 | partial | `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `metadata` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
+| D1.15 | SKIPPED | Reason: complete runtime comparison across binding version calls has not been established. Partial evidence: `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `metadata` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
 | D1.16 | yes | yes: `grep -rnE "todo!|unimplemented!|panic!" src/` prints nothing |
 | D1.17 | audited | Distribution source/data inventory and `PROVENANCE.md` reviewed: core parameters enter through Interaction::new, Groups::new and numeric slices; fixtures/data are generated invented cases. No published parameter database identified; this is a source audit, not independent authentication of invented parameters. |
 | D1.18 | audited | Upstream coverage remains unavailable: PROVENANCE.md authorizes no upstream activity-library code. Exclusions remain excess enthalpy/temperature derivatives, liquid-liquid flash, electrolytes, Lyngby UNIFAC, PSRK, gamma-phi, and t^2/1/t^2 interaction terms. Composition derivatives are later implemented additions (D1.11-D1.14), rather than a continuing API exclusion. |
@@ -276,7 +276,7 @@ evidence or specific skip reason in the statement table. The regression test
 `tests/sverif.rs::d1_d2_report_records_evidence_or_specific_skip_reason` rejects the
 old generic time-limit reason for these statements. D2.10-D2.13 remain SKIPPED for
 the precise numerical coverage gaps listed there; their passing API probes are not
-numerical formula verification. D1.15 remains partial for binding version coverage.
+numerical formula verification. D1.15 remains SKIPPED for complete binding version coverage, with partial evidence listed.
 F1 remains open for these and the other previously listed gaps; D2.14 is resolved.
 
 Validation: pending final gate run.
