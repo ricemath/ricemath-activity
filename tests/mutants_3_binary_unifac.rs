@@ -1,7 +1,5 @@
 //! Boundary checks supporting the equivalence analysis of four surviving mutations.
-use ricemath_activity::binary::{
-    van_laar_gibbs_excess, van_laar_ln_gamma, van_laar_ln_gamma_dx,
-};
+use ricemath_activity::binary::{van_laar_gibbs_excess, van_laar_ln_gamma, van_laar_ln_gamma_dx};
 use ricemath_activity::{Error, Float, Groups, Interaction, unifac_gibbs_excess, unifac_ln_gamma};
 
 fn check_zero_parameters<T: Float>() {
@@ -9,11 +7,7 @@ fn check_zero_parameters<T: Float>() {
         for other in [0.0, -0.0, 1.0, -1.0] {
             for (a12, a21) in [(zero, other), (other, zero)] {
                 for fraction in [0.0, 0.5, 1.0] {
-                    let (a12, a21, x) = (
-                        T::from_f64(a12),
-                        T::from_f64(a21),
-                        T::from_f64(fraction),
-                    );
+                    let (a12, a21, x) = (T::from_f64(a12), T::from_f64(a21), T::from_f64(fraction));
                     let gamma = van_laar_ln_gamma(a12, a21, x);
                     let energy = van_laar_gibbs_excess(a12, a21, x);
                     let derivative = van_laar_ln_gamma_dx(a12, a21, x);
@@ -28,9 +22,18 @@ fn check_zero_parameters<T: Float>() {
                             [0.0_f64.to_bits(); 2]
                         );
                     } else {
-                        assert!(matches!(gamma, Err(Error::InvalidInput { name: "a21", .. })));
-                        assert!(matches!(energy, Err(Error::InvalidInput { name: "a21", .. })));
-                        assert!(matches!(derivative, Err(Error::InvalidInput { name: "a21", .. })));
+                        assert!(matches!(
+                            gamma,
+                            Err(Error::InvalidInput { name: "a21", .. })
+                        ));
+                        assert!(matches!(
+                            energy,
+                            Err(Error::InvalidInput { name: "a21", .. })
+                        ));
+                        assert!(matches!(
+                            derivative,
+                            Err(Error::InvalidInput { name: "a21", .. })
+                        ));
                     }
                 }
             }
@@ -74,8 +77,15 @@ fn van_laar_equal_nonzero_parameters_reach_the_nonideal_branch() {
 fn unifac_normalization_preserves_the_identical_component_limit_with_absent_groups() {
     // Given identical components and an absent subgroup, when amounts span the finite range,
     // then both public results retain the exact ideal limit, including pure endpoints.
-    let groups = Groups::new(2, 2, &[1.0, 1.0], &[1.0, 1.0], &[0, 1], &[1.0, 0.0, 1.0, 0.0])
-        .unwrap();
+    let groups = Groups::new(
+        2,
+        2,
+        &[1.0, 1.0],
+        &[1.0, 1.0],
+        &[0, 1],
+        &[1.0, 0.0, 1.0, 0.0],
+    )
+    .unwrap();
     let psi = Interaction::new(2, &[0.0, 1.0, -1.0, 0.0], &[], &[], &[]).unwrap();
     for x in [
         [0.0, 1.0],
