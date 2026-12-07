@@ -24,3 +24,4 @@ Sweep progress: 116 completed, 112 caught, 1 missed, 0 timeouts, 3 unviable. Con
 - 2026-12-07T01:07:00Z launcher: no commit for 60 s; 975 s elapsed. Files changed so far: docs/mutants/3-binary-unifac.md, docs/worker-notes/demand-c7478cae74e24ccaa22c6030adea41ee.md, tests/mutants_3_binary_unifac.rs.
 Sweep progress: 1 completed, 1 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
 Sweep progress: 4 completed, 4 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
+Sweep progress: 12 completed, 12 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
