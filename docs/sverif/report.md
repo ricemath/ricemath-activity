@@ -152,11 +152,11 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D6.6 | partial | README.md states caller parameters/no published tables and ideal-vapor modified Raoult; PLAN.md Scope cuts lists exclusions. src/lib.rs still says every function is root-reexported although derivative APIs are module-qualified, and README C summary still says 18 model functions. Current additions need an explicit scope inventory; F3 remains open. |
 | D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
 | D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
-| D7.3 | partial | Fixture header and AGENTS.md fixture rule 4 read; cargo test --test sverif (fresh points, route O): 9 passed in 1.06 s; a full call-graph read was not done |
-| D7.4 | partial | tests/sverif.rs fresh_points_cover_every_function_and_miss_the_fixtures passes; a spec-by-spec map to tests/binary_dx.rs, nrtl_dn.rs, regular_dn.rs and uniquac_dn.rs is not written |
-| D7.5 | partial | Recheck: tests/replay_guard.rs executes beyond-bound f64/f32, swapped-output and wrong-error mutants using the same common::replay helper; all seven pass. Full property-bound/spec audit is still incomplete; no global tolerance claim is inferred. |
+| D7.3 | yes | R3-6: tests/sverif.rs reference_routes_never_call_the_crate reads all 7 Python files of tools/oracle and tools/sverif: imports only the standard library, mpmath, numpy, formulas and gen_fixtures; no crate, ctypes, cffi, subprocess, cargo or target path (0.01 s). Mutants route_audit_rejects_a_crate_call and route_audit_rejects_a_foreign_import fail as required |
+| D7.4 | yes | R3-6: tests/sverif.rs every_spec_has_an_executed_o_s_p_map_for_both_widths maps all 12 specs (ROUTE_MAP) to named, non-ignored #[test] functions for O and P, checks each spec's O/S/P lines name that file, that O runs f64 and f32, and that 28 functions have O rows in both widths plus fresh S rows (fixture keys) or an O/S generator header and replay of both data files (derivative specs) (0.46 s) |
+| D7.5 | partial | R3-6: tests/replay_guard.rs sweeps all 20 fixture keys in both widths: +0.5 bound accepted, +2 bounds rejected, exact-zero fraction rows (448 per width, all 20 keys) rejected at 2 bounds and kept exact (scale 0) inside; wrong error variant and value-for-error rejected for all 20 keys; reversed outputs rejected for all 11 multi-output keys. No bound or k factor changed. The agree/close property assertions reject swaps, NaN and 2-bound values. Reason: the private replay loops of the four derivative test files are not mutation-swept |
 | D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
-| D7.7 | partial | Existing 23 focused checks pass in 2.56 s total; the two new report contract checks fail on the prior artifacts in 0.00 s. tests/replay_guard.rs rejects wrong numerical/error behavior. Individual legacy timings and every numerical mutation are not established by a total timing. |
+| D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 2.30 s; each has a matching wrong-behavior mutant that fails |
 | D7.8 | SKIPPED | Reason: final gate execution is pending in Recheck 2; historical gate failures are not passes. |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
@@ -355,6 +355,24 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   Workspace SVERIF also passes all 25 (3.16 s); replay_guard passes all seven
   perturbation/acceptance checks (0.46 s), and all 43 core doctests pass.
 - Gate: pending final execution with the requested local temporary/cache folders.
+
+## Follow-up R3-6: validation independence and bound evidence
+
+F1 stays grade B; no ignored test existed. D7.3, D7.4, D7.7 now have executed evidence; D7.5 stays partial for the private replay loops of the four derivative test files. Other F1 items of Recheck 2 are unchanged.
+
+- O/S/P map: tests/sverif.rs `ROUTE_MAP`, one line per spec (see D7.4). Route S is `fresh_route_s_f64`/`_f32` for the 20 fixture keys and the generator `S:` header agreement for the 8 derivative functions.
+- Bounds: `k * eps * scale` per fixture row, as read; none loosened. A scale-0 (zero-fraction) output must stay exact.
+- Optional sources and tools are not correctness evidence: route X, cargo public-api and llvm-cov stay SKIPPED (see Tools). PROVENANCE.md and AGENTS.md source rules are kept: no activity-library code read, no network.
+
+Timing, each test alone (`cargo test --offline -q --test <file> -- --exact <name>`), and the wrong behavior that fails:
+
+| Test | Time | Rejected mutant |
+|---|---|---|
+| sverif every_spec_has_an_executed_o_s_p_map_for_both_widths | 0.46 s | route_map_audit_rejects_a_missing_test, route_map_audit_rejects_an_ignored_test |
+| sverif reference_routes_never_call_the_crate | 0.01 s | route_audit_rejects_a_crate_call, route_audit_rejects_a_foreign_import |
+| sverif property_agree_rejects_swapped_outputs, property_agree_rejects_a_value_beyond_its_bound, property_close_rejects_nan_and_beyond_bound | 0.00 s each | the test is the mutant (should_panic) |
+| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked (f64, f32) | 2.30 s | +2 bounds on all rows and on zero-fraction rows only |
+| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs (f64, f32) | 1.42 s | wrong error, value for error, reversed outputs |
 
 ## R3-4: binding version and error coverage (SVERIF-FIX-R3-4-BINDING-CONTRACTS)
 
