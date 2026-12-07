@@ -1435,7 +1435,8 @@ fn matrix_identities<T: Float>() {
                     dn[j] -= h;
                     let (gu, gd) = (ln_gamma_f64(&m, t, &up), ln_gamma_f64(&m, t, &dn));
                     for i in 0..n {
-                        let fd = (gu[i] - gd[i]) / (2.0 * h);
+                        // The matrix is scaled by the total amount (N d ln gamma_i / d n_j).
+                        let fd = (gu[i] - gd[i]) / (2.0 * h) * amounts.iter().sum::<f64>();
                         let got = d[i * n + j].to_f64();
                         assert!(
                             (fd - got).abs() <= 1e-6 * (1.0 + got.abs()),
@@ -1461,7 +1462,7 @@ fn binary_identities<T: Float>() {
     };
     let eps = T::EPSILON.to_f64();
     let g = |v: f64| T::from_f64(v);
-    for (a, b) in [(0.0, 0.0), (0.75, 1.5), (-0.5, 0.25), (1.25, 0.0)] {
+    for (a, b) in [(0.0, 0.0), (0.75, 1.5), (-0.5, -0.25), (1.25, 2.0)] {
         for x1 in [0.0, 0.0078125, 0.3125, 0.5, 0.9921875, 1.0] {
             let x2 = 1.0 - x1;
             let dx: [T; 2] = margules_ln_gamma_dx(g(a), g(b), g(x1)).unwrap();
@@ -1498,7 +1499,10 @@ fn binary_identities<T: Float>() {
             }
             if x1 == 0.0 || x1 == 1.0 {
                 // At a pure end the stability factor is 1 + x d ln g / dx = 1.
-                assert!((ms.to_f64() - 1.0).abs() <= 64.0 * eps, "margules end {a} {b} {x1}");
+                assert!(
+                    (ms.to_f64() - 1.0).abs() <= 64.0 * eps,
+                    "margules end {a} {b} {x1}"
+                );
             }
         }
     }
@@ -1526,7 +1530,10 @@ fn azeotrope_residuals<T: Float>() {
         let mut y = [T::from_f64(0.0); 2];
         let p = bubble_pressure(&psat, &x, gamma, &mut y).unwrap().to_f64();
         let lg = margules_ln_gamma(a, a, x[0]).unwrap();
-        assert!((y[0].to_f64() + y[1].to_f64() - 1.0).abs() <= 8.0 * eps, "closure {amount}");
+        assert!(
+            (y[0].to_f64() + y[1].to_f64() - 1.0).abs() <= 8.0 * eps,
+            "closure {amount}"
+        );
         for i in 0..2 {
             let lhs = y[i].to_f64() * p;
             let rhs = x[i].to_f64() * lg[i].to_f64().exp() * psat[i].to_f64();
