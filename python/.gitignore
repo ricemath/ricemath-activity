@@ -1,2 +1,4 @@
 /build/
 *.egg-info/
+# Build input of the wheel: the C library and header copied in by the gate or the workflow.
+/pyrmactivity/_lib/
