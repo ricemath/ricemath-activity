@@ -598,32 +598,8 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
-// Fresh asymmetric caller parameters, deliberately independent of the fixture cases.
-// Reversing every component axis tests orientation as well as permutation invariance.
-fn binary_model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool) -> Vec<T> {
-    let (mut a, mut b) = if ideal { (0.0, 0.0) } else { (0.75, 1.125) };
-    if reverse {
-        core::mem::swap(&mut a, &mut b);
-    }
-    let fraction = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
-    let (a, b) = (T::from_f64(a), T::from_f64(b));
-    if id == 7 {
-        let out = margules_ln_gamma(a, b, fraction).unwrap().to_vec();
-        vec![
-            out[0],
-            out[1],
-            margules_gibbs_excess(a, b, fraction).unwrap(),
-        ]
-    } else {
-        let out = van_laar_ln_gamma(a, b, fraction).unwrap().to_vec();
-        vec![
-            out[0],
-            out[1],
-            van_laar_gibbs_excess(a, b, fraction).unwrap(),
-        ]
-    }
-}
-fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
+// Fresh asymmetric parameters are exactly representable in both widths.
+fn model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
     let mut a = conv::<T>(&[0.0, 0.375, -0.21875, 0.0]);
@@ -635,75 +611,95 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
         a.fill(T::from_f64(0.0));
         r.fill(T::from_f64(1.0));
         q.fill(T::from_f64(1.0));
-        delta.fill(T::from_f64(0.0));
         v.fill(T::from_f64(0.000_122_070_312_5));
+        delta.fill(T::from_f64(0.0));
     }
     if reverse {
-        a.reverse();
-        alpha.reverse();
-        r.reverse();
-        q.reverse();
-        v.reverse();
-        delta.reverse();
+        for axis in [&mut a, &mut alpha, &mut r, &mut q, &mut v, &mut delta] {
+            axis.reverse();
+        }
     }
-    let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+    let tau = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+    let t = T::from_f64(323.0);
     let mut work = [0.0; 64];
     let mut out = vec![T::from_f64(0.0); if matrix { 4 } else { 2 }];
+    // Each pair shares validated parameters; the dispatcher above already covers fixture replay.
+    macro_rules! pair {
+        ($ln:ident, $g:ident; $($arg:expr),+) => {{
+            $ln($($arg),+, &mut out).unwrap();
+            let g = $g($($arg),+).unwrap();
+            out.push(g);
+        }};
+    }
     if matrix {
         match id {
-            1 => nrtl_ln_gamma_dn(&interaction, &alpha, t, x, &mut work, &mut out),
-            2 => uniquac_ln_gamma_dn(&r, &q, &interaction, t, x, &mut work, &mut out),
+            1 => nrtl_ln_gamma_dn(&tau, &alpha, t, x, &mut work, &mut out),
+            2 => uniquac_ln_gamma_dn(&r, &q, &tau, t, x, &mut work, &mut out),
             5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
             _ => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
         }
         .unwrap();
-        return out;
-    }
-    let g = match id {
-        0 => {
-            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out).unwrap();
-            wilson_gibbs_excess(&interaction, t, x).unwrap()
-        }
-        1 => {
-            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out).unwrap();
-            nrtl_gibbs_excess(&interaction, &alpha, t, x).unwrap()
-        }
-        2 => {
-            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out).unwrap();
-            uniquac_gibbs_excess(&r, &q, &interaction, t, x).unwrap()
-        }
-        3 | 4 => {
-            let nu = conv::<T>(if reverse {
-                &[2.0, 0.0, 0.0, 1.0]
-            } else {
-                &[1.0, 0.0, 0.0, 2.0]
-            });
-            let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
-            // Group axes are reversed with geometry/interactions; counts above reverse both axes.
-            if id == 3 {
-                {
-                    unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
-                    unifac_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
-                }
-            } else {
-                {
-                    unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out)
-                        .unwrap();
-                    unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
+    } else {
+        match id {
+            0 => {
+                wilson_ln_gamma(&tau, t, x, &mut work, &mut out).unwrap();
+                out.push(wilson_gibbs_excess(&tau, t, x).unwrap());
+            }
+            1 => {
+                nrtl_ln_gamma(&tau, &alpha, t, x, &mut work, &mut out).unwrap();
+                out.push(nrtl_gibbs_excess(&tau, &alpha, t, x).unwrap());
+            }
+            2 => {
+                uniquac_ln_gamma(&r, &q, &tau, t, x, &mut work, &mut out).unwrap();
+                out.push(uniquac_gibbs_excess(&r, &q, &tau, t, x).unwrap());
+            }
+            3 | 4 => {
+                let nu = conv::<T>(if reverse {
+                    &[2.0, 0.0, 0.0, 1.0]
+                } else {
+                    &[1.0, 0.0, 0.0, 2.0]
+                });
+                let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
+                if id == 3 {
+                    pair!(unifac_ln_gamma, unifac_gibbs_excess; &groups, &tau, t, x, &mut work);
+                } else {
+                    pair!(unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess; &groups, &tau, t, x, &mut work);
                 }
             }
+            5 => {
+                pair!(regular_ln_gamma, regular_gibbs_excess; &v, &delta, t, x);
+            }
+            6 => {
+                pair!(regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess; &v, &delta, t, x);
+            }
+            _ => {
+                let (a, b) = if ideal {
+                    (0.0, 0.0)
+                } else if reverse {
+                    (1.125, 0.75)
+                } else {
+                    (0.75, 1.125)
+                };
+                let (a, b) = (T::from_f64(a), T::from_f64(b));
+                let f = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
+                out = if id == 7 {
+                    margules_ln_gamma(a, b, f)
+                } else {
+                    van_laar_ln_gamma(a, b, f)
+                }
+                .unwrap()
+                .to_vec();
+                out.push(
+                    if id == 7 {
+                        margules_gibbs_excess(a, b, f)
+                    } else {
+                        van_laar_gibbs_excess(a, b, f)
+                    }
+                    .unwrap(),
+                );
+            }
         }
-        5 => {
-            regular_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
-            regular_gibbs_excess(&v, &delta, t, x).unwrap()
-        }
-        6 => {
-            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
-            regular_flory_huggins_gibbs_excess(&v, &delta, t, x).unwrap()
-        }
-        _ => return binary_model(id, x, reverse, ideal),
-    };
-    out.push(g);
+    }
     out
 }
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
@@ -713,48 +709,48 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
         "{actual:e} != {expected:e}; bound {bound:e}"
     );
 }
-fn invariants<T: Float>() {
-    let eps = T::EPSILON.to_f64();
+// Shared assertions keep each property at its declared key bound (or the tighter 16-eps floor).
+fn compare<T: Float>(a: &[T], b: &[T], k: f64) {
+    assert_eq!(a.len(), b.len());
+    for (a, b) in a.iter().zip(b) {
+        close(a.to_f64(), b.to_f64(), T::EPSILON.to_f64(), k);
+    }
+}
+fn properties<T: Float>() {
     for id in 0..9 {
         let k = [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id];
-        for amount in [0.1875, 0.34375, 0.71875] {
-            let x = conv::<T>(&[amount, 1.0 - amount]);
-            let y = model(id, &x, T::from_f64(323.0), false, false, false);
-            let doubled: Vec<T> = x.iter().map(|v| T::from_f64(v.to_f64() * 2.0)).collect();
-            let z = model(id, &doubled, T::from_f64(323.0), false, false, false);
-            for (a, b) in y.iter().zip(z) {
-                assert_eq!(
-                    a.to_f64().to_bits(),
-                    b.to_f64().to_bits(),
-                    "scale model {id}"
+        for x in [0.1875, 0.34375, 0.71875, 0.0, 1.0, 1e-25, 1.0 - 1e-15] {
+            let amounts = conv::<T>(&[x, 1.0 - x]);
+            let y = model(id, &amounts, false, false, false);
+            assert!(y.iter().all(|v| v.to_f64().is_finite()));
+            let scaled = model(
+                id,
+                &conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]),
+                false,
+                false,
+                false,
+            );
+            assert_eq!(y, scaled, "doubling model {id}");
+            let p = model(id, &[amounts[1], amounts[0]], true, false, false);
+            compare(&y, &[p[1], p[0], p[2]], k);
+            if [0, 1, 2, 5, 6, 7, 8].contains(&id) {
+                compare(
+                    &model(id, &amounts, false, true, false),
+                    &conv::<T>(&[0.0; 3]),
+                    k,
                 );
             }
-            let perm = model(id, &[x[1], x[0]], T::from_f64(323.0), true, false, false);
-            for (a, b) in y.iter().zip([perm[1], perm[0], perm[2]]) {
-                close(a.to_f64(), b.to_f64(), eps, k);
-            }
-            if [0, 1, 2, 5, 6, 7, 8].contains(&id) {
-                for value in model(id, &x, T::from_f64(323.0), false, true, false) {
-                    close(value.to_f64(), 0.0, eps, k);
-                }
-            }
-        }
-        for x in [[0.0, 1.0], [1.0, 0.0], [1e-25, 1.0], [1.0, 1e-25]] {
-            let y = model(id, &conv::<T>(&x), T::from_f64(323.0), false, false, false);
-            assert!(y.iter().all(|v| v.to_f64().is_finite()));
-            if x[0] == 0.0 || x[1] == 0.0 {
-                let present = usize::from(x[1] != 0.0);
-                close(y[present].to_f64(), 0.0, eps, k);
-                close(y[2].to_f64(), 0.0, eps, k);
+            if x == 0.0 || x == 1.0 {
+                compare(&[y[usize::from(x == 0.0)], y[2]], &conv::<T>(&[0.0; 2]), k);
             }
         }
     }
 }
 #[test]
-// Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then the model identities hold.
+// Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then model identities hold.
 fn fresh_model_scale_permutation_pure_and_ideal_limits() {
-    invariants::<f64>();
-    invariants::<f32>();
+    properties::<f64>();
+    properties::<f32>();
 }
 #[test]
 // Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
@@ -762,8 +758,8 @@ fn fresh_gibbs_duhem_with_step_refinement() {
     for id in 0..9 {
         for x in [0.21875, 0.40625, 0.6875] {
             let residual = |h: f64| {
-                let plus = model(id, &[x + h, 1.0 - x - h], 331.0, false, false, false);
-                let minus = model(id, &[x - h, 1.0 - x + h], 331.0, false, false, false);
+                let plus = model(id, &[x + h, 1.0 - x - h], false, false, false);
+                let minus = model(id, &[x - h, 1.0 - x + h], false, false, false);
                 (x * (plus[0] - minus[0]) + (1.0 - x) * (plus[1] - minus[1])) / (2.0 * h)
             };
             let (coarse, fine) = (residual(0.001), residual(0.0005));
@@ -784,18 +780,11 @@ fn matrix_properties<T: Float>() {
         let k = 16.0;
         for x in [0.21875, 0.40625, 0.6875] {
             let amounts = conv::<T>(&[x, 1.0 - x]);
-            let d = model(id, &amounts, T::from_f64(331.0), false, false, true);
+            let d = model(id, &amounts, false, false, true);
             close(d[1].to_f64(), d[2].to_f64(), eps, k);
-            let perm = model(
-                id,
-                &[amounts[1], amounts[0]],
-                T::from_f64(331.0),
-                true,
-                false,
-                true,
-            );
+            let perm = model(id, &[amounts[1], amounts[0]], true, false, true);
             let doubled = conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]);
-            let scaled = model(id, &doubled, T::from_f64(331.0), false, false, true);
+            let scaled = model(id, &doubled, false, false, true);
             for i in 0..4 {
                 close(d[i].to_f64(), perm[3 - i].to_f64(), eps, k);
                 assert_eq!(d[i].to_f64().to_bits(), scaled[i].to_f64().to_bits());
@@ -814,7 +803,7 @@ fn matrix_properties<T: Float>() {
                     k,
                 );
             }
-            for value in model(id, &amounts, T::from_f64(331.0), false, true, true) {
+            for value in model(id, &amounts, false, true, true) {
                 close(value.to_f64(), 0.0, eps, k);
             }
             // Independent activity differences use f64 to avoid differentiating rounded f32 outputs.
@@ -824,8 +813,8 @@ fn matrix_properties<T: Float>() {
                 let mut minus = plus;
                 plus[j] += h;
                 minus[j] -= h;
-                let p = model(id, &plus, 331.0, false, false, false);
-                let m = model(id, &minus, 331.0, false, false, false);
+                let p = model(id, &plus, false, false, false);
+                let m = model(id, &minus, false, false, false);
                 for i in 0..2 {
                     close(
                         (p[i] - m[i]) / (2.0 * h),
@@ -1335,8 +1324,8 @@ fn model_f32_rounds_once_near_zero() {
             [1.0, f32::from_bits(1)],
             [f32::from_bits(1), 1.0],
         ] {
-            let single = model(id, &x, 323.0_f32, false, false, false);
-            let double = model(id, &x.map(f64::from), 323.0_f64, false, false, false);
+            let single = model(id, &x, false, false, false);
+            let double = model(id, &x.map(f64::from), false, false, false);
             for (a, b) in single.iter().zip(double) {
                 assert_eq!(a.to_bits(), f32::from_f64(b).to_bits(), "model {id}");
             }
