@@ -1,0 +1,61 @@
+# Platform wheels of the Python package pyrmactivity (C library inside, ctypes).
+# This workflow builds and tests the wheels and uploads them as an artifact. It publishes
+# nothing and uses no secret: the owner uploads to PyPI by hand.
+name: wheels
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    name: wheels ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04 # Linux x86_64, manylinux and musllinux
+            archs: x86_64
+          - os: ubuntu-24.04-arm # Linux aarch64, manylinux and musllinux
+            archs: aarch64
+          - os: macos-13 # macOS x86_64
+            archs: x86_64
+          - os: macos-14 # macOS arm64
+            archs: arm64
+          - os: windows-2022 # Windows AMD64
+            archs: AMD64
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Replay references for the test command
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          mkdir -p wheel-test
+          cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results > wheel-test/fixture_results.tsv
+      - uses: pypa/cibuildwheel@faf86a6ed7efa889faf6996aa23820831055001a # v2.23.3
+        with:
+          package-dir: python
+          output-dir: wheelhouse
+        env:
+          CIBW_ARCHS: ${{ matrix.archs }}
+          # One py3-none-<platform> wheel serves every Python 3.10+; build it once.
+          CIBW_BUILD: "cp312-*"
+          CIBW_BEFORE_ALL_LINUX: >-
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1
+          CIBW_BEFORE_ALL_MACOS: rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+          CIBW_BEFORE_ALL_WINDOWS: rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+          CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH"
+          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11.0
+          CIBW_TEST_REQUIRES: pytest
+          # The replay test of python/tests/test_replay.py against the installed wheel.
+          CIBW_TEST_ENVIRONMENT: RICEMATH_ACTIVITY_RESULTS={project}/wheel-test/fixture_results.tsv
+          CIBW_TEST_COMMAND: >-
+            python -m pytest -q -p no:cacheprovider --import-mode=importlib
+            {project}/python/tests/test_replay.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.archs }}
+          path: wheelhouse/*.whl
