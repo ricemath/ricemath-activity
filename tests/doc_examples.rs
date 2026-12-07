@@ -371,3 +371,26 @@ fn bubble_dew_pressure_modified_raoult_block_1() -> Result<(), ricemath_activity
     }
     Ok::<(), ricemath_activity::Error>(())
 }
+
+// Given the VLE public docs, when read, then accepted and rejected infinity callback outcomes are stated.
+#[test]
+fn vle_docs_state_callback_infinity_limits() {
+    let vle = include_str!("../src/vle.rs");
+    assert!(vle.contains("`ln_gamma` of negative infinity is accepted"));
+    assert!(vle.contains("`ln_gamma` of positive infinity is accepted"));
+}
+
+// Given shared items and release summaries, when read, then metadata and scope statements are honest.
+#[test]
+fn shared_items_and_release_scope_are_documented() {
+    let lib = include_str!("../src/lib.rs");
+    assert!(lib.contains("`read: none`") && lib.contains("`locator: missing`"));
+    assert!(lib.contains("Not included: parameter tables"));
+    let float = include_str!("../src/float.rs");
+    let error = include_str!("../src/error.rs");
+    for file in [float, error] {
+        assert!(file.contains("Precision: not applicable") && file.contains("# Examples"));
+    }
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("module-qualified derivative functions"));
+}
