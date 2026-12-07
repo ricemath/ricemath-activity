@@ -1478,7 +1478,6 @@ fn binary_sign_and_endpoint_rules<T: Float>() {
     }
 }
 
-
 #[test]
 // Given fresh asymmetric inputs, when amounts double and components permute, then every model call follows.
 fn fresh_doubling_and_component_permutation_all_models() {
