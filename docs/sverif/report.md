@@ -356,8 +356,6 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   perturbation/acceptance checks (0.46 s), and all 43 core doctests pass.
 - Gate: pending final execution with the requested local temporary/cache folders.
 
-SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
-
 ## R3-4: binding version and error coverage (SVERIF-FIX-R3-4-BINDING-CONTRACTS)
 
 Tests only. New tests and the command that runs each:
@@ -374,3 +372,5 @@ Variants with no public trigger, classified by reading the code and not by an un
 - NullPointer is reachable in C (tested above); ctypes passes Python objects and builds its own pointers, and wasm boundary codes 4 to 6 come from the same C encoding, so neither has a public null trigger.
 
 D1.15 stays SKIPPED for Perl, Excel, MATLAB and ctypes runtime version equality; the grade stays B.
+
+SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
