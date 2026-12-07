@@ -5,3 +5,4 @@ close passing findings, keep failing ones ignored, set new grade line, rewrite f
 - 47 sverif tests pass, 0 ignored; checking R3-1/R3-5 evidence for table rows
 - added ignored failing test F4 interaction_new_rejects_a_dimension_whose_square_overflows
 - F4 confirmed (panic debug+release). Next: report table/findings, followups R4, artifact tests
+- report updated (grade C), followups R4-1..6 written; next: artifact tests R3->R4, run tests, gate
