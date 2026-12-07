@@ -35,9 +35,13 @@ def wheel_names() -> list[str]:
 def test_installed_wheel_uses_the_pyo3_module() -> None:
     """Given the installed wheel, when imported, then the compiled _native_pyo3 is in use."""
     pyo3 = importlib.import_module("pyrmactivity._native_pyo3")
-    assert "/wheel-venv/" in str(Path(pyo3.__file__).as_posix())
-    assert isinstance(pyo3.__spec__.loader, importlib.machinery.ExtensionFileLoader)
-    assert Path(pyo3.__file__).name.startswith("_native_pyo3.abi3.")
+    location = pyo3.__file__
+    spec = pyo3.__spec__
+    assert location is not None
+    assert spec is not None
+    assert "/wheel-venv/" in Path(location).as_posix()
+    assert isinstance(spec.loader, importlib.machinery.ExtensionFileLoader)
+    assert Path(location).name.startswith("_native_pyo3.abi3.")
     for name, _ in _functions.ALL_FUNCTIONS:
         for suffix in ("", "_f32"):
             function = getattr(activity, name + suffix)
@@ -52,7 +56,10 @@ def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
     assert any(n.startswith("pyrmactivity/_native_pyo3.abi3.") for n in names), names
     for file in CTYPES_LAYER:
         assert f"pyrmactivity/{file}" in names, f"wheel has no pyrmactivity/{file}"
-    assert any(n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n for n in names)
+    assert any(
+        n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n
+        for n in names
+    )
     assert "pyrmactivity/_lib/ricemath_activity.h" in names
 
 
