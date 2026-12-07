@@ -660,3 +660,107 @@ fn fresh_route_s_f64() {
 fn fresh_route_s_f32() {
     replay_fresh_s::<f32>();
 }
+
+fn derivative_contracts<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let alpha = conv::<T>(&[0.0; 4]);
+    let geometry = conv::<T>(&[1.0, 1.0]);
+    let delta = conv::<T>(&[100.0, 100.0]);
+    let t = T::from_f64(317.0);
+    // Include zero amounts as well as an unnormalized interior composition.
+    for source in [[0.0, 1.0], [3.0, 7.0], [1.0, 0.0]] {
+        let x = conv::<T>(&source);
+        for out_len in [3, 4, 5] {
+            let mut out = vec![T::from_f64(f64::NAN); out_len];
+            for work_len in [NRTL_DN_WORK * 2 - 1, NRTL_DN_WORK * 2] {
+                let result = nrtl_ln_gamma_dn(
+                    &interaction,
+                    &alpha,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < NRTL_DN_WORK * 2 {
+                    invalid_named(result, "work", "nrtl derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "nrtl derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                }
+            }
+            for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
+                let result = uniquac_ln_gamma_dn(
+                    &geometry,
+                    &geometry,
+                    &interaction,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < UNIQUAC_DN_WORK * 2 {
+                    invalid_named(result, "work", "uniquac derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "uniquac derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                }
+            }
+            for result in [
+                regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out),
+                regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out),
+            ] {
+                if out_len == 4 {
+                    result.unwrap();
+                    assert!(out.iter().all(|v| v.to_f64() == 0.0));
+                } else {
+                    invalid_named(result, "out", "regular derivative matrix dimensions");
+                }
+            }
+        }
+    }
+    let zero = T::from_f64(0.0);
+    for fraction in [0.0, 0.3125, 1.0] {
+        let x = T::from_f64(fraction);
+        let margules: [T; 2] = margules_ln_gamma_dx(zero, zero, x).unwrap();
+        let van_laar: [T; 2] = van_laar_ln_gamma_dx(zero, zero, x).unwrap();
+        assert!(margules.iter().chain(&van_laar).all(|v| v.to_f64() == 0.0));
+        let m: T = margules_stability(zero, zero, x).unwrap();
+        let v: T = van_laar_stability(zero, zero, x).unwrap();
+        assert_eq!(m.to_f64(), 1.0);
+        assert_eq!(v.to_f64(), 1.0);
+    }
+}
+
+#[test]
+// Given valid or boundary slices, when derivative APIs run, then dimensions and work rules hold.
+fn derivative_api_and_slice_contracts() {
+    derivative_contracts::<f64>();
+    derivative_contracts::<f32>();
+}
+
+#[test]
+// Given the public shared API, when imported, then constants, types and version remain available.
+fn shared_api_constants_and_version() {
+    use ricemath_activity::{
+        DEW_STEPS, GAS_CONSTANT, NRTL_WORK, UNIQUAC_WORK, VERSION, WILSON_WORK,
+    };
+    let r: f64 = GAS_CONSTANT;
+    assert!(r.is_finite() && r > 0.0);
+    let work: [usize; 4] = [WILSON_WORK, NRTL_WORK, UNIQUAC_WORK, unifac_work_len(2, 3)];
+    assert_eq!(work, [1, 2, 1, 11]);
+    let steps: u32 = DEW_STEPS;
+    assert_eq!(steps, 200);
+    let version: &str = VERSION;
+    assert_eq!(version, env!("CARGO_PKG_VERSION"));
+}
