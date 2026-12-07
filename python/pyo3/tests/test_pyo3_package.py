@@ -65,7 +65,7 @@ def test_pyo3_manifest_is_pinned_and_linted() -> None:
 
 
 def test_pyo3_module_imports_and_error_classes_equal_ctypes_error_classes() -> None:
-    """Given both layers, the module name is right and each class has the same name, bases, status."""
+    """Given both layers, the module imports and the classes match by name, bases, status."""
     assert _native_pyo3.__name__ == "pyrmactivity._native_pyo3"
     assert list(map(_signature, _native_pyo3.ERRORS)) == list(map(_signature, _errors.ERRORS))
     for status, cls in enumerate(_errors.ERRORS):
