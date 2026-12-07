@@ -1457,3 +1457,13 @@ ok 15 - Given malformed packed ranges, when called, then Excel NUM names the rej
 # duration_ms 2916.455659
 
 == Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90192-c2343413254c42ea903101f09923c6bc/demand-6f54067383574f52beb34eeb0f0ee831-20261206-222042/work/excel-xll/src/xll.c.
+77984 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90192-c2343413254c42ea903101f09923c6bc/demand-6f54067383574f52beb34eeb0f0ee831-20261206-222042/work/excel-xll/tests/harness.c.
