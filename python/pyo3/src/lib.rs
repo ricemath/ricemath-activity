@@ -39,7 +39,7 @@ struct Fault {
     /// The core reason text.
     reason: String,
     /// The found value (the number of steps of `not_converged`), when present.
-    found: Option<f64>,
+    found: Option<u64>,
 }
 
 /// Returns the fault that the C library records for a crate error with no parameter position.
@@ -58,7 +58,7 @@ fn fault_of(e: &Error) -> Fault {
         },
         Error::NotConverged { steps } => Fault {
             status: NOT_CONVERGED,
-            found: Some(f64::from(steps)),
+            found: Some(u64::from(steps)),
             ..Fault::default()
         },
         _ => Fault {
@@ -135,7 +135,7 @@ fn raise_status(
     status: i32,
     field: String,
     reason: String,
-    found: Option<f64>,
+    found: Option<u64>,
 ) -> PyResult<()> {
     let fault = Fault {
         status,

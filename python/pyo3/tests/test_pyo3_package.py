@@ -40,7 +40,7 @@ def _fields(error: BaseException) -> dict[str, object]:
     return {key: value for key, value in vars(error).items() if not key.startswith("_")}
 
 
-def _ctypes_error(status: int, field: str, reason: str, found: float | None) -> BaseException:
+def _ctypes_error(status: int, field: str, reason: str, found: int | None) -> BaseException:
     """Return the exception that the ctypes layer raises for a C status and its details."""
     detail = _native.Detail()
     detail.field, detail.reason = field.encode(), reason.encode()
@@ -51,7 +51,7 @@ def _ctypes_error(status: int, field: str, reason: str, found: float | None) -> 
     return caught.value
 
 
-def _pyo3_error(status: int, field: str, reason: str, found: float | None) -> BaseException:
+def _pyo3_error(status: int, field: str, reason: str, found: int | None) -> BaseException:
     """Return the exception that the pyo3 module raises for a C status and its details."""
     with pytest.raises(_native_pyo3.ActivityError) as caught:
         _native_pyo3.raise_status(status, field, reason, found)
@@ -105,13 +105,13 @@ def test_pyo3_error_classes_equal_ctypes_error_classes() -> None:
     }
 
 
-@pytest.mark.parametrize("found", [None, 7.0])
+@pytest.mark.parametrize("found", [None, 7])
 @pytest.mark.parametrize("position", [0, 1, 3])
 @pytest.mark.parametrize("kind", range(1, 7))
 def test_each_status_maps_to_the_same_error_class(
     kind: int,
     position: int,
-    found: float | None,
+    found: int | None,
 ) -> None:
     """Given a C status, both layers raise the same class with the same fields."""
     status = kind + 256 * position
@@ -127,9 +127,9 @@ def test_each_status_maps_to_the_same_error_class(
 @pytest.mark.parametrize(
     ("variant", "cls", "found"),
     [("invalid_input", "InvalidInputError", None), ("no_value", "NoValueError", None)]
-    + [("not_converged", "NotConvergedError", 3.0)],
+    + [("not_converged", "NotConvergedError", 3)],
 )
-def test_crate_errors_raise_the_ctypes_class(variant: str, cls: str, found: float | None) -> None:
+def test_crate_errors_raise_the_ctypes_class(variant: str, cls: str, found: int | None) -> None:
     """Given a crate error, the pyo3 class is the ctypes class of the same C status."""
     with pytest.raises(_native_pyo3.ActivityError) as caught:
         _native_pyo3.raise_core_error(variant)
@@ -144,5 +144,7 @@ def test_pyo3_source_has_no_unsafe_and_no_numpy() -> None:
     """Given the pyo3 source and manifest, there is no unsafe block and no numpy."""
     for path in sorted((PACKAGE / "src").rglob("*.rs")):
         assert not re.search(r"\bunsafe\b", path.read_text(encoding="utf-8")), path
-    for name in ("Cargo.toml", "Cargo.lock"):
-        assert "numpy" not in (PACKAGE / name).read_text(encoding="utf-8")
+    manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text(encoding="utf-8"))
+    assert not [name for name in manifest["dependencies"] if "numpy" in name]
+    lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text(encoding="utf-8"))
+    assert not [p["name"] for p in lock["package"] if "numpy" in p["name"]]
