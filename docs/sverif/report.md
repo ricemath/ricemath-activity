@@ -1,8 +1,8 @@
 # SVERIF report: check of release 0.1 against docs/sverif/dod.md
 
-Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06. Grade: B.
+Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07. Grade: C (F4).
 
-Current disposition: Recheck 2 below supersedes historical run counts and gate outcomes.
+Current disposition: Recheck 3 at the end supersedes Recheck 2, which supersedes historical run counts and gate outcomes.
 
 ## Summary
 
@@ -38,6 +38,12 @@ Current disposition: Recheck 2 below supersedes historical run counts and gate o
   Test `vle_nonfinite_inputs_and_callback_outcomes` in `tests/sverif.rs` pins it (not ignored). The passing callback test closes the behavior check; the missing public explanation remains in F3.
 - F3 (open, grade B): the public item audit below identifies missing item-level citation metadata and
   units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
+  Recheck 3: R3-5 closes D6.4 and D6.6; D6.1, D6.3 and D6.5 stay partial (see table).
+- F4 (open, grade C): `Interaction::new` computes `n * n` with no overflow check (src/interaction.rs:38). For
+  n = usize::MAX and a one-entry table the call panics (debug: multiply overflow at line 38; release: the
+  product wraps to 1, the length check passes, and `idx % (n + 1)` panics at line 41) instead of returning
+  InvalidInput. Found by R3-1 (its test comment), confirmed by the ignored failing test
+  `interaction_new_rejects_a_dimension_whose_square_overflows`. Code not fixed in this row.
 
 ## Tools
 
@@ -48,7 +54,7 @@ Current disposition: Recheck 2 below supersedes historical run counts and gate o
 
 ## Ignored tests
 
-None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
+One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_overflows` in tests/sverif.rs. `cargo test --offline --test sverif -- --ignored` runs 1 test and it fails.
 
 ## Statements
 
@@ -89,25 +95,25 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.14 | yes | `tools/sverif/fresh_points.py::checked_route_s` recomputes independent S at 250 digits for all 120 fresh inputs and rejects O/S discrepancies before rounding: 1e-40*scale for M, 1e-30*scale for V inverse round trips. `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` replay all 230 S values; see follow-up below. |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | yes | Both-width positional caller tests and vle_nonfinite_inputs_and_callback_outcomes pass. D3.1 covers caller nonfinites; D3.19 covers callback nonfinite outputs. Accepted infinite callback limits in F2 return finite outputs and do not violate D3.19. |
-| D3.2 | SKIPPED | Reason: zero_negative_geometry_and_nonnegative_domains and composition_domains_and_strong_interaction_edges cover t/x/r/q/v/psat/delta/alpha domains. Fresh binary sign-domain coverage is omitted to meet the line budget; base fixture replay remains. |
-| D3.3 | SKIPPED | Reason: composition_domains_and_strong_interaction_edges checks overflowing f64 sums. A signed-zero/subnormal/MAX matrix for every scalar and constructor field is not implemented. |
+| D3.2 | yes | R3-1 binary_sign_rules_and_pure_endpoints_both_widths: van Laar zero, opposite-sign and -0.0 parameters give InvalidInput a21 before the x1 check; Margules accepts every sign; both widths. Multicomponent domains: zero_negative_geometry_and_nonnegative_domains. |
+| D3.3 | SKIPPED | Reason: R3-1 constructor_dimensions_indices_and_counts_both_widths accepts -0.0, 1e30 and the f32 subnormal in constructor fields and composition_domains_and_strong_interaction_edges checks overflowing sums; a full signed-zero/subnormal/MAX matrix over every scalar and constructor field is still not implemented. |
 | D3.4 | yes | composition_domains_and_strong_interaction_edges: empty/zero/negative/overflowing sums and n=1 Wilson; fresh_model_scale_and_pure_limits: unnormalized amounts in seven multicomponent models, both widths. |
-| D3.5 | SKIPPED | Reason: fresh_model_scale_and_pure_limits checks finite pure/zero-fraction activity and Gibbs in seven multicomponent models, both widths. Fresh binary and derivative endpoint limits and independent O limits remain unchecked. |
+| D3.5 | partial | Binary endpoints: fresh_binary_endpoints_exchange_and_zero_parameter_identities and binary_sign_rules_and_pure_endpoints_both_widths; derivative endpoints: fresh_binary_derivative_identities; multicomponent pure limits: fresh_model_scale_and_pure_limits; both widths. Independent O endpoint rows are not in fresh_points.tsv. |
 | D3.6 | yes | yes (partial): short composition gives InvalidInput; work and out lengths covered by the base fixture error rows replayed in base_fixtures_through_the_dispatcher |
-| D3.7 | partial | All four coefficient tables, every position, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; other constructor boundaries remain unchecked here |
-| D3.8 | partial | All r/q/nu positions, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; integer/index/count boundaries remain unchecked here |
+| D3.7 | no | constructors_reject_each_nonfinite_field_position and R3-1 constructor_dimensions_indices_and_counts_both_widths: n=0, wrong a/b/e/f lengths, nonzero diagonal and nonfinite entries are named; n=1, -0.0 and 1e30 accepted; both widths. Fails for n whose square overflows: panic, see F4 (ignored test interaction_new_rejects_a_dimension_whose_square_overflows). |
+| D3.8 | yes | constructors_reject_each_nonfinite_field_position and R3-1 constructor_dimensions_indices_and_counts_both_widths: Groups n=0, m=0, empty/zero/-0.0 r and q, main index out of range or missing, missing/zero/negative/non-whole nu counts are named; subnormal r, absent subgroup and whole counts accepted; both widths. |
 | D3.9 | yes | composition_domains_and_strong_interaction_edges: tau=4,6, alpha=0 and positive asymmetric alpha; activity and Gibbs succeed. base_fixtures_through_the_dispatcher supplies route O evidence. |
 | D3.10 | yes | composition_domains_and_strong_interaction_edges: ln Lambda=-6,-4 succeeds; 1000 overflows with interior and zero amount; activity and Gibbs return NoValue. |
 | D3.11 | yes | composition_domains_and_strong_interaction_edges: r=20 against 1 at zero/interior fractions, activity/Gibbs finite or NoValue on exponential overflow; base_fixtures_through_the_dispatcher checks O bounds. |
 | D3.12 | yes | unifac_unused_subgroup_and_shared_residual: unused third subgroup, one/two main groups, a/b/f inputs at two temperatures, independent combinatorial subtraction. |
-| D3.13 | SKIPPED | Reason: Fresh binary sign-rule boundaries are not checked by this compact suite; base_fixtures_through_the_dispatcher retains generated binary edge/error rows. |
-| D3.14 | SKIPPED | Reason: regular_equal_delta_entropy_and_inverse_temperature checks equal delta and unequal volumes; adjacent representable binary fractions outside [0,1] are not checked here. |
+| D3.13 | yes | R3-1 binary_sign_rules_and_pure_endpoints_both_widths: van Laar sign rule boundaries (0 against 1, 1 against -1, -0.0 against 0) and their precedence over x1, both widths. |
+| D3.14 | yes | R3-1 binary_sign_rules_and_pure_endpoints_both_widths: next representable values outside [0, 1] in the type under test give InvalidInput x1 for Margules and van Laar activity and Gibbs; the smallest subnormal and 1 - eps succeed; both widths. |
 | D3.15 | yes | fresh_azeotrope_closure_and_residuals: symmetric Margules azeotrope at x1 = 0.5 (bubble y = x, dew = bubble), both widths, exact zeros at a pure end. |
 | D3.16 | yes | dew_requires_composition_convergence_and_propagates_errors: pressure stays constant while liquid fractions alternate; requires all 200 callbacks and NotConverged{steps:200}. Convergent cases: vle_fresh_round_trips_means_and_scaling. |
 | D3.17 | yes | composition_domains_and_strong_interaction_edges reaches named InvalidInput and NoValue; dew_requires_composition_convergence_and_propagates_errors reaches NotConverged with actual callback count equal to DEW_STEPS. |
-| D3.18 | SKIPPED | Reason: paired_invalid_arguments_preserve_signature_order tests first-invalid precedence for activity/Gibbs, VLE and constructors plus x/work/out order. Paired-invalid cases for all derivative and UNIFAC signatures remain unchecked. |
+| D3.18 | yes | paired_invalid_arguments_preserve_signature_order (activity/Gibbs, VLE, constructors, x/work/out) and R3-1 paired_invalid_derivative_and_unifac_precedence (derivative and UNIFAC signatures) name the first invalid argument in signature order. |
 | D3.19 | yes | dew_requires_composition_convergence_and_propagates_errors propagates all three callback Error variants unchanged through bubble/dew; vle_nonfinite_inputs_and_callback_outcomes checks both widths and all nonfinite callback positions, including finite-output exceptions F2. |
-| D3.20 | SKIPPED | Reason: dew_requires_composition_convergence_and_propagates_errors checks f32 pressure overflow with f64 success. Fresh once-rounded bit comparisons for all M/A/V calls are not implemented in this compact suite. |
+| D3.20 | partial | R3-1 f32_outputs_round_once_from_promoted_f64: f32 Margules and van Laar activity and Gibbs bits equal the once-rounded f64 result for 36 parameter pairs at 6 fractions; regular narrowing overflow gives NoValue; dew f32 overflow checked. Multicomponent A and V calls are not bit-compared. |
 | D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
 | D4.2 | yes | fresh_gibbs_duhem_with_step_refinement: fresh asymmetric binary compositions dispatched with existing generated parameter cases; central differences at h=1e-3 and h/2, O(h^2) estimate and Richardson residual <2e-7. Only f64 activity differences are taken. |
 | D4.3 | yes | fresh_doubling_and_component_permutation_all_models, fresh_unifac_doubling_and_group_permutation, fresh_vle_doubling_and_permutation: doubling of every amount-based Wilson/NRTL/UNIQUAC/regular/Flory-Huggins/UNIFAC/Dortmund activity, gE and derivative-matrix call and of bubble/dew calls, both widths, 32 eps (1024 eps for VLE). Binary models take a fraction, not amounts. |
@@ -146,10 +152,10 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D5.18 | absent | grep -i pyo3 over the repository finds only docs/sverif files: no pyo3 surface is present; recorded without a defect grade |
 | D6.1 | partial | Read all public numerical function/type/constant docs and shared methods; explicit shared-item gaps listed in Documentation audit |
 | D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
-| D6.3 | gaps | Documentation audit: model specs have read:none/locator:missing citations, but item-level citation metadata is absent; shared items also listed |
-| D6.4 | gaps | Recheck read: src/lib.rs and src/float.rs describe f64 computation and final rounding globally, but Float/Error/shared constants and individual numerical item docs do not each state a policy or not-applicable classification. F3 remains open. |
-| D6.5 | partial | Numerical functions, Interaction and Groups methods have rustdoc examples; check_fn_docs.py passes; the gate executes 43 core doctests successfully. Float methods, Error fields and shared constants lack an explicit associated example for every item. Passing doctests alone cannot prove full item coverage; F3 remains open. |
-| D6.6 | partial | README.md states caller parameters/no published tables and ideal-vapor modified Raoult; PLAN.md Scope cuts lists exclusions. src/lib.rs still says every function is root-reexported although derivative APIs are module-qualified, and README C summary still says 18 model functions. Current additions need an explicit scope inventory; F3 remains open. |
+| D6.3 | partial | R3-5: src/lib.rs states that the model specs cite with read: none / locator: missing and that shared items cite none; Error and Float docs carry their own Source line. Other public items (constants, Interaction, Groups methods, model functions) carry no item-level Source line. F3 stays open. |
+| D6.4 | yes | R3-5: src/lib.rs states f64 computation and one final rounding for the formulas and not-applicable for shared types and constants; Error and Float docs state Precision: not applicable. |
+| D6.5 | partial | R3-5 adds compiling examples for Error and Float (doctests pass in the gate). GAS_CONSTANT and VERSION (src/lib.rs:107-112) and NRTL_WORK (src/nrtl.rs:24-29) have no associated example. F3 stays open. |
+| D6.6 | yes | R3-5: src/lib.rs names root re-exports, module-only derivative functions, the unpublished bindings and the exclusions; README C summary states no bubble/dew and no derivative functions in C. |
 | D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
 | D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
 | D7.3 | yes | R3-6: tests/sverif.rs reference_routes_never_call_the_crate reads all 7 Python files of tools/oracle and tools/sverif: imports only the standard library, mpmath, numpy, formulas and gen_fixtures; no crate, ctypes, cffi, subprocess, cargo or target path (0.01 s). Mutants route_audit_rejects_a_crate_call and route_audit_rejects_a_foreign_import fail as required |
@@ -157,7 +163,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D7.5 | partial | R3-6: tests/replay_guard.rs sweeps all 20 fixture keys in both widths: +0.5 bound accepted, +2 bounds rejected, exact-zero fraction rows (448 per width, all 20 keys) rejected at 2 bounds and kept exact (scale 0) inside; wrong error variant and value-for-error rejected for all 20 keys; reversed outputs rejected for all 11 multi-output keys. No bound or k factor changed. The agree/close property assertions reject swaps, NaN and 2-bound values. Reason: the private replay loops of the four derivative test files are not mutation-swept |
 | D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
 | D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 2.30 s; each has a matching wrong-behavior mutant that fails |
-| D7.8 | SKIPPED | Reason: final gate execution is pending in Recheck 2; historical gate failures are not passes. |
+| D7.8 | yes | Recheck 3: `bash tools/gate.sh` exits 0 with last line GATE GREEN (TMPDIR outside the checkout; see Recheck 3 for the in-checkout TMPDIR Octave limit). |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
 
@@ -391,4 +397,29 @@ Variants with no public trigger, classified by reading the code and not by an un
 
 D1.15 stays SKIPPED for Perl, Excel, MATLAB and ctypes runtime version equality; the grade stays B.
 
-SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
+
+## Recheck 3 (SVERIF-4-RECHECK-3)
+
+Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07.
+
+- `cargo test --offline --test sverif` before this row: 47 passed, 0 failed, 0 ignored (3.41 s).
+  No fix row left an ignored test, so no `#[ignore]` was removed.
+- R3-1 added tests but did not update the table. Re-read and re-graded: D3.2, D3.8, D3.13, D3.14,
+  D3.18 now yes; D3.5 and D3.20 partial; D3.3 stays SKIPPED with its narrower reason; D3.7 is no (F4).
+- F4 is new, grade C: the R3-1 test notes an overflow of `n * n` in `Interaction::new`. The ignored test
+  `interaction_new_rejects_a_dimension_whose_square_overflows` fails in debug and in release builds
+  (`cargo test --offline [--release] --test sverif interaction_new_rejects -- --ignored`: 1 failed, panic at
+  src/interaction.rs:38 and :41). Code is not changed here.
+- R3-2, R3-3, R3-6 rows were already recorded by their rows and still pass. D2.10-D2.13 stay SKIPPED:
+  `grep -c 'dn\|stability' tools/sverif/fresh_points.py` prints 0, so the generator still writes no fresh
+  derivative O/S rows; the oracle interpreter with mpmath is available, so the reason is missing generator
+  scope, not a missing tool. Route X and cargo public-api stay SKIPPED (no permitted upstream text; tool absent).
+- R3-4 rows stay as written: D1.15 SKIPPED for Perl, Excel, MATLAB and ctypes runtime versions; D5.3/D5.8/D5.9 partial.
+- R3-5: D6.4 and D6.6 closed (yes); D6.1, D6.3, D6.5 partial. F3 stays open, grade B.
+- F1 stays open, grade B: D1.15, D2.10-D2.13, D3.3, D3.5, D3.20, D5 partial rows, D7.5.
+- Grade: C, the lowest open finding (F4). Follow-up rows: docs/sverif/followups.md (SVERIF-FIX-R4-1 to R4-6).
+- Gate: `bash tools/gate.sh` with a run-local XDG_CACHE_HOME exits 0, last line `GATE GREEN`. With TMPDIR also
+  inside the checkout (target/sverif-tmp) it exits 1 at the Octave `test_pkg` step: `out_dir must be outside
+  the source tree`. That is a limit of the temporary folder location, not a test failure.
+
+SVERIF: C 2026-12-07 4810cf4511854d6f910bc6c23a1bc17eb369760e
