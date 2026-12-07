@@ -151,8 +151,6 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
 
-SVERIF: B 2026-12-06 cbe8693a4391a1643066997e4ea3717526701da6
-
 ## SVERIF-FIX-1: positional and property evidence
 
 Given one NaN or either infinity among valid caller inputs, each fallible numerical function returns
