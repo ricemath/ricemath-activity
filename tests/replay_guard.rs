@@ -115,9 +115,7 @@ impl Oracle {
                         v[i] = r.o;
                     }
                     let b = bounds.entry(key_of(&r)).or_default();
-                    if b.len() <= i {
-                        b.resize(i + 1, 0.0);
-                    }
+                    b.resize(b.len().max(i + 1), 0.0);
                     b[i] = r.k * eps * r.scale;
                 }
                 (None, None) => panic!("{r:?}"),
@@ -151,9 +149,8 @@ const NAMES: [&str; 23] = [
 
 fn helper_accepts_the_oracle<T: Float>() -> (usize, usize) {
     let oracle = Oracle::new::<T>();
-    let mut keys: Vec<String> = common::rows::<T>().into_iter().map(|r| r.key).collect();
-    keys.sort();
-    keys.dedup();
+    let keys: std::collections::BTreeSet<String> =
+        common::rows::<T>().into_iter().map(|r| r.key).collect();
     let mut total = (0, 0);
     for key in &keys {
         let (rows, errors) =
@@ -250,31 +247,22 @@ fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
     })
 }
 
-/// Runs mutant `m` over every key with a row that `pick` selects, in under five seconds, and
+/// Runs mutant `m` over every key with a row that `pick` selects, in under 5 s, and
 /// checks that at least `min` keys exist and each is rejected exactly when `want_reject`.
 fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool, min: usize) {
     let start = std::time::Instant::now();
     let oracle = Oracle::new::<T>();
-    let mut keys: Vec<String> = common::rows::<T>()
+    let keys: std::collections::BTreeSet<String> = common::rows::<T>()
         .into_iter()
         .filter(pick)
         .map(|r| r.key)
         .collect();
-    keys.sort();
-    keys.dedup();
     let wrong: Vec<&String> = keys
         .iter()
         .filter(|k| rejected::<T>(&oracle, m, k) != want_reject)
         .collect();
-    assert!(
-        keys.len() >= min && wrong.is_empty(),
-        "{} keys, wrong: {wrong:?}",
-        keys.len()
-    );
-    assert!(
-        start.elapsed().as_secs_f64() < 5.0,
-        "sweep over five seconds"
-    );
+    assert!(keys.len() >= min && wrong.is_empty(), "{wrong:?}");
+    assert!(start.elapsed().as_secs_f64() < 5.0, "over 5 s");
 }
 
 const fn shift(factor: f64, zero_only: bool) -> Mutant {
