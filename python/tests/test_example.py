@@ -5,7 +5,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-import ricemath_activity as activity
+import pyrmactivity as activity
 
 ROOT = Path(__file__).resolve().parents[2]
 

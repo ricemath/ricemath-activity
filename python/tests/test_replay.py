@@ -7,8 +7,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import pyrmactivity as activity
 import pytest
-import ricemath_activity as activity
 
 # Stable wire order from wasm/src/lib.rs; integer positions are public call arguments.
 FUNCTIONS = (

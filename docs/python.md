@@ -2,8 +2,9 @@
 
 ## Status
 
-`ricemath_activity` is a Python 3.10+ package in `python/`. It is not published;
-there is no wheel. It uses only the Python standard library at runtime.
+`pyrmactivity` is a Python 3.10+ package in `python/`. Its PyPI name is
+`pyrmactivity`; each platform wheel (`py3-none-<platform>`) holds the C library and
+its header in `pyrmactivity/_lib/`. It uses only the Python standard library at runtime.
 All model and group parameters are caller inputs; no parameter database is included.
 
 ## Why ctypes
@@ -12,6 +13,22 @@ All model and group parameters are caller inputs; no parameter database is inclu
 results and stateless error details. No Python extension compiler or additional
 runtime package is needed. The checkout supplies the generated C header and Python
 signature file that the binding reads at import time; keep them with the package.
+An installed wheel holds its own copy of the header.
+
+## Install
+
+```sh
+pip install pyrmactivity
+```
+
+```python
+import pyrmactivity
+```
+
+A local wheel builds from the checkout with `python3 -m pip wheel --no-deps -w target/wheels ./python`;
+`python/setup.py` runs `cargo build --release --locked -p ricemath-activity-capi` and copies
+the library into the wheel. `.github/workflows/wheels.yml` builds the platform wheels and
+publishes nothing.
 
 ## Setup
 
@@ -22,19 +39,20 @@ nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-activity-ca
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-The loader defaults to the repository's `target/release/libricemath_activity_capi.so`
-on Linux, `libricemath_activity_capi.dylib` on macOS, or
-`ricemath_activity_capi.dll` on Windows. Set `RICEMATH_ACTIVITY_LIB` to an explicit
-shared-library path to override it. Set `PYTHONPATH=python` when running from the
+The loader tries, in order: `RICEMATH_ACTIVITY_LIB` (an explicit shared-library path,
+used alone when set); the bundled `_lib/` copy next to `_native.py` in an installed wheel;
+and the repository's `target/release/libricemath_activity_capi.so` on Linux,
+`libricemath_activity_capi.dylib` on macOS, or `ricemath_activity_capi.dll` on Windows.
+Set `PYTHONPATH=python` when running from the
 repository root, or add that directory to your Python import path.
-A load failure raises `LibraryNotFoundError`, with the explicit and default paths.
+A load failure raises `LibraryNotFoundError`, with the explicit, bundled and repository paths.
 
 ## API
 
 Unsuffixed numerical functions use f64 inputs and results. `_f32` functions narrow
 inputs to f32, compute in f64 and round outputs to f32; Python represents both as
 `float`. Signatures and argument order are in
-[the type declarations](../python/ricemath_activity/__init__.pyi).
+[the type declarations](../python/pyrmactivity/__init__.pyi).
 Every function below maps to its listed C export; `_f32` uses the C `_f32` export,
 except that both work-length helpers use the same integer C export.
 

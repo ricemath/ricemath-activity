@@ -9,24 +9,48 @@ from pathlib import Path
 
 
 class LibraryNotFoundError(OSError):
-    """Neither the explicit library nor the repository build is available."""
+    """Neither the explicit library, the bundled library nor the repository build is available."""
+
+
+PACKAGE = Path(__file__).resolve().parent
+REPOSITORY = PACKAGE.parents[1]
 
 
 def load() -> c.CDLL:
-    """Load the explicit path or release build; raise LibraryNotFoundError if unavailable."""
+    """Load the explicit path, the wheel's _lib/ copy or the release build.
+
+    An explicit RICEMATH_ACTIVITY_LIB is used alone; otherwise the bundled library of an
+    installed wheel comes before the repository's target/release/ build.
+    Raise LibraryNotFoundError if no candidate loads.
+    """
     extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
     filename = ("" if sys.platform == "win32" else "lib") + "ricemath_activity_capi." + extension
-    default = Path(__file__).resolve().parents[2] / "target/release" / filename
+    bundled = PACKAGE / "_lib" / filename
+    default = REPOSITORY / "target/release" / filename
     explicit = os.environ.get("RICEMATH_ACTIVITY_LIB")
-    try:
-        return c.CDLL(str(explicit or default))
-    except OSError as error:
-        message = f"RICEMATH_ACTIVITY_LIB={explicit!r}; repository library={default}: {error}"
-        raise LibraryNotFoundError(message) from error
+    candidates = [Path(explicit)] if explicit else [p for p in (bundled, default) if p.is_file()]
+    errors = [] if candidates else ["no library file found"]
+    for candidate in candidates:
+        try:
+            return c.CDLL(str(candidate))
+        except OSError as error:
+            errors.append(f"{candidate}: {error}")
+    message = (
+        f"RICEMATH_ACTIVITY_LIB={explicit!r}; bundled library={bundled}; "
+        f"repository library={default}: {'; '.join(errors)}"
+    )
+    raise LibraryNotFoundError(message)
+
+
+def header() -> str:
+    """Read the C header bundled in _lib/ by the wheel build, else the repository copy."""
+    name = "ricemath_activity.h"
+    bundled = PACKAGE / "_lib" / name
+    return (bundled if bundled.is_file() else REPOSITORY / "capi/include" / name).read_text()
 
 
 # Read the generated ABI instead of maintaining a second list of C declarations.
-HEADER = (Path(__file__).resolve().parents[2] / "capi/include/ricemath_activity.h").read_text()
+HEADER = header()
 TYPES: dict = {
     name: getattr(c, "c_" + kind)
     for name, kind in zip(

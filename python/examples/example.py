@@ -3,7 +3,7 @@
 
 import sys
 
-import ricemath_activity as activity
+import pyrmactivity as activity
 
 interaction = activity.Interaction(2, [0, -0.3, 0.2, 0], [0, -150, -420, 0])
 x = [0.4, 0.6]
