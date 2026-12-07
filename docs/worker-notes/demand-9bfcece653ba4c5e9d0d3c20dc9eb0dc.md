@@ -4,3 +4,4 @@ exception classes matching python/pyrmactivity/_errors.py, root workspace exclud
 tests proving each criterion. Why: part (a) of the pyo3 Python route.
 - wrote Cargo.toml, lib.rs, workspace exclude; fixing clippy
 - module builds, clippy clean; 25/44 tests pass, fixing found field and numpy check
+- 44 tests pass, ruff clean; running full gate
