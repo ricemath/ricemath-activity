@@ -1,8 +1,5 @@
-//! The pyo3 module `pyrmactivity._native_pyo3`: the activity crate without the C library.
-//!
-//! The exception classes have the names, base classes, fields and status numbers of the
-//! classes in `python/pyrmactivity/_errors.py`. The class for a status is `ERRORS[status & 255]`,
-//! as in the ctypes layer. A crate [`Error`] gets the status that the C library gives it.
+//! The pyo3 module `pyrmactivity._native_pyo3`, with the exception classes of
+//! `python/pyrmactivity/_errors.py`; the class for a status is `ERRORS[status & 255]`.
 
 use pyo3::exceptions::{PyArithmeticError, PyException, PyValueError};
 use pyo3::prelude::*;
@@ -54,22 +51,12 @@ fn exception<'py>(module: &Bound<'py, PyModule>, fault: Fault<'_>) -> PyResult<B
     Ok(error)
 }
 
-/// Raises the exception of a C status with the given details (`found` is optional).
+/// Raises the exception of a fault `(status, field, reason, found)`.
 ///
 /// The test hook for the status-to-class map: the ctypes layer raises `ERRORS[status & 255]`.
 #[pyfunction(pass_module)]
-#[pyo3(signature = (status, field, reason, found=None))]
-fn raise_status(
-    module: &Bound<'_, PyModule>,
-    status: i32,
-    field: &str,
-    reason: &str,
-    found: Option<u64>,
-) -> PyResult<()> {
-    Err(PyErr::from_value(exception(
-        module,
-        (status, field, reason, found),
-    )?))
+fn raise_status(module: &Bound<'_, PyModule>, fault: Fault<'_>) -> PyResult<()> {
+    Err(PyErr::from_value(exception(module, fault)?))
 }
 
 /// Raises the exception of a sample crate error of each variant: `invalid_input`, `no_value`

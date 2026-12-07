@@ -197,10 +197,7 @@ error: 513 kind=1 invalid_input position=1 field=t
 
 ## pyo3 module (python/pyo3)
 
-`python/pyo3/` is a separate Cargo package (the root workspace excludes it, and it has its own
-`Cargo.lock`). It builds the abi3 (Python 3.11+) extension module `pyrmactivity._native_pyo3` with a
-pinned pyo3 and a path dependency on the crate; it has no unsafe code and no numpy crate. The module
-has the exception classes of `pyrmactivity/_errors.py` (`ErrorKind`, `ActivityError`, one class per
-kind, and the list `ERRORS` by status kind), with the same names, bases and fields. A crate error
-raises the class that the ctypes layer raises for the same C status. The gate step
-"Python: pyo3 module build, clippy and tests" builds the module and runs `python/pyo3/tests/`.
+`python/pyo3/` is a separate Cargo package (outside the root workspace, own `Cargo.lock`) that builds
+the abi3 module `pyrmactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
+exception classes equal those of `pyrmactivity/_errors.py`; a crate error raises the class of the same
+C status. The gate step "Python: pyo3 module build, clippy and tests" runs `python/pyo3/tests/`.
