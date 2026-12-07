@@ -2,14 +2,18 @@
 """Given the pyo3 package python/pyo3, prove its manifest, module and exception classes."""
 
 import asyncio
+import importlib
 import json
 import re
 import shutil
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
-from pyrmactivity import _errors, _native, _native_pyo3
+from pyrmactivity import _errors, _native
+
+_native_pyo3: Any = importlib.import_module("pyrmactivity._native_pyo3")
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / "python" / "pyo3"
@@ -38,24 +42,6 @@ def _signature(cls: type) -> tuple[str, tuple[str, ...]]:
 def _fields(error: BaseException) -> dict[str, object]:
     """Return the instance fields that the ctypes layer sets on an exception."""
     return {key: value for key, value in vars(error).items() if not key.startswith("_")}
-
-
-def _ctypes_error(status: int, field: str, reason: str, found: int | None) -> BaseException:
-    """Return the exception that the ctypes layer raises for a C status and its details."""
-    detail = _native.Detail()
-    detail.field, detail.reason = field.encode(), reason.encode()
-    if found is not None:
-        detail.set, detail.found = 2, found
-    with pytest.raises(_errors.ActivityError) as caught:
-        _errors.check(status, detail)
-    return caught.value
-
-
-def _pyo3_error(status: int, field: str, reason: str, found: int | None) -> BaseException:
-    """Return the exception that the pyo3 module raises for a C status and its details."""
-    with pytest.raises(_native_pyo3.ActivityError) as caught:
-        _native_pyo3.raise_status(status, field, reason, found)
-    return caught.value
 
 
 def test_pyo3_package_is_outside_the_root_workspace() -> None:
@@ -95,28 +81,30 @@ def test_pyo3_module_imports() -> None:
 
 def test_pyo3_error_classes_equal_ctypes_error_classes() -> None:
     """Given both layers, each class has the same name, bases and status number."""
-    assert [_signature(cls) for cls in _native_pyo3.ERRORS] == [
-        _signature(cls) for cls in _errors.ERRORS
-    ]
+    assert list(map(_signature, _native_pyo3.ERRORS)) == list(map(_signature, _errors.ERRORS))
     for status, cls in enumerate(_errors.ERRORS):
         assert getattr(_native_pyo3, cls.__name__) is _native_pyo3.ERRORS[status]
-    assert {k.name: k.value for k in _native_pyo3.ErrorKind} == {
-        k.name: k.value for k in _errors.ErrorKind
-    }
+    kinds: Any = _errors.ErrorKind
+    assert {k.name: k.value for k in _native_pyo3.ErrorKind} == {k.name: k.value for k in kinds}
 
 
 @pytest.mark.parametrize("found", [None, 7])
 @pytest.mark.parametrize("position", [0, 1, 3])
 @pytest.mark.parametrize("kind", range(1, 7))
 def test_each_status_maps_to_the_same_error_class(
-    kind: int,
-    position: int,
-    found: int | None,
+    kind: int, position: int, found: int | None
 ) -> None:
     """Given a C status, both layers raise the same class with the same fields."""
     status = kind + 256 * position
-    ctypes_error = _ctypes_error(status, "x", "must be finite", found)
-    pyo3_error = _pyo3_error(status, "x", "must be finite", found)
+    detail = _native.Detail()
+    detail.field, detail.reason = b"x", b"must be finite"
+    if found is not None:
+        detail.set, detail.found = 2, found
+    with pytest.raises(_errors.ActivityError) as ctypes_caught:
+        _errors.check(status, detail)
+    with pytest.raises(_native_pyo3.ActivityError) as pyo3_caught:
+        _native_pyo3.raise_status(status, "x", "must be finite", found)
+    ctypes_error, pyo3_error = ctypes_caught.value, pyo3_caught.value
     assert _signature(type(pyo3_error)) == _signature(type(ctypes_error))
     assert _native_pyo3.ERRORS.index(type(pyo3_error)) == _errors.ERRORS.index(type(ctypes_error))
     assert _fields(pyo3_error) == _fields(ctypes_error)
@@ -126,11 +114,8 @@ def test_each_status_maps_to_the_same_error_class(
 
 @pytest.mark.parametrize(
     ("variant", "cls", "found"),
-    [
-        ("invalid_input", "InvalidInputError", None),
-        ("no_value", "NoValueError", None),
-        ("not_converged", "NotConvergedError", 3),
-    ],
+    [("invalid_input", "InvalidInputError", None), ("no_value", "NoValueError", None)]
+    + [("not_converged", "NotConvergedError", 3)],
 )
 def test_crate_errors_raise_the_ctypes_class(variant: str, cls: str, found: int | None) -> None:
     """Given a crate error, the pyo3 class is the ctypes class of the same C status."""
