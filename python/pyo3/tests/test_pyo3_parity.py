@@ -45,15 +45,10 @@ def _both(name: str) -> Iterator[Callable[..., Any]]:
     yield getattr(_native_pyo3, name)
 
 
-def _regular_args(name: str, x: object = X) -> list[object]:
+def _regular_args(name: str) -> list[Any]:
     """Return the arguments of a regular solution function, with a fresh output list."""
-    return [
-        V,
-        DELTA,
-        T,
-        x,
-        *([[0.0] * (4 if name.endswith(("_dn", "_dn_f32")) else 2)] if "ln_gamma" in name else []),
-    ]
+    out = [[0.0] * (4 if name.endswith(("_dn", "_dn_f32")) else 2)] if "ln_gamma" in name else []
+    return [V, DELTA, T, X, *out]
 
 
 def _caught(call: Callable[[], object]) -> tuple[type, dict[str, object], str]:
@@ -72,9 +67,7 @@ def test_pyo3_public_names_equal_ctypes_public_names(name: str) -> None:
     assert [(p.name, p.kind, p.default) for p in pyo3_sig.parameters.values()] == [
         (p.name, p.kind, p.default) for p in ctypes_sig.parameters.values()
     ]
-    assert _native_pyo3.ERRORS.index(_native_pyo3.InvalidInputError) == _errors.ERRORS.index(
-        _errors.InvalidInputError,
-    )
+    assert [e.__name__ for e in _native_pyo3.ERRORS] == [e.__name__ for e in _errors.ERRORS]
 
 
 @pytest.mark.parametrize("x1", [0.0, 0.3, 0.75, 1.0])

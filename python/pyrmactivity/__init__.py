@@ -10,7 +10,7 @@ from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
 __version__ = _native.LIB.rm_activity_version().decode()
-for _name in ["ActivityError", "ErrorKind", *[kind.__name__ for kind in _errors.ERRORS[1:]]]:
+for _name in ("ActivityError", "ErrorKind", *[kind.__name__ for kind in _errors.ERRORS[1:]]):
     globals()[_name] = getattr(_errors, _name)
 _FUNCTION_NAMES = [name + suffix for name, _ in _functions.ALL_FUNCTIONS for suffix in ("", "_f32")]
 
