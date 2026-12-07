@@ -42,7 +42,10 @@ pub(crate) fn exception<'py>(
         .ok()
         .and_then(|k| KINDS.split(' ').nth(k));
     let kind_name = kind_name.unwrap_or("unknown");
-    let error = class.call1((format!("{kind_name}: {field}: {reason}"),))?;
+    // `__new__` only: the `_errors.ActivityError` initializer reads a C detail record, and the
+    // fields come from the fault here. `BaseException.__new__` sets `args` to the message.
+    let message = format!("{kind_name}: {field}: {reason}");
+    let error = class.call_method1("__new__", (&class, message))?;
     error.setattr("status", status)?;
     error.setattr("kind", kind)?;
     error.setattr("kind_name", kind_name)?;
