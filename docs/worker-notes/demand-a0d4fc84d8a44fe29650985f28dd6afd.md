@@ -2,3 +2,5 @@ Resolve the conflict in docs/sverif/report.md while preserving the intent of bot
 Read the repository plan and provenance before interpreting report changes.
 Keep edits confined to the conflicted report and this required work record.
 Validate the resolved document and run the repository gate; leave Git writes to the launcher.
+Resolved the append-only conflict by retaining both follow-up sections verbatim; all 14 focused SVERIF tests pass and git diff --check passes. The full gate is running.
+The launcher already cleared the merge index stages, so the optional stage-by-stage comparison could not run. Direct document checks confirm both sections occur once and no conflict markers remain; gate lint checks pass so far.
