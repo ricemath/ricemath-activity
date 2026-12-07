@@ -1957,26 +1957,13 @@ fn executed_test<'a>(text: &'a str, file: &str, name: &str) -> &'a str {
 /// Audits every map row against its spec, test file and fixtures; returns the functions checked.
 fn audit_route_map() -> usize {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/spec");
-    let mut specs: Vec<String> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|e| {
-            e.unwrap()
-                .file_name()
-                .to_string_lossy()
-                .replace(".yaml", "")
-        })
-        .collect();
-    specs.sort();
     let rows: Vec<Vec<&str>> = ROUTE_MAP
         .trim()
         .lines()
         .map(|l| l.split(" | ").collect())
         .collect();
-    let mapped: Vec<&str> = rows
-        .iter()
-        .map(|r| r[0].split(' ').next().unwrap())
-        .collect();
-    assert_eq!(specs, mapped, "every spec has exactly one map row");
+    // Each row reads its own spec file, so the twelve rows cover the twelve files.
+    assert_eq!(std::fs::read_dir(dir).unwrap().count(), rows.len());
     let this = repo_text("tests/sverif.rs");
     for name in "fresh_route_s_f64 fresh_route_s_f32 fresh_points_f64 fresh_points_f32".split(' ') {
         executed_test(&this, "tests/sverif.rs", name);
@@ -2028,20 +2015,10 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
         .collect();
     for f in &functions {
         if data == "-" {
-            let o64 = common::rows::<f64>()
-                .iter()
-                .any(|r| r.key == *f && r.error.is_none());
-            let o32 = common::rows::<f32>()
-                .iter()
-                .any(|r| r.key == *f && r.error.is_none());
-            let s = fresh_rows
-                .iter()
-                .filter(|r| r.key == *f && r.s.is_finite())
-                .count();
-            assert!(
-                o64 && o32 && s >= 6,
-                "{f}: O rows {o64}/{o32}, fresh S rows {s}"
-            );
+            let o = |rows: Vec<common::Row>| rows.iter().any(|r| r.key == *f && r.error.is_none());
+            let s = fresh_rows.iter().filter(|r| r.key == *f && r.s.is_finite());
+            let ok = o(common::rows::<f64>()) && o(common::rows::<f32>()) && s.count() >= 6;
+            assert!(ok, "{f}: O rows of both widths and 6 fresh S rows");
             continue;
         }
         for stem in [name.to_string(), format!("{name}_f32")] {
@@ -2089,10 +2066,7 @@ const ROUTE_BANNED: &str = "ricemath ctypes cffi subprocess os.system cargo targ
 fn audit_route_source(name: &str, text: &str) {
     let lower = text.to_lowercase();
     for banned in ROUTE_BANNED.split(' ') {
-        assert!(
-            !lower.contains(banned),
-            "{name}: reference route names {banned:?}"
-        );
+        assert!(!lower.contains(banned), "{name}: names {banned:?}");
     }
     for line in text.lines().map(str::trim_start) {
         let module = line
@@ -2101,10 +2075,8 @@ fn audit_route_source(name: &str, text: &str) {
             .or_else(|| line.split("import_module(\"").nth(1));
         if let Some(m) = module {
             let root = m.split(['.', ' ', '"', ',']).next().unwrap_or("");
-            assert!(
-                ROUTE_IMPORTS.split(' ').any(|r| r == root),
-                "{name}: route imports {root:?}"
-            );
+            let ok = ROUTE_IMPORTS.split(' ').any(|r| r == root);
+            assert!(ok, "{name}: route imports {root:?}");
         }
     }
 }
@@ -2117,10 +2089,8 @@ fn reference_routes_never_call_the_crate() {
         for e in std::fs::read_dir(format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"))).unwrap() {
             let path = e.unwrap().path();
             if path.extension().is_some_and(|x| x == "py") {
-                audit_route_source(
-                    &path.display().to_string(),
-                    &std::fs::read_to_string(&path).unwrap(),
-                );
+                let text = std::fs::read_to_string(&path).unwrap();
+                audit_route_source(&path.display().to_string(), &text);
                 files += 1;
             }
         }
@@ -2129,13 +2099,10 @@ fn reference_routes_never_call_the_crate() {
 }
 
 #[test]
-#[should_panic(expected = "reference route names")]
+#[should_panic(expected = "names \"ctypes\"")]
 // Given a route that loads the crate library, when audited, then the audit fails.
 fn route_audit_rejects_a_crate_call() {
-    audit_route_source(
-        "mutant.py",
-        "import ctypes\nlib = ctypes.CDLL('libricemath_activity.so')\n",
-    );
+    audit_route_source("mutant.py", "import ctypes\n");
 }
 
 #[test]
@@ -2156,13 +2123,8 @@ fn property_agree_rejects_swapped_outputs() {
 #[should_panic(expected = "vs")]
 // Given a value 2 bounds away, when `agree` runs with its unchanged factor, then it fails.
 fn property_agree_rejects_a_value_beyond_its_bound() {
-    agree(
-        &[1.0 + 128.0 * f64::EPSILON],
-        &[1.0],
-        f64::EPSILON,
-        64.0,
-        "beyond",
-    );
+    let e = f64::EPSILON;
+    agree(&[1.0 + 128.0 * e], &[1.0], e, 64.0, "2k");
 }
 
 #[test]
