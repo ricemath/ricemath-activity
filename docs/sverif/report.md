@@ -116,8 +116,8 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D4.6 | yes | fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins: Wilson Lambda=1, NRTL tau=0 and UNIQUAC tau=0 with r=q=1 give zero activity logs and zero gE (and a zero NRTL derivative matrix) at fresh amounts including zero amounts, both widths, 8 eps. |
 | D4.7 | yes | fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins: equal volumes make Flory-Huggins equal the regular solution; equal volumes and equal delta make activity logs and gE vanish, both widths, 16 eps. |
 | D4.8 | yes | regular_equal_delta_entropy_and_inverse_temperature: fresh nonnegative activity and inverse-temperature ratio at 317 and 634 K, 32 eps bound. |
-| D4.9 | SKIPPED | Reason: Fresh exact Margules endpoint and exchange identities are omitted from this compact suite; base_fixtures_through_the_dispatcher retains generated endpoints. |
-| D4.10 | SKIPPED | Reason: Fresh both-zero van Laar derivative/stability identities are omitted from this compact suite; no new derivative/stability coverage is claimed. |
+| D4.9 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: Margules dilution at both ends and exchange (swapping parameters and fraction swaps ln gamma and keeps gE), same test for van Laar, both widths, 16 eps. |
+| D4.10 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: zero-parameter Margules and van Laar give zero activity logs and derivatives and stability exactly 1 at six fresh fractions; equal-parameter stability equals 1-2 a x1 x2, both widths. |
 | D4.11 | yes | unifac_unused_subgroup_and_shared_residual: independently subtracts original and Dortmund combinatorial terms; residual agreement and one-main-group residual zero within 64 eps. |
 | D4.12 | yes | vle_fresh_round_trips_means_and_scaling: ideal/nonideal bubble-dew and independent ideal dew-bubble starts at interior and endpoint compositions, both widths; 1024 eps pressure/composition bound. |
 | D4.13 | SKIPPED | Reason: vle_fresh_round_trips_means_and_scaling checks nonnegative normalized phases and exact zeros, both widths. Independent component equilibrium residuals are not checked in this compact suite. |
@@ -327,7 +327,7 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   API/derivative slice contracts D1.10-D1.14/D1.19, independent S D2.14, and the yes
   rows in D3/D4. They do not close the broader finding. Outstanding numerical checks:
   D1.15; D2.10-D2.13; D3.2/D3.3/D3.5/D3.7/D3.8/D3.13-D3.15/D3.18/D3.20;
-  D4.3-D4.7/D4.9/D4.10/D4.13/D4.16-D4.18. Partial binding and provenance
+  D4.13/D4.16-D4.18. Partial binding and provenance
   checks D5.1-D5.5/D5.8-D5.17 and D7.3-D7.5/D7.7 also remain explicit.
 - F2 is closed as a behavior check: vle_nonfinite_inputs_and_callback_outcomes passes
   at both component positions and widths. No successful nonfinite output occurs.
