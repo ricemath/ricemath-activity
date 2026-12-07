@@ -774,53 +774,48 @@ fn fresh_gibbs_duhem_with_step_refinement() {
     }
 }
 fn matrix_properties<T: Float>() {
-    let eps = T::EPSILON.to_f64();
     for id in [1, 2, 5, 6] {
-        // Every generated key has k >= 16; use the tighter common floor.
-        let k = 16.0;
         for x in [0.21875, 0.40625, 0.6875] {
             let amounts = conv::<T>(&[x, 1.0 - x]);
             let d = model(id, &amounts, false, false, true);
-            close(d[1].to_f64(), d[2].to_f64(), eps, k);
-            let perm = model(id, &[amounts[1], amounts[0]], true, false, true);
-            let doubled = conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]);
-            let scaled = model(id, &doubled, false, false, true);
-            for i in 0..4 {
-                close(d[i].to_f64(), perm[3 - i].to_f64(), eps, k);
-                assert_eq!(d[i].to_f64().to_bits(), scaled[i].to_f64().to_bits());
-            }
+            compare(&d[1..2], &d[2..3], 16.0);
+            let mut perm = model(id, &[amounts[1], amounts[0]], true, false, true);
+            perm.reverse();
+            compare(&d, &perm, 16.0);
+            assert_eq!(
+                d,
+                model(
+                    id,
+                    &conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]),
+                    false,
+                    false,
+                    true
+                )
+            );
+            compare(
+                &model(id, &amounts, false, true, true),
+                &conv::<T>(&[0.0; 4]),
+                16.0,
+            );
             for i in 0..2 {
-                close(
-                    x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64(),
-                    0.0,
-                    eps,
-                    k,
-                );
-                close(
-                    x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64(),
-                    0.0,
-                    eps,
-                    k,
-                );
-            }
-            for value in model(id, &amounts, false, true, true) {
-                close(value.to_f64(), 0.0, eps, k);
-            }
-            // Independent activity differences use f64 to avoid differentiating rounded f32 outputs.
-            for j in 0..2 {
-                let h = 1e-5;
+                let row = x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64();
+                let col = x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64();
+                for sum in [row, col] {
+                    close(sum, 0.0, T::EPSILON.to_f64(), 16.0);
+                }
                 let mut plus = [x, 1.0 - x];
                 let mut minus = plus;
-                plus[j] += h;
-                minus[j] -= h;
+                plus[i] += 1e-5;
+                minus[i] -= 1e-5;
                 let p = model(id, &plus, false, false, false);
                 let m = model(id, &minus, false, false, false);
-                for i in 0..2 {
+                for j in 0..2 {
+                    // Difference truncation is independent of the key's arithmetic bound.
                     close(
-                        (p[i] - m[i]) / (2.0 * h),
-                        d[2 * i + j].to_f64(),
-                        eps.max(1e-10),
-                        k,
+                        (p[j] - m[j]) / 2e-5,
+                        d[2 * j + i].to_f64(),
+                        T::EPSILON.to_f64().max(1e-10),
+                        16.0,
                     );
                 }
             }
@@ -828,7 +823,7 @@ fn matrix_properties<T: Float>() {
     }
 }
 #[test]
-// Given fresh derivative matrices, when axes and amount scale change, then symmetry and weighted null sums hold.
+// Given fresh amount derivatives, when axes/scale change, then matrix and difference identities hold.
 fn fresh_amount_derivative_matrix_properties() {
     matrix_properties::<f64>();
     matrix_properties::<f32>();
@@ -933,151 +928,92 @@ fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
         Ok(())
     }
 }
-fn ideal_dew_start<T: Float>(x: [f64; 2]) {
-    let eps = T::EPSILON.to_f64();
-    // Independent dew-start round trip, rather than only using vapor from bubble.
-    let mut liquid = conv::<T>(&x);
-    let mut vapor = conv::<T>(&x);
-    let mut work = conv::<T>(&x);
-    let pd = dew_pressure(
-        &conv::<T>(&[31.0, 83.0]),
-        &conv::<T>(&x),
-        ideal(),
-        &mut work,
-        &mut liquid,
-    )
+// One solver adapter serves round trips, ideal means, scaling and monotonicity checks.
+fn pressure<T: Float>(psat: &[T], x: &[T], nonideal: bool, dew: bool) -> Vec<T> {
+    let callback = |xx: &[T], lg: &mut [T]| {
+        let fraction = T::from_f64(xx[0].to_f64() / (xx[0].to_f64() + xx[1].to_f64()));
+        let a = T::from_f64(if nonideal { 0.25 } else { 0.0 });
+        let b = T::from_f64(if nonideal { 0.375 } else { 0.0 });
+        lg.copy_from_slice(&margules_ln_gamma(a, b, fraction)?);
+        Ok(())
+    };
+    let mut out = x.to_vec();
+    let p = if dew {
+        dew_pressure(psat, x, callback, &mut x.to_vec(), &mut out)
+    } else {
+        bubble_pressure(psat, x, callback, &mut out)
+    }
     .unwrap();
-    close(
-        bubble_pressure(&conv::<T>(&[31.0, 83.0]), &liquid, ideal(), &mut vapor)
-            .unwrap()
-            .to_f64(),
-        pd.to_f64(),
-        eps,
-        16.0,
-    );
-    for i in 0..2 {
-        close(vapor[i].to_f64(), x[i], T::EPSILON.to_f64(), 16.0);
-    }
-}
-fn ideal_vle_scaling<T: Float>(x: [f64; 2], p: T, y: &[T]) {
-    let eps = T::EPSILON.to_f64();
-    let mut work = conv::<T>(&x);
-    let mut liquid = work.clone();
-    let mut vapor = work.clone();
-    close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
-    let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
-    close(
-        dew_pressure(
-            &conv::<T>(&[31.0, 83.0]),
-            &conv::<T>(&x),
-            ideal(),
-            &mut work,
-            &mut liquid,
-        )
-        .unwrap()
-        .to_f64(),
-        harmonic,
-        eps,
-        1024.0,
-    );
-    assert!((31.0..=83.0).contains(&p.to_f64()));
-    let doubled = conv::<T>(&[62.0, 166.0]);
-    close(
-        bubble_pressure(&doubled, &conv::<T>(&x), ideal(), &mut vapor)
-            .unwrap()
-            .to_f64(),
-        2.0 * p.to_f64(),
-        eps,
-        16.0,
-    );
-    for i in 0..2 {
-        close(vapor[i].to_f64(), y[i].to_f64(), eps, 16.0);
-    }
-    close(
-        dew_pressure(&doubled, &conv::<T>(&x), ideal(), &mut work, &mut liquid)
-            .unwrap()
-            .to_f64(),
-        2.0 * harmonic,
-        eps,
-        1024.0,
-    );
-    assert!(
-        bubble_pressure(
-            &conv::<T>(&[32.0, 83.0]),
-            &conv::<T>(&x),
-            ideal(),
-            &mut vapor
-        )
-        .unwrap()
-        .to_f64()
-            >= p.to_f64()
-    );
+    out.insert(0, p);
+    out
 }
 fn vle_properties<T: Float>() {
-    let eps = T::EPSILON.to_f64();
     for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
         let amounts = conv::<T>(&x);
         let psat = conv::<T>(&[31.0, 83.0]);
         for nonideal in [false, true] {
-            let callback = |xx: &[T], lg: &mut [T]| {
-                if nonideal {
-                    let s = xx[0].to_f64() + xx[1].to_f64();
-                    lg.copy_from_slice(&margules_ln_gamma(
-                        T::from_f64(0.25),
-                        T::from_f64(0.375),
-                        T::from_f64(xx[0].to_f64() / s),
-                    )?);
-                } else {
-                    lg.fill(T::from_f64(0.0));
-                }
-                Ok(())
-            };
-            let mut y = amounts.clone();
-            let mut liquid = amounts.clone();
-            let mut work = amounts.clone();
-            let p = bubble_pressure(&psat, &amounts, callback, &mut y).unwrap();
-            let pd = dew_pressure(&psat, &y, callback, &mut work, &mut liquid).unwrap();
-            close(pd.to_f64(), p.to_f64(), eps, 1024.0);
-            let mut vapor = amounts.clone();
-            close(
-                bubble_pressure(&psat, &liquid, callback, &mut vapor)
-                    .unwrap()
-                    .to_f64(),
-                pd.to_f64(),
-                eps,
-                16.0,
-            );
-            for i in 0..2 {
-                close(liquid[i].to_f64(), x[i], eps, 1024.0);
-                close(vapor[i].to_f64(), y[i].to_f64(), eps, 1024.0);
-                if x[i] == 0.0 {
-                    assert_eq!(y[i].to_f64(), 0.0);
-                    assert_eq!(liquid[i].to_f64(), 0.0);
-                }
-            }
-            for phase in [&y, &liquid] {
+            let bubble = pressure(&psat, &amounts, nonideal, false);
+            let dew = pressure(&psat, &bubble[1..], nonideal, true);
+            compare(&dew, &[bubble[0], amounts[0], amounts[1]], 1024.0);
+            compare(&pressure(&psat, &dew[1..], nonideal, false), &bubble, 16.0);
+            for phase in [&bubble[1..], &dew[1..]] {
                 assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
-                close(phase.iter().map(|v| v.to_f64()).sum(), 1.0, eps, 16.0);
-            }
-            let mut lg = amounts.clone();
-            callback(&amounts, &mut lg).unwrap();
-            for i in 0..2 {
                 close(
-                    y[i].to_f64() * p.to_f64(),
-                    x[i] * libm::exp(lg[i].to_f64()) * psat[i].to_f64(),
-                    eps,
+                    phase.iter().map(|v| v.to_f64()).sum(),
+                    1.0,
+                    T::EPSILON.to_f64(),
                     16.0,
                 );
             }
-            if !nonideal {
-                ideal_vle_scaling(x, p, &y);
+            let lg = margules_ln_gamma(T::from_f64(0.25), T::from_f64(0.375), amounts[0]).unwrap();
+            for i in 0..2 {
+                let rhs = x[i]
+                    * psat[i].to_f64()
+                    * if nonideal {
+                        libm::exp(lg[i].to_f64())
+                    } else {
+                        1.0
+                    };
+                close(
+                    bubble[i + 1].to_f64() * bubble[0].to_f64(),
+                    rhs,
+                    T::EPSILON.to_f64(),
+                    16.0,
+                );
+                if x[i] == 0.0 {
+                    assert_eq!(bubble[i + 1].to_f64(), 0.0);
+                    assert_eq!(dew[i + 1].to_f64(), 0.0);
+                }
             }
         }
-        ideal_dew_start::<T>(x);
+        for dew in [false, true] {
+            let base = pressure(&psat, &amounts, false, dew);
+            let mean = if dew {
+                1.0 / (x[0] / 31.0 + x[1] / 83.0)
+            } else {
+                x[0] * 31.0 + x[1] * 83.0
+            };
+            compare(
+                &base[..1],
+                &conv::<T>(&[mean]),
+                if dew { 1024.0 } else { 16.0 },
+            );
+            assert!((31.0..=83.0).contains(&base[0].to_f64()));
+            let other = pressure(&psat, &base[1..], false, !dew);
+            compare(&other, &[base[0], amounts[0], amounts[1]], 1024.0);
+            let mut scaled = base.clone();
+            scaled[0] = T::from_f64(2.0 * base[0].to_f64());
+            compare(
+                &pressure(&conv::<T>(&[62.0, 166.0]), &amounts, false, dew),
+                &scaled,
+                16.0,
+            );
+            assert!(pressure(&conv::<T>(&[32.0, 83.0]), &amounts, false, dew)[0] >= base[0]);
+        }
     }
 }
 #[test]
-// Given ideal and weakly nonideal mixtures, when solved in both directions, then phase and pressure identities hold.
+// Given ideal/nonideal mixtures, when solved both ways, then phase, mean and scaling identities hold.
 fn vle_fresh_round_trips_means_and_scaling() {
     vle_properties::<f64>();
     vle_properties::<f32>();
