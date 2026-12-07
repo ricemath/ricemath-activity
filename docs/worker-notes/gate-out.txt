@@ -1314,3 +1314,8 @@ Result: PASS
 
 == MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
 MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4478 warnings generated.
