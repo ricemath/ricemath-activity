@@ -9,7 +9,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
   `tests/sverif/generated/fresh_points.tsv`. All rows pass for f64 and f32 within the fixture factors of the key.
   No wrong result was found in the main range, near the ends of the composition and temperature ranges of the cases,
   or at the regime changes that the cases hold.
-- Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; execution 2.65 s. See the positional input, Gibbs identity, binding and documentation audits below.
+- Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; final execution 3.66 s. See the positional input, Gibbs identity, binding and documentation audits below.
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Docs: `python3 -I tools/lint/check_fn_docs.py` prints `Public function rustdoc sections OK`.
 - Bindings (D5): replay files exist for the C API (capi/tests/replay.rs, capi/tests/mutants_1_missing_error.rs), Go pure
@@ -226,3 +226,20 @@ module descriptions. The following names describe the actual gaps, not proposed 
 Thus the packet's documentation audit is complete, with exceptions named. The stronger assertion that
 *every item already contains* units, range and a citation is not established and D6.3 is marked gaps.
 No new external source was read; existing read:none citations remain unchanged.
+
+## Follow-up validation result
+
+- Final focused run: `cargo test --offline --locked -j 2 --test sverif`: 9 passed, zero ignored,
+  3.66 s execution. `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings` passes.
+- Full `nice -n 10 tools/gate.sh` ran through Rust workspace tests, no_std, doctests/docs, C checks,
+  Go/cgo tests, WebAssembly, Python/Perl, MATLAB/Octave, Excel and XLL build/lint validation.
+  The C smoke test reports 229 checks, zero failures; Octave replay reports 5700 rows, 29 functions,
+  zero differences. The final XLL runtime replay cannot start on this machine.
+- First environment failure: staticcheck's default cache is read-only. Writable temporary cache
+  environment overrides resolve it, and Go lint/tests pass on subsequent full gate runs.
+- Remaining blocker: Wine fails with `wineserver: mkdir /run/user/1000/wine/server-fc02-140705e9:
+  Read-only file system`. A private temporary runtime directory and TMPDIR overrides do not resolve
+  this. The exact XLL harness command from the gate also fails before executing test calls.
+  Therefore the full gate exits 1 and **has not printed GATE GREEN**. The pending validation is
+  the Wine-backed `target/xll/harness.exe` replay of the built XLL and generated fixture results.
+  No gate check was skipped or weakened; `tools/gate.sh` is unchanged.
