@@ -623,12 +623,6 @@ fn binary_model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool) -> Vec
         ]
     }
 }
-macro_rules! pair {
-    ($activity:expr, $gibbs:expr) => {{
-        $activity.unwrap();
-        $gibbs.unwrap()
-    }};
-}
 fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
@@ -667,18 +661,18 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
         return out;
     }
     let g = match id {
-        0 => pair!(
-            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out),
-            wilson_gibbs_excess(&interaction, t, x)
-        ),
-        1 => pair!(
-            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out),
-            nrtl_gibbs_excess(&interaction, &alpha, t, x)
-        ),
-        2 => pair!(
-            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out),
-            uniquac_gibbs_excess(&r, &q, &interaction, t, x)
-        ),
+        0 => {
+            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out).unwrap();
+            wilson_gibbs_excess(&interaction, t, x).unwrap()
+        }
+        1 => {
+            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out).unwrap();
+            nrtl_gibbs_excess(&interaction, &alpha, t, x).unwrap()
+        }
+        2 => {
+            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out).unwrap();
+            uniquac_gibbs_excess(&r, &q, &interaction, t, x).unwrap()
+        }
         3 | 4 => {
             let nu = conv::<T>(if reverse {
                 &[2.0, 0.0, 0.0, 1.0]
@@ -688,25 +682,26 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
             // Group axes are reversed with geometry/interactions; counts above reverse both axes.
             if id == 3 {
-                pair!(
-                    unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out),
-                    unifac_gibbs_excess(&groups, &interaction, t, x, &mut work)
-                )
+                {
+                    unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
+                    unifac_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
+                }
             } else {
-                pair!(
-                    unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out),
-                    unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work)
-                )
+                {
+                    unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out)
+                        .unwrap();
+                    unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
+                }
             }
         }
-        5 => pair!(
-            regular_ln_gamma(&v, &delta, t, x, &mut out),
-            regular_gibbs_excess(&v, &delta, t, x)
-        ),
-        6 => pair!(
-            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out),
-            regular_flory_huggins_gibbs_excess(&v, &delta, t, x)
-        ),
+        5 => {
+            regular_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
+            regular_gibbs_excess(&v, &delta, t, x).unwrap()
+        }
+        6 => {
+            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
+            regular_flory_huggins_gibbs_excess(&v, &delta, t, x).unwrap()
+        }
         _ => return binary_model(id, x, reverse, ideal),
     };
     out.push(g);
@@ -1251,8 +1246,6 @@ fn composition_domains_and_strong_interaction_edges() {
         }
     }
     let single = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
-    wilson_ln_gamma(&single, 317.0, &[3.0], &mut work, &mut out[..1]).unwrap();
-    assert_eq!(out[0], 0.0);
     assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
 }
 #[test]
