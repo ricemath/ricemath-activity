@@ -8,3 +8,4 @@ Full gate has passed default/no_std Rust tests, documentation, lint and fixture/
 C header/export checks, 229 C smoke checks, and microcontroller builds pass; Go lint reports zero issues. Waiting for the remaining gate tests without changing task scope.
 Go race tests and benchmarks pass; gate cross-builds are still running. Both report additions remain intact, and all work stays within the report and required notes file.
 Go cross-builds, 5700-row wasm replay, 139 Python tests, and 411 Perl checks pass. MATLAB checks are progressing; the full gate has not reported a failure.
+Final: conflict resolved by retaining both follow-up sections, with no markers and 14/14 focused tests passing. Full gate passed through XLL build/lint but failed at the Wine UDF harness because /run/user/1000/wine is read-only; no GATE GREEN claimed. Git writes are left to the launcher.
