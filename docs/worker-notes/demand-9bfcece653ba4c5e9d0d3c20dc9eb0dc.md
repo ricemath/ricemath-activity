@@ -3,3 +3,4 @@
 Fix post-check findings: pyright errors in python/pyo3/tests/test_pyo3_package.py (lines 12, 104, 121) and bloat 460>400 lines.
 Plan: tighten lib.rs and the test file, keep all DoD tests, rerun pyo3 gate step.
 - lib.rs cut 219->175 lines, clippy clean; next: pyright fixes + trim tests
+- tests pass (44 in 0.2s), pyright 0 errors, ruff clean, diff 394 lines excl Cargo.lock; running full gate
