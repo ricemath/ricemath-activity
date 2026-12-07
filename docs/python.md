@@ -194,3 +194,10 @@ regular ln_gamma: 0.563776664262778 0.125283703169506
 wilson gibbs_excess_f32: 0.323573
 error: 513 kind=1 invalid_input position=1 field=t
 ```
+
+## pyo3 module (python/pyo3)
+
+`python/pyo3/` is a separate Cargo package (outside the root workspace, own `Cargo.lock`) that builds
+the abi3 module `pyrmactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
+exception classes equal those of `pyrmactivity/_errors.py`; a crate error raises the class of the same
+C status. The gate step "Python: pyo3 module build, clippy and tests" runs `python/pyo3/tests/`.
