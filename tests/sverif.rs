@@ -1917,3 +1917,355 @@ fn f32_outputs_round_once_from_promoted_f64() {
         same(o32[i], o64[i]);
     }
 }
+
+/// The O/S/P execution map of one spec: the test file that the spec names, the fixture
+/// (`None`: `tests/fixtures/values*.tsv`, else the stem under `tests/data/`), and the named
+/// Rust tests of route O (oracle replay) and route P (properties). Route S is the fresh S
+/// replay of this file (`fresh_route_s_f64`/`fresh_route_s_f32`) for fixture keys, and the
+/// generator agreement written in the data header for the derivative specs.
+struct RouteMap {
+    spec: &'static str,
+    file: &'static str,
+    data: Option<&'static str>,
+    o: &'static [&'static str],
+    p: &'static [&'static str],
+}
+
+const REPLAY_PAIR: &[&str] = &["replay_ln_gamma", "replay_gibbs_excess"];
+const REPLAY_SPLIT: &[&str] = &[
+    "replay_ln_gamma_f64",
+    "replay_ln_gamma_f32",
+    "replay_gibbs_excess_f64",
+    "replay_gibbs_excess_f32",
+];
+const DN_P: &[&str] = &["replay_o_s_and_rounding", "ideal_derivative"];
+
+const ROUTE_MAP: [RouteMap; 12] = [
+    RouteMap {
+        spec: "binary",
+        file: "tests/binary.rs",
+        data: None,
+        o: &[
+            "replay_margules_ln_gamma",
+            "replay_margules_gibbs_excess",
+            "replay_van_laar_ln_gamma",
+            "replay_van_laar_gibbs_excess",
+        ],
+        p: &[
+            "dilution_and_gibbs_mean",
+            "symmetric_margules",
+            "f32_is_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "binary_dx",
+        file: "tests/binary_dx.rs",
+        data: Some("binary_dx"),
+        o: &["oracle_rows_and_errors"],
+        p: &["oracle_rows_and_errors"],
+    },
+    RouteMap {
+        spec: "nrtl",
+        file: "tests/nrtl.rs",
+        data: None,
+        o: REPLAY_PAIR,
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "amounts_scale",
+            "ideal_limit",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "nrtl_dn",
+        file: "tests/nrtl_dn.rs",
+        data: Some("nrtl_dn"),
+        o: &["replay_o_s_and_rounding"],
+        p: DN_P,
+    },
+    RouteMap {
+        spec: "regular",
+        file: "tests/regular.rs",
+        data: None,
+        o: &[
+            "replay_ln_gamma",
+            "replay_gibbs_excess",
+            "replay_flory_huggins_ln_gamma",
+            "replay_flory_huggins_gibbs_excess",
+        ],
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "equal_delta_is_zero_for_the_regular_form",
+            "equal_volumes_drop_the_flory_term",
+            "scale_keeps_the_bits",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "regular_dn",
+        file: "tests/regular_dn.rs",
+        data: Some("regular_dn"),
+        o: &["oracle_rows_and_errors"],
+        p: &["central_difference_and_rounding"],
+    },
+    RouteMap {
+        spec: "unifac",
+        file: "tests/unifac.rs",
+        data: None,
+        o: REPLAY_SPLIT,
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "one_main_group_has_zero_residual",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "unifac_dortmund",
+        file: "tests/unifac_dortmund.rs",
+        data: None,
+        o: REPLAY_SPLIT,
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "residual_matches_original",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "uniquac",
+        file: "tests/uniquac.rs",
+        data: None,
+        o: REPLAY_PAIR,
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "amounts_scale",
+            "ideal_limit",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+    RouteMap {
+        spec: "uniquac_dn",
+        file: "tests/uniquac_dn.rs",
+        data: Some("uniquac_dn"),
+        o: &["replay_o_s_and_rounding"],
+        p: DN_P,
+    },
+    RouteMap {
+        spec: "vle",
+        file: "tests/vle.rs",
+        data: None,
+        o: &["replay_bubble", "replay_dew"],
+        p: &["round_trips", "raoult_limit"],
+    },
+    RouteMap {
+        spec: "wilson",
+        file: "tests/wilson.rs",
+        data: None,
+        o: REPLAY_PAIR,
+        p: &[
+            "gibbs_is_the_mean_of_ln_gamma",
+            "gibbs_duhem",
+            "scale_and_permutation",
+            "ideal_limit",
+            "f32_is_the_rounded_f64",
+        ],
+    },
+];
+
+fn repo_text(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
+        .unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The body of `#[test] fn name()` in `text`: it must exist and must not be ignored.
+fn executed_test<'a>(text: &'a str, file: &str, name: &str) -> &'a str {
+    let head = format!("fn {name}() {{");
+    let at = text
+        .find(&head)
+        .unwrap_or_else(|| panic!("{file}: no test {name}"));
+    let before = text[..at].rsplit_once("\n}").map_or(&text[..at], |p| p.1);
+    assert!(before.contains("#[test]"), "{file}: {name} is not a #[test]");
+    assert!(!before.contains("#[ignore"), "{file}: {name} is ignored");
+    let body = &text[at..];
+    body.find("\n}\n").map_or(body, |end| &body[..end])
+}
+
+fn spec_functions(spec: &str) -> Vec<String> {
+    let line = spec
+        .lines()
+        .find_map(|l| l.strip_prefix("functions: ["))
+        .expect("functions line");
+    line.trim_end_matches(']')
+        .split(',')
+        .map(|f| f.trim().to_string())
+        .collect()
+}
+
+fn audit_route_map() -> usize {
+    let mut specs: Vec<String> = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/spec"))
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".yaml").map(String::from))
+        .collect();
+    specs.sort();
+    let mapped: Vec<&str> = ROUTE_MAP.iter().map(|m| m.spec).collect();
+    assert_eq!(specs, mapped, "every spec has exactly one map row");
+    let fresh_rows = fresh();
+    let this = repo_text("tests/sverif.rs");
+    let mut checks = 0;
+    for m in &ROUTE_MAP {
+        let spec = repo_text(&format!("spec/{}.yaml", m.spec));
+        for route in ["O", "S", "P"] {
+            let claim = format!("  - route: {route}\n");
+            let at = spec.find(&claim).unwrap_or_else(|| panic!("{}: no route {route}", m.spec));
+            let rest = &spec[at + claim.len()..];
+            let next = rest.find("  - route:").unwrap_or(rest.len());
+            assert!(
+                rest[..next].contains(&format!("test: {}", m.file)),
+                "{}: route {route} must name {}",
+                m.spec,
+                m.file
+            );
+        }
+        assert!(spec.contains("types: [f32, f64]"), "{}: both widths", m.spec);
+        let text = repo_text(m.file);
+        let o: String = m.o.iter().map(|n| executed_test(&text, m.file, n)).collect();
+        assert!(o.contains("f64") && o.contains("f32"), "{}: O both widths", m.spec);
+        for name in m.p {
+            assert!(executed_test(&text, m.file, name).contains("assert"), "{}: P {name}", m.spec);
+        }
+        for function in spec_functions(&spec) {
+            match m.data {
+                None => {
+                    for rows in [common::rows::<f64>(), common::rows::<f32>()] {
+                        let n = rows.iter().filter(|r| r.key == function && r.error.is_none()).count();
+                        assert!(n > 0, "{function}: no O value row");
+                    }
+                    let s = fresh_rows.iter().filter(|r| r.key == function && r.s.is_finite()).count();
+                    assert!(s >= 6, "{function}: no fresh S rows");
+                }
+                Some(stem) => {
+                    for width in ["", "_f32"] {
+                        let data = repo_text(&format!("tests/data/{stem}{width}.tsv"));
+                        let header: String = data.lines().take_while(|l| l.starts_with('#')).collect();
+                        assert!(header.contains("O:") && header.contains("S:"), "{stem}{width}");
+                        let tag = format!("\n{function}\t");
+                        assert!(data.contains(&tag), "{stem}{width}: no rows of {function}");
+                        assert!(o.contains(&format!("{stem}{width}.tsv")), "{stem}{width} not replayed");
+                    }
+                }
+            }
+            checks += 1;
+        }
+    }
+    for name in ["fresh_route_s_f64", "fresh_route_s_f32", "fresh_points_f64", "fresh_points_f32"] {
+        executed_test(&this, "tests/sverif.rs", name);
+    }
+    checks
+}
+
+#[test]
+// Given the twelve specs, when the map is audited, then each spec has executed O/S/P tests for both widths.
+fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
+    let start = std::time::Instant::now();
+    assert_eq!(audit_route_map(), 28);
+    assert!(start.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+#[should_panic(expected = "no test")]
+// Given a map row that names a test that does not exist, when audited, then the audit fails.
+fn route_map_audit_rejects_a_missing_test() {
+    executed_test(&repo_text("tests/wilson.rs"), "tests/wilson.rs", "replay_nothing");
+}
+
+#[test]
+#[should_panic(expected = "is ignored")]
+// Given an ignored test, when audited, then the audit does not count it as executed.
+fn route_map_audit_rejects_an_ignored_test() {
+    executed_test("}\n#[test]\n#[ignore]\nfn x() {\n}\n", "inline", "x");
+}
+
+/// The modules that an O or S route may import: the standard library, mpmath, numpy and the
+/// oracle's own files. Nothing here can load the crate.
+const ROUTE_IMPORTS: [&str; 13] = [
+    "__future__", "argparse", "hashlib", "importlib", "math", "pathlib", "platform", "sys",
+    "typing", "mpmath", "numpy", "formulas", "gen_fixtures",
+];
+
+fn audit_route_source(name: &str, text: &str) {
+    let lower = text.to_lowercase();
+    for banned in [
+        "ricemath", "ctypes", "cffi", "subprocess", "os.system", "cargo", "target/release",
+        "target/debug", ".so\"", "dlopen", "activity_",
+    ] {
+        assert!(!lower.contains(banned), "{name}: reference route names {banned:?}");
+    }
+    for line in text.lines().map(str::trim_start) {
+        let module = line
+            .strip_prefix("import ")
+            .or_else(|| line.strip_prefix("from "))
+            .or_else(|| line.split("import_module(\"").nth(1));
+        if let Some(m) = module {
+            let root = m.split(['.', ' ', '"', ',']).next().unwrap_or("");
+            assert!(ROUTE_IMPORTS.contains(&root), "{name}: route imports {root:?}");
+        }
+    }
+}
+
+#[test]
+// Given the O/S generators, when their sources are audited, then no reference route calls the crate.
+fn reference_routes_never_call_the_crate() {
+    let mut files = 0;
+    for dir in ["tools/oracle", "tools/sverif"] {
+        for e in std::fs::read_dir(format!("{}/{dir}", env!("CARGO_MANIFEST_DIR"))).unwrap() {
+            let path = e.unwrap().path();
+            if path.extension().is_some_and(|x| x == "py") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                audit_route_source(&path.display().to_string(), &text);
+                files += 1;
+            }
+        }
+    }
+    assert_eq!(files, 7);
+}
+
+#[test]
+#[should_panic(expected = "reference route names")]
+// Given a route that loads the crate library, when audited, then the audit fails.
+fn route_audit_rejects_a_crate_call() {
+    audit_route_source("mutant.py", "import ctypes\nlib = ctypes.CDLL('libricemath_activity.so')\n");
+}
+
+#[test]
+#[should_panic(expected = "route imports")]
+// Given a route that imports another package, when audited, then the audit fails.
+fn route_audit_rejects_a_foreign_import() {
+    audit_route_source("mutant.py", "from thermo import UNIFAC\n");
+}
+
+#[test]
+#[should_panic(expected = "vs")]
+// Given swapped outputs, when the property assertion `agree` runs, then it fails.
+fn property_agree_rejects_swapped_outputs() {
+    agree(&[0.25, -0.5], &[-0.5, 0.25], f64::EPSILON, 64.0, "swap");
+}
+
+#[test]
+#[should_panic(expected = "vs")]
+// Given a value 2 bounds away, when `agree` runs with its unchanged factor, then it fails.
+fn property_agree_rejects_a_value_beyond_its_bound() {
+    let bound = 64.0 * f64::EPSILON;
+    agree(&[1.0 + 2.0 * bound], &[1.0], f64::EPSILON, 64.0, "beyond");
+}
+
+#[test]
+#[should_panic(expected = "bound")]
+// Given a NaN or beyond-bound value, when the property assertion `close` runs, then it fails.
+fn property_close_rejects_nan_and_beyond_bound() {
+    close(0.5, 0.5, f64::EPSILON, 16.0);
+    close(f64::NAN, 0.0, f64::EPSILON, 16.0);
+}
