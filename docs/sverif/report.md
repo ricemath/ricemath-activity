@@ -163,7 +163,7 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D7.5 | partial | R3-6: tests/replay_guard.rs sweeps all 20 fixture keys in both widths: +0.5 bound accepted, +2 bounds rejected, exact-zero fraction rows (448 per width, all 20 keys) rejected at 2 bounds and kept exact (scale 0) inside; wrong error variant and value-for-error rejected for all 20 keys; reversed outputs rejected for all 11 multi-output keys. No bound or k factor changed. The agree/close property assertions reject swaps, NaN and 2-bound values. Reason: the private replay loops of the four derivative test files are not mutation-swept |
 | D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
 | D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 2.30 s; each has a matching wrong-behavior mutant that fails |
-| D7.8 | SKIPPED | Reason: final gate execution is pending in Recheck 2; historical gate failures are not passes. |
+| D7.8 | yes | Recheck 3: `bash tools/gate.sh` exits 0 with last line GATE GREEN (TMPDIR outside the checkout; see Recheck 3 for the in-checkout TMPDIR Octave limit). |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
 
@@ -418,6 +418,8 @@ Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07.
 - R3-5: D6.4 and D6.6 closed (yes); D6.1, D6.3, D6.5 partial. F3 stays open, grade B.
 - F1 stays open, grade B: D1.15, D2.10-D2.13, D3.3, D3.5, D3.20, D5 partial rows, D7.5.
 - Grade: C, the lowest open finding (F4). Follow-up rows: docs/sverif/followups.md (SVERIF-FIX-R4-1 to R4-6).
-- Gate: GATE_RESULT_PLACEHOLDER
+- Gate: `bash tools/gate.sh` with a run-local XDG_CACHE_HOME exits 0, last line `GATE GREEN`. With TMPDIR also
+  inside the checkout (target/sverif-tmp) it exits 1 at the Octave `test_pkg` step: `out_dir must be outside
+  the source tree`. That is a limit of the temporary folder location, not a test failure.
 
 SVERIF: C 2026-12-07 4810cf4511854d6f910bc6c23a1bc17eb369760e
