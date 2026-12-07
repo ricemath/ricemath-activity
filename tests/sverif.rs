@@ -605,7 +605,11 @@ fn replay_fresh_s<T: Float>() {
     let cases = common::cases();
     let rows = fresh();
     let dew = rows.iter().find(|r| r.key == "dew_pressure").unwrap();
-    let dew_k = if T::MANTISSA_DIGITS == 53 { dew.k64 } else { dew.k32 };
+    let dew_k = if T::MANTISSA_DIGITS == 53 {
+        dew.k64
+    } else {
+        dew.k32
+    };
     for r in rows {
         assert!(r.o.is_finite() && r.s.is_finite());
         let c = &cases[&r.case];
@@ -624,13 +628,26 @@ fn replay_fresh_s<T: Float>() {
         } else {
             (forward[r.i].to_f64(), r.scale)
         };
-        let k = if T::MANTISSA_DIGITS == 53 { r.k64 } else { r.k32 };
+        let k = if T::MANTISSA_DIGITS == 53 {
+            r.k64
+        } else {
+            r.k32
+        };
         // Inverting bubble requires the dew iteration's key factor.
-        let k = if r.key == "bubble_pressure" { k.max(dew_k) } else { k };
+        let k = if r.key == "bubble_pressure" {
+            k.max(dew_k)
+        } else {
+            k
+        };
         let bound = k * T::EPSILON.to_f64() * scale;
-        assert!(got.is_finite() && (got - r.s).abs() <= bound,
+        assert!(
+            got.is_finite() && (got - r.s).abs() <= bound,
             "{} case {} i {}: got {got:e}, S {:e}, bound {bound:e}",
-            r.key, r.case, r.i, r.s);
+            r.key,
+            r.case,
+            r.i,
+            r.s
+        );
     }
 }
 
