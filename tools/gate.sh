@@ -297,10 +297,9 @@ step "Python: pyo3 module build, clippy and tests (python/pyo3)"
   cargo clippy --offline --locked $J --quiet --target-dir ../../target/pyo3 --all-targets -- -D warnings
   cargo build --offline --locked $J --quiet --release --target-dir ../../target/pyo3
 )
-mkdir -p target/pyo3/pkg
-cp -R python/pyrmactivity target/pyo3/pkg/
-cp target/pyo3/release/lib_native_pyo3.so target/pyo3/pkg/pyrmactivity/_native_pyo3.abi3.so
-PYTHONPATH=target/pyo3/pkg PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+mkdir -p target/pyo3/module
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/_native_pyo3.abi3.so
+PYTHONPATH=python PYRMACTIVITY_PYO3_DIR="$PWD/target/pyo3/module" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 
 step "Python: wheel build, install and replay"
 # Required step: the gate allows SKIPPED only for missing repository files, never for a missing tool.
