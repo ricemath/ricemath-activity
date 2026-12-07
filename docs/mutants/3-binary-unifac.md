@@ -29,3 +29,8 @@ the scratch group fractions are overwritten by the pure-component group step.
 
 These are equivalence checks, not claims that the tests kill the four mutations.
 No production defect was identified and no production source was changed.
+
+Validation: cargo-mutants 27.1.0 checked the four listed sites against
+`--lib --test=mutants_3_binary_unifac`: all four survived as expected, one
+adjacent mutation was caught, and none timed out (five mutations total).
+The command used two workers to respect the repository CPU limit.

@@ -14,3 +14,5 @@ Mutation sweep: 60 completed, 59 caught, 0 missed, 0 timeouts. Continuing the af
 Mutation sweep: 65 completed, 64 caught, 0 missed, 0 timeouts. Continuing the affected-suite sweep and project gate.
 Mutation sweep: 71 completed, 70 caught, 0 missed, 0 timeouts. Continuing the affected-suite sweep and project gate.
 Mutation sweep: 79 completed, 77 caught, 0 missed, 0 timeouts. Continuing the affected-suite sweep and project gate.
+Standard and no_std Rust suites, documentation, microcontroller builds and C smoke tests passed. The focused mutation check has confirmed three expected equivalents so far; the full sweep is still running and the gate has reached language bindings.
+Focused mutation run finished: all four listed equivalents survived, one adjacent mutation was caught, and no mutation timed out. The gate stopped at Go staticcheck because its default cache is read-only; rerunning with writable caches under target/.
