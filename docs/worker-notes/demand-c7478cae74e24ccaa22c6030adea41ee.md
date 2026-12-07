@@ -2,3 +2,4 @@ I will examine the four reported binary and UNIFAC mutations within the authoriz
 I will add observable regression tests where possible and document code facts for equivalent mutations.
 I will verify the focused tests and run tools/gate.sh without changing production code or fixtures.
 All four sites match the previous row's equivalence table; added public boundary tests for signed zero and normalized absent groups. The initial mutation command needed target/ created; the full sweep is now running with two workers to respect the CPU limit.
+The three new Rust tests passed in 0.00 seconds; they cover both float types, signed-zero validation, equal nonzero parameters, pure endpoints, absent groups, subnormal amounts and near-maximum amounts. Documented four equivalent mutations and started the full gate.
