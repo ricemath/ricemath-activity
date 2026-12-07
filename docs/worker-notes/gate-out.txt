@@ -1262,3 +1262,55 @@ All checks passed!
 
 == Python: package tests under pytest (ctypes over the C library)
 fixture_results: 5700 rows, 94 rows not stated on the wire
+........................................................................ [ 51%]
+...................................................................      [100%]
+139 passed in 7.29s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Activity/Error.pm syntax OK
+perl/lib/Math/RiceMath/Activity/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Activity.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Activity/Error.pm source OK
+perl/lib/Math/RiceMath/Activity/FFI.pm source OK
+perl/lib/Math/RiceMath/Activity.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.01s
+fixture_results: 5700 rows, 94 rows not stated on the wire
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+Filehandle STDIN reopened as $out only for output at /usr/share/perl/5.40/Test2/Util.pm line 191.
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=411,  3 wallclock secs ( 0.10 usr  0.01 sys +  2.57 cusr  0.40 csys =  3.08 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
