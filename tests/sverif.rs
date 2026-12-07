@@ -757,9 +757,11 @@ fn vle_fresh_round_trips_means_and_scaling() {
     vle_properties::<f32>();
 }
 fn overflow<T: Float>() -> Result<T, Error> {
+    let psat = [T::from_f64(f64::from(f32::MAX)); 2];
+    let amounts = conv::<T>(&[0.3, 0.7]);
     bubble_pressure(
-        &[T::from_f64(f64::from(f32::MAX)); 2],
-        &conv::<T>(&[0.3, 0.7]),
+        &psat,
+        &amounts,
         |_, lg| {
             lg.fill(T::from_f64(1.0));
             Ok(())
