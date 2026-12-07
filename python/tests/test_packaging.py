@@ -49,5 +49,5 @@ def test_wheels_workflow_builds_without_publish() -> None:
 def test_docs_describe_the_compiled_module() -> None:
     """Given docs/python.md, when read, then it names the compiled module and the call overhead."""
     text = (ROOT / "docs/python.md").read_text(encoding="utf-8")
-    assert "the wheel uses the compiled pyo3 module" in text.lower()
+    assert "the wheel uses the compiled pyo3 module" in " ".join(text.lower().split())
     assert "## ctypes and pyo3 call overhead" in text
