@@ -75,93 +75,23 @@ fn write_back<T: for<'py> IntoPyObject<'py> + Copy>(
     out.set_item(PySlice::full(py), PyList::new(py, values.iter().copied())?)
 }
 
-/// Makes the f64 and f32 forms of one binary function.
-macro_rules! binary_fn {
-    ($name:ident, $f32:ident, $core:path, pair) => {
-        binary_fn!(@one $name, f64, $core, pair);
-        binary_fn!(@one $f32, f32, $core, pair);
+/// Makes one form of one function: `pair` and `scalar` are binary, `slice` and `total` regular.
+macro_rules! one {
+    (pair $name:ident, $t:ty, $read:ident, $core:path) => {
+        one!(@binary $name, $t, ($t, $t), $core);
     };
-    ($name:ident, $f32:ident, $core:path, scalar) => {
-        binary_fn!(@one $name, f64, $core, scalar);
-        binary_fn!(@one $f32, f32, $core, scalar);
+    (scalar $name:ident, $t:ty, $read:ident, $core:path) => {
+        one!(@binary $name, $t, $t, $core);
     };
-    (@one $name:ident, $t:ty, $core:path, pair) => {
+    (@binary $name:ident, $t:ty, $ret:ty, $core:path) => {
         /// A binary model function; errors raise the ctypes error classes.
         #[pyfunction(pass_module)]
-        fn $name(module: &Bound<'_, PyModule>, a12: $t, a21: $t, x1: $t) -> PyResult<($t, $t)> {
-            match module.py().detach(|| $core(a12, a21, x1)) {
-                Ok([g1, g2]) => Ok((g1, g2)),
-                Err(e) => Err(fail(module, &e, BINARY)),
-            }
+        fn $name(module: &Bound<'_, PyModule>, a12: $t, a21: $t, x1: $t) -> PyResult<$ret> {
+            let result = module.py().detach(|| $core(a12, a21, x1));
+            result.map(Into::<$ret>::into).map_err(|e| fail(module, &e, BINARY))
         }
     };
-    (@one $name:ident, $t:ty, $core:path, scalar) => {
-        /// A binary model function; errors raise the ctypes error classes.
-        #[pyfunction(pass_module)]
-        fn $name(module: &Bound<'_, PyModule>, a12: $t, a21: $t, x1: $t) -> PyResult<$t> {
-            module
-                .py()
-                .detach(|| $core(a12, a21, x1))
-                .map_err(|e| fail(module, &e, BINARY))
-        }
-    };
-}
-binary_fn!(
-    margules_ln_gamma,
-    margules_ln_gamma_f32,
-    binary::margules_ln_gamma,
-    pair
-);
-binary_fn!(
-    margules_gibbs_excess,
-    margules_gibbs_excess_f32,
-    binary::margules_gibbs_excess,
-    scalar
-);
-binary_fn!(
-    van_laar_ln_gamma,
-    van_laar_ln_gamma_f32,
-    binary::van_laar_ln_gamma,
-    pair
-);
-binary_fn!(
-    van_laar_gibbs_excess,
-    van_laar_gibbs_excess_f32,
-    binary::van_laar_gibbs_excess,
-    scalar
-);
-binary_fn!(
-    margules_ln_gamma_dx,
-    margules_ln_gamma_dx_f32,
-    binary::margules_ln_gamma_dx,
-    pair
-);
-binary_fn!(
-    margules_stability,
-    margules_stability_f32,
-    binary::margules_stability,
-    scalar
-);
-binary_fn!(
-    van_laar_ln_gamma_dx,
-    van_laar_ln_gamma_dx_f32,
-    binary::van_laar_ln_gamma_dx,
-    pair
-);
-binary_fn!(
-    van_laar_stability,
-    van_laar_stability_f32,
-    binary::van_laar_stability,
-    scalar
-);
-
-/// Makes the f64 and f32 forms of one regular solution function.
-macro_rules! regular_fn {
-    ($name:ident, $f32:ident, $core:path, $kind:ident) => {
-        regular_fn!(@$kind $name, f64, read_f64, $core);
-        regular_fn!(@$kind $f32, f32, read_f32, $core);
-    };
-    (@vector $name:ident, $t:ty, $read:ident, $core:path) => {
+    (slice $name:ident, $t:ty, $read:ident, $core:path) => {
         /// A regular solution function with an output slice; returns the output as a tuple.
         #[pyfunction(pass_module)]
         fn $name<'py>(
@@ -181,7 +111,7 @@ macro_rules! regular_fn {
             PyTuple::new(module.py(), values)
         }
     };
-    (@scalar $name:ident, $t:ty, $read:ident, $core:path) => {
+    (total $name:ident, $t:ty, $read:ident, $core:path) => {
         /// A regular solution function with a scalar result.
         #[pyfunction(pass_module)]
         fn $name(
@@ -199,82 +129,39 @@ macro_rules! regular_fn {
         }
     };
 }
-regular_fn!(
-    regular_ln_gamma,
-    regular_ln_gamma_f32,
-    regular::regular_ln_gamma,
-    vector
-);
-regular_fn!(
-    regular_gibbs_excess,
-    regular_gibbs_excess_f32,
-    regular::regular_gibbs_excess,
-    scalar
-);
-regular_fn!(
-    regular_flory_huggins_ln_gamma,
-    regular_flory_huggins_ln_gamma_f32,
-    regular::regular_flory_huggins_ln_gamma,
-    vector
-);
-regular_fn!(
-    regular_flory_huggins_gibbs_excess,
-    regular_flory_huggins_gibbs_excess_f32,
-    regular::regular_flory_huggins_gibbs_excess,
-    scalar
-);
-regular_fn!(
-    regular_ln_gamma_dn,
-    regular_ln_gamma_dn_f32,
-    regular::regular_ln_gamma_dn,
-    vector
-);
-regular_fn!(
-    regular_flory_huggins_ln_gamma_dn,
-    regular_flory_huggins_ln_gamma_dn_f32,
-    regular::regular_flory_huggins_ln_gamma_dn,
-    vector
-);
 
-/// Adds the functions of one list to the module.
-macro_rules! add {
-    ($module:ident, $($f:ident),* $(,)?) => {
-        $( $module.add_function(wrap_pyfunction!($f, $module)?)?; )*
+/// Makes the f64 and f32 forms of each listed function (source module, kind, names) and
+/// `add_functions`, which adds them all to the module.
+macro_rules! functions {
+    ($($group:ident $kind:ident $name:ident $f32:ident;)*) => {
+        $(
+            one!($kind $name, f64, read_f64, $group::$name);
+            one!($kind $f32, f32, read_f32, $group::$name);
+        )*
+        /// Adds the public functions of the source modules `binary` and `regular`.
+        pub(crate) fn add_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
+            $(
+                module.add_function(wrap_pyfunction!($name, module)?)?;
+                module.add_function(wrap_pyfunction!($f32, module)?)?;
+            )*
+            Ok(())
+        }
     };
 }
 
-/// Adds the public functions of the source modules `binary` and `regular`.
-pub(crate) fn add_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    add!(
-        module,
-        margules_ln_gamma,
-        margules_ln_gamma_f32,
-        margules_gibbs_excess,
-        margules_gibbs_excess_f32,
-        van_laar_ln_gamma,
-        van_laar_ln_gamma_f32,
-        van_laar_gibbs_excess,
-        van_laar_gibbs_excess_f32,
-        margules_ln_gamma_dx,
-        margules_ln_gamma_dx_f32,
-        margules_stability,
-        margules_stability_f32,
-        van_laar_ln_gamma_dx,
-        van_laar_ln_gamma_dx_f32,
-        van_laar_stability,
-        van_laar_stability_f32,
-        regular_ln_gamma,
-        regular_ln_gamma_f32,
-        regular_gibbs_excess,
-        regular_gibbs_excess_f32,
-        regular_flory_huggins_ln_gamma,
-        regular_flory_huggins_ln_gamma_f32,
-        regular_flory_huggins_gibbs_excess,
-        regular_flory_huggins_gibbs_excess_f32,
-        regular_ln_gamma_dn,
-        regular_ln_gamma_dn_f32,
-        regular_flory_huggins_ln_gamma_dn,
-        regular_flory_huggins_ln_gamma_dn_f32,
-    );
-    Ok(())
+functions! {
+    binary pair margules_ln_gamma margules_ln_gamma_f32;
+    binary scalar margules_gibbs_excess margules_gibbs_excess_f32;
+    binary pair van_laar_ln_gamma van_laar_ln_gamma_f32;
+    binary scalar van_laar_gibbs_excess van_laar_gibbs_excess_f32;
+    binary pair margules_ln_gamma_dx margules_ln_gamma_dx_f32;
+    binary scalar margules_stability margules_stability_f32;
+    binary pair van_laar_ln_gamma_dx van_laar_ln_gamma_dx_f32;
+    binary scalar van_laar_stability van_laar_stability_f32;
+    regular slice regular_ln_gamma regular_ln_gamma_f32;
+    regular total regular_gibbs_excess regular_gibbs_excess_f32;
+    regular slice regular_flory_huggins_ln_gamma regular_flory_huggins_ln_gamma_f32;
+    regular total regular_flory_huggins_gibbs_excess regular_flory_huggins_gibbs_excess_f32;
+    regular slice regular_ln_gamma_dn regular_ln_gamma_dn_f32;
+    regular slice regular_flory_huggins_ln_gamma_dn regular_flory_huggins_ln_gamma_dn_f32;
 }
