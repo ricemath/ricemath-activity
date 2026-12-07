@@ -2191,7 +2191,8 @@ fn route_map_audit_rejects_an_ignored_test() {
 
 /// The modules that an O or S route may import: the standard library, mpmath, numpy and the
 /// oracle's own files. Nothing here can load the crate.
-const ROUTE_IMPORTS: [&str; 13] = [
+const ROUTE_IMPORTS: [&str; 14] = [
+    "collections",
     "__future__", "argparse", "hashlib", "importlib", "math", "pathlib", "platform", "sys",
     "typing", "mpmath", "numpy", "formulas", "gen_fixtures",
 ];
