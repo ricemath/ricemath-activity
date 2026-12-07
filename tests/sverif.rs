@@ -1253,3 +1253,455 @@ fn recheck_followups_have_r3_scope_and_criteria() {
         }
     }
 }
+
+// ---- R3-2: fresh core model property checks (D4.3-D4.7, D4.9, D4.10) ----
+
+const NC: usize = 3;
+
+/// Caller-owned parameters of three components; every table is asymmetric.
+struct Pm {
+    a: Vec<f64>,
+    b: Vec<f64>,
+    alpha: Vec<f64>,
+    r: Vec<f64>,
+    q: Vec<f64>,
+    v: Vec<f64>,
+    delta: Vec<f64>,
+}
+
+fn base_pm() -> Pm {
+    Pm {
+        a: vec![0.0, 0.3125, -0.1875, 0.4375, 0.0, 0.0625, -0.25, 0.125, 0.0],
+        b: vec![0.0, 40.0, -35.0, 12.0, 0.0, 28.0, -9.0, 21.0, 0.0],
+        alpha: vec![0.0, 0.25, 0.375, 0.25, 0.0, 0.3125, 0.375, 0.3125, 0.0],
+        r: vec![1.375, 2.625, 3.125],
+        q: vec![1.25, 2.125, 2.5],
+        v: vec![0.8e-4, 1.3e-4, 1.9e-4],
+        delta: vec![15000.0, 17500.0, 21000.0],
+    }
+}
+
+/// Relabel components: new index `i` is old index `s[i]`.
+fn permuted(p: &Pm, s: &[usize]) -> Pm {
+    let pick = |v: &[f64]| s.iter().map(|&i| v[i]).collect::<Vec<f64>>();
+    let table = |v: &[f64]| {
+        s.iter()
+            .flat_map(|&i| s.iter().map(move |&j| (i, j)))
+            .map(|(i, j)| v[i * NC + j])
+            .collect::<Vec<f64>>()
+    };
+    Pm {
+        a: table(&p.a),
+        b: table(&p.b),
+        alpha: table(&p.alpha),
+        r: pick(&p.r),
+        q: pick(&p.q),
+        v: pick(&p.v),
+        delta: pick(&p.delta),
+    }
+}
+
+/// Every amount-based call of the five component models, as (kind, values) in f64.
+/// Kind 0 is a scalar, 1 a vector over components, 2 a matrix over components.
+fn model_calls<T: Float>(p: &Pm, t: f64, x: &[f64]) -> Vec<(usize, Vec<f64>)> {
+    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+    let (a, b) = (conv::<T>(&p.a), conv::<T>(&p.b));
+    let (alpha, r, q) = (conv::<T>(&p.alpha), conv::<T>(&p.r), conv::<T>(&p.q));
+    let (v, d) = (conv::<T>(&p.v), conv::<T>(&p.delta));
+    let tau = Interaction::new(NC, &a, &b, &[], &[]).unwrap();
+    let (t, x) = (T::from_f64(t), conv::<T>(x));
+    let mut calls = Vec::new();
+    let mut work = vec![0.0; 2 * NC * WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK)];
+    let mut out = vec![T::from_f64(0.0); NC];
+    let mut mat = vec![T::from_f64(0.0); NC * NC];
+    let all = |v: &[T]| v.iter().map(|e| e.to_f64()).collect::<Vec<f64>>();
+    wilson_ln_gamma(&tau, t, &x, &mut work, &mut out).unwrap();
+    calls.push((1, all(&out)));
+    calls.push((0, vec![wilson_gibbs_excess(&tau, t, &x).unwrap().to_f64()]));
+    nrtl_ln_gamma(&tau, &alpha, t, &x, &mut work, &mut out).unwrap();
+    calls.push((1, all(&out)));
+    calls.push((
+        0,
+        vec![nrtl_gibbs_excess(&tau, &alpha, t, &x).unwrap().to_f64()],
+    ));
+    let mut dn_work = vec![0.0; 2 * NC * NRTL_DN_WORK.max(UNIQUAC_DN_WORK)];
+    nrtl_ln_gamma_dn(&tau, &alpha, t, &x, &mut dn_work, &mut mat).unwrap();
+    calls.push((2, all(&mat)));
+    uniquac_ln_gamma(&r, &q, &tau, t, &x, &mut work, &mut out).unwrap();
+    calls.push((1, all(&out)));
+    calls.push((
+        0,
+        vec![uniquac_gibbs_excess(&r, &q, &tau, t, &x).unwrap().to_f64()],
+    ));
+    uniquac_ln_gamma_dn(&r, &q, &tau, t, &x, &mut dn_work, &mut mat).unwrap();
+    calls.push((2, all(&mat)));
+    regular_ln_gamma(&v, &d, t, &x, &mut out).unwrap();
+    calls.push((1, all(&out)));
+    calls.push((
+        0,
+        vec![regular_gibbs_excess(&v, &d, t, &x).unwrap().to_f64()],
+    ));
+    regular_ln_gamma_dn(&v, &d, t, &x, &mut mat).unwrap();
+    calls.push((2, all(&mat)));
+    regular_flory_huggins_ln_gamma(&v, &d, t, &x, &mut out).unwrap();
+    calls.push((1, all(&out)));
+    calls.push((
+        0,
+        vec![
+            regular_flory_huggins_gibbs_excess(&v, &d, t, &x)
+                .unwrap()
+                .to_f64(),
+        ],
+    ));
+    regular_flory_huggins_ln_gamma_dn(&v, &d, t, &x, &mut mat).unwrap();
+    calls.push((2, all(&mat)));
+    calls
+}
+
+fn agree(actual: &[f64], expected: &[f64], eps: f64, k: f64, what: &str) {
+    assert_eq!(actual.len(), expected.len(), "{what}");
+    for (a, e) in actual.iter().zip(expected) {
+        let bound = k * eps * e.abs().max(1.0);
+        assert!(
+            a.is_finite() && (a - e).abs() <= bound,
+            "{what}: {a:e} vs {e:e}"
+        );
+    }
+}
+
+fn doubling_and_permutation<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let p = base_pm();
+    let x = [0.3125, 1.1875, 0.5];
+    let base = model_calls::<T>(&p, 317.0, &x);
+    // Doubling every amount keeps scalars and vectors; the scaled derivative matrix is invariant too.
+    let doubled = model_calls::<T>(&p, 317.0, &x.map(|v| 2.0 * v));
+    for (n, ((_, y), (_, z))) in base.iter().zip(&doubled).enumerate() {
+        agree(z, y, eps, 32.0, &format!("doubling call {n}"));
+    }
+    // Component permutations (cyclic and swaps) act on every axis of every table.
+    for s in [[2, 0, 1], [1, 0, 2], [2, 1, 0]] {
+        let moved = model_calls::<T>(&permuted(&p, &s), 317.0, &s.map(|i| x[i]));
+        for (n, ((kind, y), (_, z))) in base.iter().zip(&moved).enumerate() {
+            let expected: Vec<f64> = match kind {
+                0 => y.clone(),
+                1 => s.iter().map(|&i| y[i]).collect(),
+                _ => s
+                    .iter()
+                    .flat_map(|&i| s.iter().map(move |&j| (i, j)))
+                    .map(|(i, j)| y[i * NC + j])
+                    .collect(),
+            };
+            agree(
+                z,
+                &expected,
+                eps,
+                64.0,
+                &format!("permutation {s:?} call {n}"),
+            );
+        }
+    }
+}
+
+#[test]
+// Given fresh asymmetric inputs, when amounts double and components permute, then every model call follows.
+fn fresh_doubling_and_component_permutation_all_models() {
+    doubling_and_permutation::<f64>();
+    doubling_and_permutation::<f32>();
+}
+
+fn unifac_calls<T: Float>(
+    r: &[f64],
+    q: &[f64],
+    main: &[usize],
+    nu: &[f64],
+    psi: [&[f64]; 2],
+    x: &[f64],
+) -> Vec<Vec<f64>> {
+    let (r, q, nu) = (conv::<T>(r), conv::<T>(q), conv::<T>(nu));
+    let (a, b) = (conv::<T>(psi[0]), conv::<T>(psi[1]));
+    let groups = Groups::new(NC, 3, &r, &q, main, &nu).unwrap();
+    let psi = Interaction::new(3, &a, &b, &[], &[]).unwrap();
+    let (t, x) = (T::from_f64(331.0), conv::<T>(x));
+    let all = |v: &[T]| v.iter().map(|e| e.to_f64()).collect::<Vec<f64>>();
+    let mut work = vec![0.0; 64];
+    let mut out = vec![T::from_f64(0.0); NC];
+    let mut result = Vec::new();
+    unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out).unwrap();
+    result.push(all(&out));
+    result.push(vec![
+        unifac_gibbs_excess(&groups, &psi, t, &x, &mut work)
+            .unwrap()
+            .to_f64(),
+    ]);
+    unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out).unwrap();
+    result.push(all(&out));
+    result.push(vec![
+        unifac_dortmund_gibbs_excess(&groups, &psi, t, &x, &mut work)
+            .unwrap()
+            .to_f64(),
+    ]);
+    result
+}
+
+fn unifac_properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let (r, q) = ([0.9011, 1.2044, 2.1055], [0.848, 0.996, 1.972]);
+    let main = [0usize, 1, 2];
+    let nu = [2.0, 0.0, 1.0, 1.0, 3.0, 0.0, 0.0, 1.0, 2.0];
+    let a = [0.0, 0.25, -0.125, 0.375, 0.0, 0.0625, -0.1875, 0.5, 0.0];
+    let b = [0.0, 30.0, -22.0, 11.0, 0.0, 17.0, -6.0, 25.0, 0.0];
+    let x = [0.3125, 1.1875, 0.5];
+    let base = unifac_calls::<T>(&r, &q, &main, &nu, [&a, &b], &x);
+    let doubled = unifac_calls::<T>(&r, &q, &main, &nu, [&a, &b], &x.map(|v| 2.0 * v));
+    for (n, (y, z)) in base.iter().zip(&doubled).enumerate() {
+        agree(z, y, eps, 32.0, &format!("unifac doubling {n}"));
+    }
+    // Components s, subgroups g and main groups h are relabelled independently (new i is old s[i]).
+    let (s, g, h) = ([1usize, 2, 0], [2usize, 0, 1], [1usize, 2, 0]);
+    let pick = |v: &[f64]| g.iter().map(|&k| v[k]).collect::<Vec<f64>>();
+    let nu2: Vec<f64> = s
+        .iter()
+        .flat_map(|&i| g.iter().map(move |&k| (i, k)))
+        .map(|(i, k)| nu[i * 3 + k])
+        .collect();
+    let main2: Vec<usize> = g
+        .iter()
+        .map(|&k| h.iter().position(|&o| o == main[k]).unwrap())
+        .collect();
+    let table = |v: &[f64]| {
+        h.iter()
+            .flat_map(|&i| h.iter().map(move |&j| (i, j)))
+            .map(|(i, j)| v[i * 3 + j])
+            .collect::<Vec<f64>>()
+    };
+    let x2 = s.map(|i| x[i]);
+    let (a2, b2) = (table(&a), table(&b));
+    let moved = unifac_calls::<T>(&pick(&r), &pick(&q), &main2, &nu2, [&a2, &b2], &x2);
+    for (n, (y, z)) in base.iter().zip(&moved).enumerate() {
+        let expected: Vec<f64> = if y.len() == 1 {
+            y.clone()
+        } else {
+            s.iter().map(|&i| y[i]).collect()
+        };
+        agree(z, &expected, eps, 64.0, &format!("unifac permutation {n}"));
+    }
+}
+
+#[test]
+// Given asymmetric group data, when amounts double and components, subgroups, main groups permute, then UNIFAC follows.
+fn fresh_unifac_doubling_and_group_permutation() {
+    unifac_properties::<f64>();
+    unifac_properties::<f32>();
+}
+
+fn vle_run<T: Float>(p: &Pm, psat: &[f64], x: &[f64], dew: bool) -> Vec<f64> {
+    let (a, b) = (conv::<T>(&p.a), conv::<T>(&p.b));
+    let lambda = Interaction::new(NC, &a, &b, &[], &[]).unwrap();
+    let (ps, x) = (conv::<T>(psat), conv::<T>(x));
+    let t = T::from_f64(317.0);
+    let mut w = vec![0.0; WILSON_WORK * NC];
+    let gamma = |xx: &[T], lg: &mut [T]| wilson_ln_gamma(&lambda, t, xx, &mut w, lg);
+    let mut out = vec![T::from_f64(0.0); NC];
+    let pr = if dew {
+        let mut work = vec![T::from_f64(0.0); NC];
+        dew_pressure(&ps, &x, gamma, &mut work, &mut out).unwrap()
+    } else {
+        bubble_pressure(&ps, &x, gamma, &mut out).unwrap()
+    };
+    let mut v = vec![pr.to_f64()];
+    v.extend(out.iter().map(|e| e.to_f64()));
+    v
+}
+
+fn vle_scaling_and_permutation<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let p = base_pm();
+    let psat = [41000.0, 17500.0, 6200.0];
+    let x = [0.3125, 1.1875, 0.5];
+    let s = [2usize, 0, 1];
+    for dew in [false, true] {
+        let base = vle_run::<T>(&p, &psat, &x, dew);
+        let doubled = vle_run::<T>(&p, &psat, &x.map(|v| 2.0 * v), dew);
+        agree(&doubled, &base, eps, 1024.0, "vle doubling");
+        let moved = vle_run::<T>(
+            &permuted(&p, &s),
+            &s.map(|i| psat[i]),
+            &s.map(|i| x[i]),
+            dew,
+        );
+        let mut expected = vec![base[0]];
+        expected.extend(s.iter().map(|&i| base[1 + i]));
+        agree(&moved, &expected, eps, 1024.0, "vle permutation");
+    }
+}
+
+#[test]
+// Given fresh amounts, when doubled or components permuted, then bubble and dew results follow.
+fn fresh_vle_doubling_and_permutation() {
+    vle_scaling_and_permutation::<f64>();
+    vle_scaling_and_permutation::<f32>();
+}
+
+fn ideal_and_equal_volume<T: Float>() {
+    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    let eps = T::EPSILON.to_f64();
+    let zero = vec![T::from_f64(0.0); NC * NC];
+    let ideal = Interaction::new(NC, &zero, &[], &[], &[]).unwrap();
+    let alpha = conv::<T>(&base_pm().alpha);
+    let ones = conv::<T>(&[1.0; NC]);
+    let t = T::from_f64(317.0);
+    let mut work = vec![0.0; 2 * NC * WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK)];
+    let zeros_ok = |out: &[T], g: T, what: &str| {
+        let all: Vec<f64> = out.iter().map(|e| e.to_f64()).collect();
+        agree(&all, &[0.0; NC], eps, 8.0, what);
+        agree(&[g.to_f64()], &[0.0], eps, 8.0, what);
+    };
+    for amounts in [
+        [0.3125, 1.1875, 0.5],
+        [2.0, 0.0625, 0.4375],
+        [1.0, 0.0, 3.0],
+    ] {
+        let x = conv::<T>(&amounts);
+        let mut out = vec![T::from_f64(1.0); NC];
+        // Wilson Lambda = 1 and NRTL tau = 0 are ideal; UNIQUAC needs equal sizes as well (r = q = 1).
+        wilson_ln_gamma(&ideal, t, &x, &mut work, &mut out).unwrap();
+        zeros_ok(
+            &out,
+            wilson_gibbs_excess(&ideal, t, &x).unwrap(),
+            "wilson ideal",
+        );
+        nrtl_ln_gamma(&ideal, &alpha, t, &x, &mut work, &mut out).unwrap();
+        zeros_ok(
+            &out,
+            nrtl_gibbs_excess(&ideal, &alpha, t, &x).unwrap(),
+            "nrtl ideal",
+        );
+        uniquac_ln_gamma(&ones, &ones, &ideal, t, &x, &mut work, &mut out).unwrap();
+        zeros_ok(
+            &out,
+            uniquac_gibbs_excess(&ones, &ones, &ideal, t, &x).unwrap(),
+            "uniquac ideal",
+        );
+        // Ideal NRTL has a zero derivative matrix.
+        let mut mat = vec![T::from_f64(1.0); NC * NC];
+        let mut dn_work = vec![0.0; 2 * NC * NRTL_DN_WORK];
+        nrtl_ln_gamma_dn(&ideal, &alpha, t, &x, &mut dn_work, &mut mat).unwrap();
+        let flat: Vec<f64> = mat.iter().map(|e| e.to_f64()).collect();
+        agree(&flat, &[0.0; NC * NC], eps, 8.0, "nrtl ideal dn");
+        // Equal volumes: the Flory-Huggins entropy term vanishes, so it equals the regular solution;
+        // equal solubility parameters as well make both zero.
+        let v = conv::<T>(&[1.5e-4; NC]);
+        for delta in [[15000.0, 17500.0, 21000.0], [18000.0; NC]] {
+            let d = conv::<T>(&delta);
+            let mut fh = vec![T::from_f64(0.0); NC];
+            let mut rg = fh.clone();
+            regular_flory_huggins_ln_gamma(&v, &d, t, &x, &mut fh).unwrap();
+            regular_ln_gamma(&v, &d, t, &x, &mut rg).unwrap();
+            let (fh, rg): (Vec<f64>, Vec<f64>) = (
+                fh.iter().map(|e| e.to_f64()).collect(),
+                rg.iter().map(|e| e.to_f64()).collect(),
+            );
+            agree(&fh, &rg, eps, 16.0, "equal-volume FH");
+            let (gf, gr) = (
+                regular_flory_huggins_gibbs_excess(&v, &d, t, &x)
+                    .unwrap()
+                    .to_f64(),
+                regular_gibbs_excess(&v, &d, t, &x).unwrap().to_f64(),
+            );
+            agree(&[gf], &[gr], eps, 16.0, "equal-volume FH gE");
+            if delta[0] == delta[1] {
+                agree(&fh, &[0.0; NC], eps, 16.0, "equal volume and delta");
+                agree(&[gf], &[0.0], eps, 16.0, "equal volume and delta gE");
+            }
+        }
+    }
+}
+
+#[test]
+// Given ideal parameters and equal volumes, when models run, then activity logs and gE vanish as the models state.
+fn fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins() {
+    ideal_and_equal_volume::<f64>();
+    ideal_and_equal_volume::<f32>();
+}
+
+type LnFn<T> = fn(T, T, T) -> Result<[T; 2], Error>;
+type GeFn<T> = fn(T, T, T) -> Result<T, Error>;
+
+fn binary_identities<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    let eps = T::EPSILON.to_f64();
+    let f = |v: f64| T::from_f64(v);
+    let to = |v: [T; 2]| [v[0].to_f64(), v[1].to_f64()];
+    let models: [(&str, LnFn<T>, GeFn<T>); 2] = [
+        ("margules", margules_ln_gamma, margules_gibbs_excess),
+        ("van_laar", van_laar_ln_gamma, van_laar_gibbs_excess),
+    ];
+    for (a12, a21) in [(0.75, 1.625), (1.5, 0.3125), (-0.875, -2.25)] {
+        for (name, ln, ge) in models {
+            // Infinite dilution: ln gamma_1 = a12 at x1 = 0 and ln gamma_2 = a21 at x1 = 1; gE is 0 at both.
+            agree(
+                &to(ln(f(a12), f(a21), f(0.0)).unwrap()),
+                &[a12, 0.0],
+                eps,
+                4.0,
+                name,
+            );
+            agree(
+                &to(ln(f(a12), f(a21), f(1.0)).unwrap()),
+                &[0.0, a21],
+                eps,
+                4.0,
+                name,
+            );
+            for end in [0.0, 1.0] {
+                let g = ge(f(a12), f(a21), f(end)).unwrap().to_f64();
+                agree(&[g], &[0.0], eps, 4.0, name);
+            }
+            // Exchange: swapping both parameters and the fraction swaps the components.
+            for x1 in [0.0625, 0.3125, 0.8125] {
+                let y = to(ln(f(a12), f(a21), f(x1)).unwrap());
+                let z = to(ln(f(a21), f(a12), f(1.0 - x1)).unwrap());
+                agree(&[z[1], z[0]], &y, eps, 16.0, name);
+                let (g1, g2) = (
+                    ge(f(a12), f(a21), f(x1)).unwrap().to_f64(),
+                    ge(f(a21), f(a12), f(1.0 - x1)).unwrap().to_f64(),
+                );
+                agree(&[g2], &[g1], eps, 16.0, name);
+            }
+        }
+    }
+    // Zero parameters: no activity, no derivative, stability 1, at fresh fractions too.
+    let zero_calls: [LnFn<T>; 4] = [
+        margules_ln_gamma,
+        van_laar_ln_gamma,
+        margules_ln_gamma_dx,
+        van_laar_ln_gamma_dx,
+    ];
+    for x1 in [0.0625, 0.1875, 0.4375, 0.5625, 0.8125, 0.9375] {
+        let x = f(x1);
+        for call in zero_calls {
+            assert_eq!(to(call(f(0.0), f(0.0), x).unwrap()), [0.0, 0.0]);
+        }
+        assert_eq!(margules_stability(f(0.0), f(0.0), x).unwrap().to_f64(), 1.0);
+        assert_eq!(van_laar_stability(f(0.0), f(0.0), x).unwrap().to_f64(), 1.0);
+        // Equal parameters a: ln gamma_1 = a x2^2, so D = 1 - 2 a x1 x2 for both models.
+        let a = 1.25;
+        let expected = 1.0 - 2.0 * a * x1 * (1.0 - x1);
+        let m = margules_stability(f(a), f(a), x).unwrap().to_f64();
+        let v = van_laar_stability(f(a), f(a), x).unwrap().to_f64();
+        agree(&[m], &[expected], eps, 8.0, "margules D");
+        agree(&[v], &[expected], eps, 8.0, "van Laar D");
+    }
+}
+
+#[test]
+// Given fresh binary parameters, when endpoints, exchange and zero parameters are evaluated, then exact identities hold.
+fn fresh_binary_endpoints_exchange_and_zero_parameter_identities() {
+    binary_identities::<f64>();
+    binary_identities::<f32>();
+}
