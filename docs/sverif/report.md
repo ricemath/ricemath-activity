@@ -18,7 +18,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 ## Findings
 
-- R2-1 adds ten edge/property tests in `tests/sverif.rs`; the D3/D4 rows below distinguish executed checks from remaining positional, derivative-limit and V/binary property gaps. Production code and fixtures are unchanged.
+- R2-1 adds twelve edge/property tests in `tests/sverif.rs`; the D3/D4 rows below distinguish executed checks from remaining positional, derivative-limit and V/binary property gaps. Production code and fixtures are unchanged.
 
 - F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
   the Gibbs identity test, and the binding/doc audits below. Other SKIPPED statements retain their original
@@ -81,7 +81,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.14 | SKIPPED | route S of the fresh points is not recomputed in fresh_points.py (only route O); the base fixtures carry their own S check; see F1 |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | partial | Caller inputs: every_model_rejects_each_nonfinite_input_position, constructors_reject_each_nonfinite_field_position, vle_nonfinite_inputs_and_callback_outcomes (both widths); callback exceptions F2 |
-| D3.2 | SKIPPED | Partial: composition_domains_and_strong_interaction_edges tests nonpositive t and negative x; binary_edges_dilution_and_derivative_identities tests signed parameters. Zero/negative geometry, delta, alpha and psat at every position remain untested here. |
+| D3.2 | yes | zero_negative_geometry_and_nonnegative_domains: zero/negative r/q/v/psat and negative delta/alpha at each position; composition_domains_and_strong_interaction_edges: t/x domains; binary_edges_dilution_and_derivative_identities: signed parameters and van Laar sign rules. |
 | D3.3 | SKIPPED | model_f32_rounds_once_near_zero covers subnormal amounts; composition_domains_and_strong_interaction_edges covers overflowing f64 sums. A signed-zero/subnormal/MAX matrix for every scalar/constructor field is not implemented. |
 | D3.4 | yes | composition_domains_and_strong_interaction_edges: empty/zero/negative/overflowing sums, one-component Wilson; fresh_model_scale_permutation_pure_and_ideal_limits: unnormalized amounts. base_fixtures_through_the_dispatcher replays model-specific n=1 cases. |
 | D3.5 | SKIPPED | fresh_model_scale_permutation_pure_and_ideal_limits checks finite activity/Gibbs at both zero and tiny-positive endpoints in all nine models, both widths. Derivative endpoint limits (A) and independent fresh O limits remain unchecked. |
@@ -97,7 +97,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D3.15 | SKIPPED | vle_fresh_round_trips_means_and_scaling covers exact zero fractions; dew_requires_composition_convergence_and_propagates_errors covers f32 pressure overflow with f64 success. A fresh azeotropic case is not yet checked. |
 | D3.16 | yes | dew_requires_composition_convergence_and_propagates_errors: pressure stays constant while liquid fractions alternate; requires all 200 callbacks and NotConverged{steps:200}. Convergent cases: vle_fresh_round_trips_means_and_scaling. |
 | D3.17 | yes | composition_domains_and_strong_interaction_edges reaches named InvalidInput and NoValue; dew_requires_composition_convergence_and_propagates_errors reaches NotConverged with actual callback count equal to DEW_STEPS. |
-| D3.18 | SKIPPED | Single-invalid positional tests remain in every_model_rejects_each_nonfinite_input_position and constructors_reject_each_nonfinite_field_position; paired-invalid signature-order cases for every public fallible API are not implemented. |
+| D3.18 | SKIPPED | paired_invalid_arguments_preserve_signature_order tests first-invalid precedence for activity/Gibbs, VLE and constructors plus x/work/out order. Paired-invalid cases for all derivative and UNIFAC signatures remain unchecked. |
 | D3.19 | yes | dew_requires_composition_convergence_and_propagates_errors propagates all three callback Error variants unchanged through bubble/dew; vle_nonfinite_inputs_and_callback_outcomes checks both widths and all nonfinite callback positions, including finite-output exceptions F2. |
 | D3.20 | yes | model_f32_rounds_once_near_zero compares bits against once-rounded f64 with exactly promoted f32 parameters/amounts, all nine model pairs including subnormal amounts; dew_requires_composition_convergence_and_propagates_errors tests pressure narrowing overflow. |
 | D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
