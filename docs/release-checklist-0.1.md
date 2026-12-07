@@ -121,3 +121,38 @@ The owner decides whether to retain the fixtures and other development files.
 - `tools/oracle/README.md`
 - `tools/oracle/formulas.py`
 - `tools/oracle/gen_fixtures.py`
+
+## crates.io package
+
+The `include` key of `Cargo.toml` limits the package to the Rust crate and its release files: `src/`,
+`tests/`, `examples/`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `PROVENANCE.md`,
+`CHANGELOG.md`, `CITATION.cff` and `Cargo.toml`. The gate step `crates.io package: file list and size`
+fails when `cargo package --list` gives another path, misses a required file, or packs to more than
+5000000 bytes.
+
+Output line of the gate step: not recorded yet. This session had no `cargo` on its `PATH`; the line has
+the form `crates.io package: <count> files, archive <bytes> bytes`. The step tests in
+`.github/workflows/gate-prerequisites.mjs` pass with the tracked list of this repository.
+
+Extra paths: none in this revision. Open owner point (`NEEDS_OWNER.json`): these tests under `tests/`
+and this example read files outside the include list, so `cargo test` in the packed folder cannot pass
+without them:
+
+- `tests/doc_examples.rs`: `docs/metadata.toml`, `docs/guide/`, `docs/validation-report.json`.
+- `examples/validation_report.rs`: `docs/validation-report.json`.
+- `tests/sverif.rs`: `docs/sverif/report.md`, `docs/sverif/followups.md`, `spec/`, `tools/oracle/`,
+  `tools/sverif/`.
+- `tests/fn_docs.rs`: `tools/lint/check_fn_docs.py`, `tools/gate.sh`.
+- `tests/lint_standard.rs`: `tools/gate.sh`, `tools/lint/check_lints.py` and the files it reads.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io: open the crate `ricemath-activity`, Settings, Trusted Publishing. Add a GitHub publisher:
+   repository `ricemath/ricemath-activity-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub: in the repository settings, add the environment `crates-io` with required reviewers.
+3. Remove `publish = false` from `Cargo.toml` for the next version; then a pushed tag `v<version>` runs
+   `.github/workflows/release.yml`, which publishes nothing when the version is already on crates.io.
+
+Proof of the packed files (step 7): not run yet; this session could not start `cargo`. Last line of
+`cargo package --allow-dirty --offline`: not recorded. Last line of `cargo test --offline` in a copy of
+`package/ricemath-activity-0.1.0/` outside the repository: not recorded.
