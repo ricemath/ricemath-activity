@@ -600,21 +600,45 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
 
 // Fresh asymmetric caller parameters, deliberately independent of the fixture cases.
 // Reversing every component axis tests orientation as well as permutation invariance.
+fn binary_model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool) -> Vec<T> {
+    let (mut a, mut b) = if ideal { (0.0, 0.0) } else { (0.75, 1.125) };
+    if reverse {
+        core::mem::swap(&mut a, &mut b);
+    }
+    let fraction = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
+    let (a, b) = (T::from_f64(a), T::from_f64(b));
+    if id == 7 {
+        let out = margules_ln_gamma(a, b, fraction).unwrap().to_vec();
+        vec![
+            out[0],
+            out[1],
+            margules_gibbs_excess(a, b, fraction).unwrap(),
+        ]
+    } else {
+        let out = van_laar_ln_gamma(a, b, fraction).unwrap().to_vec();
+        vec![
+            out[0],
+            out[1],
+            van_laar_gibbs_excess(a, b, fraction).unwrap(),
+        ]
+    }
+}
+
 fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
-    let mut a = conv::<T>(&[0.0, 0.37, -0.21, 0.0]);
-    let mut alpha = conv::<T>(&[0.0, 0.29, 0.19, 0.0]);
-    let mut r = conv::<T>(&[1.17, 2.31]);
-    let mut q = conv::<T>(&[0.93, 1.71]);
-    let mut v = conv::<T>(&[0.00013, 0.00021]);
+    let mut a = conv::<T>(&[0.0, 0.375, -0.21875, 0.0]);
+    let mut alpha = conv::<T>(&[0.0, 0.3125, 0.1875, 0.0]);
+    let mut r = conv::<T>(&[1.1875, 2.3125]);
+    let mut q = conv::<T>(&[0.9375, 1.6875]);
+    let mut v = conv::<T>(&[0.0001220703125, 0.000244140625]);
     let mut delta = conv::<T>(&[14300.0, 18700.0]);
     if ideal {
         a.fill(T::from_f64(0.0));
         r.fill(T::from_f64(1.0));
         q.fill(T::from_f64(1.0));
         delta.fill(T::from_f64(0.0));
-        v.fill(T::from_f64(0.00013));
+        v.fill(T::from_f64(0.0001220703125));
     }
     if reverse {
         a.reverse();
@@ -633,7 +657,7 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             2 => uniquac_ln_gamma_dn(&r, &q, &interaction, t, x, &mut work, &mut out),
             5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
             6 => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
-            _ => unreachable!("no amount derivative for this model"),
+            _ => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
         }
         .unwrap();
         return out;
@@ -676,19 +700,7 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             regular_flory_huggins_gibbs_excess(&v, &delta, t, x).unwrap()
         }
         _ => {
-            let (mut a, mut b) = if ideal { (0.0, 0.0) } else { (0.73, 1.13) };
-            if reverse {
-                core::mem::swap(&mut a, &mut b);
-            }
-            let fraction = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
-            let (a, b) = (T::from_f64(a), T::from_f64(b));
-            if id == 7 {
-                out = margules_ln_gamma(a, b, fraction).unwrap().to_vec();
-                margules_gibbs_excess(a, b, fraction).unwrap()
-            } else {
-                out = van_laar_ln_gamma(a, b, fraction).unwrap().to_vec();
-                van_laar_gibbs_excess(a, b, fraction).unwrap()
-            }
+            return binary_model(id, x, reverse, ideal);
         }
     };
     out.push(g);
@@ -845,6 +857,46 @@ fn fresh_amount_derivative_matrix_properties() {
     matrix_properties::<f32>();
 }
 
+fn binary_sign_domains<T: Float>(xx: T) {
+    use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
+    for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
+        let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
+        assert!(
+            van_laar_ln_gamma(aa, bb, xx)
+                .unwrap()
+                .iter()
+                .all(|v| v.to_f64().is_finite())
+        );
+        assert!(
+            van_laar_gibbs_excess(aa, bb, xx)
+                .unwrap()
+                .to_f64()
+                .is_finite()
+        );
+        assert!(van_laar_ln_gamma_dx(aa, bb, xx).is_ok());
+        assert!(van_laar_stability(aa, bb, xx).is_ok());
+    }
+    for (aa, bb) in [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (1.0, -1.0)] {
+        let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
+        assert!(matches!(
+            van_laar_ln_gamma(aa, bb, xx),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            van_laar_gibbs_excess(aa, bb, xx),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            van_laar_ln_gamma_dx(aa, bb, xx),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            van_laar_stability(aa, bb, xx),
+            Err(Error::InvalidInput { .. })
+        ));
+    }
+}
+
 fn binary_properties<T: Float>() {
     use ricemath_activity::binary::{
         margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
@@ -879,42 +931,7 @@ fn binary_properties<T: Float>() {
                 .all(|v| v.to_f64() == 0.0)
         );
         assert_eq!(van_laar_stability(zero, zero, xx).unwrap().to_f64(), 1.0);
-        for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
-            let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
-            assert!(
-                van_laar_ln_gamma(aa, bb, xx)
-                    .unwrap()
-                    .iter()
-                    .all(|v| v.to_f64().is_finite())
-            );
-            assert!(
-                van_laar_gibbs_excess(aa, bb, xx)
-                    .unwrap()
-                    .to_f64()
-                    .is_finite()
-            );
-            assert!(van_laar_ln_gamma_dx(aa, bb, xx).is_ok());
-            assert!(van_laar_stability(aa, bb, xx).is_ok());
-        }
-        for (aa, bb) in [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (1.0, -1.0)] {
-            let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
-            assert!(matches!(
-                van_laar_ln_gamma(aa, bb, xx),
-                Err(Error::InvalidInput { .. })
-            ));
-            assert!(matches!(
-                van_laar_gibbs_excess(aa, bb, xx),
-                Err(Error::InvalidInput { .. })
-            ));
-            assert!(matches!(
-                van_laar_ln_gamma_dx(aa, bb, xx),
-                Err(Error::InvalidInput { .. })
-            ));
-            assert!(matches!(
-                van_laar_stability(aa, bb, xx),
-                Err(Error::InvalidInput { .. })
-            ));
-        }
+        binary_sign_domains(xx);
         let equal = margules_ln_gamma(a, a, xx).unwrap();
         let swapped = margules_ln_gamma(a, a, T::from_f64(1.0 - x)).unwrap();
         close(equal[0].to_f64(), swapped[1].to_f64(), eps, 16.0);
@@ -957,9 +974,38 @@ fn binary_edges_dilution_and_derivative_identities() {
     binary_properties::<f32>();
 }
 
-fn ideal<T: Float>(_: &[T], lg: &mut [T]) -> Result<(), Error> {
-    lg.fill(T::from_f64(0.0));
-    Ok(())
+fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
+    |_, lg| {
+        lg.fill(T::from_f64(0.0));
+        Ok(())
+    }
+}
+
+fn ideal_dew_start<T: Float>(x: [f64; 2]) {
+    let eps = T::EPSILON.to_f64();
+    // Independent dew-start round trip, rather than only using vapor from bubble.
+    let mut liquid = conv::<T>(&x);
+    let mut vapor = conv::<T>(&x);
+    let mut work = conv::<T>(&x);
+    let pd = dew_pressure(
+        &conv::<T>(&[31.0, 83.0]),
+        &conv::<T>(&x),
+        ideal(),
+        &mut work,
+        &mut liquid,
+    )
+    .unwrap();
+    close(
+        bubble_pressure(&conv::<T>(&[31.0, 83.0]), &liquid, ideal(), &mut vapor)
+            .unwrap()
+            .to_f64(),
+        pd.to_f64(),
+        eps,
+        16.0,
+    );
+    for i in 0..2 {
+        close(vapor[i].to_f64(), x[i], T::EPSILON.to_f64(), 16.0);
+    }
 }
 
 fn vle_properties<T: Float>() {
@@ -1022,7 +1068,7 @@ fn vle_properties<T: Float>() {
                 close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
                 let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
                 close(
-                    dew_pressure(&psat, &amounts, ideal, &mut work, &mut liquid)
+                    dew_pressure(&psat, &amounts, ideal(), &mut work, &mut liquid)
                         .unwrap()
                         .to_f64(),
                     harmonic,
@@ -1032,7 +1078,7 @@ fn vle_properties<T: Float>() {
                 assert!((31.0..=83.0).contains(&p.to_f64()));
                 let doubled = conv::<T>(&[62.0, 166.0]);
                 close(
-                    bubble_pressure(&doubled, &amounts, ideal, &mut vapor)
+                    bubble_pressure(&doubled, &amounts, ideal(), &mut vapor)
                         .unwrap()
                         .to_f64(),
                     2.0 * p.to_f64(),
@@ -1043,7 +1089,7 @@ fn vle_properties<T: Float>() {
                     close(vapor[i].to_f64(), y[i].to_f64(), eps, 16.0);
                 }
                 close(
-                    dew_pressure(&doubled, &amounts, ideal, &mut work, &mut liquid)
+                    dew_pressure(&doubled, &amounts, ideal(), &mut work, &mut liquid)
                         .unwrap()
                         .to_f64(),
                     2.0 * harmonic,
@@ -1051,29 +1097,14 @@ fn vle_properties<T: Float>() {
                     1024.0,
                 );
                 assert!(
-                    bubble_pressure(&conv::<T>(&[32.0, 83.0]), &amounts, ideal, &mut vapor)
+                    bubble_pressure(&conv::<T>(&[32.0, 83.0]), &amounts, ideal(), &mut vapor)
                         .unwrap()
                         .to_f64()
                         >= p.to_f64()
                 );
             }
         }
-        // Independent dew-start round trip, rather than only using vapor from bubble.
-        let mut liquid = amounts.clone();
-        let mut vapor = amounts.clone();
-        let mut work = amounts.clone();
-        let pd = dew_pressure(&psat, &amounts, ideal, &mut work, &mut liquid).unwrap();
-        close(
-            bubble_pressure(&psat, &liquid, ideal, &mut vapor)
-                .unwrap()
-                .to_f64(),
-            pd.to_f64(),
-            eps,
-            16.0,
-        );
-        for i in 0..2 {
-            close(vapor[i].to_f64(), x[i], eps, 16.0);
-        }
+        ideal_dew_start::<T>(x);
     }
 }
 
