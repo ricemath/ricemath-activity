@@ -313,9 +313,7 @@ python3 -c 'import setuptools, wheel' 2>/dev/null || fail "setuptools or wheel i
     "$VENV_PY" -I -c 'import pyrmactivity, sys; sys.exit(0 if "/wheel-venv/" in pyrmactivity.__file__ else pyrmactivity.__file__)'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_RESULTS="$PWD/../python/fixture_results.tsv" "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir "$PWD" "$PWD/../../python/tests/test_replay.py"
   )
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+}
 
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do
