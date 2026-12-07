@@ -597,3 +597,150 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f64>();
     gibbs_identity::<f32>();
 }
+
+// Fresh asymmetric caller parameters, deliberately independent of the fixture cases.
+// Reversing every component axis tests orientation as well as permutation invariance.
+fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
+    use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
+    use ricemath_activity::regular::{regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn};
+    let mut a = conv::<T>(&[0.0, 0.37, -0.21, 0.0]);
+    let mut alpha = conv::<T>(&[0.0, 0.29, 0.19, 0.0]);
+    let mut r = conv::<T>(&[1.17, 2.31]);
+    let mut q = conv::<T>(&[0.93, 1.71]);
+    let mut v = conv::<T>(&[0.00013, 0.00021]);
+    let mut delta = conv::<T>(&[14300.0, 18700.0]);
+    if ideal { a.fill(T::from_f64(0.0)); r.fill(T::from_f64(1.0)); q.fill(T::from_f64(1.0)); delta.fill(T::from_f64(0.0)); v.fill(T::from_f64(0.00013)); }
+    if reverse { a.reverse(); alpha.reverse(); r.reverse(); q.reverse(); v.reverse(); delta.reverse(); }
+    let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+    let mut work = [0.0; 64];
+    let mut out = vec![T::from_f64(0.0); if matrix { 4 } else { 2 }];
+    if matrix {
+        match id {
+            1 => nrtl_ln_gamma_dn(&interaction, &alpha, t, x, &mut work, &mut out),
+            2 => uniquac_ln_gamma_dn(&r, &q, &interaction, t, x, &mut work, &mut out),
+            5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
+            6 => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
+            _ => unreachable!("no amount derivative for this model"),
+        }.unwrap();
+        return out;
+    }
+    let g = match id {
+        0 => { wilson_ln_gamma(&interaction,t,x,&mut work,&mut out).unwrap(); wilson_gibbs_excess(&interaction,t,x).unwrap() }
+        1 => { nrtl_ln_gamma(&interaction,&alpha,t,x,&mut work,&mut out).unwrap(); nrtl_gibbs_excess(&interaction,&alpha,t,x).unwrap() }
+        2 => { uniquac_ln_gamma(&r,&q,&interaction,t,x,&mut work,&mut out).unwrap(); uniquac_gibbs_excess(&r,&q,&interaction,t,x).unwrap() }
+        3 | 4 => {
+            let nu = conv::<T>(if reverse { &[0.0,2.0,1.0,0.0] } else { &[1.0,0.0,0.0,2.0] });
+            let groups = Groups::new(2,2,&r,&q,&[0,1],&nu).unwrap();
+            // Group axes are reversed with geometry/interactions; counts above reverse both axes.
+            if id == 3 { unifac_ln_gamma(&groups,&interaction,t,x,&mut work,&mut out).unwrap(); unifac_gibbs_excess(&groups,&interaction,t,x,&mut work).unwrap() }
+            else { unifac_dortmund_ln_gamma(&groups,&interaction,t,x,&mut work,&mut out).unwrap(); unifac_dortmund_gibbs_excess(&groups,&interaction,t,x,&mut work).unwrap() }
+        }
+        5 => { regular_ln_gamma(&v,&delta,t,x,&mut out).unwrap(); regular_gibbs_excess(&v,&delta,t,x).unwrap() }
+        6 => { regular_flory_huggins_ln_gamma(&v,&delta,t,x,&mut out).unwrap(); regular_flory_huggins_gibbs_excess(&v,&delta,t,x).unwrap() }
+        _ => {
+            let (mut a,mut b) = if ideal {(0.0,0.0)} else {(0.73,1.13)};
+            if reverse { core::mem::swap(&mut a,&mut b); }
+            let fraction = T::from_f64(x[0].to_f64()/(x[0].to_f64()+x[1].to_f64()));
+            let (a,b) = (T::from_f64(a),T::from_f64(b));
+            if id == 7 { out = margules_ln_gamma(a,b,fraction).unwrap().to_vec(); margules_gibbs_excess(a,b,fraction).unwrap() }
+            else { out = van_laar_ln_gamma(a,b,fraction).unwrap().to_vec(); van_laar_gibbs_excess(a,b,fraction).unwrap() }
+        }
+    };
+    out.push(g); out
+}
+
+fn close(actual: f64, expected: f64, eps: f64, k: f64) {
+    let bound = k * eps * expected.abs().max(1.0);
+    assert!((actual-expected).abs() <= bound, "{actual:e} != {expected:e}; bound {bound:e}");
+}
+
+fn model_bound(id: usize, matrix: bool) -> f64 {
+    // Minimum of the activity and Gibbs key bounds; matrix keys use 256 eps.
+    if matrix { 256.0 } else { [16.0,16.0,128.0,32.0,16.0,16.0,16.0,16.0,16.0][id] }
+}
+
+fn invariants<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for id in 0..9 {
+        for amount in [0.1875,0.34375,0.71875] {
+            let x = conv::<T>(&[amount,1.0-amount]);
+            let y = model(id,&x,T::from_f64(323.0),false,false,false);
+            let doubled: Vec<T> = x.iter().map(|v| T::from_f64(v.to_f64()*2.0)).collect();
+            let z = model(id,&doubled,T::from_f64(323.0),false,false,false);
+            for (a,b) in y.iter().zip(z) { assert_eq!(a.to_f64().to_bits(),b.to_f64().to_bits(),"scale model {id}"); }
+            let perm = model(id,&[x[1],x[0]],T::from_f64(323.0),true,false,false);
+            for (a,b) in y.iter().zip([perm[1],perm[0],perm[2]]) { close(a.to_f64(),b.to_f64(),eps,model_bound(id,false)); }
+            if [0,1,2,5,6,7,8].contains(&id) {
+                for value in model(id,&x,T::from_f64(323.0),false,true,false) { close(value.to_f64(),0.0,eps,model_bound(id,false)); }
+            }
+        }
+        for x in [[0.0,1.0],[1.0,0.0],[1e-25,1.0],[1.0,1e-25]] {
+            let y = model(id,&conv::<T>(&x),T::from_f64(323.0),false,false,false);
+            assert!(y.iter().all(|v| v.to_f64().is_finite()));
+            if x[0] == 0.0 || x[1] == 0.0 {
+                let present = usize::from(x[1] != 0.0);
+                close(y[present].to_f64(),0.0,eps,model_bound(id,false));
+                close(y[2].to_f64(),0.0,eps,model_bound(id,false));
+            }
+        }
+    }
+}
+
+#[test]
+// Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then the model identities hold.
+fn fresh_model_scale_permutation_pure_and_ideal_limits() { invariants::<f64>(); invariants::<f32>(); }
+
+#[test]
+// Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
+fn fresh_gibbs_duhem_with_step_refinement() {
+    for id in 0..9 {
+        for x in [0.21875,0.40625,0.6875] {
+            let residual = |h: f64| {
+                let plus = model(id,&[x+h,1.0-x-h],331.0,false,false,false);
+                let minus = model(id,&[x-h,1.0-x+h],331.0,false,false,false);
+                (x*(plus[0]-minus[0])+(1.0-x)*(plus[1]-minus[1]))/(2.0*h)
+            };
+            let (coarse,fine) = (residual(0.001),residual(0.0005));
+            // Central difference truncation is O(h^2); Richardson cancels its leading term.
+            let truncation = (coarse-fine).abs()/3.0;
+            assert!(fine.abs() <= 1.1*truncation+2e-10,"model {id}: {coarse}, {fine}");
+            assert!(((4.0*fine-coarse)/3.0).abs() < 2e-9,"model {id}");
+        }
+    }
+}
+
+fn matrix_properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for id in [1,2,5,6] {
+        for x in [0.21875,0.40625,0.6875] {
+            let amounts = conv::<T>(&[x,1.0-x]);
+            let d = model(id,&amounts,T::from_f64(331.0),false,false,true);
+            close(d[1].to_f64(),d[2].to_f64(),eps,256.0);
+            let perm = model(id,&[amounts[1],amounts[0]],T::from_f64(331.0),true,false,true);
+            let doubled = conv::<T>(&[2.0*x,2.0*(1.0-x)]);
+            let scaled = model(id,&doubled,T::from_f64(331.0),false,false,true);
+            for i in 0..4 {
+                close(d[i].to_f64(),perm[3-i].to_f64(),eps,256.0);
+                assert_eq!(d[i].to_f64().to_bits(),scaled[i].to_f64().to_bits());
+            }
+            for i in 0..2 {
+                close(x*d[2*i].to_f64()+(1.0-x)*d[2*i+1].to_f64(),0.0,eps,256.0);
+                close(x*d[i].to_f64()+(1.0-x)*d[2+i].to_f64(),0.0,eps,256.0);
+            }
+            for value in model(id,&amounts,T::from_f64(331.0),false,true,true) { close(value.to_f64(),0.0,eps,256.0); }
+            // Independent activity differences use f64 to avoid differentiating rounded f32 outputs.
+            for j in 0..2 {
+                let h = 1e-5;
+                let mut plus = [x,1.0-x]; let mut minus = plus;
+                plus[j] += h; minus[j] -= h;
+                let p = model(id,&plus,331.0,false,false,false);
+                let m = model(id,&minus,331.0,false,false,false);
+                for i in 0..2 { close((p[i]-m[i])/(2.0*h),d[2*i+j].to_f64(),eps.max(1e-10),256.0); }
+            }
+        }
+    }
+}
+
+#[test]
+// Given fresh derivative matrices, when axes and amount scale change, then symmetry and weighted null sums hold.
+fn fresh_amount_derivative_matrix_properties() { matrix_properties::<f64>(); matrix_properties::<f32>(); }
