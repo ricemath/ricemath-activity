@@ -631,14 +631,14 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
     let mut alpha = conv::<T>(&[0.0, 0.3125, 0.1875, 0.0]);
     let mut r = conv::<T>(&[1.1875, 2.3125]);
     let mut q = conv::<T>(&[0.9375, 1.6875]);
-    let mut v = conv::<T>(&[0.0001220703125, 0.000244140625]);
+    let mut v = conv::<T>(&[0.000_122_070_312_5, 0.000_244_140_625]);
     let mut delta = conv::<T>(&[14300.0, 18700.0]);
     if ideal {
         a.fill(T::from_f64(0.0));
         r.fill(T::from_f64(1.0));
         q.fill(T::from_f64(1.0));
         delta.fill(T::from_f64(0.0));
-        v.fill(T::from_f64(0.0001220703125));
+        v.fill(T::from_f64(0.000_122_070_312_5));
     }
     if reverse {
         a.reverse();
@@ -656,7 +656,6 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             1 => nrtl_ln_gamma_dn(&interaction, &alpha, t, x, &mut work, &mut out),
             2 => uniquac_ln_gamma_dn(&r, &q, &interaction, t, x, &mut work, &mut out),
             5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
-            6 => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
             _ => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
         }
         .unwrap();
@@ -1008,6 +1007,62 @@ fn ideal_dew_start<T: Float>(x: [f64; 2]) {
     }
 }
 
+fn ideal_vle_scaling<T: Float>(x: [f64; 2], p: T, y: &[T]) {
+    let eps = T::EPSILON.to_f64();
+    let mut work = conv::<T>(&x);
+    let mut liquid = work.clone();
+    let mut vapor = work.clone();
+
+    close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
+    let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
+    close(
+        dew_pressure(
+            &conv::<T>(&[31.0, 83.0]),
+            &conv::<T>(&x),
+            ideal(),
+            &mut work,
+            &mut liquid,
+        )
+        .unwrap()
+        .to_f64(),
+        harmonic,
+        eps,
+        1024.0,
+    );
+    assert!((31.0..=83.0).contains(&p.to_f64()));
+    let doubled = conv::<T>(&[62.0, 166.0]);
+    close(
+        bubble_pressure(&doubled, &conv::<T>(&x), ideal(), &mut vapor)
+            .unwrap()
+            .to_f64(),
+        2.0 * p.to_f64(),
+        eps,
+        16.0,
+    );
+    for i in 0..2 {
+        close(vapor[i].to_f64(), y[i].to_f64(), eps, 16.0);
+    }
+    close(
+        dew_pressure(&doubled, &conv::<T>(&x), ideal(), &mut work, &mut liquid)
+            .unwrap()
+            .to_f64(),
+        2.0 * harmonic,
+        eps,
+        1024.0,
+    );
+    assert!(
+        bubble_pressure(
+            &conv::<T>(&[32.0, 83.0]),
+            &conv::<T>(&x),
+            ideal(),
+            &mut vapor
+        )
+        .unwrap()
+        .to_f64()
+            >= p.to_f64()
+    );
+}
+
 fn vle_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
@@ -1065,43 +1120,7 @@ fn vle_properties<T: Float>() {
                 );
             }
             if !nonideal {
-                close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
-                let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
-                close(
-                    dew_pressure(&psat, &amounts, ideal(), &mut work, &mut liquid)
-                        .unwrap()
-                        .to_f64(),
-                    harmonic,
-                    eps,
-                    1024.0,
-                );
-                assert!((31.0..=83.0).contains(&p.to_f64()));
-                let doubled = conv::<T>(&[62.0, 166.0]);
-                close(
-                    bubble_pressure(&doubled, &amounts, ideal(), &mut vapor)
-                        .unwrap()
-                        .to_f64(),
-                    2.0 * p.to_f64(),
-                    eps,
-                    16.0,
-                );
-                for i in 0..2 {
-                    close(vapor[i].to_f64(), y[i].to_f64(), eps, 16.0);
-                }
-                close(
-                    dew_pressure(&doubled, &amounts, ideal(), &mut work, &mut liquid)
-                        .unwrap()
-                        .to_f64(),
-                    2.0 * harmonic,
-                    eps,
-                    1024.0,
-                );
-                assert!(
-                    bubble_pressure(&conv::<T>(&[32.0, 83.0]), &amounts, ideal(), &mut vapor)
-                        .unwrap()
-                        .to_f64()
-                        >= p.to_f64()
-                );
+                ideal_vle_scaling(x, p, &y);
             }
         }
         ideal_dew_start::<T>(x);
