@@ -2,9 +2,12 @@
 
 ## Status
 
-`pyrmactivity` is a Python 3.10+ package in `python/`. Its PyPI name is
-`pyrmactivity`; each platform wheel (`py3-none-<platform>`) holds the C library and
-its header in `pyrmactivity/_lib/`. It uses only the Python standard library at runtime.
+`pyrmactivity` is a Python 3.11+ package in `python/`. Its PyPI name is
+`pyrmactivity`. maturin builds one abi3 wheel per platform (`cp311-abi3-<platform>`). The wheel
+uses the compiled pyo3 module `pyrmactivity._native_pyo3`: `import pyrmactivity` binds each
+public function to it. The wheel also holds the ctypes layer, with the C library and its header
+in `pyrmactivity/_lib/`, as the fallback when the compiled module is not present (for example a
+checkout with `PYTHONPATH=python`). It uses only the Python standard library at runtime.
 All model and group parameters are caller inputs; no parameter database is included.
 
 ## Why ctypes
@@ -25,10 +28,24 @@ pip install pyrmactivity
 import pyrmactivity
 ```
 
-A local wheel builds from the checkout with `python3 -m pip wheel --no-deps -w target/wheels ./python`;
-`python/setup.py` runs `cargo build --release --locked -p ricemath-activity-capi` and copies
-the library into the wheel. `.github/workflows/wheels.yml` builds the platform wheels and
-publishes nothing.
+A local wheel builds from the checkout with maturin. First build the C library with
+`cargo build --release --locked -p ricemath-activity-capi` and copy it and
+`capi/include/ricemath_activity.h` into `python/pyrmactivity/_lib/`; then run
+`python3 -m maturin build --release --locked --out ../target/wheels` in `python/`. The gate step
+"Python: wheel build, install and replay" does this offline, installs the wheel in a fresh
+virtual environment, checks that `pyrmactivity._native_pyo3` is the compiled module in use, and
+replays the fixtures through it. `.github/workflows/wheels.yml` builds the platform wheels with
+maturin-action and publishes nothing.
+
+## ctypes and pyo3 call overhead
+
+Both bindings run the same Rust core and give equal bits. The difference is the cost of one
+call. The ctypes layer converts each Python list into a C array, checks the status code and
+reads the error detail in Python. The pyo3 module does this conversion in compiled code. For
+small systems (2 to 3 components) the call overhead is most of the run time, so the pyo3
+module is several times faster there; for large UNIFAC systems the model work dominates and the
+two bindings are close. The measured numbers of the change that made the wheel switch are in its
+commit message.
 
 ## Setup
 

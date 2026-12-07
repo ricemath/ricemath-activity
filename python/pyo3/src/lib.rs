@@ -1,5 +1,6 @@
 //! The pyo3 module `pyrmactivity._native_pyo3`, with the exception classes of
-//! `python/pyrmactivity/_errors.py`; the class for a status is `ERRORS[status & 255]`.
+//! `python/pyrmactivity/_errors.py` (the same objects when that module imports); the class for a
+//! status is `ERRORS[status & 255]`.
 
 use pyo3::exceptions::{PyArithmeticError, PyException, PyValueError};
 use pyo3::prelude::*;
@@ -42,7 +43,10 @@ pub(crate) fn exception<'py>(
         .ok()
         .and_then(|k| KINDS.split(' ').nth(k));
     let kind_name = kind_name.unwrap_or("unknown");
-    let error = class.call1((format!("{kind_name}: {field}: {reason}"),))?;
+    // `__new__` only: the `_errors.ActivityError` initializer reads a C detail record, and the
+    // fields come from the fault here. `BaseException.__new__` sets `args` to the message.
+    let message = format!("{kind_name}: {field}: {reason}");
+    let error = class.call_method1("__new__", (&class, message))?;
     error.setattr("status", status)?;
     error.setattr("kind", kind)?;
     error.setattr("kind_name", kind_name)?;
@@ -83,8 +87,21 @@ fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()>
 }
 
 /// Adds `ErrorKind`, `ActivityError`, the kind classes and the `ERRORS` list to the module.
+///
+/// When `pyrmactivity._errors` imports, the module uses those same classes, so that one
+/// `except pyrmactivity.ActivityError` catches the errors of both bindings. Else (no C library)
+/// it makes classes with the same names, bases and order.
 fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
+    if let Ok(shared) = py.import("pyrmactivity._errors") {
+        for name in ["ErrorKind", "ActivityError", "ERRORS"]
+            .into_iter()
+            .chain(CLASSES.split_whitespace())
+        {
+            module.add(name, shared.getattr(name)?)?;
+        }
+        return Ok(());
+    }
     let members = PyDict::new(py);
     for (code, name) in KINDS.split(' ').enumerate() {
         members.set_item(name.to_uppercase(), code)?;
