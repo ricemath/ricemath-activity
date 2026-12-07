@@ -207,9 +207,8 @@ impl Oracle {
                 if zero_only && !xs.contains(&0.0) {
                     return Ok(v);
                 }
-                let o = match self.map.get(&k) {
-                    Some(Ok(o)) => o,
-                    _ => panic!("{key}: no value row"),
+                let Some(Ok(o)) = self.map.get(&k) else {
+                    panic!("{key}: no value row");
                 };
                 let unit = T::EPSILON.to_f64();
                 Ok(o.iter()
@@ -247,7 +246,7 @@ impl Oracle {
 
 /// True when the replay helper rejects the mutant for `key` with its `failed rows` list.
 fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
-    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let run = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
         common::replay::<T, _>(key, |c, t, x| oracle.mutant::<T>(m, key, c.id(), t, x));
     }));
     run.is_err_and(|p| {
