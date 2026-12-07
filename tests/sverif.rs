@@ -808,32 +808,19 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
             Err(error)
         );
     }
-    let mut small = [0.0_f32; 2];
-    assert!(matches!(
+    fn overflow<T: Float>() -> Result<T, Error> {
         bubble_pressure(
-            &[f32::MAX; 2],
-            &[0.3, 0.7],
+            &[T::from_f64(f64::from(f32::MAX)); 2],
+            &conv::<T>(&[0.3, 0.7]),
             |_, lg| {
-                lg.fill(1.0);
+                lg.fill(T::from_f64(1.0));
                 Ok(())
             },
-            &mut small
-        ),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(
-        bubble_pressure(
-            &[f64::from(f32::MAX); 2],
-            &[0.3, 0.7],
-            |_, lg| {
-                lg.fill(1.0);
-                Ok(())
-            },
-            &mut out
+            &mut [T::from_f64(0.0); 2],
         )
-        .unwrap()
-        .is_finite()
-    );
+    }
+    assert!(matches!(overflow::<f32>(), Err(Error::NoValue { .. })));
+    assert!(overflow::<f64>().unwrap().is_finite());
 }
 #[test]
 // Given valid/invalid composition boundaries, when models evaluate, then named errors and finite limits result.
@@ -844,19 +831,8 @@ fn composition_domains_and_strong_interaction_edges() {
         .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma") && r.x.len() > 1)
     {
         let c = &cases[&row.case];
-        let mut bad = row.x.clone();
-        for x in [
-            Vec::new(),
-            vec![0.0; bad.len()],
-            {
-                bad[0] = -0.1;
-                bad.clone()
-            },
-            {
-                bad.fill(f64::MAX);
-                bad.clone()
-            },
-        ] {
+        let n = row.x.len();
+        for x in [Vec::new(), vec![0.0; n], vec![-0.1; n], vec![f64::MAX; n]] {
             invalid_named(eval::<f64>(&row.key, c, row.t, &x), "x", &row.key);
         }
         for t in [-0.0, -1.0] {
@@ -890,21 +866,14 @@ fn composition_domains_and_strong_interaction_edges() {
                     &mut work,
                     &mut out,
                 ),
+                wilson_gibbs_excess(&interaction, 317.0, &x).map(|g| assert!(g.is_finite())),
+                uniquac_gibbs_excess(&[20.0, 1.0], &[1.3, 0.9], &interaction, 317.0, &x)
+                    .map(|g| assert!(g.is_finite())),
             ] {
                 if a[1] > 0.0 {
                     assert!(matches!(result, Err(Error::NoValue { .. })));
                 } else {
                     result.unwrap();
-                }
-            }
-            for result in [
-                wilson_gibbs_excess(&interaction, 317.0, &x),
-                uniquac_gibbs_excess(&[20.0, 1.0], &[1.3, 0.9], &interaction, 317.0, &x),
-            ] {
-                if a[1] > 0.0 {
-                    assert!(matches!(result, Err(Error::NoValue { .. })));
-                } else {
-                    assert!(result.unwrap().is_finite());
                 }
             }
         }
@@ -947,22 +916,15 @@ fn unifac_unused_subgroup_and_shared_residual() {
     let x = [0.3125, 0.6875];
     for main in [[0, 1, 1], [0, 0, 0]] {
         let m = if main[1] == 0 { 1 } else { 2 };
-        let a = if m == 1 {
-            &[][..]
-        } else {
-            &[0.0, 0.37, -0.21, 0.0][..]
-        };
-        let b = if m == 1 {
-            &[][..]
-        } else {
-            &[0.0, 31.0, -17.0, 0.0][..]
-        };
-        let f = if m == 1 {
-            &[][..]
-        } else {
-            &[0.0, 0.0002, -0.0001, 0.0][..]
-        };
-        let psi = Interaction::new(m, a, b, &[], f).unwrap();
+        let table = |v: &'static [f64]| if m == 1 { &[][..] } else { v };
+        let psi = Interaction::new(
+            m,
+            table(&[0.0, 0.37, -0.21, 0.0]),
+            table(&[0.0, 31.0, -17.0, 0.0]),
+            &[],
+            table(&[0.0, 0.0002, -0.0001, 0.0]),
+        )
+        .unwrap();
         let groups = Groups::new(2, m, &r, &q, &main, &nu).unwrap();
         for t in [283.0, 347.0] {
             let mut original = [0.0; 2];
