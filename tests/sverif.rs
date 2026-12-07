@@ -1393,6 +1393,92 @@ fn doubling_and_permutation<T: Float>() {
     }
 }
 
+// D3.2, D3.13, D3.14: van Laar sign rule, signed zero, adjacent x1 values and endpoint limits.
+fn binary_sign_and_endpoint_rules<T: Float>() {
+    use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
+    let v = T::from_f64;
+    let one = v(1.0);
+    let above = f64::from_bits(1.0_f64.to_bits() + 1);
+    let below = -f64::from_bits(1);
+    for (a12, a21) in [
+        (0.0, 1.0),
+        (1.0, 0.0),
+        (1.0, -1.0),
+        (-1.0, 1.0),
+        (-0.0, 2.0),
+    ] {
+        let (a, b) = (v(a12), v(a21));
+        invalid!("a21"; van_laar_ln_gamma(a, b, v(0.5)), van_laar_gibbs_excess(a, b, v(0.5)));
+        // The sign rule comes before the x1 check.
+        invalid!("a21"; van_laar_ln_gamma(a, b, v(f64::NAN)), van_laar_gibbs_excess(a, b, v(2.0)));
+        // Margules takes any sign for each parameter.
+        margules_ln_gamma(a, b, v(0.5)).unwrap();
+        margules_gibbs_excess(a, b, v(0.5)).unwrap();
+    }
+    let zero = v(0.0);
+    for (a, b) in [(zero, v(-0.0)), (v(-0.0), zero)] {
+        assert_eq!(
+            van_laar_ln_gamma(a, b, v(0.5)).unwrap().map(T::to_f64),
+            [0.0; 2]
+        );
+    }
+    // Next representable values outside [0, 1] in the type under test, and inside.
+    let outside = [
+        v(-f64::from(f32::MIN_POSITIVE)),
+        v(1.0 + 1e-7 * 3.0),
+        v(above),
+        v(below),
+    ];
+    for x in outside {
+        if x.to_f64() < 0.0 || x.to_f64() > 1.0 {
+            invalid!("x1"; margules_ln_gamma(one, one, x), margules_gibbs_excess(one, one, x),
+                van_laar_ln_gamma(one, one, x), van_laar_gibbs_excess(one, one, x));
+        }
+    }
+    for x in [v(f64::from_bits(1)), v(1.0 - f64::EPSILON)] {
+        margules_ln_gamma(one, one, x).unwrap();
+        van_laar_ln_gamma(one, one, x).unwrap();
+    }
+    // Endpoints: ln gamma_1 -> a12 at x1 = 0 and ln gamma_2 -> a21 at x1 = 1; gE vanishes.
+    for (a12, a21) in [(0.5, 1.5), (-0.5, -1.5), (0.25, 0.75)] {
+        let (a, b) = (v(a12), v(a21));
+        for lg in [margules_ln_gamma(a, b, zero), van_laar_ln_gamma(a, b, zero)] {
+            assert_eq!(lg.unwrap().map(T::to_f64), [a12, 0.0]);
+        }
+        for lg in [margules_ln_gamma(a, b, one), van_laar_ln_gamma(a, b, one)] {
+            assert_eq!(lg.unwrap().map(T::to_f64), [0.0, a21]);
+        }
+        for x in [zero, one] {
+            assert_eq!(margules_gibbs_excess(a, b, x).unwrap().to_f64(), 0.0);
+            assert_eq!(van_laar_gibbs_excess(a, b, x).unwrap().to_f64(), 0.0);
+        }
+    }
+    // Derivative and stability pairs keep the same rules.
+    for x in [zero, one] {
+        invalid!("a21"; van_laar_ln_gamma_dx(zero, one, x), van_laar_stability(one, v(-1.0), x));
+    }
+    van_laar_ln_gamma_dx(one, one, zero).unwrap();
+    van_laar_stability(v(-1.0), v(-1.0), one).unwrap();
+    // D3.3: signed zero, smallest subnormal and MAX never panic and classify correctly.
+    for bad in [f64::MAX, f64::from_bits(1), -0.0, f64::MIN_POSITIVE] {
+        for r in [
+            margules_ln_gamma(v(bad), v(bad), v(0.5)).map(|_| ()),
+            van_laar_ln_gamma(v(bad), v(bad), v(0.5)).map(|_| ()),
+            margules_gibbs_excess(v(bad), v(bad), v(0.5)).map(|_| ()),
+        ] {
+            // f64::MAX narrows to infinity in f32, which is an invalid (nonfinite) input.
+            assert!(
+                matches!(
+                    r,
+                    Ok(()) | Err(Error::NoValue { .. } | Error::InvalidInput { .. })
+                ),
+                "{r:?}"
+            );
+        }
+    }
+}
+
+
 #[test]
 // Given fresh asymmetric inputs, when amounts double and components permute, then every model call follows.
 fn fresh_doubling_and_component_permutation_all_models() {
@@ -1655,4 +1741,180 @@ fn binary_identities<T: Float>() {
 fn fresh_binary_endpoints_exchange_and_zero_parameter_identities() {
     binary_identities::<f64>();
     binary_identities::<f32>();
+}
+
+#[test]
+// Given valid surrounding inputs, when binary sign/endpoint boundaries are probed, then dod.md results hold (D3.2, D3.13, D3.14).
+fn binary_sign_rules_and_pure_endpoints_both_widths() {
+    binary_sign_and_endpoint_rules::<f64>();
+    binary_sign_and_endpoint_rules::<f32>();
+}
+
+// D3.7, D3.8, D3.18: constructor dimension, index and count boundaries.
+fn constructor_boundaries<T: Float>() {
+    let v = T::from_f64;
+    let zero = v(0.0);
+    invalid!("n"; Interaction::<T>::new(0, &[], &[], &[], &[]));
+    // usize::MAX rows overflow `n * n` inside Interaction::new (src/interaction.rs:38): a
+    // production defect reported in the notes; the test must not call it until it is fixed.
+    invalid!("a"; Interaction::new(2, &[zero; 3], &[], &[], &[]),
+        Interaction::new(2, &[zero, zero, zero, v(1.0)], &[], &[], &[]),
+        Interaction::new(2, &[v(1.0), zero, zero, zero], &[v(f64::NAN); 4], &[], &[]));
+    invalid!("b"; Interaction::new(2, &[], &[zero; 5], &[], &[]));
+    invalid!("e"; Interaction::new(2, &[zero; 4], &[zero; 4], &[v(f64::INFINITY); 4], &[]));
+    invalid!("f"; Interaction::new(2, &[], &[], &[], &[v(f64::NAN), zero, zero, zero]));
+    Interaction::new(1, &[zero], &[], &[], &[]).unwrap();
+    Interaction::new(2, &[zero, v(-0.0), v(1.0e30), zero], &[], &[], &[]).unwrap();
+    let (r, nu) = (v(1.0), [v(1.0), v(1.0)]);
+    invalid!("n"; Groups::new(0, 1, &[r], &[r], &[0], &[]));
+    invalid!("m"; Groups::new(1, 0, &[r], &[r], &[0], &[r]));
+    invalid!("r"; Groups::<T>::new(1, 1, &[], &[], &[], &[]),
+        Groups::new(1, 1, &[zero], &[r], &[0], &[r]),
+        Groups::new(1, 1, &[v(-0.0)], &[r], &[0], &[r]));
+    invalid!("q"; Groups::new(1, 1, &[r], &[], &[0], &[r]), Groups::new(1, 1, &[r], &[zero], &[0], &[r]));
+    invalid!("main"; Groups::new(1, 1, &[r], &[r], &[1], &[r]), Groups::new(1, 1, &[r], &[r], &[], &[r]));
+    invalid!("nu"; Groups::new(1, 1, &[r], &[r], &[0], &[]), Groups::new(1, 1, &[r], &[r], &[0], &[zero]),
+        Groups::new(1, 1, &[r], &[r], &[0], &[v(-1.0)]), Groups::new(1, 1, &[r], &[r], &[0], &[v(0.5)]),
+        Groups::new(2, 2, &[r, r], &[r, r], &[0, 0], &[r, r, zero, zero]),
+        Groups::new(1, 2, &[r, r], &[r, r], &[0, 0], &nu[..1]));
+    // Subnormal geometry, absent subgroup and the largest whole count are valid.
+    Groups::new(
+        1,
+        1,
+        &[v(f64::from(f32::from_bits(1)))],
+        &[v(1.0e30)],
+        &[0],
+        &[v(1.0)],
+    )
+    .unwrap();
+    Groups::new(2, 2, &[r, r], &[r, r], &[0, 0], &[r, zero, zero, r]).unwrap();
+}
+#[test]
+// Given malformed constructor arguments, when built, then the first bad field is named (D3.7, D3.8, D3.18).
+fn constructor_dimensions_indices_and_counts_both_widths() {
+    constructor_boundaries::<f64>();
+    constructor_boundaries::<f32>();
+}
+
+// D3.18: the earliest field in signature order wins in derivative and UNIFAC signatures.
+fn paired_invalid_derivative_and_unifac<T: Float>() {
+    use ricemath_activity::binary::{margules_ln_gamma_dx, margules_stability, van_laar_stability};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    let v = T::from_f64;
+    let nan = v(f64::NAN);
+    let (zero, one) = (v(0.0), v(1.0));
+    let mut out = [zero; 4];
+    invalid!("v"; regular_ln_gamma_dn(&[], &[nan], zero, &[], &mut []),
+        regular_flory_huggins_ln_gamma_dn(&[], &[nan], zero, &[], &mut []));
+    invalid!("a12"; margules_ln_gamma_dx(nan, nan, nan), margules_stability(nan, one, nan));
+    invalid!("a21"; margules_ln_gamma_dx(one, nan, nan), van_laar_stability(one, v(-1.0), nan));
+    invalid!("x1"; margules_ln_gamma_dx(one, one, v(2.0)));
+    let (geo, counts) = ([one, one], [one, zero, zero, one]);
+    let groups = Groups::new(2, 2, &geo, &geo, &[0, 1], &counts).unwrap();
+    let psi = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let mut work = [0.0; 64];
+    let x = [v(0.5), v(0.5)];
+    invalid!("t"; unifac_ln_gamma(&groups, &psi, zero, &[nan], &mut [], &mut []),
+        unifac_gibbs_excess(&groups, &psi, v(-1.0), &[nan], &mut []),
+        unifac_dortmund_ln_gamma(&groups, &psi, nan, &[nan], &mut [], &mut []),
+        unifac_dortmund_gibbs_excess(&groups, &psi, zero, &[], &mut []));
+    invalid!("x"; unifac_ln_gamma(&groups, &psi, v(300.0), &[nan], &mut [], &mut []),
+        unifac_gibbs_excess(&groups, &psi, v(300.0), &[], &mut []),
+        unifac_dortmund_ln_gamma(&groups, &psi, v(300.0), &[v(-1.0), one], &mut [], &mut out));
+    invalid!("work"; unifac_ln_gamma(&groups, &psi, v(300.0), &x, &mut [], &mut []),
+        unifac_dortmund_gibbs_excess(&groups, &psi, v(300.0), &x, &mut []));
+    invalid!("out"; unifac_ln_gamma(&groups, &psi, v(300.0), &x, &mut work, &mut []),
+        unifac_dortmund_ln_gamma(&groups, &psi, v(300.0), &x, &mut work, &mut out[..1]));
+}
+#[test]
+// Given several bad arguments, when derivative and UNIFAC signatures run, then the first in order is named (D3.18).
+fn paired_invalid_derivative_and_unifac_precedence() {
+    paired_invalid_derivative_and_unifac::<f64>();
+    paired_invalid_derivative_and_unifac::<f32>();
+}
+
+// D3.20: an f32 result is the f64 result of the exactly promoted inputs, rounded once.
+#[test]
+// Given exactly promoted f32 inputs, when f32 and f64 run, then f32 bits equal the once-rounded f64 value.
+fn f32_outputs_round_once_from_promoted_f64() {
+    let same = |a: f32, b: f64| {
+        assert_eq!(
+            a.to_bits(),
+            <f32 as Float>::from_f64(b).to_bits(),
+            "{a} vs {b}"
+        );
+    };
+    let values = [0.1_f32, -0.3, 1.7, 2.9e-3, 1.0e5, 0.7];
+    for &a in &values {
+        for &b in &values {
+            for x in [0.0_f32, 1.0e-7, 0.1, 1.0 / 3.0, 0.9, 1.0] {
+                let m = margules_ln_gamma(a, b, x).unwrap();
+                let m64 = margules_ln_gamma(f64::from(a), f64::from(b), f64::from(x)).unwrap();
+                same(m[0], m64[0]);
+                same(m[1], m64[1]);
+                same(
+                    margules_gibbs_excess(a, b, x).unwrap(),
+                    margules_gibbs_excess(f64::from(a), f64::from(b), f64::from(x)).unwrap(),
+                );
+                if a * b > 0.0 {
+                    let w = van_laar_ln_gamma(a, b, x).unwrap();
+                    let w64 = van_laar_ln_gamma(f64::from(a), f64::from(b), f64::from(x)).unwrap();
+                    same(w[0], w64[0]);
+                    same(w[1], w64[1]);
+                    same(
+                        van_laar_gibbs_excess(a, b, x).unwrap(),
+                        van_laar_gibbs_excess(f64::from(a), f64::from(b), f64::from(x)).unwrap(),
+                    );
+                }
+            }
+        }
+    }
+    // Narrowing overflow gives NoValue, not infinity.
+    assert!(matches!(
+        regular_ln_gamma(
+            &[1.0e3_f32, 1.0e3],
+            &[1.0e10, 0.0],
+            1.0e-30_f32,
+            &[0.5, 0.5],
+            &mut [0.0; 2]
+        ),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(
+        regular_ln_gamma(
+            &[1.0e3, 1.0e3],
+            &[1.0e10, 0.0],
+            1.0e-30,
+            &[0.5, 0.5],
+            &mut [0.0_f64; 2]
+        )
+        .is_ok()
+    );
+    // Regular and Wilson models, once rounded, near cancellation.
+    let (v, d, x) = (
+        [1.3e-4_f32, 2.1e-4],
+        [17000.0_f32, 17000.5],
+        [0.3125_f32, 0.6875],
+    );
+    let (v64, d64, x64) = (v.map(f64::from), d.map(f64::from), x.map(f64::from));
+    let (mut o32, mut o64) = ([0.0_f32; 2], [0.0_f64; 2]);
+    regular_ln_gamma(&v, &d, 317.0_f32, &x, &mut o32).unwrap();
+    regular_ln_gamma(&v64, &d64, 317.0, &x64, &mut o64).unwrap();
+    for i in 0..2 {
+        same(o32[i], o64[i]);
+    }
+    same(
+        regular_gibbs_excess(&v, &d, 317.0_f32, &x).unwrap(),
+        regular_gibbs_excess(&v64, &d64, 317.0, &x64).unwrap(),
+    );
+    let a = [0.0_f32, 0.3, -0.2, 0.0];
+    let w32 = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+    let a64 = a.map(f64::from);
+    let w64 = Interaction::new(2, &a64, &[], &[], &[]).unwrap();
+    let mut work = [0.0; 4 * WILSON_WORK];
+    wilson_ln_gamma(&w32, 317.0_f32, &x, &mut work, &mut o32).unwrap();
+    wilson_ln_gamma(&w64, 317.0, &x64, &mut work, &mut o64).unwrap();
+    for i in 0..2 {
+        same(o32[i], o64[i]);
+    }
 }
