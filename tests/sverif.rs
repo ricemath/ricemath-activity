@@ -601,16 +601,29 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
 // Fresh asymmetric caller parameters, deliberately independent of the fixture cases.
 // Reversing every component axis tests orientation as well as permutation invariance.
 fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
-    use ricemath_activity::regular::{regular_ln_gamma_dn, regular_flory_huggins_ln_gamma_dn};
     let mut a = conv::<T>(&[0.0, 0.37, -0.21, 0.0]);
     let mut alpha = conv::<T>(&[0.0, 0.29, 0.19, 0.0]);
     let mut r = conv::<T>(&[1.17, 2.31]);
     let mut q = conv::<T>(&[0.93, 1.71]);
     let mut v = conv::<T>(&[0.00013, 0.00021]);
     let mut delta = conv::<T>(&[14300.0, 18700.0]);
-    if ideal { a.fill(T::from_f64(0.0)); r.fill(T::from_f64(1.0)); q.fill(T::from_f64(1.0)); delta.fill(T::from_f64(0.0)); v.fill(T::from_f64(0.00013)); }
-    if reverse { a.reverse(); alpha.reverse(); r.reverse(); q.reverse(); v.reverse(); delta.reverse(); }
+    if ideal {
+        a.fill(T::from_f64(0.0));
+        r.fill(T::from_f64(1.0));
+        q.fill(T::from_f64(1.0));
+        delta.fill(T::from_f64(0.0));
+        v.fill(T::from_f64(0.00013));
+    }
+    if reverse {
+        a.reverse();
+        alpha.reverse();
+        r.reverse();
+        q.reverse();
+        v.reverse();
+        delta.reverse();
+    }
     let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
     let mut work = [0.0; 64];
     let mut out = vec![T::from_f64(0.0); if matrix { 4 } else { 2 }];
@@ -621,66 +634,116 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
             6 => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
             _ => unreachable!("no amount derivative for this model"),
-        }.unwrap();
+        }
+        .unwrap();
         return out;
     }
     let g = match id {
-        0 => { wilson_ln_gamma(&interaction,t,x,&mut work,&mut out).unwrap(); wilson_gibbs_excess(&interaction,t,x).unwrap() }
-        1 => { nrtl_ln_gamma(&interaction,&alpha,t,x,&mut work,&mut out).unwrap(); nrtl_gibbs_excess(&interaction,&alpha,t,x).unwrap() }
-        2 => { uniquac_ln_gamma(&r,&q,&interaction,t,x,&mut work,&mut out).unwrap(); uniquac_gibbs_excess(&r,&q,&interaction,t,x).unwrap() }
-        3 | 4 => {
-            let nu = conv::<T>(if reverse { &[0.0,2.0,1.0,0.0] } else { &[1.0,0.0,0.0,2.0] });
-            let groups = Groups::new(2,2,&r,&q,&[0,1],&nu).unwrap();
-            // Group axes are reversed with geometry/interactions; counts above reverse both axes.
-            if id == 3 { unifac_ln_gamma(&groups,&interaction,t,x,&mut work,&mut out).unwrap(); unifac_gibbs_excess(&groups,&interaction,t,x,&mut work).unwrap() }
-            else { unifac_dortmund_ln_gamma(&groups,&interaction,t,x,&mut work,&mut out).unwrap(); unifac_dortmund_gibbs_excess(&groups,&interaction,t,x,&mut work).unwrap() }
+        0 => {
+            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out).unwrap();
+            wilson_gibbs_excess(&interaction, t, x).unwrap()
         }
-        5 => { regular_ln_gamma(&v,&delta,t,x,&mut out).unwrap(); regular_gibbs_excess(&v,&delta,t,x).unwrap() }
-        6 => { regular_flory_huggins_ln_gamma(&v,&delta,t,x,&mut out).unwrap(); regular_flory_huggins_gibbs_excess(&v,&delta,t,x).unwrap() }
+        1 => {
+            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out).unwrap();
+            nrtl_gibbs_excess(&interaction, &alpha, t, x).unwrap()
+        }
+        2 => {
+            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out).unwrap();
+            uniquac_gibbs_excess(&r, &q, &interaction, t, x).unwrap()
+        }
+        3 | 4 => {
+            let nu = conv::<T>(if reverse {
+                &[2.0, 0.0, 0.0, 1.0]
+            } else {
+                &[1.0, 0.0, 0.0, 2.0]
+            });
+            let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
+            // Group axes are reversed with geometry/interactions; counts above reverse both axes.
+            if id == 3 {
+                unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
+                unifac_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
+            } else {
+                unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
+                unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
+            }
+        }
+        5 => {
+            regular_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
+            regular_gibbs_excess(&v, &delta, t, x).unwrap()
+        }
+        6 => {
+            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
+            regular_flory_huggins_gibbs_excess(&v, &delta, t, x).unwrap()
+        }
         _ => {
-            let (mut a,mut b) = if ideal {(0.0,0.0)} else {(0.73,1.13)};
-            if reverse { core::mem::swap(&mut a,&mut b); }
-            let fraction = T::from_f64(x[0].to_f64()/(x[0].to_f64()+x[1].to_f64()));
-            let (a,b) = (T::from_f64(a),T::from_f64(b));
-            if id == 7 { out = margules_ln_gamma(a,b,fraction).unwrap().to_vec(); margules_gibbs_excess(a,b,fraction).unwrap() }
-            else { out = van_laar_ln_gamma(a,b,fraction).unwrap().to_vec(); van_laar_gibbs_excess(a,b,fraction).unwrap() }
+            let (mut a, mut b) = if ideal { (0.0, 0.0) } else { (0.73, 1.13) };
+            if reverse {
+                core::mem::swap(&mut a, &mut b);
+            }
+            let fraction = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
+            let (a, b) = (T::from_f64(a), T::from_f64(b));
+            if id == 7 {
+                out = margules_ln_gamma(a, b, fraction).unwrap().to_vec();
+                margules_gibbs_excess(a, b, fraction).unwrap()
+            } else {
+                out = van_laar_ln_gamma(a, b, fraction).unwrap().to_vec();
+                van_laar_gibbs_excess(a, b, fraction).unwrap()
+            }
         }
     };
-    out.push(g); out
+    out.push(g);
+    out
 }
 
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
     let bound = k * eps * expected.abs().max(1.0);
-    assert!((actual-expected).abs() <= bound, "{actual:e} != {expected:e}; bound {bound:e}");
+    assert!(
+        (actual - expected).abs() <= bound,
+        "{actual:e} != {expected:e}; bound {bound:e}"
+    );
 }
 
 fn model_bound(id: usize, matrix: bool) -> f64 {
     // Minimum of the activity and Gibbs key bounds; matrix keys use 256 eps.
-    if matrix { 256.0 } else { [16.0,16.0,128.0,32.0,16.0,16.0,16.0,16.0,16.0][id] }
+    if matrix {
+        256.0
+    } else {
+        [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id]
+    }
 }
 
 fn invariants<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in 0..9 {
-        for amount in [0.1875,0.34375,0.71875] {
-            let x = conv::<T>(&[amount,1.0-amount]);
-            let y = model(id,&x,T::from_f64(323.0),false,false,false);
-            let doubled: Vec<T> = x.iter().map(|v| T::from_f64(v.to_f64()*2.0)).collect();
-            let z = model(id,&doubled,T::from_f64(323.0),false,false,false);
-            for (a,b) in y.iter().zip(z) { assert_eq!(a.to_f64().to_bits(),b.to_f64().to_bits(),"scale model {id}"); }
-            let perm = model(id,&[x[1],x[0]],T::from_f64(323.0),true,false,false);
-            for (a,b) in y.iter().zip([perm[1],perm[0],perm[2]]) { close(a.to_f64(),b.to_f64(),eps,model_bound(id,false)); }
-            if [0,1,2,5,6,7,8].contains(&id) {
-                for value in model(id,&x,T::from_f64(323.0),false,true,false) { close(value.to_f64(),0.0,eps,model_bound(id,false)); }
+        for amount in [0.1875, 0.34375, 0.71875] {
+            let x = conv::<T>(&[amount, 1.0 - amount]);
+            let y = model(id, &x, T::from_f64(323.0), false, false, false);
+            let doubled: Vec<T> = x.iter().map(|v| T::from_f64(v.to_f64() * 2.0)).collect();
+            let z = model(id, &doubled, T::from_f64(323.0), false, false, false);
+            for (a, b) in y.iter().zip(z) {
+                assert_eq!(
+                    a.to_f64().to_bits(),
+                    b.to_f64().to_bits(),
+                    "scale model {id}"
+                );
+            }
+            let perm = model(id, &[x[1], x[0]], T::from_f64(323.0), true, false, false);
+            for (a, b) in y.iter().zip([perm[1], perm[0], perm[2]]) {
+                close(a.to_f64(), b.to_f64(), eps, model_bound(id, false));
+            }
+            if [0, 1, 2, 5, 6, 7, 8].contains(&id) {
+                for value in model(id, &x, T::from_f64(323.0), false, true, false) {
+                    close(value.to_f64(), 0.0, eps, model_bound(id, false));
+                }
             }
         }
-        for x in [[0.0,1.0],[1.0,0.0],[1e-25,1.0],[1.0,1e-25]] {
-            let y = model(id,&conv::<T>(&x),T::from_f64(323.0),false,false,false);
+        for x in [[0.0, 1.0], [1.0, 0.0], [1e-25, 1.0], [1.0, 1e-25]] {
+            let y = model(id, &conv::<T>(&x), T::from_f64(323.0), false, false, false);
             assert!(y.iter().all(|v| v.to_f64().is_finite()));
             if x[0] == 0.0 || x[1] == 0.0 {
                 let present = usize::from(x[1] != 0.0);
-                close(y[present].to_f64(),0.0,eps,model_bound(id,false));
-                close(y[2].to_f64(),0.0,eps,model_bound(id,false));
+                close(y[present].to_f64(), 0.0, eps, model_bound(id, false));
+                close(y[2].to_f64(), 0.0, eps, model_bound(id, false));
             }
         }
     }
@@ -688,54 +751,88 @@ fn invariants<T: Float>() {
 
 #[test]
 // Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then the model identities hold.
-fn fresh_model_scale_permutation_pure_and_ideal_limits() { invariants::<f64>(); invariants::<f32>(); }
+fn fresh_model_scale_permutation_pure_and_ideal_limits() {
+    invariants::<f64>();
+    invariants::<f32>();
+}
 
 #[test]
 // Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
 fn fresh_gibbs_duhem_with_step_refinement() {
     for id in 0..9 {
-        for x in [0.21875,0.40625,0.6875] {
+        for x in [0.21875, 0.40625, 0.6875] {
             let residual = |h: f64| {
-                let plus = model(id,&[x+h,1.0-x-h],331.0,false,false,false);
-                let minus = model(id,&[x-h,1.0-x+h],331.0,false,false,false);
-                (x*(plus[0]-minus[0])+(1.0-x)*(plus[1]-minus[1]))/(2.0*h)
+                let plus = model(id, &[x + h, 1.0 - x - h], 331.0, false, false, false);
+                let minus = model(id, &[x - h, 1.0 - x + h], 331.0, false, false, false);
+                (x * (plus[0] - minus[0]) + (1.0 - x) * (plus[1] - minus[1])) / (2.0 * h)
             };
-            let (coarse,fine) = (residual(0.001),residual(0.0005));
+            let (coarse, fine) = (residual(0.001), residual(0.0005));
             // Central difference truncation is O(h^2); Richardson cancels its leading term.
-            let truncation = (coarse-fine).abs()/3.0;
-            assert!(fine.abs() <= 1.1*truncation+2e-10,"model {id}: {coarse}, {fine}");
-            assert!(((4.0*fine-coarse)/3.0).abs() < 2e-9,"model {id}");
+            let truncation = (coarse - fine).abs() / 3.0;
+            assert!(
+                fine.abs() <= 1.1 * truncation + 2e-10,
+                "model {id}: {coarse}, {fine}"
+            );
+            assert!(((4.0 * fine - coarse) / 3.0).abs() < 2e-9, "model {id}");
         }
     }
 }
 
 fn matrix_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
-    for id in [1,2,5,6] {
-        for x in [0.21875,0.40625,0.6875] {
-            let amounts = conv::<T>(&[x,1.0-x]);
-            let d = model(id,&amounts,T::from_f64(331.0),false,false,true);
-            close(d[1].to_f64(),d[2].to_f64(),eps,256.0);
-            let perm = model(id,&[amounts[1],amounts[0]],T::from_f64(331.0),true,false,true);
-            let doubled = conv::<T>(&[2.0*x,2.0*(1.0-x)]);
-            let scaled = model(id,&doubled,T::from_f64(331.0),false,false,true);
+    for id in [1, 2, 5, 6] {
+        for x in [0.21875, 0.40625, 0.6875] {
+            let amounts = conv::<T>(&[x, 1.0 - x]);
+            let d = model(id, &amounts, T::from_f64(331.0), false, false, true);
+            close(d[1].to_f64(), d[2].to_f64(), eps, 256.0);
+            let perm = model(
+                id,
+                &[amounts[1], amounts[0]],
+                T::from_f64(331.0),
+                true,
+                false,
+                true,
+            );
+            let doubled = conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]);
+            let scaled = model(id, &doubled, T::from_f64(331.0), false, false, true);
             for i in 0..4 {
-                close(d[i].to_f64(),perm[3-i].to_f64(),eps,256.0);
-                assert_eq!(d[i].to_f64().to_bits(),scaled[i].to_f64().to_bits());
+                close(d[i].to_f64(), perm[3 - i].to_f64(), eps, 256.0);
+                assert_eq!(d[i].to_f64().to_bits(), scaled[i].to_f64().to_bits());
             }
             for i in 0..2 {
-                close(x*d[2*i].to_f64()+(1.0-x)*d[2*i+1].to_f64(),0.0,eps,256.0);
-                close(x*d[i].to_f64()+(1.0-x)*d[2+i].to_f64(),0.0,eps,256.0);
+                close(
+                    x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64(),
+                    0.0,
+                    eps,
+                    256.0,
+                );
+                close(
+                    x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64(),
+                    0.0,
+                    eps,
+                    256.0,
+                );
             }
-            for value in model(id,&amounts,T::from_f64(331.0),false,true,true) { close(value.to_f64(),0.0,eps,256.0); }
+            for value in model(id, &amounts, T::from_f64(331.0), false, true, true) {
+                close(value.to_f64(), 0.0, eps, 256.0);
+            }
             // Independent activity differences use f64 to avoid differentiating rounded f32 outputs.
             for j in 0..2 {
                 let h = 1e-5;
-                let mut plus = [x,1.0-x]; let mut minus = plus;
-                plus[j] += h; minus[j] -= h;
-                let p = model(id,&plus,331.0,false,false,false);
-                let m = model(id,&minus,331.0,false,false,false);
-                for i in 0..2 { close((p[i]-m[i])/(2.0*h),d[2*i+j].to_f64(),eps.max(1e-10),256.0); }
+                let mut plus = [x, 1.0 - x];
+                let mut minus = plus;
+                plus[j] += h;
+                minus[j] -= h;
+                let p = model(id, &plus, 331.0, false, false, false);
+                let m = model(id, &minus, 331.0, false, false, false);
+                for i in 0..2 {
+                    close(
+                        (p[i] - m[i]) / (2.0 * h),
+                        d[2 * i + j].to_f64(),
+                        eps.max(1e-10),
+                        256.0,
+                    );
+                }
             }
         }
     }
@@ -743,4 +840,324 @@ fn matrix_properties<T: Float>() {
 
 #[test]
 // Given fresh derivative matrices, when axes and amount scale change, then symmetry and weighted null sums hold.
-fn fresh_amount_derivative_matrix_properties() { matrix_properties::<f64>(); matrix_properties::<f32>(); }
+fn fresh_amount_derivative_matrix_properties() {
+    matrix_properties::<f64>();
+    matrix_properties::<f32>();
+}
+
+fn binary_properties<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    let eps = T::EPSILON.to_f64();
+    let (a, b) = (T::from_f64(0.8125), T::from_f64(1.1875));
+    for x in [0.0, 0.21875, 0.5625, 1.0] {
+        let xx = T::from_f64(x);
+        for (d, stability) in [
+            (
+                margules_ln_gamma_dx(a, b, xx).unwrap(),
+                margules_stability(a, b, xx).unwrap(),
+            ),
+            (
+                van_laar_ln_gamma_dx(a, b, xx).unwrap(),
+                van_laar_stability(a, b, xx).unwrap(),
+            ),
+        ] {
+            close(
+                x * d[0].to_f64() + (1.0 - x) * d[1].to_f64(),
+                0.0,
+                eps,
+                16.0,
+            );
+            close(stability.to_f64(), 1.0 + x * d[0].to_f64(), eps, 16.0);
+        }
+        let zero = T::from_f64(0.0);
+        assert!(
+            van_laar_ln_gamma_dx(zero, zero, xx)
+                .unwrap()
+                .iter()
+                .all(|v| v.to_f64() == 0.0)
+        );
+        assert_eq!(van_laar_stability(zero, zero, xx).unwrap().to_f64(), 1.0);
+        for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
+            let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
+            assert!(
+                van_laar_ln_gamma(aa, bb, xx)
+                    .unwrap()
+                    .iter()
+                    .all(|v| v.to_f64().is_finite())
+            );
+            assert!(
+                van_laar_gibbs_excess(aa, bb, xx)
+                    .unwrap()
+                    .to_f64()
+                    .is_finite()
+            );
+            assert!(van_laar_ln_gamma_dx(aa, bb, xx).is_ok());
+            assert!(van_laar_stability(aa, bb, xx).is_ok());
+        }
+        for (aa, bb) in [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (1.0, -1.0)] {
+            let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
+            assert!(matches!(
+                van_laar_ln_gamma(aa, bb, xx),
+                Err(Error::InvalidInput { .. })
+            ));
+            assert!(matches!(
+                van_laar_gibbs_excess(aa, bb, xx),
+                Err(Error::InvalidInput { .. })
+            ));
+            assert!(matches!(
+                van_laar_ln_gamma_dx(aa, bb, xx),
+                Err(Error::InvalidInput { .. })
+            ));
+            assert!(matches!(
+                van_laar_stability(aa, bb, xx),
+                Err(Error::InvalidInput { .. })
+            ));
+        }
+        let equal = margules_ln_gamma(a, a, xx).unwrap();
+        let swapped = margules_ln_gamma(a, a, T::from_f64(1.0 - x)).unwrap();
+        close(equal[0].to_f64(), swapped[1].to_f64(), eps, 16.0);
+    }
+    assert_eq!(
+        margules_ln_gamma(a, b, T::from_f64(0.0)).unwrap()[0].to_f64(),
+        a.to_f64()
+    );
+    assert_eq!(
+        margules_ln_gamma(a, b, T::from_f64(1.0)).unwrap()[1].to_f64(),
+        b.to_f64()
+    );
+    close(
+        margules_stability(a, a, T::from_f64(0.5)).unwrap().to_f64(),
+        1.0 - a.to_f64() / 2.0,
+        eps,
+        16.0,
+    );
+    let outside = if T::MANTISSA_DIGITS == 53 {
+        [
+            f64::from_bits(1 << 63 | 1),
+            f64::from_bits(1.0_f64.to_bits() + 1),
+        ]
+    } else {
+        [
+            f64::from(f32::from_bits(1 << 31 | 1)),
+            f64::from(f32::from_bits(1.0_f32.to_bits() + 1)),
+        ]
+    };
+    for x in outside {
+        let x = T::from_f64(x);
+        invalid!("x1"; margules_ln_gamma(a,b,x),margules_gibbs_excess(a,b,x),van_laar_ln_gamma(a,b,x),van_laar_gibbs_excess(a,b,x),margules_ln_gamma_dx(a,b,x),van_laar_ln_gamma_dx(a,b,x),margules_stability(a,b,x),van_laar_stability(a,b,x));
+    }
+}
+
+#[test]
+// Given signed binary parameters and endpoint/interior fractions, when evaluated, then domain and derivative identities hold.
+fn binary_edges_dilution_and_derivative_identities() {
+    binary_properties::<f64>();
+    binary_properties::<f32>();
+}
+
+fn ideal<T: Float>(_: &[T], lg: &mut [T]) -> Result<(), Error> {
+    lg.fill(T::from_f64(0.0));
+    Ok(())
+}
+
+fn vle_properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
+        let amounts = conv::<T>(&x);
+        let psat = conv::<T>(&[31.0, 83.0]);
+        for nonideal in [false, true] {
+            let callback = |xx: &[T], lg: &mut [T]| {
+                if nonideal {
+                    let s = xx[0].to_f64() + xx[1].to_f64();
+                    lg.copy_from_slice(&margules_ln_gamma(
+                        T::from_f64(0.25),
+                        T::from_f64(0.375),
+                        T::from_f64(xx[0].to_f64() / s),
+                    )?);
+                } else {
+                    lg.fill(T::from_f64(0.0));
+                }
+                Ok(())
+            };
+            let mut y = amounts.clone();
+            let mut liquid = amounts.clone();
+            let mut work = amounts.clone();
+            let p = bubble_pressure(&psat, &amounts, callback, &mut y).unwrap();
+            let pd = dew_pressure(&psat, &y, callback, &mut work, &mut liquid).unwrap();
+            close(pd.to_f64(), p.to_f64(), eps, 1024.0);
+            let mut vapor = amounts.clone();
+            close(
+                bubble_pressure(&psat, &liquid, callback, &mut vapor)
+                    .unwrap()
+                    .to_f64(),
+                pd.to_f64(),
+                eps,
+                16.0,
+            );
+            for i in 0..2 {
+                close(liquid[i].to_f64(), x[i], eps, 1024.0);
+                close(vapor[i].to_f64(), y[i].to_f64(), eps, 1024.0);
+                if x[i] == 0.0 {
+                    assert_eq!(y[i].to_f64(), 0.0);
+                    assert_eq!(liquid[i].to_f64(), 0.0);
+                }
+            }
+            for phase in [&y, &liquid] {
+                assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
+                close(phase.iter().map(|v| v.to_f64()).sum(), 1.0, eps, 16.0);
+            }
+            let mut lg = amounts.clone();
+            callback(&amounts, &mut lg).unwrap();
+            for i in 0..2 {
+                close(
+                    y[i].to_f64() * p.to_f64(),
+                    x[i] * libm::exp(lg[i].to_f64()) * psat[i].to_f64(),
+                    eps,
+                    16.0,
+                );
+            }
+            if !nonideal {
+                close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
+                let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
+                close(
+                    dew_pressure(&psat, &amounts, ideal, &mut work, &mut liquid)
+                        .unwrap()
+                        .to_f64(),
+                    harmonic,
+                    eps,
+                    1024.0,
+                );
+                assert!((31.0..=83.0).contains(&p.to_f64()));
+                let doubled = conv::<T>(&[62.0, 166.0]);
+                close(
+                    bubble_pressure(&doubled, &amounts, ideal, &mut vapor)
+                        .unwrap()
+                        .to_f64(),
+                    2.0 * p.to_f64(),
+                    eps,
+                    16.0,
+                );
+                for i in 0..2 {
+                    close(vapor[i].to_f64(), y[i].to_f64(), eps, 16.0);
+                }
+                close(
+                    dew_pressure(&doubled, &amounts, ideal, &mut work, &mut liquid)
+                        .unwrap()
+                        .to_f64(),
+                    2.0 * harmonic,
+                    eps,
+                    1024.0,
+                );
+                assert!(
+                    bubble_pressure(&conv::<T>(&[32.0, 83.0]), &amounts, ideal, &mut vapor)
+                        .unwrap()
+                        .to_f64()
+                        >= p.to_f64()
+                );
+            }
+        }
+        // Independent dew-start round trip, rather than only using vapor from bubble.
+        let mut liquid = amounts.clone();
+        let mut vapor = amounts.clone();
+        let mut work = amounts.clone();
+        let pd = dew_pressure(&psat, &amounts, ideal, &mut work, &mut liquid).unwrap();
+        close(
+            bubble_pressure(&psat, &liquid, ideal, &mut vapor)
+                .unwrap()
+                .to_f64(),
+            pd.to_f64(),
+            eps,
+            16.0,
+        );
+        for i in 0..2 {
+            close(vapor[i].to_f64(), x[i], eps, 16.0);
+        }
+    }
+}
+
+#[test]
+// Given ideal and weakly nonideal mixtures, when solved in both directions, then phase and pressure identities hold.
+fn vle_fresh_round_trips_means_and_scaling() {
+    vle_properties::<f64>();
+    vle_properties::<f32>();
+}
+
+#[test]
+// Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
+fn dew_requires_composition_convergence_and_propagates_errors() {
+    use ricemath_activity::vle::DEW_STEPS;
+    let mut calls = 0;
+    let mut out = [0.0; 2];
+    let mut work = out;
+    let result = dew_pressure(
+        &[1.0, 1.0],
+        &[0.5, 0.5],
+        |_, lg| {
+            calls += 1;
+            let x = if calls % 2 == 0 {
+                [0.25, 0.75]
+            } else {
+                [0.75, 0.25]
+            };
+            for i in 0..2 {
+                lg[i] = libm::log(0.5 / x[i]);
+            }
+            Ok(())
+        },
+        &mut work,
+        &mut out,
+    );
+    assert_eq!(result, Err(Error::NotConverged { steps: DEW_STEPS }));
+    assert_eq!(calls, DEW_STEPS);
+    for error in [
+        Error::InvalidInput {
+            name: "callback",
+            reason: "test",
+        },
+        Error::NoValue { reason: "callback" },
+        Error::NotConverged { steps: 7 },
+    ] {
+        assert_eq!(
+            bubble_pressure(&[31.0, 83.0], &[0.3, 0.7], |_, _| Err(error), &mut out),
+            Err(error)
+        );
+        assert_eq!(
+            dew_pressure(
+                &[31.0, 83.0],
+                &[0.3, 0.7],
+                |_, _| Err(error),
+                &mut work,
+                &mut out
+            ),
+            Err(error)
+        );
+    }
+    let mut small = [0.0_f32; 2];
+    assert!(matches!(
+        bubble_pressure(
+            &[f32::MAX; 2],
+            &[0.3, 0.7],
+            |_, lg| {
+                lg.fill(1.0);
+                Ok(())
+            },
+            &mut small
+        ),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(
+        bubble_pressure(
+            &[f64::from(f32::MAX); 2],
+            &[0.3, 0.7],
+            |_, lg| {
+                lg.fill(1.0);
+                Ok(())
+            },
+            &mut out
+        )
+        .unwrap()
+        .is_finite()
+    );
+}
