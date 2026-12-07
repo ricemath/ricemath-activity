@@ -18,7 +18,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 ## Findings
 
-- R2-1 execution: 18 SVERIF tests pass in standard and no_std modes (final-source gate executions: 4.63 s and 2.61 s). The test addition is 401 lines shorter than the rejected attempt. Full gate runtime validation is pending; temporary cache/runtime directories and a short checkout alias leave repository configuration unchanged.
+- R2-1 execution: 18 SVERIF tests pass in standard and no_std modes (final-source gate executions: 4.63 s and 2.61 s). The test addition is 401 lines shorter than the rejected attempt. The full gate passes all checks before the Wine-backed XLL replay, then exits 1: wineserver cannot create its directory under read-only /run/user/1000. Writable temporary cache/runtime directories and a short checkout alias do not resolve this Wine restriction. No GATE GREEN is claimed; repository gate configuration is unchanged.
 
 - R2-1 now adds nine compact edge/property tests using the existing dispatcher. To meet the 400-line budget, duplicate setup and several broader checks were removed; their table rows explicitly remain SKIPPED. Production code, fixtures and gate configuration are unchanged.
 
