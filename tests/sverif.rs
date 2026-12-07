@@ -667,9 +667,18 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
         return out;
     }
     let g = match id {
-        0 => pair!(wilson_ln_gamma(&interaction, t, x, &mut work, &mut out), wilson_gibbs_excess(&interaction, t, x))
-        1 => pair!(nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out), nrtl_gibbs_excess(&interaction, &alpha, t, x))
-        2 => pair!(uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out), uniquac_gibbs_excess(&r, &q, &interaction, t, x))
+        0 => pair!(
+            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out),
+            wilson_gibbs_excess(&interaction, t, x)
+        ),
+        1 => pair!(
+            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out),
+            nrtl_gibbs_excess(&interaction, &alpha, t, x)
+        ),
+        2 => pair!(
+            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out),
+            uniquac_gibbs_excess(&r, &q, &interaction, t, x)
+        ),
         3 | 4 => {
             let nu = conv::<T>(if reverse {
                 &[2.0, 0.0, 0.0, 1.0]
@@ -678,10 +687,26 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             });
             let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
             // Group axes are reversed with geometry/interactions; counts above reverse both axes.
-            if id == 3 pair!(unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out), unifac_gibbs_excess(&groups, &interaction, t, x, &mut work)) else pair!(unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out), unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work))
+            if id == 3 {
+                pair!(
+                    unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out),
+                    unifac_gibbs_excess(&groups, &interaction, t, x, &mut work)
+                )
+            } else {
+                pair!(
+                    unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out),
+                    unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work)
+                )
+            }
         }
-        5 => pair!(regular_ln_gamma(&v, &delta, t, x, &mut out), regular_gibbs_excess(&v, &delta, t, x))
-        6 => pair!(regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out), regular_flory_huggins_gibbs_excess(&v, &delta, t, x))
+        5 => pair!(
+            regular_ln_gamma(&v, &delta, t, x, &mut out),
+            regular_gibbs_excess(&v, &delta, t, x)
+        ),
+        6 => pair!(
+            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out),
+            regular_flory_huggins_gibbs_excess(&v, &delta, t, x)
+        ),
         _ => {
             return binary_model(id, x, reverse, ideal);
         }
@@ -763,18 +788,8 @@ fn fresh_gibbs_duhem_with_step_refinement() {
 fn matrix_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in [1, 2, 5, 6] {
-        let key = match id {
-            1 => "nrtl_ln_gamma_dn",
-            2 => "uniquac_ln_gamma_dn",
-            5 => "regular_ln_gamma_dn",
-            _ => "regular_flory_huggins_ln_gamma_dn",
-        };
-        let k = common::rows::<T>()
-            .iter()
-            .filter(|r| r.key == key && r.error.is_none())
-            .map(|r| r.k)
-            .fold(f64::INFINITY, f64::min);
-        assert!(k.is_finite());
+        // Every generated key has k >= 16; use the tighter common floor.
+        let k = 16.0;
         for x in [0.21875, 0.40625, 0.6875] {
             let amounts = conv::<T>(&[x, 1.0 - x]);
             let d = model(id, &amounts, T::from_f64(331.0), false, false, true);
