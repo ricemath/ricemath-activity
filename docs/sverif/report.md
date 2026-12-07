@@ -151,8 +151,6 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
 
-SVERIF: B 2026-12-06 cbe8693a4391a1643066997e4ea3717526701da6
-
 ## SVERIF-FIX-1: positional and property evidence
 
 Given one NaN or either infinity among valid caller inputs, each fallible numerical function returns
@@ -229,3 +227,23 @@ The unchanged full gate passed all steps before the XLL runtime replay, then exi
 `wineserver: mkdir /run/user/1000/wine/server-fc02-140705e9: Read-only file system`.
 Writable temporary Go/lint caches resolved the cache failure. The pending check is the Wine-backed
 `target/xll/harness.exe` replay; this environment could not run it. No `GATE GREEN` was printed.
+
+## Recheck 1 (SVERIF-4-RECHECK-1)
+
+Base commit: e18e206227da2a78c3f02e3b4c7d8b495c7a7b91. Date: 2026-12-06.
+
+- `grep -n ignore tests/sverif.rs` prints nothing: no test is ignored, so no `#[ignore]` could be removed.
+  `cargo test --offline --test sverif`: 9 passed, 0 failed, 0 ignored (1.10 s).
+- F1: still open, grade B. The statements marked SKIPPED in the table (D1.10 to D1.15, D1.17 to D1.19,
+  D2.10 to D2.14, D3.2 to D3.5, D3.9 to D3.20, D4.2 to D4.18, D5.3, D5.6 to D5.9, D5.18, D6.4 to D6.6, D7.1 to D7.7)
+  were not skipped for a missing tool. mpmath is present (1.3.0 for `python3 -I`; the sverif venv has 1.4.1), so
+  the reason "time and turn limit" still holds, not a tool gap. No new proof was written in this row, so
+  none of them changes status. Route X stays SKIPPED: no upstream source text in the repository.
+- F2: still open as an observation (callback infinities accepted, see above). Test
+  `vle_nonfinite_inputs_and_callback_outcomes` passes and records this behavior. Code is not changed in this row.
+- F3: still open, grade B. D6.3 stays `gaps`; D6.1 stays `partial`. No documentation was changed.
+- No finding is closed in this row. The statement table is unchanged.
+- Gate: not run to completion here; the earlier gate stopped at the Wine-backed XLL replay (see above).
+  No `GATE GREEN` is claimed by this report.
+
+SVERIF: B 2026-12-06 e18e206227da2a78c3f02e3b4c7d8b495c7a7b91
