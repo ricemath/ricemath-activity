@@ -3,7 +3,6 @@
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -35,8 +34,10 @@ class CargoBuildPy(build_py):
         if cargo is None:
             message = "cargo is not installed; it is needed to build the C library"
             raise RuntimeError(message)
-        command = [cargo, "build", "--release", "--locked", "-p", "ricemath-activity-capi"]
-        subprocess.run(command, cwd=ROOT, check=True)
+        # The manifest path makes cargo build the repository workspace from any directory.
+        manifest = str(ROOT / "Cargo.toml")
+        package = ["-p", "ricemath-activity-capi", "--manifest-path", manifest]
+        self.spawn([cargo, "build", "--release", "--locked", *package])
         triple = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / triple / "release" if triple else ROOT / "target/release"
         library = release / library_name()
