@@ -26,6 +26,10 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
   Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite
   infinities give `NoValue`. This is observed behavior, not a claim that all callback nonfinite results are
   rejected. Caller input positions still give the required named `InvalidInput`. Production code is unchanged.
+  Classification: a callback log of -inf (bubble) or +inf (dew) means a zero-contribution component, which is a
+  finite and mathematically consistent limit; it is recorded as a documented limitation, not a confirmed defect.
+  Test `vle_nonfinite_inputs_and_callback_outcomes` in `tests/sverif.rs` pins it (not ignored). Whether the
+  public docs should state this limit is left to the owner (see F3).
 - F3 (documentation gaps): the public item audit below identifies missing item-level citation metadata and
   units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
 
