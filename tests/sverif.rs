@@ -2437,3 +2437,18 @@ fn property_close_rejects_nan_and_beyond_bound() {
     close(0.5, 0.5, f64::EPSILON, 16.0);
     close(f64::NAN, 0.0, f64::EPSILON, 16.0);
 }
+
+#[test]
+#[ignore = "F4 open: Interaction::new computes n * n without an overflow check (src/interaction.rs:38)"]
+// Given n = usize::MAX and a one-entry table, when Interaction::new runs, then it returns InvalidInput and does not panic or accept the table (F4).
+fn interaction_new_rejects_a_dimension_whose_square_overflows() {
+    for n in [usize::MAX, (1_usize << 32) + 1] {
+        let built = std::panic::catch_unwind(|| {
+            matches!(
+                Interaction::new(n, &[0.0_f64], &[], &[], &[]),
+                Err(Error::InvalidInput { .. })
+            )
+        });
+        assert_eq!(built.ok(), Some(true), "n = {n}");
+    }
+}
