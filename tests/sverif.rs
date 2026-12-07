@@ -1254,6 +1254,317 @@ fn recheck_followups_have_r3_scope_and_criteria() {
     }
 }
 
+// ---- R3-3: fresh derivative identities, interaction terms and VLE residuals (route P, in-test) ----
+
+fn table_with<T: Float>(n: usize, mask: [bool; 4]) -> [Vec<T>; 4] {
+    let base = [0.35, -120.0, 0.0625, 0.000_976_562_5];
+    let off =
+        |i: usize, j: usize| f64::from(u32::try_from((i * 3 + j * 5) % 7).unwrap()) / 7.0 + 0.25;
+    [0, 1, 2, 3].map(|k| {
+        if !mask[k] {
+            return Vec::new();
+        }
+        (0..n * n)
+            .map(|p| {
+                let (i, j) = (p / n, p % n);
+                T::from_f64(if i == j { 0.0 } else { base[k] * off(i, j) })
+            })
+            .collect()
+    })
+}
+
+fn wilson_binary_reference(e12: f64, e21: f64, x1: f64) -> [f64; 2] {
+    let (l12, l21, x2) = (e12.exp(), e21.exp(), 1.0 - x1);
+    let (d1, d2) = (x1 + l12 * x2, x2 + l21 * x1);
+    let tail = l12 / d1 - l21 / d2;
+    [-d1.ln() + x2 * tail, -d2.ln() - x1 * tail]
+}
+
+fn interaction_terms<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let t = 331.25_f64;
+    let masks = [
+        [true, false, false, false],
+        [false, true, false, false],
+        [false, false, true, false],
+        [false, false, false, true],
+        [true, true, true, true],
+    ];
+    for mask in masks {
+        let [a, b, e, f] = table_with::<T>(2, mask);
+        let lambda = Interaction::new(2, &a, &b, &e, &f).unwrap();
+        let term = |v: &[T], k: usize| if v.is_empty() { 0.0 } else { v[k].to_f64() };
+        let energy = |k: usize| {
+            let tt = T::from_f64(t).to_f64();
+            ((term(&a, k) + term(&b, k) / tt) + term(&e, k) * tt.ln()) + term(&f, k) * tt
+        };
+        for x1 in [0.0, 0.125, 0.5, 1.0] {
+            let x = [T::from_f64(x1), T::from_f64(1.0 - x1)];
+            let mut lg = [T::from_f64(0.0); 2];
+            let mut work = vec![0.0; WILSON_WORK * 2];
+            wilson_ln_gamma(&lambda, T::from_f64(t), &x, &mut work, &mut lg).unwrap();
+            let want = wilson_binary_reference(energy(1), energy(2), x[0].to_f64());
+            for i in 0..2 {
+                let bound = 64.0 * eps * (1.0 + want[i].abs());
+                assert!(
+                    (lg[i].to_f64() - want[i]).abs() <= bound,
+                    "{mask:?} x {x1} i {i}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+// Given each a/b/e/f term alone and together, when Wilson runs, then it matches the closed binary form.
+fn interaction_terms_separately_and_together() {
+    interaction_terms::<f64>();
+    interaction_terms::<f32>();
+}
+
+/// Mole amounts of fresh interior and near-endpoint ternary compositions.
+const AMOUNTS: [[f64; 3]; 4] = [
+    [3.0, 7.0, 2.0],
+    [0.0625, 5.0, 1.5],
+    [9.0, 0.5, 0.25],
+    [1.0, 1.0, 1.0],
+];
+
+enum Model {
+    Nrtl,
+    Uniquac,
+    Regular,
+    FloryHuggins,
+}
+
+fn dn_matrix<T: Float>(m: &Model, t: f64, amounts: &[f64]) -> Vec<T> {
+    let n = amounts.len();
+    let [a, b, e, f] = table_with::<T>(n, [true, true, true, true]);
+    let tau = Interaction::new(n, &a, &b, &e, &f).unwrap();
+    let alpha = conv::<T>(&vec![0.3; n * n]);
+    let (r, q) = (conv::<T>(&[1.5, 2.25, 0.875]), conv::<T>(&[1.25, 2.0, 1.0]));
+    let delta = conv::<T>(&[17.0, 21.5, 19.25]);
+    let v = conv::<T>(&[60.0, 90.0, 75.0]);
+    let (x, t) = (conv::<T>(amounts), T::from_f64(t));
+    let mut out = vec![T::from_f64(f64::NAN); n * n];
+    match m {
+        Model::Nrtl => {
+            use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+            let mut w = vec![0.0; NRTL_DN_WORK * n];
+            nrtl_ln_gamma_dn(&tau, &alpha, t, &x, &mut w, &mut out).unwrap();
+        }
+        Model::Uniquac => {
+            use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+            let mut w = vec![0.0; UNIQUAC_DN_WORK * n];
+            uniquac_ln_gamma_dn(&r, &q, &tau, t, &x, &mut w, &mut out).unwrap();
+        }
+        Model::Regular => {
+            use ricemath_activity::regular::regular_ln_gamma_dn;
+            regular_ln_gamma_dn(&v, &delta, t, &x, &mut out).unwrap();
+        }
+        Model::FloryHuggins => {
+            use ricemath_activity::regular::regular_flory_huggins_ln_gamma_dn;
+            regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut out).unwrap();
+        }
+    }
+    out
+}
+
+/// ln gamma (f64) for the model at the given amounts (normalized here).
+fn ln_gamma_f64(m: &Model, t: f64, amounts: &[f64]) -> Vec<f64> {
+    let n = amounts.len();
+    let s: f64 = amounts.iter().sum();
+    let x: Vec<f64> = amounts.iter().map(|v| v / s).collect();
+    let [a, b, e, f] = table_with::<f64>(n, [true, true, true, true]);
+    let tau = Interaction::new(n, &a, &b, &e, &f).unwrap();
+    let alpha = vec![0.3; n * n];
+    let (r, q) = ([1.5, 2.25, 0.875], [1.25, 2.0, 1.0]);
+    let (delta, v) = ([17.0, 21.5, 19.25], [60.0, 90.0, 75.0]);
+    let mut out = vec![0.0; n];
+    match m {
+        Model::Nrtl => nrtl_ln_gamma(&tau, &alpha, t, &x, &mut vec![0.0; NRTL_WORK * n], &mut out),
+        Model::Uniquac => uniquac_ln_gamma(
+            &r,
+            &q,
+            &tau,
+            t,
+            &x,
+            &mut vec![0.0; UNIQUAC_WORK * n],
+            &mut out,
+        ),
+        Model::Regular => regular_ln_gamma(&v, &delta, t, &x, &mut out),
+        Model::FloryHuggins => regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out),
+    }
+    .unwrap();
+    out
+}
+
+fn matrix_identities<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for (m, name) in [
+        (Model::Nrtl, "nrtl"),
+        (Model::Uniquac, "uniquac"),
+        (Model::Regular, "regular"),
+        (Model::FloryHuggins, "flory-huggins"),
+    ] {
+        for amounts in AMOUNTS {
+            let t = 312.5;
+            let d = dn_matrix::<T>(&m, t, &amounts);
+            let n = amounts.len();
+            let scale = d.iter().map(|v| v.to_f64().abs()).fold(1.0, f64::max);
+            for i in 0..n {
+                // Weighted null sum: sum_j n_j d ln gamma_i / d n_j = 0 (homogeneity of degree zero).
+                let null: f64 = (0..n).map(|j| amounts[j] * d[i * n + j].to_f64()).sum();
+                let wsum: f64 = amounts.iter().sum::<f64>() * scale;
+                assert!(
+                    null.abs() <= 256.0 * eps * wsum,
+                    "{name} null {amounts:?} row {i}: {null:e}"
+                );
+                for j in 0..n {
+                    let diff = (d[i * n + j].to_f64() - d[j * n + i].to_f64()).abs();
+                    assert!(
+                        diff <= 256.0 * eps * scale,
+                        "{name} symmetry {amounts:?} {i}{j}: {diff:e}"
+                    );
+                }
+            }
+            if eps < 1e-10 {
+                for j in 0..n {
+                    let h = 1e-5 * amounts[j].max(1.0);
+                    let (mut up, mut dn) = (amounts, amounts);
+                    up[j] += h;
+                    dn[j] -= h;
+                    let (gu, gd) = (ln_gamma_f64(&m, t, &up), ln_gamma_f64(&m, t, &dn));
+                    for i in 0..n {
+                        // The matrix is scaled by the total amount (N d ln gamma_i / d n_j).
+                        let fd = (gu[i] - gd[i]) / (2.0 * h) * amounts.iter().sum::<f64>();
+                        let got = d[i * n + j].to_f64();
+                        assert!(
+                            (fd - got).abs() <= 1e-6 * (1.0 + got.abs()),
+                            "{name} fd {amounts:?} {i}{j}: {fd:e} vs {got:e}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+// Given fresh ternary amounts, when derivative matrices are built, then symmetry, null sums and finite differences hold.
+fn fresh_dn_matrices_satisfy_identities() {
+    matrix_identities::<f64>();
+    matrix_identities::<f32>();
+}
+
+fn fresh_binary_derivatives<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    let eps = T::EPSILON.to_f64();
+    let g = |v: f64| T::from_f64(v);
+    for (a, b) in [(0.0, 0.0), (0.75, 1.5), (-0.5, -0.25), (1.25, 2.0)] {
+        for x1 in [0.0, 0.007_812_5, 0.3125, 0.5, 0.992_187_5, 1.0] {
+            let x2 = 1.0 - x1;
+            let dx: [T; 2] = margules_ln_gamma_dx(g(a), g(b), g(x1)).unwrap();
+            let vdx: [T; 2] = van_laar_ln_gamma_dx(g(a), g(b), g(x1)).unwrap();
+            // Finite difference of the closed Margules form (in-test arithmetic).
+            let lg = |x: f64| -> [f64; 2] {
+                let y = 1.0 - x;
+                [
+                    y * y * (a + 2.0 * (b - a) * x),
+                    x * x * (b + 2.0 * (a - b) * y),
+                ]
+            };
+            let h = 1e-6;
+            let (hi, lo) = (lg(x1 + h), lg(x1 - h));
+            for i in 0..2 {
+                let fd = (hi[i] - lo[i]) / (2.0 * h);
+                assert!(
+                    (dx[i].to_f64() - fd).abs() <= 1e-4 + 64.0 * eps * (1.0 + fd.abs()),
+                    "margules fd {a} {b} {x1} {i}: {} vs {fd}",
+                    dx[i].to_f64()
+                );
+            }
+            // Gibbs-Duhem: x1 d ln g1 + x2 d ln g2 = 0 for both models.
+            for (name, d) in [("margules", &dx), ("van laar", &vdx)] {
+                let gd = x1 * d[0].to_f64() + x2 * d[1].to_f64();
+                let s = 1.0 + d[0].to_f64().abs() + d[1].to_f64().abs();
+                assert!(gd.abs() <= 64.0 * eps * s, "{name} GD {a} {b} {x1}: {gd:e}");
+            }
+            let ms: T = margules_stability(g(a), g(b), g(x1)).unwrap();
+            let vs: T = van_laar_stability(g(a), g(b), g(x1)).unwrap();
+            assert!(ms.to_f64().is_finite() && vs.to_f64().is_finite());
+            if a == 0.0 && b == 0.0 {
+                assert_eq!((ms.to_f64(), vs.to_f64()), (1.0, 1.0));
+            }
+            if x1.to_bits() == 0 || x1.to_bits() == 1.0_f64.to_bits() {
+                // At a pure end the stability factor is 1 + x d ln g / dx = 1.
+                assert!(
+                    (ms.to_f64() - 1.0).abs() <= 64.0 * eps,
+                    "margules end {a} {b} {x1}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+// Given fresh binary compositions and zero parameters, when derivatives and stability run, then identities hold.
+fn fresh_binary_derivative_identities() {
+    fresh_binary_derivatives::<f64>();
+    fresh_binary_derivatives::<f32>();
+}
+
+fn azeotrope_residuals<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    let psat = [T::from_f64(80.0), T::from_f64(80.0)];
+    let a = T::from_f64(0.75);
+    let gamma = |xx: &[T], lg: &mut [T]| {
+        let f = xx[0].to_f64() / (xx[0].to_f64() + xx[1].to_f64());
+        lg.copy_from_slice(&margules_ln_gamma(a, a, T::from_f64(f))?);
+        Ok(())
+    };
+    // Symmetric Margules with equal vapour pressures: the azeotrope is at x1 = 0.5.
+    for amount in [0.125, 0.5, 0.75] {
+        let x = [T::from_f64(amount), T::from_f64(1.0 - amount)];
+        let mut y = [T::from_f64(0.0); 2];
+        let p = bubble_pressure(&psat, &x, gamma, &mut y).unwrap().to_f64();
+        let lg = margules_ln_gamma(a, a, x[0]).unwrap();
+        assert!(
+            (y[0].to_f64() + y[1].to_f64() - 1.0).abs() <= 8.0 * eps,
+            "closure {amount}"
+        );
+        for i in 0..2 {
+            let lhs = y[i].to_f64() * p;
+            let rhs = x[i].to_f64() * lg[i].to_f64().exp() * psat[i].to_f64();
+            assert!(
+                (lhs - rhs).abs() <= 64.0 * eps * rhs.max(1.0),
+                "residual {amount} {i}: {lhs} {rhs}"
+            );
+        }
+        if amount.to_bits() == 0.5_f64.to_bits() {
+            assert!((y[0].to_f64() - 0.5).abs() <= 8.0 * eps, "azeotrope y");
+            let mut xd = [T::from_f64(0.0); 2];
+            let mut work = [T::from_f64(0.0); 2];
+            let pd = dew_pressure(&psat, &x, gamma, &mut work, &mut xd).unwrap();
+            assert!((pd.to_f64() - p).abs() <= 64.0 * eps * p, "dew = bubble");
+            assert!((xd[0].to_f64() - 0.5).abs() <= 8.0 * eps);
+        }
+    }
+    let mut y = [T::from_f64(9.0); 2];
+    let pure = [T::from_f64(1.0), T::from_f64(0.0)];
+    let p = bubble_pressure(&psat, &pure, constant(T::from_f64(0.0)), &mut y).unwrap();
+    assert_eq!((y[0].to_f64(), y[1].to_f64(), p.to_f64()), (1.0, 0.0, 80.0));
+}
+
+#[test]
+// Given a symmetric azeotropic system, when bubble and dew run, then closure and residuals hold in both widths.
+fn fresh_azeotrope_closure_and_residuals() {
+    azeotrope_residuals::<f64>();
+    azeotrope_residuals::<f32>();
+}
+
 // ---- R3-2: fresh core model property checks (D4.3-D4.7, D4.9, D4.10) ----
 
 const NC: usize = 3;

@@ -82,10 +82,10 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.7 | yes | yes: Margules and van Laar: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.8 | yes | yes: bubble pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.9 | yes | yes: dew pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
-| D2.10 | SKIPPED | Reason: fresh rows randomly select existing temperature-dependent cases; they do not systematically enable each a/b/e/f term separately and together. Interaction::eval source matches the stated order, but this does not prove the required fresh isolated-term numerical coverage. |
-| D2.11 | SKIPPED | Reason: fresh_points.py selects the 20 activity/Gibbs/VLE keys in gen_fixtures.FUNCS, which excludes binary derivative/stability keys. Existing tests/binary_dx.rs replays generated base derivative data; the new API/ideal-limit probes do not supply fresh 60/250-digit derivative comparisons or prove pre-conversion stability rounding. |
-| D2.12 | SKIPPED | Reason: fresh_points.py has no NRTL/UNIQUAC derivative matrix keys or fresh matrix O/S rows. Existing tests/nrtl_dn.rs and tests/uniquac_dn.rs replay base derivative data; the new work/output boundary probes establish contracts, not the fresh numerical chain-rule comparison. |
-| D2.13 | SKIPPED | Reason: fresh_points.py has no regular derivative matrix keys or fresh matrix O/S rows. Existing tests/regular_dn.rs replays base derivative data; the new ideal-limit and dimension probes do not establish fresh energetic/Flory-Huggins matrix accuracy. |
+| D2.10 | SKIPPED | Reason: interaction_terms_separately_and_together enables a, b, e, f alone and together (both widths) against closed-form Wilson arithmetic; a fresh generated O/S reference row for each term is not yet in fresh_points.tsv. |
+| D2.11 | SKIPPED | Reason: fresh_points.py selects the 20 activity/Gibbs/VLE keys in gen_fixtures.FUNCS, which excludes binary derivative/stability keys. Existing tests/binary_dx.rs replays generated base derivative data; the new API/ideal-limit probes do not supply fresh 60/250-digit derivative comparisons or prove pre-conversion stability rounding. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
+| D2.12 | SKIPPED | Reason: fresh_points.py has no NRTL/UNIQUAC derivative matrix keys or fresh matrix O/S rows. Existing tests/nrtl_dn.rs and tests/uniquac_dn.rs replay base derivative data; the new work/output boundary probes establish contracts, not the fresh numerical chain-rule comparison. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
+| D2.13 | SKIPPED | Reason: fresh_points.py has no regular derivative matrix keys or fresh matrix O/S rows. Existing tests/regular_dn.rs replays base derivative data; the new ideal-limit and dimension probes do not establish fresh energetic/Flory-Huggins matrix accuracy. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
 | D2.14 | yes | `tools/sverif/fresh_points.py::checked_route_s` recomputes independent S at 250 digits for all 120 fresh inputs and rejects O/S discrepancies before rounding: 1e-40*scale for M, 1e-30*scale for V inverse round trips. `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` replay all 230 S values; see follow-up below. |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | yes | Both-width positional caller tests and vle_nonfinite_inputs_and_callback_outcomes pass. D3.1 covers caller nonfinites; D3.19 covers callback nonfinite outputs. Accepted infinite callback limits in F2 return finite outputs and do not violate D3.19. |
@@ -102,7 +102,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D3.12 | yes | unifac_unused_subgroup_and_shared_residual: unused third subgroup, one/two main groups, a/b/f inputs at two temperatures, independent combinatorial subtraction. |
 | D3.13 | SKIPPED | Reason: Fresh binary sign-rule boundaries are not checked by this compact suite; base_fixtures_through_the_dispatcher retains generated binary edge/error rows. |
 | D3.14 | SKIPPED | Reason: regular_equal_delta_entropy_and_inverse_temperature checks equal delta and unequal volumes; adjacent representable binary fractions outside [0,1] are not checked here. |
-| D3.15 | SKIPPED | Reason: vle_fresh_round_trips_means_and_scaling covers exact zero fractions; dew_requires_composition_convergence_and_propagates_errors covers f32 pressure overflow with f64 success. A fresh azeotropic case is not yet checked. |
+| D3.15 | yes | fresh_azeotrope_closure_and_residuals: symmetric Margules azeotrope at x1 = 0.5 (bubble y = x, dew = bubble), both widths, exact zeros at a pure end. |
 | D3.16 | yes | dew_requires_composition_convergence_and_propagates_errors: pressure stays constant while liquid fractions alternate; requires all 200 callbacks and NotConverged{steps:200}. Convergent cases: vle_fresh_round_trips_means_and_scaling. |
 | D3.17 | yes | composition_domains_and_strong_interaction_edges reaches named InvalidInput and NoValue; dew_requires_composition_convergence_and_propagates_errors reaches NotConverged with actual callback count equal to DEW_STEPS. |
 | D3.18 | SKIPPED | Reason: paired_invalid_arguments_preserve_signature_order tests first-invalid precedence for activity/Gibbs, VLE and constructors plus x/work/out order. Paired-invalid cases for all derivative and UNIFAC signatures remain unchecked. |
@@ -120,12 +120,12 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D4.10 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: zero-parameter Margules and van Laar give zero activity logs and derivatives and stability exactly 1 at six fresh fractions; equal-parameter stability equals 1-2 a x1 x2, both widths. |
 | D4.11 | yes | unifac_unused_subgroup_and_shared_residual: independently subtracts original and Dortmund combinatorial terms; residual agreement and one-main-group residual zero within 64 eps. |
 | D4.12 | yes | vle_fresh_round_trips_means_and_scaling: ideal/nonideal bubble-dew and independent ideal dew-bubble starts at interior and endpoint compositions, both widths; 1024 eps pressure/composition bound. |
-| D4.13 | SKIPPED | Reason: vle_fresh_round_trips_means_and_scaling checks nonnegative normalized phases and exact zeros, both widths. Independent component equilibrium residuals are not checked in this compact suite. |
+| D4.13 | yes | fresh_azeotrope_closure_and_residuals: closure sum y = 1 and component residuals y_i P - x_i gamma_i psat_i from in-test arithmetic, both widths. |
 | D4.14 | yes | vle_fresh_round_trips_means_and_scaling: independent arithmetic/harmonic ideal pressure identities and pressure range, fresh interior/endpoints, both widths. |
 | D4.15 | yes | vle_fresh_round_trips_means_and_scaling: ideal psat monotonicity and common scaling for both pressures, bubble fraction preservation, both widths. |
-| D4.16 | SKIPPED | Reason: Fresh NRTL/UNIQUAC derivative matrix properties are omitted from this compact suite; existing module tests remain in the gate. |
-| D4.17 | SKIPPED | Reason: Fresh regular/Flory-Huggins derivative matrix properties are omitted from this compact suite; existing module tests remain in the gate. |
-| D4.18 | SKIPPED | Reason: Fresh binary derivative/stability identities and finite differences are omitted from this compact suite; existing binary module tests remain in the gate. |
+| D4.16 | yes | fresh_dn_matrices_satisfy_identities: NRTL and UNIQUAC derivative matrices, fresh ternary amounts, symmetry, weighted null sums and f64 central finite differences (matrix scaled by total amount). |
+| D4.17 | yes | fresh_dn_matrices_satisfy_identities: regular and Flory-Huggins matrices, same identities, both widths. |
+| D4.18 | yes | fresh_binary_derivative_identities: Margules finite difference, Gibbs-Duhem for both binary models, zero-parameter stability 1, endpoints, both widths. |
 | D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.3 | partial | capi/tests/smoke.c holds 11 offsetof/sizeof/_Static_assert layout probes; cargo test -p ricemath-activity-capi: 19, 7 and 2 passed, 0 failed. Running smoke.c as a program was not done in this row; the gate step C library C99 smoke test does it |
@@ -373,5 +373,22 @@ Timing, each test alone (`cargo test --offline -q --test <file> -- --exact <name
 | sverif property_agree_rejects_swapped_outputs, property_agree_rejects_a_value_beyond_its_bound, property_close_rejects_nan_and_beyond_bound | 0.00 s each | the test is the mutant (should_panic) |
 | replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked (f64, f32) | 2.30 s | +2 bounds on all rows and on zero-fraction rows only |
 | replay_guard every_key_rejects_wrong_errors_and_swapped_outputs (f64, f32) | 1.42 s | wrong error, value for error, reversed outputs |
+
+## R3-4: binding version and error coverage (SVERIF-FIX-R3-4-BINDING-CONTRACTS)
+
+Tests only. New tests and the command that runs each:
+
+- `capi/tests/binding_contracts.rs` (`cargo test -p ricemath-activity-capi --test binding_contracts`, 7 passed): `rm_activity_version` equals core `VERSION` and the package version; InvalidInput detail carries the core name and reason; a later success clears code, set, counts, values, field and reason; a null output gives kind NullPointer with the field name `out`; a null detail pointer is accepted; the kind names for 0 to 6 and an unknown kind; eight threads with their own detail structs keep their own code and field (D1.15 for C, D5 error and detail coverage for C).
+- `wasm/tests/named-generic.mjs` (`node wasm/tests/named-generic.mjs target/wasm/activity.wasm`, run by `tools/gate.sh`): 12 input pairs (f64 and f32; success, x1 out of range, NaN, t below zero) give equal result bits and equal status, code, input and reason through the named member, `call` with slots and `call` with an object; the wasm `version` equals the root Cargo.toml version; the run is under five seconds (D1.15 for wasm, D5.8).
+- Go `TestVersionAndModule` and Python `test_contract` already compare their versions to Cargo.toml and were not changed.
+
+Variants with no public trigger, classified by reading the code and not by an unsafe call:
+
+- NotConverged: built only by `dew_pressure` after DEW_STEPS iterations (`src/vle.rs:211`); no fixture input that reaches it through a public binding is known, so C, cgo, ctypes and wasm code 3 stay untriggered here.
+- Panic (code 5): `guard` uses `catch_unwind` (`capi/src/lib.rs:188`); no public input that panics is known, and none was invented.
+- UnknownError (code 6): `Error` is `#[non_exhaustive]` (`src/error.rs:13`) and every current variant has a mapping (`capi/src/lib.rs:164`); the code can only occur after a new core variant is added.
+- NullPointer is reachable in C (tested above); ctypes passes Python objects and builds its own pointers, and wasm boundary codes 4 to 6 come from the same C encoding, so neither has a public null trigger.
+
+D1.15 stays SKIPPED for Perl, Excel, MATLAB and ctypes runtime version equality; the grade stays B.
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
