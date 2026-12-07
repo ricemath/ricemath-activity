@@ -210,21 +210,17 @@ impl Oracle {
                 let Some(Ok(o)) = self.map.get(&k) else {
                     panic!("{key}: no value row");
                 };
+                // A scale-0 row (an exact zero fraction) has bound 0: inside keeps it exact,
+                // outside moves it by `factor` ulp of 1.
                 let unit = T::EPSILON.to_f64();
+                let step = |o: f64, b: f64| match (b > 0.0, factor >= 1.0) {
+                    (true, _) => b,
+                    (false, true) => unit * o.abs().max(1.0),
+                    (false, false) => 0.0,
+                };
                 Ok(o.iter()
                     .zip(&self.bounds[&k])
-                    .map(|(o, b)| {
-                        // A scale-0 row (an exact zero fraction) has bound 0: inside keeps it
-                        // exact, outside moves it by `factor` ulp of 1.
-                        let step = if *b > 0.0 {
-                            *b
-                        } else if factor >= 1.0 {
-                            unit * o.abs().max(1.0)
-                        } else {
-                            0.0
-                        };
-                        T::from_f64(o + factor * step)
-                    })
+                    .map(|(o, b)| T::from_f64(o + factor * step(*o, *b)))
                     .collect())
             }
             (Mutant::Swap, Ok(mut v)) => {
@@ -255,28 +251,23 @@ fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
     })
 }
 
-/// The keys with at least one row that `pick` selects, sorted.
-fn keys_with<T: Float>(pick: impl Fn(&common::Row) -> bool) -> Vec<String> {
+/// Runs mutant `m` over every key with a row that `pick` selects, in under five seconds;
+/// returns the key count and the keys whose rejection differs from `want_reject`.
+fn sweep<T: Float>(
+    m: Mutant,
+    pick: fn(&common::Row) -> bool,
+    want_reject: bool,
+) -> (usize, Vec<String>) {
+    let start = std::time::Instant::now();
+    let oracle = Oracle::new::<T>();
     let mut keys: Vec<String> = common::rows::<T>()
         .into_iter()
         .filter(pick)
         .map(|r| r.key)
         .collect();
+    keys.dedup();
     keys.sort();
     keys.dedup();
-    keys
-}
-
-/// Runs mutant `m` over every key that `pick` selects; returns the keys whose replay passed
-/// (`want_reject`: the keys it did not reject).
-fn sweep<T: Float>(
-    m: Mutant,
-    pick: impl Fn(&common::Row) -> bool,
-    want_reject: bool,
-) -> (usize, Vec<String>) {
-    let start = std::time::Instant::now();
-    let oracle = Oracle::new::<T>();
-    let keys = keys_with::<T>(pick);
     let wrong = keys
         .iter()
         .filter(|k| rejected::<T>(&oracle, m, k) != want_reject)
@@ -289,41 +280,36 @@ fn sweep<T: Float>(
     (keys.len(), wrong)
 }
 
-fn zero_fraction(r: &common::Row) -> bool {
-    r.error.is_none() && r.x.contains(&0.0)
+fn all_failed((n, missed): (usize, Vec<String>), min: usize) {
+    assert!(
+        n >= min && missed.is_empty(),
+        "{n} keys, not rejected: {missed:?}"
+    );
+}
+
+const fn shift(factor: f64, zero_only: bool) -> Mutant {
+    Mutant::Shift { factor, zero_only }
 }
 
 fn bounds_are_tight<T: Float>() {
     // Half a bound inside is accepted for every key; two bounds outside fails for every key.
-    let inside = sweep::<T>(
-        Mutant::Shift {
-            factor: 0.5,
-            zero_only: false,
-        },
-        |r| r.error.is_none(),
-        false,
+    assert_eq!(
+        sweep::<T>(shift(0.5, false), |r| r.error.is_none(), false),
+        (20, vec![])
     );
-    assert_eq!(inside, (20, vec![]));
-    let outside = sweep::<T>(
-        Mutant::Shift {
-            factor: 2.0,
-            zero_only: false,
-        },
-        |r| r.error.is_none(),
-        true,
+    all_failed(
+        sweep::<T>(shift(2.0, false), |r| r.error.is_none(), true),
+        20,
     );
-    assert_eq!(outside, (20, vec![]));
     // Only the exact-zero fraction rows move, by two bounds: still rejected.
-    let (n, missed) = sweep::<T>(
-        Mutant::Shift {
-            factor: 2.0,
-            zero_only: true,
-        },
-        zero_fraction,
-        true,
+    all_failed(
+        sweep::<T>(
+            shift(2.0, true),
+            |r| r.error.is_none() && r.x.contains(&0.0),
+            true,
+        ),
+        10,
     );
-    assert!(n >= 10, "exact-zero fraction rows cover {n} keys");
-    assert_eq!(missed, Vec::<String>::new());
 }
 
 #[test]
@@ -339,16 +325,22 @@ fn every_key_bound_is_tight_and_zero_fractions_are_checked_f32() {
 }
 
 fn wrong_errors_and_swaps<T: Float>() {
-    let (n, missed) = sweep::<T>(Mutant::WrongError, |r| r.error.is_some(), true);
-    assert!(n >= 18 && missed.is_empty(), "{n} {missed:?}");
-    let (n, missed) = sweep::<T>(Mutant::ValueForError, |r| r.error.is_some(), true);
-    assert!(n >= 18 && missed.is_empty(), "{n} {missed:?}");
-    let (n, missed) = sweep::<T>(
-        Mutant::Swap,
-        |r| r.error.is_none() && r.i.is_some_and(|i| i > 0),
-        true,
+    all_failed(
+        sweep::<T>(Mutant::WrongError, |r| r.error.is_some(), true),
+        18,
     );
-    assert!(n >= 10 && missed.is_empty(), "{n} {missed:?}");
+    all_failed(
+        sweep::<T>(Mutant::ValueForError, |r| r.error.is_some(), true),
+        18,
+    );
+    all_failed(
+        sweep::<T>(
+            Mutant::Swap,
+            |r| r.error.is_none() && r.i.is_some_and(|i| i > 0),
+            true,
+        ),
+        10,
+    );
 }
 
 #[test]
