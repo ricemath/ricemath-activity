@@ -25,7 +25,13 @@ const REGULAR_VECTOR: Params = &[
     &["out_len"],
 ];
 /// The C parameters of the regular functions with a scalar output.
-const REGULAR_SCALAR: Params = &[&["model", "v", "delta"], &["t"], &["x"], &["x_len"], &["out"]];
+const REGULAR_SCALAR: Params = &[
+    &["model", "v", "delta"],
+    &["t"],
+    &["x"],
+    &["x_len"],
+    &["out"],
+];
 
 /// Returns the Python exception of a crate error, with the status that the C library sets.
 fn fail(module: &Bound<'_, PyModule>, e: &Error, params: Params) -> PyErr {
@@ -72,14 +78,14 @@ fn write_back<T: for<'py> IntoPyObject<'py> + Copy>(
 /// Makes the f64 and f32 forms of one binary function.
 macro_rules! binary_fn {
     ($name:ident, $f32:ident, $core:path, pair) => {
-        binary_fn!(@one $name, f64, $core, [$t; 2], pair);
-        binary_fn!(@one $f32, f32, $core, [$t; 2], pair);
+        binary_fn!(@one $name, f64, $core, pair);
+        binary_fn!(@one $f32, f32, $core, pair);
     };
     ($name:ident, $f32:ident, $core:path, scalar) => {
-        binary_fn!(@one $name, f64, $core, $t, scalar);
-        binary_fn!(@one $f32, f32, $core, $t, scalar);
+        binary_fn!(@one $name, f64, $core, scalar);
+        binary_fn!(@one $f32, f32, $core, scalar);
     };
-    (@one $name:ident, $t:ty, $core:path, $r:ty, pair) => {
+    (@one $name:ident, $t:ty, $core:path, pair) => {
         /// A binary model function; errors raise the ctypes error classes.
         #[pyfunction(pass_module)]
         fn $name(module: &Bound<'_, PyModule>, a12: $t, a21: $t, x1: $t) -> PyResult<($t, $t)> {
@@ -89,7 +95,7 @@ macro_rules! binary_fn {
             }
         }
     };
-    (@one $name:ident, $t:ty, $core:path, $r:ty, scalar) => {
+    (@one $name:ident, $t:ty, $core:path, scalar) => {
         /// A binary model function; errors raise the ctypes error classes.
         #[pyfunction(pass_module)]
         fn $name(module: &Bound<'_, PyModule>, a12: $t, a21: $t, x1: $t) -> PyResult<$t> {
@@ -100,14 +106,54 @@ macro_rules! binary_fn {
         }
     };
 }
-binary_fn!(margules_ln_gamma, margules_ln_gamma_f32, binary::margules_ln_gamma, pair);
-binary_fn!(margules_gibbs_excess, margules_gibbs_excess_f32, binary::margules_gibbs_excess, scalar);
-binary_fn!(van_laar_ln_gamma, van_laar_ln_gamma_f32, binary::van_laar_ln_gamma, pair);
-binary_fn!(van_laar_gibbs_excess, van_laar_gibbs_excess_f32, binary::van_laar_gibbs_excess, scalar);
-binary_fn!(margules_ln_gamma_dx, margules_ln_gamma_dx_f32, binary::margules_ln_gamma_dx, pair);
-binary_fn!(margules_stability, margules_stability_f32, binary::margules_stability, scalar);
-binary_fn!(van_laar_ln_gamma_dx, van_laar_ln_gamma_dx_f32, binary::van_laar_ln_gamma_dx, pair);
-binary_fn!(van_laar_stability, van_laar_stability_f32, binary::van_laar_stability, scalar);
+binary_fn!(
+    margules_ln_gamma,
+    margules_ln_gamma_f32,
+    binary::margules_ln_gamma,
+    pair
+);
+binary_fn!(
+    margules_gibbs_excess,
+    margules_gibbs_excess_f32,
+    binary::margules_gibbs_excess,
+    scalar
+);
+binary_fn!(
+    van_laar_ln_gamma,
+    van_laar_ln_gamma_f32,
+    binary::van_laar_ln_gamma,
+    pair
+);
+binary_fn!(
+    van_laar_gibbs_excess,
+    van_laar_gibbs_excess_f32,
+    binary::van_laar_gibbs_excess,
+    scalar
+);
+binary_fn!(
+    margules_ln_gamma_dx,
+    margules_ln_gamma_dx_f32,
+    binary::margules_ln_gamma_dx,
+    pair
+);
+binary_fn!(
+    margules_stability,
+    margules_stability_f32,
+    binary::margules_stability,
+    scalar
+);
+binary_fn!(
+    van_laar_ln_gamma_dx,
+    van_laar_ln_gamma_dx_f32,
+    binary::van_laar_ln_gamma_dx,
+    pair
+);
+binary_fn!(
+    van_laar_stability,
+    van_laar_stability_f32,
+    binary::van_laar_stability,
+    scalar
+);
 
 /// Makes the f64 and f32 forms of one regular solution function.
 macro_rules! regular_fn {
@@ -153,8 +199,18 @@ macro_rules! regular_fn {
         }
     };
 }
-regular_fn!(regular_ln_gamma, regular_ln_gamma_f32, regular::regular_ln_gamma, vector);
-regular_fn!(regular_gibbs_excess, regular_gibbs_excess_f32, regular::regular_gibbs_excess, scalar);
+regular_fn!(
+    regular_ln_gamma,
+    regular_ln_gamma_f32,
+    regular::regular_ln_gamma,
+    vector
+);
+regular_fn!(
+    regular_gibbs_excess,
+    regular_gibbs_excess_f32,
+    regular::regular_gibbs_excess,
+    scalar
+);
 regular_fn!(
     regular_flory_huggins_ln_gamma,
     regular_flory_huggins_ln_gamma_f32,
@@ -167,7 +223,12 @@ regular_fn!(
     regular::regular_flory_huggins_gibbs_excess,
     scalar
 );
-regular_fn!(regular_ln_gamma_dn, regular_ln_gamma_dn_f32, regular::regular_ln_gamma_dn, vector);
+regular_fn!(
+    regular_ln_gamma_dn,
+    regular_ln_gamma_dn_f32,
+    regular::regular_ln_gamma_dn,
+    vector
+);
 regular_fn!(
     regular_flory_huggins_ln_gamma_dn,
     regular_flory_huggins_ln_gamma_dn_f32,

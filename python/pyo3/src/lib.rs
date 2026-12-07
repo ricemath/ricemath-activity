@@ -6,6 +6,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple, PyType};
 use ricemath_activity::Error;
 
+mod functions;
+
 /// The C status kinds 0 to 6, by number (the `rm_activity_error_kind_name` texts).
 const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error";
 /// The class names of the kinds 1 to 6, as `_errors.py` makes them from the kind names.
@@ -14,11 +16,11 @@ const CLASSES: &str = "InvalidInputError NoValueError NotConvergedError NullPoin
 
 /// The details of one failed call, as the C `rm_activity_error_detail`: the status (the kind in
 /// the low byte, the parameter position plus 1 above it), the field, the reason and the found value.
-type Fault<'a> = (i32, &'a str, &'a str, Option<u64>);
+pub(crate) type Fault<'a> = (i32, &'a str, &'a str, Option<u64>);
 
 /// Returns the fault that the C library records for a crate error with no parameter position:
 /// status 1 `invalid_input`, 2 `no_value`, 3 `not_converged`, else 6 `unknown_error`.
-fn fault_of(e: &Error) -> Fault<'static> {
+pub(crate) fn fault_of(e: &Error) -> Fault<'static> {
     match *e {
         Error::InvalidInput { name, reason } => (1, name, reason, None),
         Error::NoValue { reason } => (2, "", reason, None),
@@ -28,7 +30,10 @@ fn fault_of(e: &Error) -> Fault<'static> {
 }
 
 /// Makes the exception object of a fault, with the fields that `_errors.ActivityError` sets.
-fn exception<'py>(module: &Bound<'py, PyModule>, fault: Fault<'_>) -> PyResult<Bound<'py, PyAny>> {
+pub(crate) fn exception<'py>(
+    module: &Bound<'py, PyModule>,
+    fault: Fault<'_>,
+) -> PyResult<Bound<'py, PyAny>> {
     let (status, field, reason, found) = fault;
     let code = status & 255;
     let class = module.getattr("ERRORS")?.get_item(code)?;
@@ -128,6 +133,7 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
+    functions::add_functions(module)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
     module.add_function(wrap_pyfunction!(raise_core_error, module)?)
 }
