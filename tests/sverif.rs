@@ -1281,15 +1281,16 @@ fn base_pm() -> Pm {
     }
 }
 
+/// Row-major table with rows relabelled by `s` and columns by `c` (new index `i` is old `s[i]`).
+fn sub(v: &[f64], s: &[usize], c: &[usize], n: usize) -> Vec<f64> {
+    let cells = s.iter().flat_map(|&i| c.iter().map(move |&j| (i, j)));
+    cells.map(|(i, j)| v[i * n + j]).collect()
+}
+
 /// Relabel components: new index `i` is old index `s[i]`.
 fn permuted(p: &Pm, s: &[usize]) -> Pm {
     let pick = |v: &[f64]| s.iter().map(|&i| v[i]).collect::<Vec<f64>>();
-    let table = |v: &[f64]| {
-        s.iter()
-            .flat_map(|&i| s.iter().map(move |&j| (i, j)))
-            .map(|(i, j)| v[i * NC + j])
-            .collect::<Vec<f64>>()
-    };
+    let table = |v: &[f64]| sub(v, s, s, NC);
     Pm {
         a: table(&p.a),
         b: table(&p.b),
@@ -1379,11 +1380,7 @@ fn doubling_and_permutation<T: Float>() {
             let expected: Vec<f64> = match kind {
                 0 => y.clone(),
                 1 => s.iter().map(|&i| y[i]).collect(),
-                _ => s
-                    .iter()
-                    .flat_map(|&i| s.iter().map(move |&j| (i, j)))
-                    .map(|(i, j)| y[i * NC + j])
-                    .collect(),
+                _ => sub(y, &s, &s, NC),
             };
             agree(
                 z,
@@ -1446,21 +1443,12 @@ fn unifac_properties<T: Float>() {
     // Components s, subgroups g and main groups h are relabelled independently (new i is old s[i]).
     let (s, g, h) = ([1usize, 2, 0], [2usize, 0, 1], [1usize, 2, 0]);
     let pick = |v: &[f64]| g.iter().map(|&k| v[k]).collect::<Vec<f64>>();
-    let nu2: Vec<f64> = s
-        .iter()
-        .flat_map(|&i| g.iter().map(move |&k| (i, k)))
-        .map(|(i, k)| nu[i * 3 + k])
-        .collect();
+    let nu2 = sub(&nu, &s, &g, 3);
     let main2: Vec<usize> = g
         .iter()
         .map(|&k| h.iter().position(|&o| o == main[k]).unwrap())
         .collect();
-    let table = |v: &[f64]| {
-        h.iter()
-            .flat_map(|&i| h.iter().map(move |&j| (i, j)))
-            .map(|(i, j)| v[i * 3 + j])
-            .collect::<Vec<f64>>()
-    };
+    let table = |v: &[f64]| sub(v, &h, &h, 3);
     let x2 = s.map(|i| x[i]);
     let (a2, b2) = (table(&a), table(&b));
     let moved = unifac_calls::<T>(&pick(&r), &pick(&q), &main2, &nu2, [&a2, &b2], &x2);
