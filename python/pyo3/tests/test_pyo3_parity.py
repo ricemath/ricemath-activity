@@ -47,7 +47,13 @@ def _both(name: str) -> Iterator[Callable[..., Any]]:
 
 def _regular_args(name: str, x: object = X) -> list[object]:
     """Return the arguments of a regular solution function, with a fresh output list."""
-    return [V, DELTA, T, x, *([[0.0, 0.0]] if "ln_gamma" in name else [])]
+    return [
+        V,
+        DELTA,
+        T,
+        x,
+        *([[0.0] * (4 if name.endswith(("_dn", "_dn_f32")) else 2)] if "ln_gamma" in name else []),
+    ]
 
 
 def _caught(call: Callable[[], object]) -> tuple[type, dict[str, object], str]:
