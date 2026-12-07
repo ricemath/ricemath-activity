@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Activity models backed by the pyo3 module when present, else the C library (Python 3.10+)."""
 
-import importlib
-from types import ModuleType
+import importlib as _importlib
+from types import ModuleType as _ModuleType
 
 from . import _errors, _functions, _native
 from ._functions import Groups as Groups
@@ -17,10 +17,10 @@ _FUNCTION_NAMES = [
 ]
 
 
-def _select() -> ModuleType | None:
+def _select() -> _ModuleType | None:
     """Bind each public function to the pyo3 module when it has it, else to the ctypes layer."""
     try:
-        pyo3: ModuleType | None = importlib.import_module(__name__ + "._native_pyo3")
+        pyo3: _ModuleType | None = _importlib.import_module(__name__ + "._native_pyo3")
     except ImportError:
         pyo3 = None
     for name in _FUNCTION_NAMES:
