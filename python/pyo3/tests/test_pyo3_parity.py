@@ -11,8 +11,8 @@ from array import array
 from collections.abc import Callable, Iterator
 from typing import Any
 
-import pytest
 import pyrmactivity
+import pytest
 from pyrmactivity import _errors, _functions
 
 _native_pyo3: Any = importlib.import_module("pyrmactivity._native_pyo3")
@@ -52,7 +52,7 @@ def _regular_args(name: str, x: object = X) -> list[object]:
 
 def _caught(call: Callable[[], object]) -> tuple[type, dict[str, object], str]:
     """Return the class, the fields and the text of the error that a call raises."""
-    with pytest.raises(Exception) as caught:  # noqa: PT011 - any class; the caller compares
+    with pytest.raises((_errors.ActivityError, _native_pyo3.ActivityError, TypeError)) as caught:
         call()
     error = caught.value
     return type(error), dict(vars(error)), str(error)
@@ -138,38 +138,33 @@ def test_a_buffer_with_the_wrong_item_format_raises_the_ctypes_class() -> None:
 
 def test_init_selects_pyo3_else_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given the pyo3 module present, then hidden, the package binds pyo3, then ctypes."""
-    module: Any = pyrmactivity
-    assert module._select() is _native_pyo3
+    select: Any = vars(pyrmactivity)["_select"]
+    assert select() is _native_pyo3
     for name in NAMES:
         assert getattr(pyrmactivity, name) is getattr(_native_pyo3, name)
     with monkeypatch.context() as patch:
         patch.setitem(sys.modules, "pyrmactivity._native_pyo3", None)
-        assert module._select() is None
+        assert select() is None
         for name in NAMES:
             assert getattr(pyrmactivity, name) is getattr(_functions, name)
-    assert module._select() is _native_pyo3
+    assert select() is _native_pyo3
 
 
 def test_gil_is_released_around_pure_math() -> None:
-    """Given a long call, a second thread makes progress during it."""
-    n = 2_000_000
+    """Given a long call in a second thread, this thread makes progress during it."""
+    n = 3_000_000
     v, delta, x = array("d", [1.0e-4] * n), array("d", [1.5e4] * n), array("d", [1.0 / n] * n)
-    counter, stop = [0], threading.Event()
+    inside, done = threading.Event(), threading.Event()
 
-    def count() -> None:
-        while not stop.is_set():
-            counter[0] += 1
-
-    interval = sys.getswitchinterval()
-    sys.setswitchinterval(30.0)
-    worker = threading.Thread(target=count)
-    try:
-        worker.start()
-        before = counter[0]
+    def call() -> None:
+        inside.set()
         _native_pyo3.regular_flory_huggins_gibbs_excess(v, delta, T, x)
-        after = counter[0]
-    finally:
-        stop.set()
-        sys.setswitchinterval(interval)
-        worker.join()
-    assert after > before
+        done.set()
+
+    worker = threading.Thread(target=call)
+    progress = 0
+    worker.start()
+    while not done.is_set():
+        progress += inside.is_set()
+    worker.join()
+    assert progress > 1000
