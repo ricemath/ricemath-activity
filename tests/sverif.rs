@@ -598,6 +598,22 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
+// Run the same scenario at both widths without duplicating its test body.
+macro_rules! both {
+    ($name:ident, $body:ident) => {
+        #[test]
+        fn $name() {
+            $body::<f64>();
+            $body::<f32>();
+        }
+    };
+}
+// A scalar assertion uses the same bound as vector comparisons below.
+macro_rules! near {
+    ($actual:expr, $expected:expr, $eps:expr, $k:expr) => {
+        close($actual, $expected, $eps, $k)
+    };
+}
 // Fresh asymmetric parameters are exactly representable in both widths.
 fn model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
@@ -713,7 +729,7 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
 fn compare<T: Float>(a: &[T], b: &[T], k: f64) {
     assert_eq!(a.len(), b.len());
     for (a, b) in a.iter().zip(b) {
-        close(a.to_f64(), b.to_f64(), T::EPSILON.to_f64(), k);
+        near!(a.to_f64(), b.to_f64(), T::EPSILON.to_f64(), k);
     }
 }
 fn properties<T: Float>() {
@@ -746,12 +762,11 @@ fn properties<T: Float>() {
         }
     }
 }
-#[test]
 // Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then model identities hold.
-fn fresh_model_scale_permutation_pure_and_ideal_limits() {
-    properties::<f64>();
-    properties::<f32>();
-}
+both!(
+    fresh_model_scale_permutation_pure_and_ideal_limits,
+    properties
+);
 #[test]
 // Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
 fn fresh_gibbs_duhem_with_step_refinement() {
@@ -801,7 +816,7 @@ fn matrix_properties<T: Float>() {
                 let row = x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64();
                 let col = x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64();
                 for sum in [row, col] {
-                    close(sum, 0.0, T::EPSILON.to_f64(), 16.0);
+                    near!(sum, 0.0, T::EPSILON.to_f64(), 16.0);
                 }
                 let mut plus = [x, 1.0 - x];
                 let mut minus = plus;
@@ -811,23 +826,19 @@ fn matrix_properties<T: Float>() {
                 let m = model(id, &minus, false, false, false);
                 for j in 0..2 {
                     // Difference truncation is independent of the key's arithmetic bound.
-                    close(
+                    near!(
                         (p[j] - m[j]) / 2e-5,
                         d[2 * j + i].to_f64(),
                         T::EPSILON.to_f64().max(1e-10),
-                        16.0,
+                        16.0
                     );
                 }
             }
         }
     }
 }
-#[test]
 // Given fresh amount derivatives, when axes/scale change, then matrix and difference identities hold.
-fn fresh_amount_derivative_matrix_properties() {
-    matrix_properties::<f64>();
-    matrix_properties::<f32>();
-}
+both!(fresh_amount_derivative_matrix_properties, matrix_properties);
 fn binary_sign_domains<T: Float>(xx: T) {
     use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
@@ -865,13 +876,13 @@ fn binary_properties<T: Float>() {
                 van_laar_stability(a, b, xx).unwrap(),
             ),
         ] {
-            close(
+            near!(
                 x * d[0].to_f64() + (1.0 - x) * d[1].to_f64(),
                 0.0,
                 eps,
-                16.0,
+                16.0
             );
-            close(stability.to_f64(), 1.0 + x * d[0].to_f64(), eps, 16.0);
+            near!(stability.to_f64(), 1.0 + x * d[0].to_f64(), eps, 16.0);
         }
         let zero = T::from_f64(0.0);
         assert!(
@@ -884,7 +895,7 @@ fn binary_properties<T: Float>() {
         binary_sign_domains(xx);
         let equal = margules_ln_gamma(a, a, xx).unwrap();
         let swapped = margules_ln_gamma(a, a, T::from_f64(1.0 - x)).unwrap();
-        close(equal[0].to_f64(), swapped[1].to_f64(), eps, 16.0);
+        near!(equal[0].to_f64(), swapped[1].to_f64(), eps, 16.0);
     }
     assert_eq!(
         margules_ln_gamma(a, b, T::from_f64(0.0)).unwrap()[0].to_f64(),
@@ -894,11 +905,11 @@ fn binary_properties<T: Float>() {
         margules_ln_gamma(a, b, T::from_f64(1.0)).unwrap()[1].to_f64(),
         b.to_f64()
     );
-    close(
+    near!(
         margules_stability(a, a, T::from_f64(0.5)).unwrap().to_f64(),
         1.0 - a.to_f64() / 2.0,
         eps,
-        16.0,
+        16.0
     );
     let outside = if T::MANTISSA_DIGITS == 53 {
         [
@@ -916,12 +927,11 @@ fn binary_properties<T: Float>() {
         invalid!("x1"; margules_ln_gamma(a,b,x),margules_gibbs_excess(a,b,x),van_laar_ln_gamma(a,b,x),van_laar_gibbs_excess(a,b,x),margules_ln_gamma_dx(a,b,x),van_laar_ln_gamma_dx(a,b,x),margules_stability(a,b,x),van_laar_stability(a,b,x));
     }
 }
-#[test]
 // Given signed binary parameters and endpoint/interior fractions, when evaluated, then domain and derivative identities hold.
-fn binary_edges_dilution_and_derivative_identities() {
-    binary_properties::<f64>();
-    binary_properties::<f32>();
-}
+both!(
+    binary_edges_dilution_and_derivative_identities,
+    binary_properties
+);
 fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
     |_, lg| {
         lg.fill(T::from_f64(0.0));
@@ -958,11 +968,11 @@ fn vle_properties<T: Float>() {
             compare(&pressure(&psat, &dew[1..], nonideal, false), &bubble, 16.0);
             for phase in [&bubble[1..], &dew[1..]] {
                 assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
-                close(
+                near!(
                     phase.iter().map(|v| v.to_f64()).sum(),
                     1.0,
                     T::EPSILON.to_f64(),
-                    16.0,
+                    16.0
                 );
             }
             let lg = margules_ln_gamma(T::from_f64(0.25), T::from_f64(0.375), amounts[0]).unwrap();
@@ -974,11 +984,11 @@ fn vle_properties<T: Float>() {
                     } else {
                         1.0
                     };
-                close(
+                near!(
                     bubble[i + 1].to_f64() * bubble[0].to_f64(),
                     rhs,
                     T::EPSILON.to_f64(),
-                    16.0,
+                    16.0
                 );
                 if x[i] == 0.0 {
                     assert_eq!(bubble[i + 1].to_f64(), 0.0);
@@ -1012,12 +1022,8 @@ fn vle_properties<T: Float>() {
         }
     }
 }
-#[test]
 // Given ideal/nonideal mixtures, when solved both ways, then phase, mean and scaling identities hold.
-fn vle_fresh_round_trips_means_and_scaling() {
-    vle_properties::<f64>();
-    vle_properties::<f32>();
-}
+both!(vle_fresh_round_trips_means_and_scaling, vle_properties);
 #[test]
 // Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
 fn dew_requires_composition_convergence_and_propagates_errors() {
@@ -1181,19 +1187,19 @@ fn regular_equal_delta_entropy_and_inverse_temperature() {
     let mut hot = out;
     regular_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
     for value in out {
-        close(value, 0.0, f64::EPSILON, 32.0);
+        near!(value, 0.0, f64::EPSILON, 32.0);
     }
     regular_flory_huggins_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
     let mean = x[0] * v[0] + x[1] * v[1];
     for i in 0..2 {
         let ratio = v[i] / mean;
-        close(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
+        near!(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
     }
     regular_ln_gamma(&v, &[14300.0, 18700.0], 317.0, &x, &mut out).unwrap();
     regular_ln_gamma(&v, &[14300.0, 18700.0], 634.0, &x, &mut hot).unwrap();
     for i in 0..2 {
         assert!(out[i] >= 0.0);
-        close(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
+        near!(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
     }
 }
 #[test]
@@ -1243,9 +1249,9 @@ fn unifac_unused_subgroup_and_shared_residual() {
                 let surface = 5.0 * qi[i] * ((1.0 - v / f) + libm::log(v / f));
                 let co = ((1.0 - v) + libm::log(v)) - surface;
                 let cd = ((1.0 - w) + libm::log(w)) - surface;
-                close(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
+                near!(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
                 if m == 1 {
-                    close(original[i] - co, 0.0, f64::EPSILON, 64.0);
+                    near!(original[i] - co, 0.0, f64::EPSILON, 64.0);
                 }
             }
         }
