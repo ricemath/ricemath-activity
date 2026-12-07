@@ -225,6 +225,7 @@ No new external source was read; existing read:none citations remain unchanged.
 
 The budget follow-up consolidates repeated assertions and setup, preserving every positional call,
 precision and property check. Final focused run: 9 passed, zero ignored (4.51 s); clippy and fmt pass.
-The prior full gate reached XLL runtime but Wine could not create its server directory under the
-read-only `/run/user/1000/wine`. Writable temporary Go/lint caches resolved the earlier cache failure.
-The unchanged gate is rerun for this follow-up; its current result is recorded here after completion.
+The unchanged full gate passed all steps before the XLL runtime replay, then exited 1:
+`wineserver: mkdir /run/user/1000/wine/server-fc02-140705e9: Read-only file system`.
+Writable temporary Go/lint caches resolved the cache failure. The pending check is the Wine-backed
+`target/xll/harness.exe` replay; this environment could not run it. No `GATE GREEN` was printed.
