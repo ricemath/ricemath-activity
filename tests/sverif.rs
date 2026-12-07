@@ -301,3 +301,299 @@ fn keys_of_fresh() -> Vec<String> {
     keys.dedup();
     keys
 }
+
+// Given one nonfinite scalar/element and otherwise valid inputs, each public
+// fallible numeric entry point must identify that argument (both precisions).
+fn invalid_named<R: core::fmt::Debug>(result: Result<R, Error>, name: &str, call: &str) {
+    let error = result.expect_err(call);
+    assert!(
+        matches!(error, Error::InvalidInput { name: got, .. } if got == name),
+        "{call}: expected InvalidInput:{name}, got {error:?}"
+    );
+}
+
+fn probe<T: Float>(values: &[f64], field: &str, index: usize, bad: T, name: &str) -> Vec<T> {
+    let mut result = conv::<T>(values);
+    if field == name {
+        result[index] = bad;
+    }
+    result
+}
+
+fn nonfinite_positions<T: Float>(fields: &[(&str, usize)], mut check: impl FnMut(&str, usize, T)) {
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for &(field, len) in fields {
+            for index in 0..len {
+                check(field, index, T::from_f64(value));
+            }
+        }
+    }
+}
+
+macro_rules! invalid {
+    ($field:expr; $($call:expr),+ $(,)?) => {
+        $(invalid_named($call, $field, stringify!($call));)+
+    };
+}
+
+fn nonfinite_group_inputs<T: Float>() {
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let geometry = conv::<T>(&[1.0, 2.0]);
+    let counts = conv::<T>(&[1.0, 0.0, 0.0, 1.0]);
+    let groups = Groups::new(2, 2, &geometry, &geometry, &[0, 1], &counts).unwrap();
+    nonfinite_positions::<T>(&[("t", 1), ("x", 2)], |field, index, bad| {
+        let t = probe(&[317.0], field, index, bad, "t")[0];
+        let x = probe(&[0.3, 0.7], field, index, bad, "x");
+        let mut work = [0.0; 64];
+        let mut out = [T::from_f64(0.0); 2];
+
+        invalid!(field;
+            wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out),
+            wilson_gibbs_excess(&interaction, t, &x),
+            unifac_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+            unifac_gibbs_excess(&groups, &interaction, t, &x, &mut work),
+            unifac_dortmund_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+            unifac_dortmund_gibbs_excess(&groups, &interaction, t, &x, &mut work),
+        );
+    });
+}
+
+fn nonfinite_nrtl_inputs<T: Float>() {
+    use ricemath_activity::nrtl::nrtl_ln_gamma_dn;
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    nonfinite_positions::<T>(&[("t", 1), ("x", 2), ("alpha", 4)], |field, index, bad| {
+        let t = probe(&[317.0], field, index, bad, "t")[0];
+        let x = probe(&[0.3, 0.7], field, index, bad, "x");
+        let alpha = probe(&[0.0, 0.3, 0.2, 0.0], field, index, bad, "alpha");
+        let mut work = [0.0; 64];
+        let mut out = [T::from_f64(0.0); 2];
+        let mut matrix = [T::from_f64(0.0); 4];
+
+        invalid!(field;
+            nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out),
+            nrtl_gibbs_excess(&interaction, &alpha, t, &x),
+            nrtl_ln_gamma_dn(&interaction, &alpha, t, &x, &mut work, &mut matrix),
+        );
+    });
+}
+
+fn nonfinite_uniquac_inputs<T: Float>() {
+    use ricemath_activity::uniquac::uniquac_ln_gamma_dn;
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    nonfinite_positions::<T>(
+        &[("r", 2), ("q", 2), ("t", 1), ("x", 2)],
+        |field, index, bad| {
+            let t = probe(&[317.0], field, index, bad, "t")[0];
+            let r = probe(&[1.2, 2.1], field, index, bad, "r");
+            let q = probe(&[0.9, 1.6], field, index, bad, "q");
+            let x = probe(&[0.3, 0.7], field, index, bad, "x");
+            let mut work = [0.0; 64];
+            let mut out = [T::from_f64(0.0); 2];
+            let mut matrix = [T::from_f64(0.0); 4];
+
+            invalid!(field;
+                uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out),
+                uniquac_gibbs_excess(&r, &q, &interaction, t, &x),
+                uniquac_ln_gamma_dn(&r, &q, &interaction, t, &x, &mut work, &mut matrix),
+            );
+        },
+    );
+}
+
+fn nonfinite_regular_inputs<T: Float>() {
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    nonfinite_positions::<T>(
+        &[("v", 2), ("delta", 2), ("t", 1), ("x", 2)],
+        |field, index, bad| {
+            let t = probe(&[317.0], field, index, bad, "t")[0];
+            let v = probe(&[0.0001, 0.0002], field, index, bad, "v");
+            let delta = probe(&[15000.0, 18000.0], field, index, bad, "delta");
+            let x = probe(&[0.3, 0.7], field, index, bad, "x");
+            let mut out = [T::from_f64(0.0); 2];
+            let mut matrix = [T::from_f64(0.0); 4];
+
+            invalid!(field;
+                regular_ln_gamma(&v, &delta, t, &x, &mut out),
+                regular_gibbs_excess(&v, &delta, t, &x),
+                regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out),
+                regular_flory_huggins_gibbs_excess(&v, &delta, t, &x),
+                regular_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
+                regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
+            );
+        },
+    );
+}
+
+fn nonfinite_binary_inputs<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    nonfinite_positions::<T>(&[("a12", 1), ("a21", 1), ("x1", 1)], |field, index, bad| {
+        let a = probe(&[1.2], field, index, bad, "a12")[0];
+        let b = probe(&[0.8], field, index, bad, "a21")[0];
+        let x = if field == "x1" { bad } else { T::from_f64(0.4) };
+        invalid!(field;
+            margules_ln_gamma(a, b, x),
+            margules_gibbs_excess(a, b, x),
+            van_laar_ln_gamma(a, b, x),
+            van_laar_gibbs_excess(a, b, x),
+            margules_ln_gamma_dx(a, b, x),
+            van_laar_ln_gamma_dx(a, b, x),
+            margules_stability(a, b, x),
+            van_laar_stability(a, b, x),
+        );
+    });
+}
+
+#[test]
+// Given one nonfinite input, when each model is called, then its argument name is returned.
+fn every_model_rejects_each_nonfinite_input_position() {
+    nonfinite_group_inputs::<f64>();
+    nonfinite_group_inputs::<f32>();
+    nonfinite_nrtl_inputs::<f64>();
+    nonfinite_nrtl_inputs::<f32>();
+    nonfinite_uniquac_inputs::<f64>();
+    nonfinite_uniquac_inputs::<f32>();
+    nonfinite_regular_inputs::<f64>();
+    nonfinite_regular_inputs::<f32>();
+    nonfinite_binary_inputs::<f64>();
+    nonfinite_binary_inputs::<f32>();
+}
+
+fn nonfinite_constructors<T: Float>() {
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let bad = T::from_f64(value);
+        for (which, name) in ["a", "b", "e", "f"].into_iter().enumerate() {
+            for index in 0..4 {
+                let mut tables = [[T::from_f64(0.0); 4]; 4];
+                tables[which][index] = bad;
+                invalid_named(
+                    Interaction::new(2, &tables[0], &tables[1], &tables[2], &tables[3]),
+                    name,
+                    "Interaction::new",
+                );
+            }
+        }
+        for (field, len) in [("r", 2), ("q", 2), ("nu", 4)] {
+            for index in 0..len {
+                let r = probe(&[1.0, 2.0], field, index, bad, "r");
+                let q = probe(&[1.0, 2.0], field, index, bad, "q");
+                let nu = probe(&[1.0, 1.0, 1.0, 1.0], field, index, bad, "nu");
+                invalid!(field;
+                    Groups::new(2, 2, &r, &q, &[0, 1], &nu),
+                );
+            }
+        }
+    }
+}
+
+#[test]
+// Given one nonfinite field entry, when constructed, then the field name is returned.
+fn constructors_reject_each_nonfinite_field_position() {
+    nonfinite_constructors::<f64>();
+    nonfinite_constructors::<f32>();
+}
+
+fn nonfinite_vle<T: Float>() {
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let bad = T::from_f64(value);
+        for index in 0..2 {
+            let mut out = [T::from_f64(0.0); 2];
+            let mut work = out;
+            let ideal = |_: &[T], lg: &mut [T]| {
+                lg.fill(T::from_f64(0.0));
+                Ok(())
+            };
+            let psat = probe(&[20.0, 80.0], "psat", index, bad, "psat");
+            let x = conv::<T>(&[0.3, 0.7]);
+            invalid!("psat";
+                bubble_pressure(&psat, &x, ideal, &mut out),
+                dew_pressure(&psat, &x, ideal, &mut work, &mut out),
+            );
+            let psat = conv::<T>(&[20.0, 80.0]);
+            let x = probe(&[0.3, 0.7], "x", index, bad, "x");
+            invalid!("x"; bubble_pressure(&psat, &x, ideal, &mut out));
+            invalid!("y"; dew_pressure(&psat, &x, ideal, &mut work, &mut out));
+            let x = conv::<T>(&[0.3, 0.7]);
+            let callback = |_: &[T], lg: &mut [T]| {
+                lg.fill(T::from_f64(0.0));
+                lg[index] = bad;
+                Ok(())
+            };
+            let bubble = bubble_pressure(&psat, &x, callback, &mut out);
+            if value == f64::NEG_INFINITY {
+                // exp(-inf) contributes zero to the bubble sum.
+                assert!(bubble.unwrap().to_f64().is_finite());
+                assert_eq!(out[index].to_f64(), 0.0);
+            } else {
+                assert!(matches!(bubble, Err(Error::NoValue { .. })));
+            }
+            let dew = dew_pressure(&psat, &x, callback, &mut work, &mut out);
+            if value == f64::INFINITY {
+                // Recorded D3.1 exception: exp(+inf) removes this component from
+                // the reciprocal sum, allowing a finite pressure and zero fraction.
+                assert!(dew.unwrap().to_f64().is_finite());
+                assert_eq!(out[index].to_f64(), 0.0);
+            } else {
+                assert!(matches!(dew, Err(Error::NoValue { .. })));
+            }
+        }
+    }
+}
+
+#[test]
+// Given nonfinite inputs/results, when VLE runs, then named errors or the recorded F2 outcomes occur.
+fn vle_nonfinite_inputs_and_callback_outcomes() {
+    nonfinite_vle::<f64>();
+    nonfinite_vle::<f32>();
+}
+
+fn gibbs_identity<T: Float>() {
+    let cases = common::cases();
+    let rows = fresh();
+    let mut models = std::collections::BTreeSet::new();
+    for row in rows.iter().filter(|r| r.key.ends_with("_gibbs_excess")) {
+        // Only interior compositions; binary rows carry x1 rather than mole amounts.
+        assert!(row.x.iter().all(|&x| x > 0.0));
+        if row.x.len() == 1 {
+            assert!(row.x[0] < 1.0);
+        }
+        let activity = row.key.replace("gibbs_excess", "ln_gamma");
+        let x = conv::<T>(&row.x);
+        let t = T::from_f64(row.t);
+        let gamma = eval::<T>(&activity, &cases[&row.case], t, &x).unwrap();
+        let g = eval::<T>(&row.key, &cases[&row.case], t, &x).unwrap()[0].to_f64();
+        let fractions = if gamma.len() == 2 && x.len() == 1 {
+            vec![x[0].to_f64(), 1.0 - x[0].to_f64()]
+        } else {
+            let sum: f64 = x.iter().map(|v| v.to_f64()).sum();
+            x.iter().map(|v| v.to_f64() / sum).collect()
+        };
+        let weighted: f64 = fractions
+            .iter()
+            .zip(&gamma)
+            .map(|(x, lg)| x * lg.to_f64())
+            .sum();
+        let k = if T::MANTISSA_DIGITS == 53 {
+            row.k64
+        } else {
+            row.k32
+        };
+        let bound = k * T::EPSILON.to_f64() * g.abs().max(1.0);
+        assert!(
+            g.is_finite() && weighted.is_finite() && (weighted - g).abs() <= bound,
+            "{} case {}: weighted {weighted:e}, g {g:e}, bound {bound:e}",
+            row.key,
+            row.case
+        );
+        models.insert(&row.key);
+    }
+    assert_eq!(models.len(), 9);
+}
+
+#[test]
+// Given interior inputs, when both model functions run, then their weighted Gibbs identity holds.
+fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
+    gibbs_identity::<f64>();
+    gibbs_identity::<f32>();
+}
