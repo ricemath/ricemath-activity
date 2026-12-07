@@ -358,36 +358,20 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
 
 ## Follow-up R3-6: validation independence and bound evidence
 
-F1 remains grade B. There was no ignored test to turn on. D7.3, D7.4 and D7.7 now have
-executed evidence; D7.5 is partial only for the derivative replay loops. The other F1 items
-listed in Recheck 2 (D1.15, D2.10-D2.13, D3/D4 rows, D5 partial rows) are not changed here.
+F1 stays grade B; no ignored test existed. D7.3, D7.4, D7.7 now have executed evidence; D7.5 stays partial for the private replay loops of the four derivative test files. Other F1 items of Recheck 2 are unchanged.
 
-- O/S/P map (tests/sverif.rs `ROUTE_MAP`): binary, binary_dx, nrtl, nrtl_dn, regular,
-  regular_dn, unifac, unifac_dortmund, uniquac, uniquac_dn, vle and wilson. Route O: the replay
-  tests of each spec file, f64 and f32. Route S: `fresh_route_s_f64`/`fresh_route_s_f32` for the
-  20 fixture keys; for the 8 derivative functions, S is the generator agreement written in the
-  data header (`S:` line), and the Rust tests replay both data files. Route P: the named
-  property tests of each spec file.
-- Reference route audit: the O and S generators import no crate code (see D7.3).
-- Bound evidence (tests/replay_guard.rs): see D7.5. The bounds are `k * eps * scale` of each
-  row, as read; no bound was loosened. A scale-0 output (zero fraction) must be exact.
-- Optional sources and tools are not correctness evidence: route X (upstream text), cargo
-  public-api and llvm-cov stay SKIPPED as stated under Tools; source restrictions of
-  PROVENANCE.md and AGENTS.md are kept (no activity-library code read, no network).
+- O/S/P map: tests/sverif.rs `ROUTE_MAP`, one line per spec (see D7.4). Route S is `fresh_route_s_f64`/`_f32` for the 20 fixture keys and the generator `S:` header agreement for the 8 derivative functions.
+- Bounds: `k * eps * scale` per fixture row, as read; none loosened. A scale-0 (zero-fraction) output must stay exact.
+- Optional sources and tools are not correctness evidence: route X, cargo public-api and llvm-cov stay SKIPPED (see Tools). PROVENANCE.md and AGENTS.md source rules are kept: no activity-library code read, no network.
 
-Timing, each test run alone (`cargo test --offline -q --test <file> -- --exact <name>`):
+Timing, each test alone (`cargo test --offline -q --test <file> -- --exact <name>`), and the wrong behavior that fails:
 
-| Test | Time | Wrong behavior that fails |
+| Test | Time | Rejected mutant |
 |---|---|---|
-| sverif every_spec_has_an_executed_o_s_p_map_for_both_widths | 0.46 s | route_map_audit_rejects_a_missing_test, route_map_audit_rejects_an_ignored_test (0.00 s each) |
-| sverif reference_routes_never_call_the_crate | 0.01 s | route_audit_rejects_a_crate_call, route_audit_rejects_a_foreign_import (0.00 s each) |
-| sverif property_agree_rejects_swapped_outputs, property_agree_rejects_a_value_beyond_its_bound, property_close_rejects_nan_and_beyond_bound | 0.00 s each | the test itself is the mutant (should_panic) |
-| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked_f64 | 1.36 s | +2 bounds, all rows and zero-fraction rows only |
-| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked_f32 | 1.18 s | same, f32 |
-| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs_f64 | 0.82 s | wrong error, value for error, reversed outputs |
-| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs_f32 | 0.88 s | same, f32 |
-
-Full runs: tests/sverif.rs 43 passed, 0 ignored (2.71 s); tests/replay_guard.rs 11 passed
-(2.43 s). `tools/gate.sh` exited 0 with last line `GATE GREEN`.
+| sverif every_spec_has_an_executed_o_s_p_map_for_both_widths | TIME_MAP | route_map_audit_rejects_a_missing_test, route_map_audit_rejects_an_ignored_test |
+| sverif reference_routes_never_call_the_crate | TIME_ROUTE | route_audit_rejects_a_crate_call, route_audit_rejects_a_foreign_import |
+| sverif property_agree_rejects_swapped_outputs, property_agree_rejects_a_value_beyond_its_bound, property_close_rejects_nan_and_beyond_bound | 0.00 s each | the test is the mutant (should_panic) |
+| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked (f64, f32) | TIME_BOUND | +2 bounds on all rows and on zero-fraction rows only |
+| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs (f64, f32) | TIME_ERR | wrong error, value for error, reversed outputs |
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
