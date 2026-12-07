@@ -10,24 +10,10 @@ use pyo3::types::{PyDict, PyList, PyTuple, PyType};
 use ricemath_activity::Error;
 
 /// The C status kinds 0 to 6, by number (the `rm_activity_error_kind_name` texts).
-const KIND_NAMES: [&str; 7] = [
-    "ok",
-    "invalid_input",
-    "no_value",
-    "not_converged",
-    "null_pointer",
-    "panic",
-    "unknown_error",
-];
-
-/// The C status of the kind `invalid_input`.
-const INVALID_INPUT: i32 = 1;
-/// The C status of the kind `no_value`.
-const NO_VALUE: i32 = 2;
-/// The C status of the kind `not_converged`.
-const NOT_CONVERGED: i32 = 3;
-/// The C status of the kind `unknown_error`.
-const UNKNOWN_ERROR: i32 = 6;
+const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error";
+/// The class names of the kinds 1 to 6, as `_errors.py` makes them from the kind names.
+const CLASSES: &str = "InvalidInputError NoValueError NotConvergedError NullPointerError \
+                       PanicError UnknownError";
 
 /// The details of one failed call: the same fields as the C `rm_activity_error_detail`.
 #[derive(Debug, Default)]
@@ -42,63 +28,43 @@ struct Fault {
     found: Option<u64>,
 }
 
-/// Returns the fault that the C library records for a crate error with no parameter position.
+/// Returns the fault that the C library records for a crate error with no parameter position:
+/// status 1 `invalid_input`, 2 `no_value`, 3 `not_converged`, else 6 `unknown_error`.
 fn fault_of(e: &Error) -> Fault {
     match *e {
         Error::InvalidInput { name, reason } => Fault {
-            status: INVALID_INPUT,
+            status: 1,
             field: name.into(),
             reason: reason.into(),
             found: None,
         },
         Error::NoValue { reason } => Fault {
-            status: NO_VALUE,
+            status: 2,
             reason: reason.into(),
             ..Fault::default()
         },
         Error::NotConverged { steps } => Fault {
-            status: NOT_CONVERGED,
+            status: 3,
             found: Some(u64::from(steps)),
             ..Fault::default()
         },
         _ => Fault {
-            status: UNKNOWN_ERROR,
+            status: 6,
             ..Fault::default()
         },
     }
 }
 
-/// Returns the kind name of a status (the low byte), or `"unknown"`.
-fn kind_name(status: i32) -> &'static str {
-    usize::try_from(status & 255)
-        .ok()
-        .and_then(|k| KIND_NAMES.get(k).copied())
-        .unwrap_or("unknown")
-}
-
-/// Returns the class name of a kind, as `_errors.py` makes it from the kind name.
-fn class_name(kind: &str) -> String {
-    let name: String = kind
-        .split('_')
-        .map(|part| {
-            let mut chars = part.chars();
-            chars.next().map_or_else(String::new, |first| {
-                first.to_uppercase().chain(chars).collect::<String>()
-            })
-        })
-        .collect();
-    let stem = name.strip_suffix("Error").unwrap_or(&name);
-    format!("{stem}Error")
-}
-
 /// Makes the exception object of a fault, with the fields that `_errors.ActivityError` sets.
 fn exception<'py>(module: &Bound<'py, PyModule>, fault: &Fault) -> PyResult<Bound<'py, PyAny>> {
-    let errors = module.getattr("ERRORS")?;
-    let class = errors.get_item(fault.status & 255)?;
-    let kind = module.getattr("ErrorKind")?.call1((fault.status & 255,))?;
-    let kind_name = kind_name(fault.status);
-    let message = format!("{kind_name}: {}: {}", fault.field, fault.reason);
-    let error = class.call1((message,))?;
+    let code = fault.status & 255;
+    let class = module.getattr("ERRORS")?.get_item(code)?;
+    let kind = module.getattr("ErrorKind")?.call1((code,))?;
+    let kind_name = usize::try_from(code)
+        .ok()
+        .and_then(|k| KINDS.split(' ').nth(k));
+    let kind_name = kind_name.unwrap_or("unknown");
+    let error = class.call1((format!("{kind_name}: {}: {}", fault.field, fault.reason),))?;
     error.setattr("status", fault.status)?;
     error.setattr("kind", kind)?;
     error.setattr("kind_name", kind_name)?;
@@ -110,19 +76,6 @@ fn exception<'py>(module: &Bound<'py, PyModule>, fault: &Fault) -> PyResult<Boun
         error.setattr("found", found)?;
     }
     Ok(error)
-}
-
-/// Returns the Python exception for a crate error: the class that the ctypes layer raises
-/// for the same C status.
-///
-/// # Errors
-///
-/// A Python error when the module state is not complete.
-fn to_py_err(module: &Bound<'_, PyModule>, e: &Error) -> PyErr {
-    match exception(module, &fault_of(e)) {
-        Ok(error) => PyErr::from_value(error),
-        Err(failure) => failure,
-    }
 }
 
 /// Raises the exception of a C status with the given details (`found` is optional).
@@ -137,17 +90,19 @@ fn raise_status(
     reason: String,
     found: Option<u64>,
 ) -> PyResult<()> {
-    let fault = Fault {
-        status,
-        field,
-        reason,
-        found,
-    };
-    Err(PyErr::from_value(exception(module, &fault)?))
+    Err(PyErr::from_value(exception(
+        module,
+        &Fault {
+            status,
+            field,
+            reason,
+            found,
+        },
+    )?))
 }
 
 /// Raises the exception of a sample crate error of each variant: `invalid_input`, `no_value`
-/// or `not_converged`.
+/// or `not_converged`. The class is the one that the ctypes layer raises for the same C status.
 #[pyfunction(pass_module)]
 fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()> {
     let e = match variant {
@@ -161,18 +116,20 @@ fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()>
         "not_converged" => Error::NotConverged { steps: 3 },
         _ => return Err(PyValueError::new_err(format!("unknown variant {variant}"))),
     };
-    Err(to_py_err(module, &e))
+    Err(PyErr::from_value(exception(module, &fault_of(&e))?))
 }
 
 /// Adds `ErrorKind`, `ActivityError`, the kind classes and the `ERRORS` list to the module.
 fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
     let members = PyDict::new(py);
-    for (code, name) in KIND_NAMES.iter().enumerate() {
+    for (code, name) in KINDS.split(' ').enumerate() {
         members.set_item(name.to_uppercase(), code)?;
     }
-    let int_enum = py.import("enum")?.getattr("IntEnum")?;
-    let kind = int_enum.call1(("ErrorKind", members))?;
+    let kind = py
+        .import("enum")?
+        .getattr("IntEnum")?
+        .call1(("ErrorKind", members))?;
     kind.setattr("__module__", module.name()?)?;
     module.add("ErrorKind", kind)?;
 
@@ -190,20 +147,20 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     ))?;
     let errors = PyList::new(py, [&base])?;
     module.add("ActivityError", &base)?;
-    for (code, name) in KIND_NAMES.iter().enumerate().skip(1) {
-        let second = match code {
+    for (code, class_name) in CLASSES.split_whitespace().enumerate() {
+        let second = match code + 1 {
             1 | 4 => py.get_type::<PyValueError>(),
             2 | 3 => py.get_type::<PyArithmeticError>(),
             _ => py.get_type::<PyException>(),
         };
-        let class_name = class_name(name);
+        let bases = PyTuple::new(py, [base.clone(), second.into_any()])?;
         let class = type_.call1((
-            class_name.as_str(),
-            PyTuple::new(py, [base.clone(), second.into_any()])?,
+            class_name,
+            bases,
             namespace("A native status of one error kind.")?,
         ))?;
         errors.append(&class)?;
-        module.add(class_name.as_str(), class)?;
+        module.add(class_name, class)?;
     }
     module.add("ERRORS", errors)
 }
@@ -214,6 +171,5 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
-    module.add_function(wrap_pyfunction!(raise_core_error, module)?)?;
-    Ok(())
+    module.add_function(wrap_pyfunction!(raise_core_error, module)?)
 }
