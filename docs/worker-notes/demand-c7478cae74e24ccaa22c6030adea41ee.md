@@ -27,3 +27,4 @@ Sweep progress: 4 completed, 4 caught, 0 missed, 0 timeouts, 0 unviable. Continu
 Sweep progress: 12 completed, 12 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
 Sweep progress: 21 completed, 21 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
 Sweep progress: 29 completed, 29 caught, 0 missed, 0 timeouts, 0 unviable. Continuing verification.
+Sweep progress: 39 completed, 38 caught, 0 missed, 0 timeouts, 1 unviable. Continuing verification.
