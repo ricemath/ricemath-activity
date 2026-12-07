@@ -4,3 +4,4 @@ Plan: read AGENTS.md, tests/sverif.rs, tests/replay_guard.rs, report.md; add tes
 - turn6: confirmed 12 specs map to O/S/P test files; oracle python imports only stdlib/mpmath/numpy/formulas. Next: write map+audit tests in sverif.rs, mutants in replay_guard.rs.
 - wrote route map, route audit and property mutant tests in sverif.rs; next run them
 - added mutant sweeps in replay_guard.rs; running
+- replay_guard sweeps pass both widths (scale-0 exact rows kept exact for the inside mutant). Next: clippy, timings, report.

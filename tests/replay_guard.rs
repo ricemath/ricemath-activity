@@ -180,7 +180,7 @@ const TOTAL_F32: (usize, usize) = (2643, 296);
 /// A wrong behavior of the oracle (a mutant) for the sweeps below.
 #[derive(Clone, Copy)]
 enum Mutant {
-    /// Move each output by `factor` times its own bound (scale 0: by `factor` ulp of 1).
+    /// Move each output by `factor` times its own bound (scale 0: unchanged below 1, else `factor` ulp of 1).
     Shift { factor: f64, zero_only: bool },
     /// Reverse the outputs.
     Swap,
@@ -215,10 +215,14 @@ impl Oracle {
                 Ok(o.iter()
                     .zip(&self.bounds[&k])
                     .map(|(o, b)| {
+                        // A scale-0 row (an exact zero fraction) has bound 0: inside keeps it
+                        // exact, outside moves it by `factor` ulp of 1.
                         let step = if *b > 0.0 {
                             *b
-                        } else {
+                        } else if factor >= 1.0 {
                             unit * o.abs().max(1.0)
+                        } else {
+                            0.0
                         };
                         T::from_f64(o + factor * step)
                     })
