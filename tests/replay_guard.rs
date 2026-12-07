@@ -180,7 +180,7 @@ const TOTAL_F32: (usize, usize) = (2643, 296);
 /// A wrong behavior of the oracle (a mutant) for the sweeps below.
 #[derive(Clone, Copy)]
 enum Mutant {
-    /// Move each output by `factor` times its own bound (scale 0: unchanged below 1, else `factor` ulp of 1).
+    /// Move each output by `factor` times its bound (bound 0: exact below 1, else `factor` ulp).
     Shift { factor: f64, zero_only: bool },
     /// Reverse the outputs.
     Swap,
@@ -207,9 +207,7 @@ impl Oracle {
                 if zero_only && !xs.contains(&0.0) {
                     return Ok(v);
                 }
-                let Some(Ok(o)) = self.map.get(&k) else {
-                    panic!("{key}: no value row");
-                };
+                let o = self.map[&k].as_ref().expect("value row");
                 // A scale-0 row (an exact zero fraction) has bound 0: inside keeps it exact,
                 // outside moves it by `factor` ulp of 1.
                 let unit = T::EPSILON.to_f64();
@@ -251,13 +249,9 @@ fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
     })
 }
 
-/// Runs mutant `m` over every key with a row that `pick` selects, in under five seconds;
-/// returns the key count and the keys whose rejection differs from `want_reject`.
-fn sweep<T: Float>(
-    m: Mutant,
-    pick: fn(&common::Row) -> bool,
-    want_reject: bool,
-) -> (usize, Vec<String>) {
+/// Runs mutant `m` over every key with a row that `pick` selects, in under five seconds, and
+/// checks that at least `min` keys exist and each is rejected exactly when `want_reject`.
+fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool, min: usize) {
     let start = std::time::Instant::now();
     let oracle = Oracle::new::<T>();
     let mut keys: Vec<String> = common::rows::<T>()
@@ -265,25 +259,20 @@ fn sweep<T: Float>(
         .filter(pick)
         .map(|r| r.key)
         .collect();
-    keys.dedup();
     keys.sort();
     keys.dedup();
-    let wrong = keys
+    let wrong: Vec<&String> = keys
         .iter()
         .filter(|k| rejected::<T>(&oracle, m, k) != want_reject)
-        .cloned()
         .collect();
+    assert!(
+        keys.len() >= min && wrong.is_empty(),
+        "{} keys, wrong: {wrong:?}",
+        keys.len()
+    );
     assert!(
         start.elapsed().as_secs_f64() < 5.0,
         "sweep over five seconds"
-    );
-    (keys.len(), wrong)
-}
-
-fn all_failed((n, missed): (usize, Vec<String>), min: usize) {
-    assert!(
-        n >= min && missed.is_empty(),
-        "{n} keys, not rejected: {missed:?}"
     );
 }
 
@@ -291,23 +280,19 @@ const fn shift(factor: f64, zero_only: bool) -> Mutant {
     Mutant::Shift { factor, zero_only }
 }
 
+fn value(r: &common::Row) -> bool {
+    r.error.is_none()
+}
+
 fn bounds_are_tight<T: Float>() {
     // Half a bound inside is accepted for every key; two bounds outside fails for every key.
-    assert_eq!(
-        sweep::<T>(shift(0.5, false), |r| r.error.is_none(), false),
-        (20, vec![])
-    );
-    all_failed(
-        sweep::<T>(shift(2.0, false), |r| r.error.is_none(), true),
-        20,
-    );
+    sweep::<T>(shift(0.5, false), value, false, 20);
+    sweep::<T>(shift(2.0, false), value, true, 20);
     // Only the exact-zero fraction rows move, by two bounds: still rejected.
-    all_failed(
-        sweep::<T>(
-            shift(2.0, true),
-            |r| r.error.is_none() && r.x.contains(&0.0),
-            true,
-        ),
+    sweep::<T>(
+        shift(2.0, true),
+        |r| value(r) && r.x.contains(&0.0),
+        true,
         10,
     );
 }
@@ -325,20 +310,12 @@ fn every_key_bound_is_tight_and_zero_fractions_are_checked_f32() {
 }
 
 fn wrong_errors_and_swaps<T: Float>() {
-    all_failed(
-        sweep::<T>(Mutant::WrongError, |r| r.error.is_some(), true),
-        18,
-    );
-    all_failed(
-        sweep::<T>(Mutant::ValueForError, |r| r.error.is_some(), true),
-        18,
-    );
-    all_failed(
-        sweep::<T>(
-            Mutant::Swap,
-            |r| r.error.is_none() && r.i.is_some_and(|i| i > 0),
-            true,
-        ),
+    sweep::<T>(Mutant::WrongError, |r| !value(r), true, 18);
+    sweep::<T>(Mutant::ValueForError, |r| !value(r), true, 18);
+    sweep::<T>(
+        Mutant::Swap,
+        |r| value(r) && r.i.is_some_and(|i| i > 0),
+        true,
         10,
     );
 }
