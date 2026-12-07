@@ -185,7 +185,7 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 /// [`margules_ln_gamma`] uses the Margules model.
 pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
-    if a12 == 0.0 && a21 == 0.0 {
+    if a12 == 0.0 || a21 == 0.0 {
         return Ok([value(0.0)?, value(0.0)?]);
     }
     let x2 = 1.0 - x1;
@@ -227,7 +227,7 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 /// [`margules_gibbs_excess`] uses the Margules model.
 pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
-    if a12 == 0.0 && a21 == 0.0 {
+    if a12 == 0.0 || a21 == 0.0 {
         return value(0.0);
     }
     let x2 = 1.0 - x1;
@@ -301,7 +301,7 @@ pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
 /// [`van_laar_ln_gamma`] and [`van_laar_stability`].
 pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
-    if a12 == 0.0 && a21 == 0.0 {
+    if a12 == 0.0 || a21 == 0.0 {
         return Ok([value(0.0)?, value(0.0)?]);
     }
     let x2 = 1.0 - x1;
