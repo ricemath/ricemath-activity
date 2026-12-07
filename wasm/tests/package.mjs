@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,7 +25,9 @@ const fromHex = (text) => (text === '-' ? [] : text.split(',').map((h) => BigInt
 const fixtureResults = () => {
   const given = process.env.RICEMATH_ACTIVITY_RESULTS;
   if (given) return readFileSync(given, 'utf8');
-  return execFileSync('cargo', ['run', '--offline', '--locked', '--quiet', '-p', 'ricemath-activity-wasm',
+  const home = process.env.CARGO_HOME ?? join(homedir(), '.cargo');
+  const onPath = (process.env.PATH ?? '').split(delimiter).some((d) => existsSync(join(d, 'cargo')));
+  return execFileSync(onPath ? 'cargo' : join(home, 'bin', 'cargo'), ['run', '--offline', '--locked', '--quiet', '-p', 'ricemath-activity-wasm',
     '--example', 'fixture_results'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
 };
 
