@@ -1316,48 +1316,39 @@ fn model_calls<T: Float>(p: &Pm, t: f64, x: &[f64]) -> Vec<(usize, Vec<f64>)> {
     let mut work = vec![0.0; 2 * NC * WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK)];
     let mut out = vec![T::from_f64(0.0); NC];
     let mut mat = vec![T::from_f64(0.0); NC * NC];
-    let all = |v: &[T]| v.iter().map(|e| e.to_f64()).collect::<Vec<f64>>();
     wilson_ln_gamma(&tau, t, &x, &mut work, &mut out).unwrap();
     calls.push((1, all(&out)));
-    calls.push((0, vec![wilson_gibbs_excess(&tau, t, &x).unwrap().to_f64()]));
+    calls.push((0, sc(wilson_gibbs_excess(&tau, t, &x))));
     nrtl_ln_gamma(&tau, &alpha, t, &x, &mut work, &mut out).unwrap();
     calls.push((1, all(&out)));
-    calls.push((
-        0,
-        vec![nrtl_gibbs_excess(&tau, &alpha, t, &x).unwrap().to_f64()],
-    ));
+    calls.push((0, sc(nrtl_gibbs_excess(&tau, &alpha, t, &x))));
     let mut dn_work = vec![0.0; 2 * NC * NRTL_DN_WORK.max(UNIQUAC_DN_WORK)];
     nrtl_ln_gamma_dn(&tau, &alpha, t, &x, &mut dn_work, &mut mat).unwrap();
     calls.push((2, all(&mat)));
     uniquac_ln_gamma(&r, &q, &tau, t, &x, &mut work, &mut out).unwrap();
     calls.push((1, all(&out)));
-    calls.push((
-        0,
-        vec![uniquac_gibbs_excess(&r, &q, &tau, t, &x).unwrap().to_f64()],
-    ));
+    calls.push((0, sc(uniquac_gibbs_excess(&r, &q, &tau, t, &x))));
     uniquac_ln_gamma_dn(&r, &q, &tau, t, &x, &mut dn_work, &mut mat).unwrap();
     calls.push((2, all(&mat)));
     regular_ln_gamma(&v, &d, t, &x, &mut out).unwrap();
     calls.push((1, all(&out)));
-    calls.push((
-        0,
-        vec![regular_gibbs_excess(&v, &d, t, &x).unwrap().to_f64()],
-    ));
+    calls.push((0, sc(regular_gibbs_excess(&v, &d, t, &x))));
     regular_ln_gamma_dn(&v, &d, t, &x, &mut mat).unwrap();
     calls.push((2, all(&mat)));
     regular_flory_huggins_ln_gamma(&v, &d, t, &x, &mut out).unwrap();
     calls.push((1, all(&out)));
-    calls.push((
-        0,
-        vec![
-            regular_flory_huggins_gibbs_excess(&v, &d, t, &x)
-                .unwrap()
-                .to_f64(),
-        ],
-    ));
+    calls.push((0, sc(regular_flory_huggins_gibbs_excess(&v, &d, t, &x))));
     regular_flory_huggins_ln_gamma_dn(&v, &d, t, &x, &mut mat).unwrap();
     calls.push((2, all(&mat)));
     calls
+}
+
+fn all<T: Float>(v: &[T]) -> Vec<f64> {
+    v.iter().map(|e| e.to_f64()).collect()
+}
+
+fn sc<T: Float>(r: Result<T, Error>) -> Vec<f64> {
+    vec![r.unwrap().to_f64()]
 }
 
 fn agree(actual: &[f64], expected: &[f64], eps: f64, k: f64, what: &str) {
@@ -1425,24 +1416,17 @@ fn unifac_calls<T: Float>(
     let groups = Groups::new(NC, 3, &r, &q, main, &nu).unwrap();
     let psi = Interaction::new(3, &a, &b, &[], &[]).unwrap();
     let (t, x) = (T::from_f64(331.0), conv::<T>(x));
-    let all = |v: &[T]| v.iter().map(|e| e.to_f64()).collect::<Vec<f64>>();
     let mut work = vec![0.0; 64];
     let mut out = vec![T::from_f64(0.0); NC];
     let mut result = Vec::new();
     unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out).unwrap();
     result.push(all(&out));
-    result.push(vec![
-        unifac_gibbs_excess(&groups, &psi, t, &x, &mut work)
-            .unwrap()
-            .to_f64(),
-    ]);
+    result.push(sc(unifac_gibbs_excess(&groups, &psi, t, &x, &mut work)));
     unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out).unwrap();
     result.push(all(&out));
-    result.push(vec![
-        unifac_dortmund_gibbs_excess(&groups, &psi, t, &x, &mut work)
-            .unwrap()
-            .to_f64(),
-    ]);
+    result.push(sc(unifac_dortmund_gibbs_excess(
+        &groups, &psi, t, &x, &mut work,
+    )));
     result
 }
 
@@ -1554,10 +1538,9 @@ fn ideal_and_equal_volume<T: Float>() {
     let ones = conv::<T>(&[1.0; NC]);
     let t = T::from_f64(317.0);
     let mut work = vec![0.0; 2 * NC * WILSON_WORK.max(NRTL_WORK).max(UNIQUAC_WORK)];
-    let zeros_ok = |out: &[T], g: T, what: &str| {
-        let all: Vec<f64> = out.iter().map(|e| e.to_f64()).collect();
-        agree(&all, &[0.0; NC], eps, 8.0, what);
-        agree(&[g.to_f64()], &[0.0], eps, 8.0, what);
+    let zeros_ok = |out: &[T], g: Result<T, Error>, what: &str| {
+        agree(&all(out), &[0.0; NC], eps, 8.0, what);
+        agree(&sc(g), &[0.0], eps, 8.0, what);
     };
     for amounts in [
         [0.3125, 1.1875, 0.5],
@@ -1568,29 +1551,20 @@ fn ideal_and_equal_volume<T: Float>() {
         let mut out = vec![T::from_f64(1.0); NC];
         // Wilson Lambda = 1 and NRTL tau = 0 are ideal; UNIQUAC needs equal sizes as well (r = q = 1).
         wilson_ln_gamma(&ideal, t, &x, &mut work, &mut out).unwrap();
-        zeros_ok(
-            &out,
-            wilson_gibbs_excess(&ideal, t, &x).unwrap(),
-            "wilson ideal",
-        );
+        zeros_ok(&out, wilson_gibbs_excess(&ideal, t, &x), "wilson ideal");
         nrtl_ln_gamma(&ideal, &alpha, t, &x, &mut work, &mut out).unwrap();
-        zeros_ok(
-            &out,
-            nrtl_gibbs_excess(&ideal, &alpha, t, &x).unwrap(),
-            "nrtl ideal",
-        );
+        zeros_ok(&out, nrtl_gibbs_excess(&ideal, &alpha, t, &x), "nrtl ideal");
         uniquac_ln_gamma(&ones, &ones, &ideal, t, &x, &mut work, &mut out).unwrap();
         zeros_ok(
             &out,
-            uniquac_gibbs_excess(&ones, &ones, &ideal, t, &x).unwrap(),
+            uniquac_gibbs_excess(&ones, &ones, &ideal, t, &x),
             "uniquac ideal",
         );
         // Ideal NRTL has a zero derivative matrix.
         let mut mat = vec![T::from_f64(1.0); NC * NC];
         let mut dn_work = vec![0.0; 2 * NC * NRTL_DN_WORK];
         nrtl_ln_gamma_dn(&ideal, &alpha, t, &x, &mut dn_work, &mut mat).unwrap();
-        let flat: Vec<f64> = mat.iter().map(|e| e.to_f64()).collect();
-        agree(&flat, &[0.0; NC * NC], eps, 8.0, "nrtl ideal dn");
+        agree(&all(&mat), &[0.0; NC * NC], eps, 8.0, "nrtl ideal dn");
         // Equal volumes: the Flory-Huggins entropy term vanishes, so it equals the regular solution;
         // equal solubility parameters as well make both zero.
         let v = conv::<T>(&[1.5e-4; NC]);
@@ -1600,21 +1574,14 @@ fn ideal_and_equal_volume<T: Float>() {
             let mut rg = fh.clone();
             regular_flory_huggins_ln_gamma(&v, &d, t, &x, &mut fh).unwrap();
             regular_ln_gamma(&v, &d, t, &x, &mut rg).unwrap();
-            let (fh, rg): (Vec<f64>, Vec<f64>) = (
-                fh.iter().map(|e| e.to_f64()).collect(),
-                rg.iter().map(|e| e.to_f64()).collect(),
-            );
+            let (fh, rg) = (all(&fh), all(&rg));
             agree(&fh, &rg, eps, 16.0, "equal-volume FH");
-            let (gf, gr) = (
-                regular_flory_huggins_gibbs_excess(&v, &d, t, &x)
-                    .unwrap()
-                    .to_f64(),
-                regular_gibbs_excess(&v, &d, t, &x).unwrap().to_f64(),
-            );
-            agree(&[gf], &[gr], eps, 16.0, "equal-volume FH gE");
+            let gf = sc(regular_flory_huggins_gibbs_excess(&v, &d, t, &x));
+            let gr = sc(regular_gibbs_excess(&v, &d, t, &x));
+            agree(&gf, &gr, eps, 16.0, "equal-volume FH gE");
             if equal {
                 agree(&fh, &[0.0; NC], eps, 16.0, "equal volume and delta");
-                agree(&[gf], &[0.0], eps, 16.0, "equal volume and delta gE");
+                agree(&gf, &[0.0], eps, 16.0, "equal volume and delta gE");
             }
         }
     }
@@ -1644,34 +1611,20 @@ fn binary_identities<T: Float>() {
     for (a12, a21) in [(0.75, 1.625), (1.5, 0.3125), (-0.875, -2.25)] {
         for (name, ln, ge) in models {
             // Infinite dilution: ln gamma_1 = a12 at x1 = 0 and ln gamma_2 = a21 at x1 = 1; gE is 0 at both.
-            agree(
-                &to(ln(f(a12), f(a21), f(0.0)).unwrap()),
-                &[a12, 0.0],
-                eps,
-                4.0,
-                name,
-            );
-            agree(
-                &to(ln(f(a12), f(a21), f(1.0)).unwrap()),
-                &[0.0, a21],
-                eps,
-                4.0,
-                name,
-            );
+            let lo = to(ln(f(a12), f(a21), f(0.0)).unwrap());
+            let hi = to(ln(f(a12), f(a21), f(1.0)).unwrap());
+            agree(&lo, &[a12, 0.0], eps, 4.0, name);
+            agree(&hi, &[0.0, a21], eps, 4.0, name);
             for end in [0.0, 1.0] {
-                let g = ge(f(a12), f(a21), f(end)).unwrap().to_f64();
-                agree(&[g], &[0.0], eps, 4.0, name);
+                agree(&sc(ge(f(a12), f(a21), f(end))), &[0.0], eps, 4.0, name);
             }
             // Exchange: swapping both parameters and the fraction swaps the components.
             for x1 in [0.0625, 0.3125, 0.8125] {
                 let y = to(ln(f(a12), f(a21), f(x1)).unwrap());
                 let z = to(ln(f(a21), f(a12), f(1.0 - x1)).unwrap());
                 agree(&[z[1], z[0]], &y, eps, 16.0, name);
-                let (g1, g2) = (
-                    ge(f(a12), f(a21), f(x1)).unwrap().to_f64(),
-                    ge(f(a21), f(a12), f(1.0 - x1)).unwrap().to_f64(),
-                );
-                agree(&[g2], &[g1], eps, 16.0, name);
+                let g1 = sc(ge(f(a12), f(a21), f(x1)));
+                agree(&sc(ge(f(a21), f(a12), f(1.0 - x1))), &g1, eps, 16.0, name);
             }
         }
     }
@@ -1687,15 +1640,25 @@ fn binary_identities<T: Float>() {
         for call in zero_calls {
             assert_eq!(to(call(f(0.0), f(0.0), x).unwrap()), [0.0, 0.0]);
         }
-        assert_eq!(margules_stability(f(0.0), f(0.0), x).unwrap().to_f64(), 1.0);
-        assert_eq!(van_laar_stability(f(0.0), f(0.0), x).unwrap().to_f64(), 1.0);
+        assert_eq!(sc(margules_stability(f(0.0), f(0.0), x)), [1.0]);
+        assert_eq!(sc(van_laar_stability(f(0.0), f(0.0), x)), [1.0]);
         // Equal parameters a: ln gamma_1 = a x2^2, so D = 1 - 2 a x1 x2 for both models.
         let a = 1.25;
         let expected = 1.0 - 2.0 * a * x1 * (1.0 - x1);
-        let m = margules_stability(f(a), f(a), x).unwrap().to_f64();
-        let v = van_laar_stability(f(a), f(a), x).unwrap().to_f64();
-        agree(&[m], &[expected], eps, 8.0, "margules D");
-        agree(&[v], &[expected], eps, 8.0, "van Laar D");
+        agree(
+            &sc(margules_stability(f(a), f(a), x)),
+            &[expected],
+            eps,
+            8.0,
+            "margules D",
+        );
+        agree(
+            &sc(van_laar_stability(f(a), f(a), x)),
+            &[expected],
+            eps,
+            8.0,
+            "van Laar D",
+        );
     }
 }
 
