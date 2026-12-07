@@ -628,8 +628,7 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
     let mut a = conv::<T>(&[0.0, 0.375, -0.21875, 0.0]);
     let mut alpha = conv::<T>(&[0.0, 0.3125, 0.1875, 0.0]);
-    let mut r = conv::<T>(&[1.1875, 2.3125]);
-    let mut q = conv::<T>(&[0.9375, 1.6875]);
+    let [mut r, mut q] = [[1.1875, 2.3125], [0.9375, 1.6875]].map(|v| conv::<T>(&v));
     let mut v = conv::<T>(&[0.000_122_070_312_5, 0.000_244_140_625]);
     let mut delta = conv::<T>(&[14300.0, 18700.0]);
     if ideal {
