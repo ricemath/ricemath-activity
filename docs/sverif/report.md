@@ -25,11 +25,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 - F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
   the Gibbs identity test, and the binding/doc audits below. Other SKIPPED statements retain their original
-<<<<<<< HEAD
-  status except the R2-1 updates below; fresh route S, provenance and upstream verification are not inferred.
-=======
-  status except where the R2-2 evidence below supersedes it. Broader edge/property or upstream verification is not inferred.
->>>>>>> origin/dev-001
+  status except where the R2-1 and R2-2 evidence below supersedes it. Broader edge/property or upstream verification is not inferred.
 - F2 (callback exception): with otherwise finite two-component inputs, bubble pressure accepts a callback
   logarithm of negative infinity at either position; dew pressure accepts positive infinity at either position.
   Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite

@@ -609,7 +609,6 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
-<<<<<<< HEAD
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
     let bound = k * eps * expected.abs().max(1.0);
     assert!(
@@ -629,42 +628,11 @@ fn model_properties<T: Float>() {
         let c = &cases[&r.case];
         let x = conv::<T>(&r.x);
         let t = T::from_f64(r.t);
-=======
-// Given fresh O/S rows, when each route is replayed, then both widths meet the key bound.
-fn replay_fresh_s<T: Float>() {
-    let cases = common::cases();
-    let rows = fresh();
-    let dew = rows.iter().find(|r| r.key == "dew_pressure").unwrap();
-    let dew_k = if T::MANTISSA_DIGITS == 53 {
-        dew.k64
-    } else {
-        dew.k32
-    };
-    for r in rows {
-        assert!(r.o.is_finite() && r.s.is_finite());
-        let c = &cases[&r.case];
-        let t = T::from_f64(r.t);
-        let x = conv::<T>(&r.x);
-        let forward = eval::<T>(&r.key, c, t, &x).unwrap();
-        let (got, scale) = if r.key.ends_with("_pressure") {
-            // S reconstructs the input phase with the inverse VLE function.
-            let inverse = if r.key == "bubble_pressure" {
-                "dew_pressure"
-            } else {
-                "bubble_pressure"
-            };
-            let back = eval::<T>(inverse, c, t, &forward[1..]).unwrap();
-            (back[r.i].to_f64(), r.s.abs())
-        } else {
-            (forward[r.i].to_f64(), r.scale)
-        };
->>>>>>> origin/dev-001
         let k = if T::MANTISSA_DIGITS == 53 {
             r.k64
         } else {
             r.k32
         };
-<<<<<<< HEAD
         let y = eval(&r.key, c, t, &x).unwrap();
         assert!(y.iter().all(|v| v.to_f64().is_finite()));
         if r.key.starts_with("margules") || r.key.starts_with("van_laar") {
@@ -906,113 +874,10 @@ fn composition_domains_and_strong_interaction_edges() {
                     assert!(matches!(result, Err(Error::NoValue { .. })));
                 } else {
                     result.unwrap();
-=======
-        // Inverting bubble requires the dew iteration's key factor.
-        let k = if r.key == "bubble_pressure" {
-            k.max(dew_k)
-        } else {
-            k
-        };
-        let bound = k * T::EPSILON.to_f64() * scale;
-        assert!(
-            got.is_finite() && (got - r.s).abs() <= bound,
-            "{} case {} i {}: got {got:e}, S {:e}, bound {bound:e}",
-            r.key,
-            r.case,
-            r.i,
-            r.s
-        );
-    }
-}
-
-#[test]
-fn fresh_route_s_f64() {
-    replay_fresh_s::<f64>();
-}
-
-#[test]
-fn fresh_route_s_f32() {
-    replay_fresh_s::<f32>();
-}
-
-fn derivative_contracts<T: Float>() {
-    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
-    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
-    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
-
-    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
-    let alpha = conv::<T>(&[0.0; 4]);
-    let geometry = conv::<T>(&[1.0, 1.0]);
-    let delta = conv::<T>(&[100.0, 100.0]);
-    let t = T::from_f64(317.0);
-    // Include zero amounts as well as an unnormalized interior composition.
-    for source in [[0.0, 1.0], [3.0, 7.0], [1.0, 0.0]] {
-        let x = conv::<T>(&source);
-        for out_len in [3, 4, 5] {
-            let mut out = vec![T::from_f64(f64::NAN); out_len];
-            for work_len in [NRTL_DN_WORK * 2 - 1, NRTL_DN_WORK * 2] {
-                let result = nrtl_ln_gamma_dn(
-                    &interaction,
-                    &alpha,
-                    t,
-                    &x,
-                    &mut vec![0.0; work_len],
-                    &mut out,
-                );
-                if work_len < NRTL_DN_WORK * 2 {
-                    invalid_named(result, "work", "nrtl derivative work boundary");
-                } else if out_len != 4 {
-                    invalid_named(result, "out", "nrtl derivative matrix dimensions");
-                } else {
-                    result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
-                }
-            }
-            for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
-                let result = uniquac_ln_gamma_dn(
-                    &geometry,
-                    &geometry,
-                    &interaction,
-                    t,
-                    &x,
-                    &mut vec![0.0; work_len],
-                    &mut out,
-                );
-                if work_len < UNIQUAC_DN_WORK * 2 {
-                    invalid_named(result, "work", "uniquac derivative work boundary");
-                } else if out_len != 4 {
-                    invalid_named(result, "out", "uniquac derivative matrix dimensions");
-                } else {
-                    result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
-                }
-            }
-            for flory in [false, true] {
-                let result = if flory {
-                    regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
-                } else {
-                    regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
-                };
-                if out_len == 4 {
-                    result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
-                } else {
-                    invalid_named(result, "out", "regular derivative matrix dimensions");
->>>>>>> origin/dev-001
                 }
             }
         }
     }
-<<<<<<< HEAD
     let single = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
     assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
 }
@@ -1130,7 +995,144 @@ fn zero_negative_geometry_and_nonnegative_domains() {
         invalid!("alpha"; nrtl_ln_gamma(&tau,&alpha,317.0,&[1.0,2.0],&mut work,&mut out));
     }
 }
-=======
+
+// Given fresh O/S rows, when each route is replayed, then both widths meet the key bound.
+fn replay_fresh_s<T: Float>() {
+    let cases = common::cases();
+    let rows = fresh();
+    let dew = rows.iter().find(|r| r.key == "dew_pressure").unwrap();
+    let dew_k = if T::MANTISSA_DIGITS == 53 {
+        dew.k64
+    } else {
+        dew.k32
+    };
+    for r in rows {
+        assert!(r.o.is_finite() && r.s.is_finite());
+        let c = &cases[&r.case];
+        let t = T::from_f64(r.t);
+        let x = conv::<T>(&r.x);
+        let forward = eval::<T>(&r.key, c, t, &x).unwrap();
+        let (got, scale) = if r.key.ends_with("_pressure") {
+            // S reconstructs the input phase with the inverse VLE function.
+            let inverse = if r.key == "bubble_pressure" {
+                "dew_pressure"
+            } else {
+                "bubble_pressure"
+            };
+            let back = eval::<T>(inverse, c, t, &forward[1..]).unwrap();
+            (back[r.i].to_f64(), r.s.abs())
+        } else {
+            (forward[r.i].to_f64(), r.scale)
+        };
+        let k = if T::MANTISSA_DIGITS == 53 {
+            r.k64
+        } else {
+            r.k32
+        };
+        // Inverting bubble requires the dew iteration's key factor.
+        let k = if r.key == "bubble_pressure" {
+            k.max(dew_k)
+        } else {
+            k
+        };
+        let bound = k * T::EPSILON.to_f64() * scale;
+        assert!(
+            got.is_finite() && (got - r.s).abs() <= bound,
+            "{} case {} i {}: got {got:e}, S {:e}, bound {bound:e}",
+            r.key,
+            r.case,
+            r.i,
+            r.s
+        );
+    }
+}
+
+#[test]
+fn fresh_route_s_f64() {
+    replay_fresh_s::<f64>();
+}
+
+#[test]
+fn fresh_route_s_f32() {
+    replay_fresh_s::<f32>();
+}
+
+fn derivative_contracts<T: Float>() {
+    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let alpha = conv::<T>(&[0.0; 4]);
+    let geometry = conv::<T>(&[1.0, 1.0]);
+    let delta = conv::<T>(&[100.0, 100.0]);
+    let t = T::from_f64(317.0);
+    // Include zero amounts as well as an unnormalized interior composition.
+    for source in [[0.0, 1.0], [3.0, 7.0], [1.0, 0.0]] {
+        let x = conv::<T>(&source);
+        for out_len in [3, 4, 5] {
+            let mut out = vec![T::from_f64(f64::NAN); out_len];
+            for work_len in [NRTL_DN_WORK * 2 - 1, NRTL_DN_WORK * 2] {
+                let result = nrtl_ln_gamma_dn(
+                    &interaction,
+                    &alpha,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < NRTL_DN_WORK * 2 {
+                    invalid_named(result, "work", "nrtl derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "nrtl derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                }
+            }
+            for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
+                let result = uniquac_ln_gamma_dn(
+                    &geometry,
+                    &geometry,
+                    &interaction,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < UNIQUAC_DN_WORK * 2 {
+                    invalid_named(result, "work", "uniquac derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "uniquac derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                }
+            }
+            for flory in [false, true] {
+                let result = if flory {
+                    regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                } else {
+                    regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                };
+                if out_len == 4 {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                } else {
+                    invalid_named(result, "out", "regular derivative matrix dimensions");
+                }
+            }
+        }
+    }
     binary_derivative_contracts::<T>();
 }
 
@@ -1198,4 +1200,3 @@ fn d1_d2_report_records_evidence_or_specific_skip_reason() {
         }
     }
 }
->>>>>>> origin/dev-001
