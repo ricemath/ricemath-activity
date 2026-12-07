@@ -87,7 +87,7 @@ fn success_after_error_clears_every_detail_field() {
 fn null_output_gives_null_pointer_kind_with_field_name() {
     let mut d = dirty();
     // SAFETY: the null output is rejected before any write; detail is one exclusive struct.
-    let code = unsafe { rm_activity_margules_ln_gamma(0.7, 1.3, 0.3, ptr::null_mut(), &mut d) };
+    let code = unsafe { rm_activity_margules_ln_gamma(0.7, 1.3, 0.3, ptr::null_mut(), &raw mut d) };
     assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_NULL_POINTER);
     assert_eq!(text(&d.field), "out");
     assert_eq!(text(&d.reason), "the pointer is null");
