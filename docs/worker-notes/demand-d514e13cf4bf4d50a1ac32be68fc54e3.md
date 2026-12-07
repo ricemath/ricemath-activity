@@ -14,3 +14,4 @@ Plan: run step 7 (cargo package, cargo test in a copy outside the repo), add the
 - 2026-12-07T18:39:10Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-d514e13cf4bf4d50a1ac32be68fc54e3.md.
 - 2026-12-07T18:40:10Z launcher: no commit for 60 s; 453 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-d514e13cf4bf4d50a1ac32be68fc54e3.md.
 - 2026-12-07T18:41:10Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-d514e13cf4bf4d50a1ac32be68fc54e3.md.
+- checklist filled with gate line and step 7 lines; rerunning gate

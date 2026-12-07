@@ -130,20 +130,22 @@ The `include` key of `Cargo.toml` limits the package to the Rust crate and its r
 fails when `cargo package --list` gives another path, misses a required file, or packs to more than
 5000000 bytes.
 
-Output line of the gate step: not recorded yet. This session had no `cargo` on its `PATH`; the line has
-the form `crates.io package: <count> files, archive <bytes> bytes`. The step tests in
-`.github/workflows/gate-prerequisites.mjs` pass with the tracked list of this repository.
+Output line of the gate step (2026-12-07):
 
-Extra paths: none in this revision. Open owner point (`NEEDS_OWNER.json`): these tests under `tests/`
-and this example read files outside the include list, so `cargo test` in the packed folder cannot pass
-without them:
+    crates.io package: 56 files, archive 154197 bytes
 
-- `tests/doc_examples.rs`: `docs/metadata.toml`, `docs/guide/`, `docs/validation-report.json`.
-- `examples/validation_report.rs`: `docs/validation-report.json`.
-- `tests/sverif.rs`: `docs/sverif/report.md`, `docs/sverif/followups.md`, `spec/`, `tools/oracle/`,
-  `tools/sverif/`.
-- `tests/fn_docs.rs`: `tools/lint/check_fn_docs.py`, `tools/gate.sh`.
-- `tests/lint_standard.rs`: `tools/gate.sh`, `tools/lint/check_lints.py` and the files it reads.
+Extra paths: none (`EXTRA` in the gate step is empty). The tests of the crate's functions read their
+data from `tests/data/` and `tests/fixtures/`, which are under `tests/`.
+
+Left out of the package by the owner decision of 2026-12-07 (`"!/..."` entries at the end of
+`include`). These files check the repository, not the crate's functions; they stay in the repository
+and run in `tools/gate.sh`:
+
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and `docs/validation-report.json`.
+- `tests/fn_docs.rs`: runs `tools/lint/check_fn_docs.py` and reads `tools/gate.sh`.
+- `tests/lint_standard.rs`: reads `tools/gate.sh` and runs `tools/lint/check_lints.py`.
+- `tests/sverif.rs`: reads `docs/sverif/`, `spec/`, `tools/oracle/` and `tools/sverif/`.
+- `examples/validation_report.rs`: reads `docs/validation-report.json`.
 
 Trusted publishing, owner steps after the first publish by hand:
 
@@ -153,6 +155,12 @@ Trusted publishing, owner steps after the first publish by hand:
 3. Remove `publish = false` from `Cargo.toml` for the next version; then a pushed tag `v<version>` runs
    `.github/workflows/release.yml`, which publishes nothing when the version is already on crates.io.
 
-Proof of the packed files (step 7): not run yet; this session could not start `cargo`. Last line of
-`cargo package --allow-dirty --offline`: not recorded. Last line of `cargo test --offline` in a copy of
-`package/ricemath-activity-0.1.0/` outside the repository: not recorded.
+Proof of the packed files (step 7, run once on 2026-12-07, both passed). Last line of
+`cargo package --allow-dirty --offline`:
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.26s
+
+Last line of `cargo test --offline` in a copy of `package/ricemath-activity-0.1.0/` in a temporary
+folder outside the repository (the folder was removed after the run):
+
+    test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
