@@ -32,7 +32,9 @@ if (process.argv[2]) {
   problems.push('interface Functions not found');
 }
 
-if (pkg.private !== true) problems.push('package.json is not private');
+// The package is published to npm (wasm/build-npm.sh, .github/workflows/npm.yml).
+if ('private' in pkg) problems.push('package.json has "private"');
+if (pkg.publishConfig?.access !== 'public') problems.push('package.json publishConfig.access is not public');
 for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
   if (pkg[key] && Object.keys(pkg[key]).length) problems.push(`package.json has ${key}`);
 }
@@ -41,4 +43,4 @@ if (problems.length) {
   console.error(`types check: FAILED\n${problems.join('\n')}`);
   process.exit(1);
 }
-console.log(`types check: ${actual.length} exports, ${members.length} members, package private`);
+console.log(`types check: ${actual.length} exports, ${members.length} members, package public`);

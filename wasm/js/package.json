@@ -1,7 +1,7 @@
 {
   "name": "@ricemath/activity",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Liquid activity coefficients and excess Gibbs energy as a WebAssembly module with a JavaScript wrapper.",
   "type": "module",
   "main": "activity.js",
   "types": "activity.d.ts",
@@ -10,6 +10,26 @@
       "types": "./activity.d.ts",
       "default": "./activity.js"
     }
+  },
+  "files": [
+    "activity.js",
+    "activity.d.ts",
+    "activity.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-activity-rust.git",
+    "directory": "wasm/js"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "license": "MIT OR Apache-2.0"
 }

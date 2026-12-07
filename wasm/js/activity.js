@@ -89,14 +89,40 @@ const TABLE = [
 const DETAIL_SIZE = 208;
 const TWO53 = 2 ** 53;
 
+/** File name of the module packaged next to this file (see wasm/build-npm.sh). */
+const PACKAGED_WASM = 'activity.wasm';
+
+/**
+ * Read the bytes of the packaged module: node:fs in Node, fetch in a browser.
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packagedBytes() {
+  const url = new URL(PACKAGED_WASM, import.meta.url);
+  /** @type {{process?: {versions?: {node?: string}}}} */
+  const host = /** @type {any} */ (globalThis);
+  if (url.protocol === 'file:' && host.process?.versions?.node) {
+    // Specifiers in variables: the wrapper type-checks without Node types.
+    const fsName = 'node:fs/promises';
+    const urlName = 'node:url';
+    const fs = await import(fsName);
+    const nodeUrl = await import(urlName);
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`cannot fetch ${url.href}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
 /**
  * Load the module and return the five members.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
+ *   Module or its bytes; without it, the .wasm file packaged next to this file.
  * @param {Array<(composition: number[]) => ArrayLike<number>>} [callbacks]
  *   Host callbacks by slot: composition in, ln_gamma out.
  * @returns {Promise<{version: string, exports: WebAssembly.Exports, functionNames: readonly string[], f64: object, f32: object}>}
  */
 export async function load(source, callbacks = []) {
+  if (source === undefined) source = await packagedBytes();
   /** @type {WebAssembly.Memory} */
   let memory;
   const env = {
