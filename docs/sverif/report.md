@@ -357,3 +357,20 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
 - Gate: pending final execution with the requested local temporary/cache folders.
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
+
+## R3-4: binding version and error coverage (SVERIF-FIX-R3-4-BINDING-CONTRACTS)
+
+Tests only. New tests and the command that runs each:
+
+- `capi/tests/binding_contracts.rs` (`cargo test -p ricemath-activity-capi --test binding_contracts`, 7 passed): `rm_activity_version` equals core `VERSION` and the package version; InvalidInput detail carries the core name and reason; a later success clears code, set, counts, values, field and reason; a null output gives kind NullPointer with the field name `out`; a null detail pointer is accepted; the kind names for 0 to 6 and an unknown kind; eight threads with their own detail structs keep their own code and field (D1.15 for C, D5 error and detail coverage for C).
+- `wasm/tests/named-generic.mjs` (`node wasm/tests/named-generic.mjs target/wasm/activity.wasm`, run by `tools/gate.sh`): 12 input pairs (f64 and f32; success, x1 out of range, NaN, t below zero) give equal result bits and equal status, code, input and reason through the named member, `call` with slots and `call` with an object; the wasm `version` equals the root Cargo.toml version; the run is under five seconds (D1.15 for wasm, D5.8).
+- Go `TestVersionAndModule` and Python `test_contract` already compare their versions to Cargo.toml and were not changed.
+
+Variants with no public trigger, classified by reading the code and not by an unsafe call:
+
+- NotConverged: built only by `dew_pressure` after DEW_STEPS iterations (`src/vle.rs:211`); no fixture input that reaches it through a public binding is known, so C, cgo, ctypes and wasm code 3 stay untriggered here.
+- Panic (code 5): `guard` uses `catch_unwind` (`capi/src/lib.rs:188`); no public input that panics is known, and none was invented.
+- UnknownError (code 6): `Error` is `#[non_exhaustive]` (`src/error.rs:13`) and every current variant has a mapping (`capi/src/lib.rs:164`); the code can only occur after a new core variant is added.
+- NullPointer is reachable in C (tested above); ctypes passes Python objects and builds its own pointers, and wasm boundary codes 4 to 6 come from the same C encoding, so neither has a public null trigger.
+
+D1.15 stays SKIPPED for Perl, Excel, MATLAB and ctypes runtime version equality; the grade stays B.
