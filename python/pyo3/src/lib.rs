@@ -130,7 +130,7 @@ fn to_py_err(module: &Bound<'_, PyModule>, e: &Error) -> PyErr {
 /// Raises the exception of a C status with the given details (`found` is optional).
 ///
 /// The test hook for the status-to-class map: the ctypes layer raises `ERRORS[status & 255]`.
-#[pyfunction]
+#[pyfunction(pass_module)]
 #[pyo3(signature = (status, field, reason, found=None))]
 fn raise_status(
     module: &Bound<'_, PyModule>,
@@ -150,7 +150,7 @@ fn raise_status(
 
 /// Raises the exception of a sample crate error of each variant: `invalid_input`, `no_value`
 /// or `not_converged`.
-#[pyfunction]
+#[pyfunction(pass_module)]
 fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()> {
     let e = match variant {
         "invalid_input" => Error::InvalidInput {
