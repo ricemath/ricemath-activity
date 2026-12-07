@@ -681,9 +681,9 @@ fn fresh_gibbs_duhem_with_step_refinement() {
         assert!(((4.0 * fine - coarse) / 3.0).abs() < 2e-7, "{}", r.key);
     }
 }
-fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
-    |_, lg| {
-        lg.fill(T::from_f64(0.0));
+fn constant<T: Float>(value: T) -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
+    move |_, lg| {
+        lg.fill(value);
         Ok(())
     }
 }
@@ -761,10 +761,7 @@ fn overflow<T: Float>() -> Result<T, Error> {
     bubble_pressure(
         &psat,
         &amounts,
-        |_, lg| {
-            lg.fill(T::from_f64(1.0));
-            Ok(())
-        },
+        constant(T::from_f64(1.0)),
         &mut [T::from_f64(0.0); 2],
     )
 }
@@ -955,7 +952,7 @@ fn paired_invalid_arguments_preserve_signature_order() {
     invalid!("alpha"; nrtl_ln_gamma(&tau,&[],0.0,&[],&mut [],&mut []),nrtl_gibbs_excess(&tau,&[],0.0,&[]));
     invalid!("r"; uniquac_ln_gamma(&[],&[],&tau,0.0,&[],&mut [],&mut []),uniquac_gibbs_excess(&[],&[],&tau,0.0,&[]));
     invalid!("v"; regular_ln_gamma(&[],&[],0.0,&[],&mut []),regular_gibbs_excess(&[],&[],0.0,&[]),regular_flory_huggins_ln_gamma(&[],&[],0.0,&[],&mut []),regular_flory_huggins_gibbs_excess(&[],&[],0.0,&[]));
-    invalid!("psat"; bubble_pressure(&[],&[],ideal(),&mut out),dew_pressure(&[],&[],ideal(),&mut [],&mut out));
+    invalid!("psat"; bubble_pressure(&[],&[],constant(0.0),&mut out),dew_pressure(&[],&[],constant(0.0),&mut [],&mut out));
     invalid!("a"; Interaction::new(2,&[1.0],&[1.0],&[],&[]));
     invalid!("r"; Groups::new(2,2,&[0.0],&[],&[],&[]));
     invalid!("x"; wilson_ln_gamma(&tau,317.0,&[-1.0,2.0],&mut [],&mut out));
@@ -975,7 +972,7 @@ fn zero_negative_geometry_and_nonnegative_domains() {
             invalid!("r"; uniquac_ln_gamma(&geometry,&[1.0,2.0],&tau,317.0,&[1.0,2.0],&mut work,&mut out));
             invalid!("q"; uniquac_ln_gamma(&[1.0,2.0],&geometry,&tau,317.0,&[1.0,2.0],&mut work,&mut out));
             invalid!("v"; regular_ln_gamma(&geometry,&[0.0,0.0],317.0,&[1.0,2.0],&mut out));
-            invalid!("psat"; bubble_pressure(&geometry,&[1.0,2.0],ideal(),&mut out));
+            invalid!("psat"; bubble_pressure(&geometry,&[1.0,2.0],constant(0.0),&mut out));
         }
         let mut delta = [0.0, 0.0];
         delta[i] = -1.0;
