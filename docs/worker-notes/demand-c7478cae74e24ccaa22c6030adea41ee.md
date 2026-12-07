@@ -6,3 +6,4 @@ The three new Rust tests passed in 0.00 seconds; they cover both float types, si
 The first gate reached rustfmt and found formatting differences in the new test file; applied rustfmt and will rerun the gate. No production edits are needed.
 The full sweep caught its first 14 mutations but rebuilds all Rust integration suites per mutation; resuming with the affected suites and the new tests will keep verification within the session budget. The gate has passed formatting and is checking clippy.
 Clippy and lint standard v1 passed; the gate is checking the C library. Interrupted the unrestricted sweep after 19 caught mutations and resumed with the affected Rust suites plus the new tests, preserving caught results through --iterate.
+Mutation sweep: 33 completed, 33 caught, 0 missed, 0 timeouts. Continuing the affected-suite sweep and project gate.
