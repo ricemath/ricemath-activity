@@ -90,6 +90,8 @@ fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
 /// then `x` (wrong length, nonfinite or negative entries, or a nonpositive or
 /// nonfinite sum), then `y` (wrong length). Closure errors are passed on.
 /// [`Error::NoValue`] for a nonfinite pressure or fraction in the output type.
+/// Callback limits: an `ln_gamma` of negative infinity is accepted (`exp(-inf)` adds zero to
+/// the sum and that vapor fraction is 0); positive infinity or NaN gives [`Error::NoValue`].
 /// Outputs are unspecified on error.
 ///
 /// # Examples
@@ -149,6 +151,9 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 /// nonfinite sum), then `work` (too short), then `x` (wrong length).
 /// Closure errors are passed on. [`Error::NoValue`] for nonfinite computed values
 /// in their storage type; [`Error::NotConverged`] after [`DEW_STEPS`] iterations.
+/// Callback limits: an `ln_gamma` of positive infinity is accepted (`exp(+inf)` removes that
+/// component from the reciprocal sum and its liquid fraction is 0); negative infinity or NaN
+/// gives [`Error::NoValue`].
 /// Outputs are unspecified on error.
 ///
 /// # Examples
