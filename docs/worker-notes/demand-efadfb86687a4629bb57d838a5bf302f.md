@@ -3,3 +3,4 @@
 Task: SVERIF recheck 3. Read report.md open findings, un-ignore their tests in tests/sverif.rs, run cargo test --test sverif,
 close passing findings, keep failing ones ignored, set new grade line, rewrite followups.md, run gate.
 - 47 sverif tests pass, 0 ignored; checking R3-1/R3-5 evidence for table rows
+- added ignored failing test F4 interaction_new_rejects_a_dimension_whose_square_overflows
