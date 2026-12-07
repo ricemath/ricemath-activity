@@ -506,28 +506,14 @@ fn nonfinite_vle<T: Float>() {
             };
             let psat = probe(&[20.0, 80.0], "psat", index, bad, "psat");
             let x = conv::<T>(&[0.3, 0.7]);
-            invalid_named(
+            invalid!("psat";
                 bubble_pressure(&psat, &x, ideal, &mut out),
-                "psat",
-                "bubble_pressure",
-            );
-            invalid_named(
                 dew_pressure(&psat, &x, ideal, &mut work, &mut out),
-                "psat",
-                "dew_pressure",
             );
             let psat = conv::<T>(&[20.0, 80.0]);
             let x = probe(&[0.3, 0.7], "x", index, bad, "x");
-            invalid_named(
-                bubble_pressure(&psat, &x, ideal, &mut out),
-                "x",
-                "bubble_pressure",
-            );
-            invalid_named(
-                dew_pressure(&psat, &x, ideal, &mut work, &mut out),
-                "y",
-                "dew_pressure",
-            );
+            invalid!("x"; bubble_pressure(&psat, &x, ideal, &mut out));
+            invalid!("y"; dew_pressure(&psat, &x, ideal, &mut work, &mut out));
             let x = conv::<T>(&[0.3, 0.7]);
             let callback = |_: &[T], lg: &mut [T]| {
                 lg.fill(T::from_f64(0.0));
