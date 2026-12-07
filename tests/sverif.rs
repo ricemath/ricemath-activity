@@ -330,50 +330,43 @@ fn nonfinite_positions<T: Float>(fields: &[(&str, usize)], mut check: impl FnMut
     }
 }
 
+macro_rules! invalid {
+    ($field:expr, $call:expr) => {
+        invalid_named($call, $field, stringify!($call));
+    };
+}
+
 fn nonfinite_group_inputs<T: Float>() {
     let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
     let geometry = conv::<T>(&[1.0, 2.0]);
     let counts = conv::<T>(&[1.0, 0.0, 0.0, 1.0]);
     let groups = Groups::new(2, 2, &geometry, &geometry, &[0, 1], &counts).unwrap();
     nonfinite_positions::<T>(&[("t", 1), ("x", 2)], |field, index, bad| {
-        let t = if field == "t" {
-            bad
-        } else {
-            T::from_f64(317.0)
-        };
+        let t = probe(&[317.0], field, index, bad, "t")[0];
         let x = probe(&[0.3, 0.7], field, index, bad, "x");
         let mut work = [0.0; 64];
         let mut out = [T::from_f64(0.0); 2];
 
-        invalid_named(
-            wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out),
+        invalid!(
             field,
-            "wilson_ln_gamma",
+            wilson_ln_gamma(&interaction, t, &x, &mut work, &mut out)
         );
-        invalid_named(
-            wilson_gibbs_excess(&interaction, t, &x),
+        invalid!(field, wilson_gibbs_excess(&interaction, t, &x));
+        invalid!(
             field,
-            "wilson_gibbs_excess",
+            unifac_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out)
         );
-        invalid_named(
-            unifac_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+        invalid!(
             field,
-            "unifac_ln_gamma",
+            unifac_gibbs_excess(&groups, &interaction, t, &x, &mut work)
         );
-        invalid_named(
-            unifac_gibbs_excess(&groups, &interaction, t, &x, &mut work),
+        invalid!(
             field,
-            "unifac_gibbs_excess",
+            unifac_dortmund_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out)
         );
-        invalid_named(
-            unifac_dortmund_ln_gamma(&groups, &interaction, t, &x, &mut work, &mut out),
+        invalid!(
             field,
-            "unifac_dortmund_ln_gamma",
-        );
-        invalid_named(
-            unifac_dortmund_gibbs_excess(&groups, &interaction, t, &x, &mut work),
-            field,
-            "unifac_dortmund_gibbs_excess",
+            unifac_dortmund_gibbs_excess(&groups, &interaction, t, &x, &mut work)
         );
     });
 }
@@ -382,31 +375,21 @@ fn nonfinite_nrtl_inputs<T: Float>() {
     use ricemath_activity::nrtl::nrtl_ln_gamma_dn;
     let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
     nonfinite_positions::<T>(&[("t", 1), ("x", 2), ("alpha", 4)], |field, index, bad| {
-        let t = if field == "t" {
-            bad
-        } else {
-            T::from_f64(317.0)
-        };
+        let t = probe(&[317.0], field, index, bad, "t")[0];
         let x = probe(&[0.3, 0.7], field, index, bad, "x");
         let alpha = probe(&[0.0, 0.3, 0.2, 0.0], field, index, bad, "alpha");
         let mut work = [0.0; 64];
         let mut out = [T::from_f64(0.0); 2];
         let mut matrix = [T::from_f64(0.0); 4];
 
-        invalid_named(
-            nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out),
+        invalid!(
             field,
-            "nrtl_ln_gamma",
+            nrtl_ln_gamma(&interaction, &alpha, t, &x, &mut work, &mut out)
         );
-        invalid_named(
-            nrtl_gibbs_excess(&interaction, &alpha, t, &x),
+        invalid!(field, nrtl_gibbs_excess(&interaction, &alpha, t, &x));
+        invalid!(
             field,
-            "nrtl_gibbs_excess",
-        );
-        invalid_named(
-            nrtl_ln_gamma_dn(&interaction, &alpha, t, &x, &mut work, &mut matrix),
-            field,
-            "nrtl_ln_gamma_dn",
+            nrtl_ln_gamma_dn(&interaction, &alpha, t, &x, &mut work, &mut matrix)
         );
     });
 }
@@ -417,11 +400,7 @@ fn nonfinite_uniquac_inputs<T: Float>() {
     nonfinite_positions::<T>(
         &[("r", 2), ("q", 2), ("t", 1), ("x", 2)],
         |field, index, bad| {
-            let t = if field == "t" {
-                bad
-            } else {
-                T::from_f64(317.0)
-            };
+            let t = probe(&[317.0], field, index, bad, "t")[0];
             let r = probe(&[1.2, 2.1], field, index, bad, "r");
             let q = probe(&[0.9, 1.6], field, index, bad, "q");
             let x = probe(&[0.3, 0.7], field, index, bad, "x");
@@ -429,20 +408,14 @@ fn nonfinite_uniquac_inputs<T: Float>() {
             let mut out = [T::from_f64(0.0); 2];
             let mut matrix = [T::from_f64(0.0); 4];
 
-            invalid_named(
-                uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out),
+            invalid!(
                 field,
-                "uniquac_ln_gamma",
+                uniquac_ln_gamma(&r, &q, &interaction, t, &x, &mut work, &mut out)
             );
-            invalid_named(
-                uniquac_gibbs_excess(&r, &q, &interaction, t, &x),
+            invalid!(field, uniquac_gibbs_excess(&r, &q, &interaction, t, &x));
+            invalid!(
                 field,
-                "uniquac_gibbs_excess",
-            );
-            invalid_named(
-                uniquac_ln_gamma_dn(&r, &q, &interaction, t, &x, &mut work, &mut matrix),
-                field,
-                "uniquac_ln_gamma_dn",
+                uniquac_ln_gamma_dn(&r, &q, &interaction, t, &x, &mut work, &mut matrix)
             );
         },
     );
@@ -453,46 +426,24 @@ fn nonfinite_regular_inputs<T: Float>() {
     nonfinite_positions::<T>(
         &[("v", 2), ("delta", 2), ("t", 1), ("x", 2)],
         |field, index, bad| {
-            let t = if field == "t" {
-                bad
-            } else {
-                T::from_f64(317.0)
-            };
+            let t = probe(&[317.0], field, index, bad, "t")[0];
             let v = probe(&[0.0001, 0.0002], field, index, bad, "v");
             let delta = probe(&[15000.0, 18000.0], field, index, bad, "delta");
             let x = probe(&[0.3, 0.7], field, index, bad, "x");
             let mut out = [T::from_f64(0.0); 2];
             let mut matrix = [T::from_f64(0.0); 4];
 
-            invalid_named(
-                regular_ln_gamma(&v, &delta, t, &x, &mut out),
+            invalid!(field, regular_ln_gamma(&v, &delta, t, &x, &mut out));
+            invalid!(field, regular_gibbs_excess(&v, &delta, t, &x));
+            invalid!(
                 field,
-                "regular_ln_gamma",
+                regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out)
             );
-            invalid_named(
-                regular_gibbs_excess(&v, &delta, t, &x),
+            invalid!(field, regular_flory_huggins_gibbs_excess(&v, &delta, t, &x));
+            invalid!(field, regular_ln_gamma_dn(&v, &delta, t, &x, &mut matrix));
+            invalid!(
                 field,
-                "regular_gibbs_excess",
-            );
-            invalid_named(
-                regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out),
-                field,
-                "regular_flory_huggins_ln_gamma",
-            );
-            invalid_named(
-                regular_flory_huggins_gibbs_excess(&v, &delta, t, &x),
-                field,
-                "regular_flory_huggins_gibbs_excess",
-            );
-            invalid_named(
-                regular_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
-                field,
-                "regular_ln_gamma_dn",
-            );
-            invalid_named(
-                regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut matrix),
-                field,
-                "regular_flory_huggins_ln_gamma_dn",
+                regular_flory_huggins_ln_gamma_dn(&v, &delta, t, &x, &mut matrix)
             );
         },
     );
@@ -514,22 +465,14 @@ fn nonfinite_binary_inputs<T: Float>() {
             T::from_f64(0.8)
         };
         let x = if field == "x1" { bad } else { T::from_f64(0.4) };
-        invalid_named(margules_ln_gamma(a, b, x), field, "margules_ln_gamma");
-        invalid_named(
-            margules_gibbs_excess(a, b, x),
-            field,
-            "margules_gibbs_excess",
-        );
-        invalid_named(van_laar_ln_gamma(a, b, x), field, "van_laar_ln_gamma");
-        invalid_named(
-            van_laar_gibbs_excess(a, b, x),
-            field,
-            "van_laar_gibbs_excess",
-        );
-        invalid_named(margules_ln_gamma_dx(a, b, x), field, "margules_ln_gamma_dx");
-        invalid_named(van_laar_ln_gamma_dx(a, b, x), field, "van_laar_ln_gamma_dx");
-        invalid_named(margules_stability(a, b, x), field, "margules_stability");
-        invalid_named(van_laar_stability(a, b, x), field, "van_laar_stability");
+        invalid!(field, margules_ln_gamma(a, b, x));
+        invalid!(field, margules_gibbs_excess(a, b, x));
+        invalid!(field, van_laar_ln_gamma(a, b, x));
+        invalid!(field, van_laar_gibbs_excess(a, b, x));
+        invalid!(field, margules_ln_gamma_dx(a, b, x));
+        invalid!(field, van_laar_ln_gamma_dx(a, b, x));
+        invalid!(field, margules_stability(a, b, x));
+        invalid!(field, van_laar_stability(a, b, x));
     });
 }
 
@@ -553,12 +496,7 @@ fn nonfinite_constructors<T: Float>() {
         let bad = T::from_f64(value);
         for (which, name) in ["a", "b", "e", "f"].into_iter().enumerate() {
             for index in 0..4 {
-                let mut tables = [
-                    vec![T::from_f64(0.0); 4],
-                    vec![T::from_f64(0.0); 4],
-                    vec![T::from_f64(0.0); 4],
-                    vec![T::from_f64(0.0); 4],
-                ];
+                let mut tables = [[T::from_f64(0.0); 4]; 4];
                 tables[which][index] = bad;
                 invalid_named(
                     Interaction::new(2, &tables[0], &tables[1], &tables[2], &tables[3]),
@@ -572,11 +510,7 @@ fn nonfinite_constructors<T: Float>() {
                 let r = probe(&[1.0, 2.0], field, index, bad, "r");
                 let q = probe(&[1.0, 2.0], field, index, bad, "q");
                 let nu = probe(&[1.0, 1.0, 1.0, 1.0], field, index, bad, "nu");
-                invalid_named(
-                    Groups::new(2, 2, &r, &q, &[0, 1], &nu),
-                    field,
-                    "Groups::new",
-                );
+                invalid!(field, Groups::new(2, 2, &r, &q, &[0, 1], &nu));
             }
         }
     }
