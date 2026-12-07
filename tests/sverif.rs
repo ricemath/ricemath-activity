@@ -1257,8 +1257,9 @@ fn recheck_followups_have_r3_scope_and_criteria() {
 // ---- R3-3: fresh derivative identities, interaction terms and VLE residuals (route P, in-test) ----
 
 fn table_with<T: Float>(n: usize, mask: [bool; 4]) -> [Vec<T>; 4] {
-    let base = [0.35, -120.0, 0.0625, 0.0009765625];
-    let off = |i: usize, j: usize| ((i * 3 + j * 5) % 7) as f64 / 7.0 + 0.25;
+    let base = [0.35, -120.0, 0.0625, 0.000_976_562_5];
+    let off =
+        |i: usize, j: usize| f64::from(u32::try_from((i * 3 + j * 5) % 7).unwrap()) / 7.0 + 0.25;
     [0, 1, 2, 3].map(|k| {
         if !mask[k] {
             return Vec::new();
@@ -1463,7 +1464,7 @@ fn binary_identities<T: Float>() {
     let eps = T::EPSILON.to_f64();
     let g = |v: f64| T::from_f64(v);
     for (a, b) in [(0.0, 0.0), (0.75, 1.5), (-0.5, -0.25), (1.25, 2.0)] {
-        for x1 in [0.0, 0.0078125, 0.3125, 0.5, 0.9921875, 1.0] {
+        for x1 in [0.0, 0.007_812_5, 0.3125, 0.5, 0.992_187_5, 1.0] {
             let x2 = 1.0 - x1;
             let dx: [T; 2] = margules_ln_gamma_dx(g(a), g(b), g(x1)).unwrap();
             let vdx: [T; 2] = van_laar_ln_gamma_dx(g(a), g(b), g(x1)).unwrap();
@@ -1497,7 +1498,7 @@ fn binary_identities<T: Float>() {
             if a == 0.0 && b == 0.0 {
                 assert_eq!((ms.to_f64(), vs.to_f64()), (1.0, 1.0));
             }
-            if x1 == 0.0 || x1 == 1.0 {
+            if x1.to_bits() == 0 || x1.to_bits() == 1.0_f64.to_bits() {
                 // At a pure end the stability factor is 1 + x d ln g / dx = 1.
                 assert!(
                     (ms.to_f64() - 1.0).abs() <= 64.0 * eps,
@@ -1542,7 +1543,7 @@ fn azeotrope_residuals<T: Float>() {
                 "residual {amount} {i}: {lhs} {rhs}"
             );
         }
-        if amount == 0.5 {
+        if amount.to_bits() == 0.5_f64.to_bits() {
             assert!((y[0].to_f64() - 0.5).abs() <= 8.0 * eps, "azeotrope y");
             let mut xd = [T::from_f64(0.0); 2];
             let mut work = [T::from_f64(0.0); 2];
