@@ -605,13 +605,15 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
         "{actual:e} != {expected:e}; bound {bound:e}"
     );
 }
+fn activity_rows() -> impl Iterator<Item = Fresh> {
+    fresh()
+        .into_iter()
+        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
+}
 // Use the existing dispatcher and generated parameter cases; only amounts are fresh.
 fn model_properties<T: Float>() {
     let cases = common::cases();
-    for r in fresh()
-        .iter()
-        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
-    {
+    for r in activity_rows() {
         let c = &cases[&r.case];
         let x = conv::<T>(&r.x);
         let t = T::from_f64(r.t);
@@ -648,10 +650,7 @@ fn fresh_model_scale_and_pure_limits() {
 // Given fresh interior amounts, when independent differences are refined, then Gibbs-Duhem holds.
 fn fresh_gibbs_duhem_with_step_refinement() {
     let cases = common::cases();
-    for r in fresh()
-        .iter()
-        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
-    {
+    for r in activity_rows() {
         let c = &cases[&r.case];
         let binary = r.key.starts_with("margules") || r.key.starts_with("van_laar");
         if !binary && r.x.len() != 2 {
@@ -822,10 +821,7 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
 // Given valid/invalid composition boundaries, when models evaluate, then named errors and finite limits result.
 fn composition_domains_and_strong_interaction_edges() {
     let cases = common::cases();
-    for row in fresh()
-        .iter()
-        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma") && r.x.len() > 1)
-    {
+    for row in activity_rows().filter(|r| r.x.len() > 1) {
         let c = &cases[&row.case];
         let n = row.x.len();
         for x in [Vec::new(), vec![0.0; n], vec![-0.1; n], vec![f64::MAX; n]] {
