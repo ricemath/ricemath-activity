@@ -664,7 +664,9 @@ fn gibbs_identity<T: Float>() {
     for row in rows.iter().filter(|r| r.key.ends_with("_gibbs_excess")) {
         // Only interior compositions; binary rows carry x1 rather than mole amounts.
         assert!(row.x.iter().all(|&x| x > 0.0));
-        if row.x.len() == 1 { assert!(row.x[0] < 1.0); }
+        if row.x.len() == 1 {
+            assert!(row.x[0] < 1.0);
+        }
         let activity = row.key.replace("gibbs_excess", "ln_gamma");
         let x = conv::<T>(&row.x);
         let t = T::from_f64(row.t);
