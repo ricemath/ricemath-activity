@@ -62,7 +62,9 @@ fn van_laar_two_signed_zeros_give_positive_zero() {
                 0.0_f64.to_bits()
             );
             assert_eq!(
-                van_laar_ln_gamma_dx(a12, a21, x1).unwrap().map(f64::to_bits),
+                van_laar_ln_gamma_dx(a12, a21, x1)
+                    .unwrap()
+                    .map(f64::to_bits),
                 [0.0_f64.to_bits(); 2]
             );
         }
