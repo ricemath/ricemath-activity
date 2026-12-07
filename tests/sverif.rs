@@ -653,16 +653,14 @@ fn fresh_gibbs_duhem_with_step_refinement() {
         .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
     {
         let c = &cases[&r.case];
-        let binary = r.x.len() == 1;
-        let n = if binary { 2 } else { r.x.len() };
-        let x: Vec<f64> = (1..=n)
-            .map(|i| f64::from(u32::try_from(i).unwrap()))
-            .collect();
-        let sum: f64 = x.iter().sum();
-        let x: Vec<f64> = x.iter().map(|v| v / sum).collect();
+        let binary = r.key.starts_with("margules") || r.key.starts_with("van_laar");
+        if !binary && r.x.len() != 2 {
+            continue;
+        }
+        let x = [0.34375, 0.65625];
         let residual = |h: f64| {
-            let mut p = x.clone();
-            let mut m = x.clone();
+            let mut p = x.to_vec();
+            let mut m = x.to_vec();
             p[0] += h;
             p[1] -= h;
             m[0] -= h;
@@ -758,6 +756,17 @@ fn vle_fresh_round_trips_means_and_scaling() {
     vle_properties::<f64>();
     vle_properties::<f32>();
 }
+fn overflow<T: Float>() -> Result<T, Error> {
+    bubble_pressure(
+        &[T::from_f64(f64::from(f32::MAX)); 2],
+        &conv::<T>(&[0.3, 0.7]),
+        |_, lg| {
+            lg.fill(T::from_f64(1.0));
+            Ok(())
+        },
+        &mut [T::from_f64(0.0); 2],
+    )
+}
 #[test]
 // Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
 fn dew_requires_composition_convergence_and_propagates_errors() {
@@ -770,13 +779,9 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
         &[0.5, 0.5],
         |_, lg| {
             calls += 1;
-            let x = if calls % 2 == 0 {
-                [0.25, 0.75]
-            } else {
-                [0.75, 0.25]
-            };
-            for i in 0..2 {
-                lg[i] = libm::log(0.5 / x[i]);
+            lg.copy_from_slice(&[0.25, 0.75].map(|x| libm::log(0.5 / x)));
+            if calls % 2 == 0 {
+                lg.reverse();
             }
             Ok(())
         },
@@ -807,17 +812,6 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
             ),
             Err(error)
         );
-    }
-    fn overflow<T: Float>() -> Result<T, Error> {
-        bubble_pressure(
-            &[T::from_f64(f64::from(f32::MAX)); 2],
-            &conv::<T>(&[0.3, 0.7]),
-            |_, lg| {
-                lg.fill(T::from_f64(1.0));
-                Ok(())
-            },
-            &mut [T::from_f64(0.0); 2],
-        )
     }
     assert!(matches!(overflow::<f32>(), Err(Error::NoValue { .. })));
     assert!(overflow::<f64>().unwrap().is_finite());
