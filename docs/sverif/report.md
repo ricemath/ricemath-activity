@@ -350,6 +350,8 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
 - The new Rust tests recheck_report_has_current_dispositions and
   recheck_followups_have_r3_scope_and_criteria first failed on the old artifacts.
   They check the report dispositions/stamp, specific skip reasons, and R3 row shape.
+- Focused validation after report edits: 25 passed, 0 failed, 0 ignored (2.47 s).
+  Both new artifact tests complete in under 0.01 s. Formatting passes.
 - Gate: pending final execution with the requested local temporary/cache folders.
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
