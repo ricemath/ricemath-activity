@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 import pyrmactivity as activity
+import pytest
 from pyrmactivity import _errors, _functions, _native
 
 CTYPES_LAYER = (
@@ -46,12 +47,8 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     for name, _ in _functions.ALL_FUNCTIONS:
         for suffix in ("", "_f32"):
             function = getattr(activity, name + suffix)
-            expected = getattr(pyo3, name + suffix, None) or getattr(
-                _functions, name + suffix
-            )
-            assert function is expected, (
-                f"{name}{suffix} is not bound to its expected layer"
-            )
+            expected = getattr(pyo3, name + suffix, None) or getattr(_functions, name + suffix)
+            assert function is expected, f"{name}{suffix} is not bound to its expected layer"
             bound += hasattr(pyo3, name + suffix)
     assert bound >= 28, f"only {bound} public functions come from the pyo3 module"
 
@@ -61,14 +58,12 @@ def test_pyo3_errors_are_the_ctypes_error_classes() -> None:
     pyo3 = importlib.import_module("pyrmactivity._native_pyo3")
     assert pyo3.ERRORS is _errors.ERRORS
     assert pyo3.ActivityError is activity.ActivityError
-    try:
+    with pytest.raises(activity.ActivityError) as caught:
         pyo3.margules_ln_gamma(1.0, 1.0, float("nan"))
-    except activity.ActivityError as error:
-        assert type(error) is _errors.ERRORS[error.status & 255]
-        assert error.name == "x1"
-        assert error.position == 2
-    else:
-        raise AssertionError("a NaN x1 did not raise")
+    error = caught.value
+    assert type(error) is _errors.ERRORS[error.status & 255]
+    assert error.name == "x1"
+    assert error.position == 2
 
 
 def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
@@ -77,10 +72,7 @@ def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
     assert any(n.startswith("pyrmactivity/_native_pyo3.abi3.") for n in names), names
     for file in CTYPES_LAYER:
         assert f"pyrmactivity/{file}" in names, f"wheel has no pyrmactivity/{file}"
-    assert any(
-        n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n
-        for n in names
-    )
+    assert any(n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n for n in names)
     assert "pyrmactivity/_lib/ricemath_activity.h" in names
 
 
