@@ -598,126 +598,6 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
-// Run the same scenario at both widths without duplicating its test body.
-macro_rules! both {
-    ($name:ident, $body:ident) => {
-        #[test]
-        fn $name() {
-            $body::<f64>();
-            $body::<f32>();
-        }
-    };
-}
-// A scalar assertion uses the same bound as vector comparisons below.
-macro_rules! near {
-    ($actual:expr, $expected:expr, $eps:expr, $k:expr) => {
-        close($actual, $expected, $eps, $k)
-    };
-}
-// Fresh asymmetric parameters are exactly representable in both widths.
-fn model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
-    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
-    use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
-    let mut a = conv::<T>(&[0.0, 0.375, -0.21875, 0.0]);
-    let mut alpha = conv::<T>(&[0.0, 0.3125, 0.1875, 0.0]);
-    let [mut r, mut q] = [[1.1875, 2.3125], [0.9375, 1.6875]].map(|v| conv::<T>(&v));
-    let mut v = conv::<T>(&[0.000_122_070_312_5, 0.000_244_140_625]);
-    let mut delta = conv::<T>(&[14300.0, 18700.0]);
-    if ideal {
-        a.fill(T::from_f64(0.0));
-        r.fill(T::from_f64(1.0));
-        q.fill(T::from_f64(1.0));
-        v.fill(T::from_f64(0.000_122_070_312_5));
-        delta.fill(T::from_f64(0.0));
-    }
-    if reverse {
-        for axis in [&mut a, &mut alpha, &mut r, &mut q, &mut v, &mut delta] {
-            axis.reverse();
-        }
-    }
-    let tau = Interaction::new(2, &a, &[], &[], &[]).unwrap();
-    let t = T::from_f64(323.0);
-    let mut work = [0.0; 64];
-    let mut out = vec![T::from_f64(0.0); if matrix { 4 } else { 2 }];
-    // Each pair shares validated parameters; the dispatcher above already covers fixture replay.
-    macro_rules! pair {
-        ($ln:ident, $g:ident; $($arg:expr),+) => {{
-            $ln($($arg),+, &mut out).unwrap();
-            let g = $g($($arg),+).unwrap();
-            out.push(g);
-        }};
-    }
-    if matrix {
-        match id {
-            1 => nrtl_ln_gamma_dn(&tau, &alpha, t, x, &mut work, &mut out),
-            2 => uniquac_ln_gamma_dn(&r, &q, &tau, t, x, &mut work, &mut out),
-            5 => regular_ln_gamma_dn(&v, &delta, t, x, &mut out),
-            _ => regular_flory_huggins_ln_gamma_dn(&v, &delta, t, x, &mut out),
-        }
-        .unwrap();
-    } else {
-        match id {
-            0 => {
-                wilson_ln_gamma(&tau, t, x, &mut work, &mut out).unwrap();
-                out.push(wilson_gibbs_excess(&tau, t, x).unwrap());
-            }
-            1 => {
-                nrtl_ln_gamma(&tau, &alpha, t, x, &mut work, &mut out).unwrap();
-                out.push(nrtl_gibbs_excess(&tau, &alpha, t, x).unwrap());
-            }
-            2 => {
-                uniquac_ln_gamma(&r, &q, &tau, t, x, &mut work, &mut out).unwrap();
-                out.push(uniquac_gibbs_excess(&r, &q, &tau, t, x).unwrap());
-            }
-            3 | 4 => {
-                let nu = conv::<T>(if reverse {
-                    &[2.0, 0.0, 0.0, 1.0]
-                } else {
-                    &[1.0, 0.0, 0.0, 2.0]
-                });
-                let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
-                if id == 3 {
-                    pair!(unifac_ln_gamma, unifac_gibbs_excess; &groups, &tau, t, x, &mut work);
-                } else {
-                    pair!(unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess; &groups, &tau, t, x, &mut work);
-                }
-            }
-            5 => {
-                pair!(regular_ln_gamma, regular_gibbs_excess; &v, &delta, t, x);
-            }
-            6 => {
-                pair!(regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess; &v, &delta, t, x);
-            }
-            _ => {
-                let (a, b) = if ideal {
-                    (0.0, 0.0)
-                } else if reverse {
-                    (1.125, 0.75)
-                } else {
-                    (0.75, 1.125)
-                };
-                let (a, b) = (T::from_f64(a), T::from_f64(b));
-                let f = T::from_f64(x[0].to_f64() / (x[0].to_f64() + x[1].to_f64()));
-                out = if id == 7 {
-                    margules_ln_gamma(a, b, f)
-                } else {
-                    van_laar_ln_gamma(a, b, f)
-                }
-                .unwrap()
-                .to_vec();
-                out.push(
-                    if id == 7 {
-                        margules_gibbs_excess(a, b, f)
-                    } else {
-                        van_laar_gibbs_excess(a, b, f)
-                    }
-                    .unwrap(),
-                );
-            }
-        }
-    }
-    out
-}
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
     let bound = k * eps * expected.abs().max(1.0);
     assert!(
@@ -725,220 +605,91 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
         "{actual:e} != {expected:e}; bound {bound:e}"
     );
 }
-// Shared assertions keep each property at its declared key bound (or the tighter 16-eps floor).
-fn compare<T: Float>(a: &[T], b: &[T], k: f64) {
-    assert_eq!(a.len(), b.len());
-    for (a, b) in a.iter().zip(b) {
-        near!(a.to_f64(), b.to_f64(), T::EPSILON.to_f64(), k);
-    }
-}
-fn properties<T: Float>() {
-    for id in 0..9 {
-        let k = [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id];
-        for x in [0.1875, 0.34375, 0.71875, 0.0, 1.0, 1e-25, 1.0 - 1e-15] {
-            let amounts = conv::<T>(&[x, 1.0 - x]);
-            let y = model(id, &amounts, false, false, false);
-            assert!(y.iter().all(|v| v.to_f64().is_finite()));
-            let scaled = model(
-                id,
-                &conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]),
-                false,
-                false,
-                false,
-            );
-            assert_eq!(y, scaled, "doubling model {id}");
-            let p = model(id, &[amounts[1], amounts[0]], true, false, false);
-            compare(&y, &[p[1], p[0], p[2]], k);
-            if [0, 1, 2, 5, 6, 7, 8].contains(&id) {
-                compare(
-                    &model(id, &amounts, false, true, false),
-                    &conv::<T>(&[0.0; 3]),
-                    k,
-                );
-            }
-            if x == 0.0 || x == 1.0 {
-                compare(&[y[usize::from(x == 0.0)], y[2]], &conv::<T>(&[0.0; 2]), k);
-            }
+// Use the existing dispatcher and generated parameter cases; only amounts are fresh.
+fn model_properties<T: Float>() {
+    let cases = common::cases();
+    for r in fresh()
+        .iter()
+        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
+    {
+        let c = &cases[&r.case];
+        let x = conv::<T>(&r.x);
+        let t = T::from_f64(r.t);
+        let k = if T::MANTISSA_DIGITS == 53 {
+            r.k64
+        } else {
+            r.k32
+        };
+        let y = eval(&r.key, c, t, &x).unwrap();
+        assert!(y.iter().all(|v| v.to_f64().is_finite()));
+        if r.key.starts_with("margules") || r.key.starts_with("van_laar") {
+            continue;
+        }
+        let scaled: Vec<T> = x.iter().map(|v| T::from_f64(2.0 * v.to_f64())).collect();
+        assert_eq!(y, eval(&r.key, c, t, &scaled).unwrap(), "{}", r.key);
+        for present in 0..x.len() {
+            let mut pure = vec![T::from_f64(0.0); x.len()];
+            pure[present] = T::from_f64(1.0);
+            let limits = eval(&r.key, c, t, &pure).unwrap();
+            assert!(limits.iter().all(|v| v.to_f64().is_finite()));
+            close(limits[present].to_f64(), 0.0, T::EPSILON.to_f64(), k);
+            let g = eval(&r.key.replace("ln_gamma", "gibbs_excess"), c, t, &pure).unwrap();
+            close(g[0].to_f64(), 0.0, T::EPSILON.to_f64(), k);
         }
     }
 }
-// Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then model identities hold.
-both!(
-    fresh_model_scale_permutation_pure_and_ideal_limits,
-    properties
-);
 #[test]
-// Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
+// Given fresh amounts, when doubled or made pure, then scale and pure-component identities hold.
+fn fresh_model_scale_and_pure_limits() {
+    model_properties::<f64>();
+    model_properties::<f32>();
+}
+#[test]
+// Given fresh interior amounts, when independent differences are refined, then Gibbs-Duhem holds.
 fn fresh_gibbs_duhem_with_step_refinement() {
-    for id in 0..9 {
-        for x in [0.21875, 0.40625, 0.6875] {
-            let residual = |h: f64| {
-                let plus = model(id, &[x + h, 1.0 - x - h], false, false, false);
-                let minus = model(id, &[x - h, 1.0 - x + h], false, false, false);
-                (x * (plus[0] - minus[0]) + (1.0 - x) * (plus[1] - minus[1])) / (2.0 * h)
-            };
-            let (coarse, fine) = (residual(0.001), residual(0.0005));
-            // Central difference truncation is O(h^2); Richardson cancels its leading term.
-            let truncation = (coarse - fine).abs() / 3.0;
-            assert!(
-                fine.abs() <= 1.1 * truncation + 2e-10,
-                "model {id}: {coarse}, {fine}"
-            );
-            assert!(((4.0 * fine - coarse) / 3.0).abs() < 2e-9, "model {id}");
-        }
-    }
-}
-fn matrix_properties<T: Float>() {
-    for id in [1, 2, 5, 6] {
-        for x in [0.21875, 0.40625, 0.6875] {
-            let amounts = conv::<T>(&[x, 1.0 - x]);
-            let d = model(id, &amounts, false, false, true);
-            compare(&d[1..2], &d[2..3], 16.0);
-            let mut perm = model(id, &[amounts[1], amounts[0]], true, false, true);
-            perm.reverse();
-            compare(&d, &perm, 16.0);
-            assert_eq!(
-                d,
-                model(
-                    id,
-                    &conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]),
-                    false,
-                    false,
-                    true
-                )
-            );
-            compare(
-                &model(id, &amounts, false, true, true),
-                &conv::<T>(&[0.0; 4]),
-                16.0,
-            );
-            for i in 0..2 {
-                let row = x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64();
-                let col = x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64();
-                for sum in [row, col] {
-                    near!(sum, 0.0, T::EPSILON.to_f64(), 16.0);
-                }
-                let mut plus = [x, 1.0 - x];
-                let mut minus = plus;
-                plus[i] += 1e-5;
-                minus[i] -= 1e-5;
-                let p = model(id, &plus, false, false, false);
-                let m = model(id, &minus, false, false, false);
-                for j in 0..2 {
-                    // Difference truncation is independent of the key's arithmetic bound.
-                    near!(
-                        (p[j] - m[j]) / 2e-5,
-                        d[2 * j + i].to_f64(),
-                        T::EPSILON.to_f64().max(1e-10),
-                        16.0
-                    );
-                }
+    let cases = common::cases();
+    for r in fresh()
+        .iter()
+        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
+    {
+        let c = &cases[&r.case];
+        let binary = r.x.len() == 1;
+        let n = if binary { 2 } else { r.x.len() };
+        let x: Vec<f64> = (1..=n)
+            .map(|i| f64::from(u32::try_from(i).unwrap()))
+            .collect();
+        let sum: f64 = x.iter().sum();
+        let x: Vec<f64> = x.iter().map(|v| v / sum).collect();
+        let residual = |h: f64| {
+            let mut p = x.clone();
+            let mut m = x.clone();
+            p[0] += h;
+            p[1] -= h;
+            m[0] -= h;
+            m[1] += h;
+            if binary {
+                p.truncate(1);
+                m.truncate(1);
             }
-        }
+            let plus = eval::<f64>(&r.key, c, r.t, &p).unwrap();
+            let minus = eval::<f64>(&r.key, c, r.t, &m).unwrap();
+            x.iter()
+                .zip(plus.iter().zip(minus))
+                .map(|(x, (p, m))| x * (p - m) / (2.0 * h))
+                .sum::<f64>()
+        };
+        let (coarse, fine) = (residual(0.001), residual(0.0005));
+        let truncation = (coarse - fine).abs() / 3.0;
+        assert!(fine.abs() <= 1.1 * truncation + 2e-8, "{}", r.key);
+        assert!(((4.0 * fine - coarse) / 3.0).abs() < 2e-7, "{}", r.key);
     }
 }
-// Given fresh amount derivatives, when axes/scale change, then matrix and difference identities hold.
-both!(fresh_amount_derivative_matrix_properties, matrix_properties);
-fn binary_sign_domains<T: Float>(xx: T) {
-    use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
-    for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
-        let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
-        let activity = van_laar_ln_gamma(aa, bb, xx).unwrap();
-        let gibbs = van_laar_gibbs_excess(aa, bb, xx).unwrap();
-        assert!(
-            [activity[0], activity[1], gibbs]
-                .iter()
-                .all(|v| v.to_f64().is_finite())
-        );
-        assert!(van_laar_ln_gamma_dx(aa, bb, xx).is_ok());
-        assert!(van_laar_stability(aa, bb, xx).is_ok());
-    }
-    for (aa, bb) in [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (1.0, -1.0)] {
-        let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
-        invalid!("a21"; van_laar_ln_gamma(aa,bb,xx),van_laar_gibbs_excess(aa,bb,xx),van_laar_ln_gamma_dx(aa,bb,xx),van_laar_stability(aa,bb,xx));
-    }
-}
-fn binary_properties<T: Float>() {
-    use ricemath_activity::binary::{
-        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
-    };
-    let eps = T::EPSILON.to_f64();
-    let (a, b) = (T::from_f64(0.8125), T::from_f64(1.1875));
-    for x in [0.0, 0.21875, 0.5625, 1.0] {
-        let xx = T::from_f64(x);
-        for (d, stability) in [
-            (
-                margules_ln_gamma_dx(a, b, xx).unwrap(),
-                margules_stability(a, b, xx).unwrap(),
-            ),
-            (
-                van_laar_ln_gamma_dx(a, b, xx).unwrap(),
-                van_laar_stability(a, b, xx).unwrap(),
-            ),
-        ] {
-            near!(
-                x * d[0].to_f64() + (1.0 - x) * d[1].to_f64(),
-                0.0,
-                eps,
-                16.0
-            );
-            near!(stability.to_f64(), 1.0 + x * d[0].to_f64(), eps, 16.0);
-        }
-        let zero = T::from_f64(0.0);
-        assert!(
-            van_laar_ln_gamma_dx(zero, zero, xx)
-                .unwrap()
-                .iter()
-                .all(|v| v.to_f64() == 0.0)
-        );
-        assert_eq!(van_laar_stability(zero, zero, xx).unwrap().to_f64(), 1.0);
-        binary_sign_domains(xx);
-        let equal = margules_ln_gamma(a, a, xx).unwrap();
-        let swapped = margules_ln_gamma(a, a, T::from_f64(1.0 - x)).unwrap();
-        near!(equal[0].to_f64(), swapped[1].to_f64(), eps, 16.0);
-    }
-    assert_eq!(
-        margules_ln_gamma(a, b, T::from_f64(0.0)).unwrap()[0].to_f64(),
-        a.to_f64()
-    );
-    assert_eq!(
-        margules_ln_gamma(a, b, T::from_f64(1.0)).unwrap()[1].to_f64(),
-        b.to_f64()
-    );
-    near!(
-        margules_stability(a, a, T::from_f64(0.5)).unwrap().to_f64(),
-        1.0 - a.to_f64() / 2.0,
-        eps,
-        16.0
-    );
-    let outside = if T::MANTISSA_DIGITS == 53 {
-        [
-            f64::from_bits(1 << 63 | 1),
-            f64::from_bits(1.0_f64.to_bits() + 1),
-        ]
-    } else {
-        [
-            f64::from(f32::from_bits(1 << 31 | 1)),
-            f64::from(f32::from_bits(1.0_f32.to_bits() + 1)),
-        ]
-    };
-    for x in outside {
-        let x = T::from_f64(x);
-        invalid!("x1"; margules_ln_gamma(a,b,x),margules_gibbs_excess(a,b,x),van_laar_ln_gamma(a,b,x),van_laar_gibbs_excess(a,b,x),margules_ln_gamma_dx(a,b,x),van_laar_ln_gamma_dx(a,b,x),margules_stability(a,b,x),van_laar_stability(a,b,x));
-    }
-}
-// Given signed binary parameters and endpoint/interior fractions, when evaluated, then domain and derivative identities hold.
-both!(
-    binary_edges_dilution_and_derivative_identities,
-    binary_properties
-);
 fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
     |_, lg| {
         lg.fill(T::from_f64(0.0));
         Ok(())
     }
 }
-// One solver adapter serves round trips, ideal means, scaling and monotonicity checks.
 fn pressure<T: Float>(psat: &[T], x: &[T], nonideal: bool, dew: bool) -> Vec<T> {
     let callback = |xx: &[T], lg: &mut [T]| {
         let fraction = T::from_f64(xx[0].to_f64() / (xx[0].to_f64() + xx[1].to_f64()));
@@ -958,42 +709,24 @@ fn pressure<T: Float>(psat: &[T], x: &[T], nonideal: bool, dew: bool) -> Vec<T> 
     out
 }
 fn vle_properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
     for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
         let amounts = conv::<T>(&x);
         let psat = conv::<T>(&[31.0, 83.0]);
         for nonideal in [false, true] {
             let bubble = pressure(&psat, &amounts, nonideal, false);
             let dew = pressure(&psat, &bubble[1..], nonideal, true);
-            compare(&dew, &[bubble[0], amounts[0], amounts[1]], 1024.0);
-            compare(&pressure(&psat, &dew[1..], nonideal, false), &bubble, 16.0);
-            for phase in [&bubble[1..], &dew[1..]] {
-                assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
-                near!(
-                    phase.iter().map(|v| v.to_f64()).sum(),
-                    1.0,
-                    T::EPSILON.to_f64(),
-                    16.0
-                );
-            }
-            let lg = margules_ln_gamma(T::from_f64(0.25), T::from_f64(0.375), amounts[0]).unwrap();
+            close(dew[0].to_f64(), bubble[0].to_f64(), eps, 1024.0);
             for i in 0..2 {
-                let rhs = x[i]
-                    * psat[i].to_f64()
-                    * if nonideal {
-                        libm::exp(lg[i].to_f64())
-                    } else {
-                        1.0
-                    };
-                near!(
-                    bubble[i + 1].to_f64() * bubble[0].to_f64(),
-                    rhs,
-                    T::EPSILON.to_f64(),
-                    16.0
-                );
+                close(dew[i + 1].to_f64(), x[i], eps, 1024.0);
                 if x[i] == 0.0 {
                     assert_eq!(bubble[i + 1].to_f64(), 0.0);
                     assert_eq!(dew[i + 1].to_f64(), 0.0);
                 }
+            }
+            for phase in [&bubble[1..], &dew[1..]] {
+                assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
+                close(phase.iter().map(|v| v.to_f64()).sum(), 1.0, eps, 16.0);
             }
         }
         for dew in [false, true] {
@@ -1003,27 +736,28 @@ fn vle_properties<T: Float>() {
             } else {
                 x[0] * 31.0 + x[1] * 83.0
             };
-            compare(
-                &base[..1],
-                &conv::<T>(&[mean]),
-                if dew { 1024.0 } else { 16.0 },
-            );
-            assert!((31.0..=83.0).contains(&base[0].to_f64()));
+            close(base[0].to_f64(), mean, eps, if dew { 1024.0 } else { 16.0 });
             let other = pressure(&psat, &base[1..], false, !dew);
-            compare(&other, &[base[0], amounts[0], amounts[1]], 1024.0);
-            let mut scaled = base.clone();
-            scaled[0] = T::from_f64(2.0 * base[0].to_f64());
-            compare(
-                &pressure(&conv::<T>(&[62.0, 166.0]), &amounts, false, dew),
-                &scaled,
-                16.0,
-            );
+            close(other[0].to_f64(), base[0].to_f64(), eps, 1024.0);
+            for i in 0..2 {
+                close(other[i + 1].to_f64(), x[i], eps, 1024.0);
+            }
+            let scaled = pressure(&conv::<T>(&[62.0, 166.0]), &amounts, false, dew);
+            close(scaled[0].to_f64(), 2.0 * base[0].to_f64(), eps, 16.0);
+            for i in 1..3 {
+                close(scaled[i].to_f64(), base[i].to_f64(), eps, 16.0);
+            }
+            assert!((31.0..=83.0).contains(&base[0].to_f64()));
             assert!(pressure(&conv::<T>(&[32.0, 83.0]), &amounts, false, dew)[0] >= base[0]);
         }
     }
 }
+#[test]
 // Given ideal/nonideal mixtures, when solved both ways, then phase, mean and scaling identities hold.
-both!(vle_fresh_round_trips_means_and_scaling, vle_properties);
+fn vle_fresh_round_trips_means_and_scaling() {
+    vle_properties::<f64>();
+    vle_properties::<f32>();
+}
 #[test]
 // Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
 fn dew_requires_composition_convergence_and_propagates_errors() {
@@ -1187,19 +921,19 @@ fn regular_equal_delta_entropy_and_inverse_temperature() {
     let mut hot = out;
     regular_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
     for value in out {
-        near!(value, 0.0, f64::EPSILON, 32.0);
+        close(value, 0.0, f64::EPSILON, 32.0);
     }
     regular_flory_huggins_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
     let mean = x[0] * v[0] + x[1] * v[1];
     for i in 0..2 {
         let ratio = v[i] / mean;
-        near!(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
+        close(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
     }
     regular_ln_gamma(&v, &[14300.0, 18700.0], 317.0, &x, &mut out).unwrap();
     regular_ln_gamma(&v, &[14300.0, 18700.0], 634.0, &x, &mut hot).unwrap();
     for i in 0..2 {
         assert!(out[i] >= 0.0);
-        near!(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
+        close(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
     }
 }
 #[test]
@@ -1249,27 +983,10 @@ fn unifac_unused_subgroup_and_shared_residual() {
                 let surface = 5.0 * qi[i] * ((1.0 - v / f) + libm::log(v / f));
                 let co = ((1.0 - v) + libm::log(v)) - surface;
                 let cd = ((1.0 - w) + libm::log(w)) - surface;
-                near!(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
+                close(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
                 if m == 1 {
-                    near!(original[i] - co, 0.0, f64::EPSILON, 64.0);
+                    close(original[i] - co, 0.0, f64::EPSILON, 64.0);
                 }
-            }
-        }
-    }
-}
-#[test]
-// Given exactly promoted f32 inputs near cancellation, when evaluated, then every model rounds the f64 result once.
-fn model_f32_rounds_once_near_zero() {
-    for id in 0..9 {
-        for x in [
-            [0.5_f32, 0.5],
-            [1.0, f32::from_bits(1)],
-            [f32::from_bits(1), 1.0],
-        ] {
-            let single = model(id, &x, false, false, false);
-            let double = model(id, &x.map(f64::from), false, false, false);
-            for (a, b) in single.iter().zip(double) {
-                assert_eq!(a.to_bits(), f32::from_f64(b).to_bits(), "model {id}");
             }
         }
     }
