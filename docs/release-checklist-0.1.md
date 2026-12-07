@@ -121,3 +121,46 @@ The owner decides whether to retain the fixtures and other development files.
 - `tools/oracle/README.md`
 - `tools/oracle/formulas.py`
 - `tools/oracle/gen_fixtures.py`
+
+## crates.io package
+
+The `include` key of `Cargo.toml` limits the package to the Rust crate and its release files: `src/`,
+`tests/`, `examples/`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `PROVENANCE.md`,
+`CHANGELOG.md`, `CITATION.cff` and `Cargo.toml`. The gate step `crates.io package: file list and size`
+fails when `cargo package --list` gives another path, misses a required file, or packs to more than
+5000000 bytes.
+
+Output line of the gate step (2026-12-07):
+
+    crates.io package: 56 files, archive 154197 bytes
+
+Extra paths: none (`EXTRA` in the gate step is empty). The tests of the crate's functions read their
+data from `tests/data/` and `tests/fixtures/`, which are under `tests/`.
+
+Left out of the package by the owner decision of 2026-12-07 (`"!/..."` entries at the end of
+`include`). These files check the repository, not the crate's functions; they stay in the repository
+and run in `tools/gate.sh`:
+
+- `tests/doc_examples.rs`: reads `docs/metadata.toml`, `docs/guide/` and `docs/validation-report.json`.
+- `tests/fn_docs.rs`: runs `tools/lint/check_fn_docs.py` and reads `tools/gate.sh`.
+- `tests/lint_standard.rs`: reads `tools/gate.sh` and runs `tools/lint/check_lints.py`.
+- `tests/sverif.rs`: reads `docs/sverif/`, `spec/`, `tools/oracle/` and `tools/sverif/`.
+- `examples/validation_report.rs`: reads `docs/validation-report.json`.
+
+Trusted publishing, owner steps after the first publish by hand:
+
+1. crates.io: open the crate `ricemath-activity`, Settings, Trusted Publishing. Add a GitHub publisher:
+   repository `ricemath/ricemath-activity-rust`, workflow `release.yml`, environment `crates-io`.
+2. GitHub: in the repository settings, add the environment `crates-io` with required reviewers.
+3. Remove `publish = false` from `Cargo.toml` for the next version; then a pushed tag `v<version>` runs
+   `.github/workflows/release.yml`, which publishes nothing when the version is already on crates.io.
+
+Proof of the packed files (step 7, run once on 2026-12-07, both passed). Last line of
+`cargo package --allow-dirty --offline`:
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.26s
+
+Last line of `cargo test --offline` in a copy of `package/ricemath-activity-0.1.0/` in a temporary
+folder outside the repository (the folder was removed after the run):
+
+    test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s

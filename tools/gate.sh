@@ -103,6 +103,59 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", "Zenodo creator orcid must be an empty string")
 PY
 
+step "crates.io package: file list and size"
+python3 -I <<'PY'
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+LIMIT = 5000000
+FILES = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+    "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/")
+# The extra paths of the include list of Cargo.toml (a file, or a folder that ends with "/").
+EXTRA = ()
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+
+
+def fail(message):
+    raise SystemExit(f"gate: ERROR: crates.io package: {message}")
+
+
+def allowed(path):
+    if path in FILES or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+result = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if result.returncode != 0:
+    fail(f"cargo package --list failed with exit {result.returncode}: {result.stderr.strip()}")
+listed = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in listed:
+    if not allowed(path):
+        fail(f"path is not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in listed:
+        fail(f"required file is not in the package: {path}")
+with tempfile.TemporaryDirectory() as folder:
+    archive = Path(folder, "package.tar.gz")
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in listed:
+            if Path(path).is_file():
+                tar.add(path, arcname=path)
+    size = archive.stat().st_size
+if size > LIMIT:
+    fail(f"archive is {size} bytes, larger than {LIMIT} bytes")
+print(f"crates.io package: {len(listed)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
