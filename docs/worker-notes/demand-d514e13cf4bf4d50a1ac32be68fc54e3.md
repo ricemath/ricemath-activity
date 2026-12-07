@@ -1,0 +1,9 @@
+# demand-d514e13cf4bf4d50a1ac32be68fc54e3
+
+Earlier run wrote the Cargo.toml include, the gate step, the tests, release.yml and the checklist; it stopped on an open point.
+Owner answered: add "!/tests/<file>.rs" entries for tests that read repository files; EXTRA stays empty.
+Plan: run step 7 (cargo package, cargo test in a copy outside the repo), add the entries, fill the checklist, run the gate.
+
+- cargo works now; step 7 first failed: lint_standard reads tools/gate.sh.
+- added 5 left-out entries (doc_examples, fn_docs, lint_standard, sverif tests; validation_report example); step 7 passes.
+- next: checklist section, then tools/gate.sh.
