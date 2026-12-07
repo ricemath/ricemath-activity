@@ -1161,3 +1161,182 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
         .is_finite()
     );
 }
+
+#[test]
+// Given valid/invalid composition boundaries, when models evaluate, then named errors and finite limits result.
+fn composition_domains_and_strong_interaction_edges() {
+    let cases = common::cases();
+    for row in fresh()
+        .iter()
+        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma") && r.x.len() > 1)
+    {
+        let c = &cases[&row.case];
+        let mut bad = row.x.clone();
+        for x in [
+            Vec::new(),
+            vec![0.0; bad.len()],
+            {
+                bad[0] = -0.1;
+                bad.clone()
+            },
+            {
+                bad.fill(f64::MAX);
+                bad.clone()
+            },
+        ] {
+            invalid_named(eval::<f64>(&row.key, c, row.t, &x), "x", &row.key);
+        }
+        for t in [-0.0, -1.0] {
+            invalid_named(eval::<f64>(&row.key, c, t, &row.x), "t", &row.key);
+        }
+    }
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    let strong = [0.0_f64, 4.0, 6.0, 0.0];
+    let tau = Interaction::new(2, &strong, &[], &[], &[]).unwrap();
+    for alpha in [[0.0; 4], [0.0, 0.3, 0.2, 0.0]] {
+        nrtl_ln_gamma(&tau, &alpha, 317.0, &[0.3125, 0.6875], &mut work, &mut out).unwrap();
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(
+            nrtl_gibbs_excess(&tau, &alpha, 317.0, &[0.3125, 0.6875])
+                .unwrap()
+                .is_finite()
+        );
+    }
+    for a in [[0.0, -6.0, -4.0, 0.0], [0.0, 1000.0, 1000.0, 0.0]] {
+        let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+        for x in [[0.0, 1.0], [0.3125, 0.6875]] {
+            for result in [
+                wilson_ln_gamma(&interaction, 317.0, &x, &mut work, &mut out),
+                uniquac_ln_gamma(
+                    &[20.0, 1.0],
+                    &[1.3, 0.9],
+                    &interaction,
+                    317.0,
+                    &x,
+                    &mut work,
+                    &mut out,
+                ),
+            ] {
+                if a[1] > 0.0 {
+                    assert!(matches!(result, Err(Error::NoValue { .. })));
+                } else {
+                    result.unwrap();
+                }
+            }
+            for result in [
+                wilson_gibbs_excess(&interaction, 317.0, &x),
+                uniquac_gibbs_excess(&[20.0, 1.0], &[1.3, 0.9], &interaction, 317.0, &x),
+            ] {
+                if a[1] > 0.0 {
+                    assert!(matches!(result, Err(Error::NoValue { .. })));
+                } else {
+                    assert!(result.unwrap().is_finite());
+                }
+            }
+        }
+    }
+    let single = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
+    wilson_ln_gamma(&single, 317.0, &[3.0], &mut work, &mut out[..1]).unwrap();
+    assert_eq!(out[0], 0.0);
+    assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
+}
+
+#[test]
+// Given equal solubility parameters, when volumes and temperature change, then energy vanishes and entropy remains.
+fn regular_equal_delta_entropy_and_inverse_temperature() {
+    let x = [0.3125, 0.6875];
+    let v = [0.00013, 0.00021];
+    let mut out = [0.0; 2];
+    let mut hot = out;
+    regular_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
+    for value in out {
+        close(value, 0.0, f64::EPSILON, 32.0);
+    }
+    regular_flory_huggins_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
+    let mean = x[0] * v[0] + x[1] * v[1];
+    for i in 0..2 {
+        let ratio = v[i] / mean;
+        close(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
+    }
+    regular_ln_gamma(&v, &[14300.0, 18700.0], 317.0, &x, &mut out).unwrap();
+    regular_ln_gamma(&v, &[14300.0, 18700.0], 634.0, &x, &mut hot).unwrap();
+    for i in 0..2 {
+        assert!(out[i] >= 0.0);
+        close(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
+    }
+}
+
+#[test]
+// Given unused subgroups and common residual inputs, when combinatorial parts are removed, then UNIFAC residuals agree.
+fn unifac_unused_subgroup_and_shared_residual() {
+    let (r, q, nu) = (
+        [1.17, 2.31, 1.4],
+        [0.93, 1.71, 0.8],
+        [1.0, 0.0, 0.0, 0.0, 2.0, 0.0],
+    );
+    let x = [0.3125, 0.6875];
+    for main in [[0, 1, 1], [0, 0, 0]] {
+        let m = if main[1] == 0 { 1 } else { 2 };
+        let a = if m == 1 {
+            &[][..]
+        } else {
+            &[0.0, 0.37, -0.21, 0.0][..]
+        };
+        let b = if m == 1 {
+            &[][..]
+        } else {
+            &[0.0, 31.0, -17.0, 0.0][..]
+        };
+        let f = if m == 1 {
+            &[][..]
+        } else {
+            &[0.0, 0.0002, -0.0001, 0.0][..]
+        };
+        let psi = Interaction::new(m, a, b, &[], f).unwrap();
+        let groups = Groups::new(2, m, &r, &q, &main, &nu).unwrap();
+        for t in [283.0, 347.0] {
+            let mut original = [0.0; 2];
+            let mut dortmund = original;
+            let mut work = [0.0; 64];
+            unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut original).unwrap();
+            unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut dortmund).unwrap();
+            let ri = [r[0], 2.0 * r[1]];
+            let qi = [q[0], 2.0 * q[1]];
+            let rm = x[0] * ri[0] + x[1] * ri[1];
+            let qm = x[0] * qi[0] + x[1] * qi[1];
+            let powers = ri.map(|v| libm::pow(v, 0.75));
+            let pm = x[0] * powers[0] + x[1] * powers[1];
+            for i in 0..2 {
+                let v = ri[i] / rm;
+                let f = qi[i] / qm;
+                let w = powers[i] / pm;
+                let surface = 5.0 * qi[i] * ((1.0 - v / f) + libm::log(v / f));
+                let co = ((1.0 - v) + libm::log(v)) - surface;
+                let cd = ((1.0 - w) + libm::log(w)) - surface;
+                close(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
+                if m == 1 {
+                    close(original[i] - co, 0.0, f64::EPSILON, 64.0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+// Given exactly promoted f32 inputs near cancellation, when evaluated, then every model rounds the f64 result once.
+fn model_f32_rounds_once_near_zero() {
+    for id in 0..9 {
+        for x in [
+            [0.5_f32, 0.5],
+            [1.0, f32::from_bits(1)],
+            [f32::from_bits(1), 1.0],
+        ] {
+            let single = model(id, &x, 323.0_f32, false, false, false);
+            let double = model(id, &x.map(f64::from), 323.0_f64, false, false, false);
+            for (a, b) in single.iter().zip(double) {
+                assert_eq!(a.to_bits(), f32::from_f64(b).to_bits(), "model {id}");
+            }
+        }
+    }
+}
