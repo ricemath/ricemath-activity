@@ -279,4 +279,20 @@ the precise numerical coverage gaps listed there; their passing API probes are n
 numerical formula verification. D1.15 remains SKIPPED for complete binding version coverage, with partial evidence listed.
 F1 remains open for these and the other previously listed gaps; D2.14 is resolved.
 
-Validation: pending final gate run.
+Validation:
+
+- `nice -n 10 cargo test --offline --locked -j 2 --test sverif`: 14 passed,
+  zero failed or ignored (1.81 s); also 14 pass in the gate's no_std run (1.55 s).
+- Focused clippy and Python generator lint pass; deterministic regeneration produces
+  the identical SHA-256 digest. The no-default-features check passes.
+- `XDG_CACHE_HOME="$PWD/target/gate-cache" nice -n 10 tools/gate.sh` passed all
+  checks through Windows XLL compilation and lint, then exited 1 at the final
+  Wine-backed XLL harness. Its failure is environmental:
+  `wineserver: mkdir /run/user/1000/wine/server-2d-6a7968c: Read-only file system`.
+  An earlier attempt needed the cache redirect because staticcheck's default cache
+  was also read-only. Redirecting XDG_RUNTIME_DIR, TMPDIR and WINESERVER_SOCKET_DIR
+  into target/ did not move Wine's socket directory. No gate check was weakened.
+- The uncompleted test is `XLL: UDF harness under wine` (the final gate step).
+  It needs a writable Wine runtime directory on the gate host. No `GATE GREEN`
+  is claimed for this execution. All Rust changes and requested report updates
+  are complete; the remaining D1.15/D2.10-D2.13 skips are documented above.
