@@ -1,0 +1,53 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Check the maturin build settings, the wheels workflow and the Python documentation."""
+
+import re
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PLATFORMS = {
+    ("ubuntu-24.04", "x86_64", "auto"),
+    ("ubuntu-24.04", "x86_64", "musllinux_1_2"),
+    ("ubuntu-24.04-arm", "aarch64", "auto"),
+    ("ubuntu-24.04-arm", "aarch64", "musllinux_1_2"),
+    ("macos-13", "x86_64", '"off"'),
+    ("macos-14", "aarch64", '"off"'),
+    ("windows-2022", "x64", '"off"'),
+}
+
+
+def test_pyproject_builds_with_maturin() -> None:
+    """Given python/pyproject.toml, when parsed, then maturin builds the abi3 pyo3 module."""
+    config = tomllib.loads((ROOT / "python/pyproject.toml").read_text(encoding="utf-8"))
+    assert config["build-system"]["build-backend"] == "maturin"
+    maturin = config["tool"]["maturin"]
+    assert maturin["bindings"] == "pyo3"
+    assert maturin["module-name"] == "pyrmactivity._native_pyo3"
+    assert "pyo3/abi3-py311" in maturin["features"]
+    cargo = (ROOT / "python" / maturin["manifest-path"]).read_text(encoding="utf-8")
+    assert re.search(r'pyo3 = \{ version = "=0\.30\.1", features = \["abi3-py311"', cargo)
+    assert {"path": "pyrmactivity/_lib/*", "format": "wheel"} in maturin["include"]
+
+
+def test_wheels_workflow_builds_without_publish() -> None:
+    """Given wheels.yml, when read, then maturin-action builds every platform with no publish."""
+    text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
+    assert "uses: PyO3/maturin-action@" in text
+    assert "cibuildwheel" not in text
+    found = set(
+        re.findall(r"- os: (\S+)\n\s+target: (\S+)\n\s+manylinux: (\S+)", text),
+    )
+    assert found == PLATFORMS
+    lowered = text.lower()
+    assert "secrets." not in lowered
+    assert "publish" not in lowered.replace("publishes nothing", "")
+    assert "upload-pypi" not in lowered
+    assert "twine" not in lowered
+
+
+def test_docs_describe_the_compiled_module() -> None:
+    """Given docs/python.md, when read, then it names the compiled module and the call overhead."""
+    text = (ROOT / "docs/python.md").read_text(encoding="utf-8")
+    assert "the wheel uses the compiled pyo3 module" in text.lower()
+    assert "## ctypes and pyo3 call overhead" in text
