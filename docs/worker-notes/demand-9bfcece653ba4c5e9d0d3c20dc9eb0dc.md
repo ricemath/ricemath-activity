@@ -15,3 +15,4 @@ tests proving each criterion. Why: part (a) of the pyo3 Python route.
 - 2026-12-07T20:46:14Z launcher: no commit for 60 s; 739 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-9bfcece653ba4c5e9d0d3c20dc9eb0dc.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, python/pyo3/src/lib.rs, python/pyo3/tests/conftest.py, python/pyo3/tests/test_pyo3_package.py, tools/gate.sh.
 - 2026-12-07T20:47:15Z launcher: no commit for 60 s; 799 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-9bfcece653ba4c5e9d0d3c20dc9eb0dc.md, python/pyo3/Cargo.lock, python/pyo3/Cargo.toml, python/pyo3/src/lib.rs, python/pyo3/tests/conftest.py, python/pyo3/tests/test_pyo3_package.py, tools/gate.sh.
 - gate passed pyo3 step; waiting for GATE GREEN
+- full gate GATE GREEN (exit 0); docs and changelog added after; final commit
