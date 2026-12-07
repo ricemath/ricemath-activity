@@ -1,0 +1,54 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Check the installed maturin wheel: compiled pyo3 module in use, ctypes layer inside.
+
+The gate wheel step runs this file in a fresh virtual environment with the wheel installed,
+next to python/tests/test_replay.py, which then replays the fixtures through the pyo3 module.
+"""
+
+import importlib
+import importlib.machinery
+import os
+import zipfile
+from pathlib import Path
+
+import pyrmactivity as activity
+from pyrmactivity import _functions, _native
+
+CTYPES_LAYER = ("__init__.py", "__init__.pyi", "_errors.py", "_functions.py", "_native.py", "py.typed")
+
+
+def wheel_names() -> list[str]:
+    """Return the file list of the wheel that PYRMACTIVITY_WHEEL names."""
+    path = os.environ.get("PYRMACTIVITY_WHEEL")
+    assert path, "PYRMACTIVITY_WHEEL must name the built wheel"
+    with zipfile.ZipFile(path) as wheel:
+        return wheel.namelist()
+
+
+def test_installed_wheel_uses_the_pyo3_module() -> None:
+    """Given the installed wheel, when pyrmactivity is imported, then _native_pyo3 is compiled and used."""
+    pyo3 = importlib.import_module("pyrmactivity._native_pyo3")
+    assert "/wheel-venv/" in str(Path(pyo3.__file__).as_posix())
+    assert isinstance(pyo3.__spec__.loader, importlib.machinery.ExtensionFileLoader)
+    assert Path(pyo3.__file__).name.startswith("_native_pyo3.abi3.")
+    for name, _ in _functions.ALL_FUNCTIONS:
+        for suffix in ("", "_f32"):
+            function = getattr(activity, name + suffix)
+            assert function is getattr(pyo3, name + suffix), f"{name}{suffix} is not the pyo3 function"
+
+
+def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
+    """Given the built wheel, when its file list is read, then it holds both bindings."""
+    names = wheel_names()
+    assert any(n.startswith("pyrmactivity/_native_pyo3.abi3.") for n in names), names
+    for file in CTYPES_LAYER:
+        assert f"pyrmactivity/{file}" in names, f"wheel has no pyrmactivity/{file}"
+    assert any(n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n for n in names)
+    assert "pyrmactivity/_lib/ricemath_activity.h" in names
+
+
+def test_ctypes_layer_loads_the_bundled_library() -> None:
+    """Given the installed wheel, when the ctypes layer loads, then it uses the bundled C library."""
+    assert "/wheel-venv/" in Path(_native.__file__).as_posix()
+    assert (_native.PACKAGE / "_lib").is_dir()
+    assert activity.__version__
