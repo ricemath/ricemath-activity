@@ -711,17 +711,10 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
         "{actual:e} != {expected:e}; bound {bound:e}"
     );
 }
-fn model_bound(id: usize, matrix: bool) -> f64 {
-    // Minimum of the activity and Gibbs key bounds; matrix keys use 256 eps.
-    if matrix {
-        256.0
-    } else {
-        [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id]
-    }
-}
 fn invariants<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in 0..9 {
+        let k = [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id];
         for amount in [0.1875, 0.34375, 0.71875] {
             let x = conv::<T>(&[amount, 1.0 - amount]);
             let y = model(id, &x, T::from_f64(323.0), false, false, false);
@@ -736,11 +729,11 @@ fn invariants<T: Float>() {
             }
             let perm = model(id, &[x[1], x[0]], T::from_f64(323.0), true, false, false);
             for (a, b) in y.iter().zip([perm[1], perm[0], perm[2]]) {
-                close(a.to_f64(), b.to_f64(), eps, model_bound(id, false));
+                close(a.to_f64(), b.to_f64(), eps, k);
             }
             if [0, 1, 2, 5, 6, 7, 8].contains(&id) {
                 for value in model(id, &x, T::from_f64(323.0), false, true, false) {
-                    close(value.to_f64(), 0.0, eps, model_bound(id, false));
+                    close(value.to_f64(), 0.0, eps, k);
                 }
             }
         }
@@ -749,8 +742,8 @@ fn invariants<T: Float>() {
             assert!(y.iter().all(|v| v.to_f64().is_finite()));
             if x[0] == 0.0 || x[1] == 0.0 {
                 let present = usize::from(x[1] != 0.0);
-                close(y[present].to_f64(), 0.0, eps, model_bound(id, false));
-                close(y[2].to_f64(), 0.0, eps, model_bound(id, false));
+                close(y[present].to_f64(), 0.0, eps, k);
+                close(y[2].to_f64(), 0.0, eps, k);
             }
         }
     }
@@ -851,17 +844,12 @@ fn binary_sign_domains<T: Float>(xx: T) {
     use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
         let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
+        let activity = van_laar_ln_gamma(aa, bb, xx).unwrap();
+        let gibbs = van_laar_gibbs_excess(aa, bb, xx).unwrap();
         assert!(
-            van_laar_ln_gamma(aa, bb, xx)
-                .unwrap()
+            [activity[0], activity[1], gibbs]
                 .iter()
                 .all(|v| v.to_f64().is_finite())
-        );
-        assert!(
-            van_laar_gibbs_excess(aa, bb, xx)
-                .unwrap()
-                .to_f64()
-                .is_finite()
         );
         assert!(van_laar_ln_gamma_dx(aa, bb, xx).is_ok());
         assert!(van_laar_stability(aa, bb, xx).is_ok());
