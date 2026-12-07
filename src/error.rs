@@ -9,6 +9,17 @@ use core::fmt;
 use crate::float::Float;
 
 /// Why a function gave no value.
+///
+/// Units: not applicable. Source: none (`read: none`, `locator: missing`). Precision: not
+/// applicable. A variant field `name` is an argument name, `reason` fixed text, `steps` a count.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::{Error, margules_ln_gamma};
+/// assert!(matches!(margules_ln_gamma(0.0, 0.0, f64::NAN), Err(Error::InvalidInput { name: "x1", .. })));
+/// assert_eq!(Error::NotConverged { steps: 3 }.to_string(), "not converged after 3 steps");
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {

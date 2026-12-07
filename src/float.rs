@@ -16,6 +16,18 @@ mod private {
 /// A binary floating-point type that the functions accept: `f32` or `f64`.
 ///
 /// The trait is sealed: other crates cannot implement it.
+///
+/// Units: dimensionless. Source: none (infrastructure; `read: none`, `locator: missing`).
+/// Precision: not applicable; the model functions convert to `f64` and round once.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::Float;
+/// assert_eq!(<f32 as Float>::MANTISSA_DIGITS, 24);
+/// assert_eq!(<f64 as Float>::from_f64(1.5).to_f64(), 1.5);
+/// assert!(<f64 as Float>::EPSILON > 0.0);
+/// ```
 pub trait Float: Copy + Debug + Display + PartialOrd + private::Sealed {
     /// The machine epsilon (the distance from 1 to the next larger value).
     const EPSILON: Self;
