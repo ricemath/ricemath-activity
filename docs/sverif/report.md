@@ -9,7 +9,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
   `tests/sverif/generated/fresh_points.tsv`. All rows pass for f64 and f32 within the fixture factors of the key.
   No wrong result was found in the main range, near the ends of the composition and temperature ranges of the cases,
   or at the regime changes that the cases hold.
-- Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; final execution 3.66 s. See the positional input, Gibbs identity, binding and documentation audits below.
+- Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; final execution 4.51 s. See the positional input, Gibbs identity, binding and documentation audits below.
 - Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` prints nothing.
 - Docs: `python3 -I tools/lint/check_fn_docs.py` prints `Public function rustdoc sections OK`.
 - Bindings (D5): replay files exist for the C API (capi/tests/replay.rs, capi/tests/mutants_1_missing_error.rs), Go pure
@@ -224,7 +224,7 @@ No new external source was read; existing read:none citations remain unchanged.
 ## Follow-up validation result
 
 The budget follow-up consolidates repeated assertions and setup, preserving every positional call,
-precision and property check. Focused Rust tests and clippy are rerun after refactoring.
+precision and property check. Final focused run: 9 passed, zero ignored (4.51 s); clippy and fmt pass.
 The prior full gate reached XLL runtime but Wine could not create its server directory under the
 read-only `/run/user/1000/wine`. Writable temporary Go/lint caches resolved the earlier cache failure.
 The unchanged gate is rerun for this follow-up; its current result is recorded here after completion.
