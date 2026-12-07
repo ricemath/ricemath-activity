@@ -59,7 +59,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D1.12 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: NRTL matrix has exactly four entries for n=2; three/five fail as out, minimum work succeeds and one less fails as work, both widths and zero/interior amounts. |
 | D1.13 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: both regular matrices accept n*n=4 and reject three/five output entries, both widths, zero/interior amounts; equal geometry/delta gives the ideal matrix within rounding error. |
 | D1.14 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: UNIQUAC matrix has exactly n*n entries, short/long out rejected, minimum work succeeds and one less fails, both widths and zero/interior amounts. |
-| D1.15 | partial | `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `independent_callers` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
+| D1.15 | partial | `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `metadata` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
 | D1.16 | yes | yes: `grep -rnE "todo!|unimplemented!|panic!" src/` prints nothing |
 | D1.17 | audited | Distribution source/data inventory and `PROVENANCE.md` reviewed: core parameters enter through Interaction::new, Groups::new and numeric slices; fixtures/data are generated invented cases. No published parameter database identified; this is a source audit, not independent authentication of invented parameters. |
 | D1.18 | audited | Upstream coverage remains unavailable: PROVENANCE.md authorizes no upstream activity-library code. Exclusions remain excess enthalpy/temperature derivatives, liquid-liquid flash, electrolytes, Lyngby UNIFAC, PSRK, gamma-phi, and t^2/1/t^2 interaction terms. Composition derivatives are later implemented additions (D1.11-D1.14), rather than a continuing API exclusion. |
@@ -268,7 +268,7 @@ No fixture factor or base fixture is changed. Route X remains SKIPPED because no
 authorized upstream implementation is available.
 
 Regeneration: `nice -n 10 python3 -I tools/sverif/fresh_points.py --date 2026-12-06`.
-This run used Python 3.11.8, mpmath 1.3.0 and numpy 2.3.5 as recorded in the TSV header;
+This run used Python 3.14.4, mpmath 1.3.0 and numpy 2.3.5 as recorded in the TSV header;
 the earlier environment version statements are historical. No download was needed.
 
 Given each targeted D1/D2 statement, when its probe or audit runs, then it has the
