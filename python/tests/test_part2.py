@@ -7,8 +7,8 @@ from itertools import groupby, islice
 from operator import itemgetter
 from unittest.mock import Mock
 
-import pytest
 import pyrmactivity as activity
+import pytest
 
 from .test_part1 import RESULTS, decode, equal
 

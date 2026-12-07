@@ -33,14 +33,16 @@ class CargoBuildPy(build_py):
         super().run()
         cargo = shutil.which("cargo")
         if cargo is None:
-            raise RuntimeError("cargo is not installed; it is needed to build the C library")
+            message = "cargo is not installed; it is needed to build the C library"
+            raise RuntimeError(message)
         command = [cargo, "build", "--release", "--locked", "-p", "ricemath-activity-capi"]
-        subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 -- fixed arguments, no shell
+        subprocess.run(command, cwd=ROOT, check=True)
         triple = os.environ.get("CARGO_BUILD_TARGET")
         release = ROOT / "target" / triple / "release" if triple else ROOT / "target/release"
         library = release / library_name()
         if not library.is_file():
-            raise RuntimeError(f"cargo did not build {library}")
+            message = f"cargo did not build {library}"
+            raise RuntimeError(message)
         destination = Path(self.build_lib) / "pyrmactivity" / "_lib"
         destination.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library, destination / library.name)

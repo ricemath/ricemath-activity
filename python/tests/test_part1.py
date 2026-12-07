@@ -12,8 +12,8 @@ from itertools import groupby, islice
 from operator import itemgetter
 from pathlib import Path
 
-import pytest
 import pyrmactivity as activity
+import pytest
 from pyrmactivity import _functions, _native
 
 ROOT = Path(__file__).resolve().parents[2]
