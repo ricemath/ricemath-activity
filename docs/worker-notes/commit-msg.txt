@@ -1,0 +1,7 @@
+ACTIVITY-PYTHON-PYO3-PYRMACTIVITY-3: fix post-check findings in wheel test
+
+Narrow the Optional `__file__` and `__spec__` of the pyo3 module with
+asserts (pyright reportArgumentType / reportOptionalMemberAccess), drop
+the redundant str() around as_posix() (refurb FURB123), ruff format.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
