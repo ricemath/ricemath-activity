@@ -4,3 +4,4 @@ Task: SVERIF recheck 3. Read report.md open findings, un-ignore their tests in t
 close passing findings, keep failing ones ignored, set new grade line, rewrite followups.md, run gate.
 - 47 sverif tests pass, 0 ignored; checking R3-1/R3-5 evidence for table rows
 - added ignored failing test F4 interaction_new_rejects_a_dimension_whose_square_overflows
+- F4 confirmed (panic debug+release). Next: report table/findings, followups R4, artifact tests
