@@ -2124,8 +2124,24 @@ fn audit_route_map() -> usize {
     assert_eq!(specs, mapped, "every spec has exactly one map row");
     let fresh_rows = fresh();
     let this = repo_text("tests/sverif.rs");
+    for name in [
+        "fresh_route_s_f64",
+        "fresh_route_s_f32",
+        "fresh_points_f64",
+        "fresh_points_f32",
+    ] {
+        executed_test(&this, "tests/sverif.rs", name);
+    }
+    ROUTE_MAP
+        .iter()
+        .map(|m| audit_map_row(m, &fresh_rows))
+        .sum()
+}
+
+/// Checks one map row against its spec, test file and fixtures; returns the functions checked.
+fn audit_map_row(m: &RouteMap, fresh_rows: &[Fresh]) -> usize {
     let mut checks = 0;
-    for m in &ROUTE_MAP {
+    {
         let spec = repo_text(&format!("spec/{}.yaml", m.spec));
         for route in ["O", "S", "P"] {
             let claim = format!("  - route: {route}\n");
@@ -2199,14 +2215,6 @@ fn audit_route_map() -> usize {
             }
             checks += 1;
         }
-    }
-    for name in [
-        "fresh_route_s_f64",
-        "fresh_route_s_f32",
-        "fresh_points_f64",
-        "fresh_points_f32",
-    ] {
-        executed_test(&this, "tests/sverif.rs", name);
     }
     checks
 }
