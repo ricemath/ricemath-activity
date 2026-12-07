@@ -1256,11 +1256,18 @@ fn recheck_followups_have_r3_scope_and_criteria() {
 
 // D3.2, D3.13, D3.14: van Laar sign rule, signed zero, adjacent x1 values and endpoint limits.
 fn binary_sign_and_endpoint_rules<T: Float>() {
+    use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     let v = T::from_f64;
     let one = v(1.0);
     let above = f64::from_bits(1.0_f64.to_bits() + 1);
     let below = -f64::from_bits(1);
-    for (a12, a21) in [(0.0, 1.0), (1.0, 0.0), (1.0, -1.0), (-1.0, 1.0), (-0.0, 2.0)] {
+    for (a12, a21) in [
+        (0.0, 1.0),
+        (1.0, 0.0),
+        (1.0, -1.0),
+        (-1.0, 1.0),
+        (-0.0, 2.0),
+    ] {
         let (a, b) = (v(a12), v(a21));
         invalid!("a21"; van_laar_ln_gamma(a, b, v(0.5)), van_laar_gibbs_excess(a, b, v(0.5)));
         // The sign rule comes before the x1 check.
@@ -1271,10 +1278,18 @@ fn binary_sign_and_endpoint_rules<T: Float>() {
     }
     let zero = v(0.0);
     for (a, b) in [(zero, v(-0.0)), (v(-0.0), zero)] {
-        assert_eq!(van_laar_ln_gamma(a, b, v(0.5)).unwrap().map(T::to_f64), [0.0; 2]);
+        assert_eq!(
+            van_laar_ln_gamma(a, b, v(0.5)).unwrap().map(T::to_f64),
+            [0.0; 2]
+        );
     }
     // Next representable values outside [0, 1] in the type under test, and inside.
-    let outside = [v(-f64::from(f32::MIN_POSITIVE)), v(1.0 + 1e-7 * 3.0), v(above), v(below)];
+    let outside = [
+        v(-f64::from(f32::MIN_POSITIVE)),
+        v(1.0 + 1e-7 * 3.0),
+        v(above),
+        v(below),
+    ];
     for x in outside {
         if x.to_f64() < 0.0 || x.to_f64() > 1.0 {
             invalid!("x1"; margules_ln_gamma(one, one, x), margules_gibbs_excess(one, one, x),
@@ -1300,7 +1315,6 @@ fn binary_sign_and_endpoint_rules<T: Float>() {
         }
     }
     // Derivative and stability pairs keep the same rules.
-    use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     for x in [zero, one] {
         invalid!("a21"; van_laar_ln_gamma_dx(zero, one, x), van_laar_stability(one, v(-1.0), x));
     }
@@ -1315,7 +1329,10 @@ fn binary_sign_and_endpoint_rules<T: Float>() {
         ] {
             // f64::MAX narrows to infinity in f32, which is an invalid (nonfinite) input.
             assert!(
-                matches!(r, Ok(()) | Err(Error::NoValue { .. } | Error::InvalidInput { .. })),
+                matches!(
+                    r,
+                    Ok(()) | Err(Error::NoValue { .. } | Error::InvalidInput { .. })
+                ),
                 "{r:?}"
             );
         }
@@ -1356,7 +1373,15 @@ fn constructor_boundaries<T: Float>() {
         Groups::new(2, 2, &[r, r], &[r, r], &[0, 0], &[r, r, zero, zero]),
         Groups::new(1, 2, &[r, r], &[r, r], &[0, 0], &nu[..1]));
     // Subnormal geometry, absent subgroup and the largest whole count are valid.
-    Groups::new(1, 1, &[v(f64::from_bits(1))], &[v(1.0e30)], &[0], &[v(1.0)]).unwrap();
+    Groups::new(
+        1,
+        1,
+        &[v(f64::from(f32::from_bits(1)))],
+        &[v(1.0e30)],
+        &[0],
+        &[v(1.0)],
+    )
+    .unwrap();
     Groups::new(2, 2, &[r, r], &[r, r], &[0, 0], &[r, zero, zero, r]).unwrap();
 }
 #[test]
@@ -1368,8 +1393,8 @@ fn constructor_dimensions_indices_and_counts_both_widths() {
 
 // D3.18: the earliest field in signature order wins in derivative and UNIFAC signatures.
 fn paired_invalid_derivative_and_unifac<T: Float>() {
-    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::binary::{margules_ln_gamma_dx, margules_stability, van_laar_stability};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     let v = T::from_f64;
     let nan = v(f64::NAN);
     let (zero, one) = (v(0.0), v(1.0));
@@ -1407,7 +1432,13 @@ fn paired_invalid_derivative_and_unifac_precedence() {
 #[test]
 // Given exactly promoted f32 inputs, when f32 and f64 run, then f32 bits equal the once-rounded f64 value.
 fn f32_outputs_round_once_from_promoted_f64() {
-    let same = |a: f32, b: f64| assert_eq!(a.to_bits(), (b as f32).to_bits(), "{a} vs {b}");
+    let same = |a: f32, b: f64| {
+        assert_eq!(
+            a.to_bits(),
+            <f32 as Float>::from_f64(b).to_bits(),
+            "{a} vs {b}"
+        );
+    };
     let values = [0.1_f32, -0.3, 1.7, 2.9e-3, 1.0e5, 0.7];
     for &a in &values {
         for &b in &values {
@@ -1435,15 +1466,31 @@ fn f32_outputs_round_once_from_promoted_f64() {
     }
     // Narrowing overflow gives NoValue, not infinity.
     assert!(matches!(
-        regular_ln_gamma(&[1.0e3_f32, 1.0e3], &[1.0e10, 0.0], 1.0e-30_f32, &[0.5, 0.5], &mut [0.0; 2]),
+        regular_ln_gamma(
+            &[1.0e3_f32, 1.0e3],
+            &[1.0e10, 0.0],
+            1.0e-30_f32,
+            &[0.5, 0.5],
+            &mut [0.0; 2]
+        ),
         Err(Error::NoValue { .. })
     ));
     assert!(
-        regular_ln_gamma(&[1.0e3, 1.0e3], &[1.0e10, 0.0], 1.0e-30, &[0.5, 0.5], &mut [0.0_f64; 2])
-            .is_ok()
+        regular_ln_gamma(
+            &[1.0e3, 1.0e3],
+            &[1.0e10, 0.0],
+            1.0e-30,
+            &[0.5, 0.5],
+            &mut [0.0_f64; 2]
+        )
+        .is_ok()
     );
     // Regular and Wilson models, once rounded, near cancellation.
-    let (v, d, x) = ([1.3e-4_f32, 2.1e-4], [17000.0_f32, 17000.5], [0.3125_f32, 0.6875]);
+    let (v, d, x) = (
+        [1.3e-4_f32, 2.1e-4],
+        [17000.0_f32, 17000.5],
+        [0.3125_f32, 0.6875],
+    );
     let (v64, d64, x64) = (v.map(f64::from), d.map(f64::from), x.map(f64::from));
     let (mut o32, mut o64) = ([0.0_f32; 2], [0.0_f64; 2]);
     regular_ln_gamma(&v, &d, 317.0_f32, &x, &mut o32).unwrap();
