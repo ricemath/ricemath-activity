@@ -7,9 +7,19 @@
 //! logarithms of the activity coefficients and the excess Gibbs energy `gE / (R t)`. Every
 //! function is generic over the sealed trait [`Float`] and returns a value or an [`Error`].
 //!
-//! Every function is re-exported at the crate root (for example
-//! `ricemath_activity::nrtl_ln_gamma`) and is also reachable by its module path. The shared
-//! parameter types are [`Interaction`] and [`Groups`].
+//! Every model function of release 0.1 is re-exported at the crate root (for example
+//! `ricemath_activity::nrtl_ln_gamma`) and is also reachable by its module path. The
+//! derivative functions (for example `nrtl::nrtl_ln_gamma_dn`) are reachable only by their
+//! module path. The shared parameter types are [`Interaction`] and [`Groups`]. C, WebAssembly,
+//! Go, Python, MATLAB, Perl and Excel bindings exist in the repository as separate, unpublished
+//! packages; this crate is the Rust core. Not included: parameter tables, ideal-vapor
+//! corrections beyond the modified Raoult law, and liquid-liquid equilibrium.
+//!
+//! Citations: the model specs in `spec/` cite their sources with `read: none` and
+//! `locator: missing`; no equation, page or table number is claimed. Shared items
+//! ([`Float`], [`Error`], [`Interaction`], [`Groups`], work-size constants) have no source
+//! text and cite none. Precision: published-coefficient formulas compute in `f64` and round
+//! once to the caller type; shared types and constants are not applicable to rounding.
 //!
 //! All parameters are caller inputs: the crate holds no table of published model or group
 //! parameters. Temperatures are in K; compositions are mole amounts (a function uses

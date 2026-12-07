@@ -110,14 +110,14 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D3.20 | SKIPPED | Reason: dew_requires_composition_convergence_and_propagates_errors checks f32 pressure overflow with f64 success. Fresh once-rounded bit comparisons for all M/A/V calls are not implemented in this compact suite. |
 | D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
 | D4.2 | yes | fresh_gibbs_duhem_with_step_refinement: fresh asymmetric binary compositions dispatched with existing generated parameter cases; central differences at h=1e-3 and h/2, O(h^2) estimate and Richardson residual <2e-7. Only f64 activity differences are taken. |
-| D4.3 | SKIPPED | Reason: fresh_model_scale_and_pure_limits tests exact doubling for seven multicomponent activity models, both widths. Binary, V and derivative scaling remain unchecked here. |
-| D4.4 | SKIPPED | Reason: Fresh permutation checks are omitted from the compact suite; no component, group or interaction-axis permutation coverage is claimed here. |
-| D4.5 | SKIPPED | Reason: fresh_model_scale_and_pure_limits checks present-component activity and Gibbs zero in seven multicomponent models, both widths. Fresh binary pure endpoints remain unchecked here. |
-| D4.6 | SKIPPED | Reason: Fresh ideal-parameter Wilson/NRTL/UNIQUAC checks are omitted from this compact suite; base_fixtures_through_the_dispatcher retains generated ideal cases. |
-| D4.7 | SKIPPED | Reason: regular_equal_delta_entropy_and_inverse_temperature independently checks unequal-volume entropy at equal delta. Fresh equal-volume Flory-Huggins vanishing is not checked here. |
+| D4.3 | yes | fresh_doubling_and_component_permutation_all_models, fresh_unifac_doubling_and_group_permutation, fresh_vle_doubling_and_permutation: doubling of every amount-based Wilson/NRTL/UNIQUAC/regular/Flory-Huggins/UNIFAC/Dortmund activity, gE and derivative-matrix call and of bubble/dew calls, both widths, 32 eps (1024 eps for VLE). Binary models take a fraction, not amounts. |
+| D4.4 | yes | same three tests: asymmetric component permutations (cycle and swaps) on every table axis, UNIFAC component, subgroup and main-group relabelling, VLE component order; scalars preserved, vectors and matrices transformed within 64 eps (1024 eps for VLE), both widths. |
+| D4.5 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: Margules and van Laar at x1=0 give [a12, 0] and at x1=1 give [0, a21], gE zero at both, three asymmetric parameter pairs, both widths, 4 eps. Multicomponent pure limits stay in fresh_model_scale_and_pure_limits. |
+| D4.6 | yes | fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins: Wilson Lambda=1, NRTL tau=0 and UNIQUAC tau=0 with r=q=1 give zero activity logs and zero gE (and a zero NRTL derivative matrix) at fresh amounts including zero amounts, both widths, 8 eps. |
+| D4.7 | yes | fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins: equal volumes make Flory-Huggins equal the regular solution; equal volumes and equal delta make activity logs and gE vanish, both widths, 16 eps. |
 | D4.8 | yes | regular_equal_delta_entropy_and_inverse_temperature: fresh nonnegative activity and inverse-temperature ratio at 317 and 634 K, 32 eps bound. |
-| D4.9 | SKIPPED | Reason: Fresh exact Margules endpoint and exchange identities are omitted from this compact suite; base_fixtures_through_the_dispatcher retains generated endpoints. |
-| D4.10 | SKIPPED | Reason: Fresh both-zero van Laar derivative/stability identities are omitted from this compact suite; no new derivative/stability coverage is claimed. |
+| D4.9 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: Margules dilution at both ends and exchange (swapping parameters and fraction swaps ln gamma and keeps gE), same test for van Laar, both widths, 16 eps. |
+| D4.10 | yes | fresh_binary_endpoints_exchange_and_zero_parameter_identities: zero-parameter Margules and van Laar give zero activity logs and derivatives and stability exactly 1 at six fresh fractions; equal-parameter stability equals 1-2 a x1 x2, both widths. |
 | D4.11 | yes | unifac_unused_subgroup_and_shared_residual: independently subtracts original and Dortmund combinatorial terms; residual agreement and one-main-group residual zero within 64 eps. |
 | D4.12 | yes | vle_fresh_round_trips_means_and_scaling: ideal/nonideal bubble-dew and independent ideal dew-bubble starts at interior and endpoint compositions, both widths; 1024 eps pressure/composition bound. |
 | D4.13 | yes | fresh_azeotrope_closure_and_residuals: closure sum y = 1 and component residuals y_i P - x_i gamma_i psat_i from in-test arithmetic, both widths. |
@@ -327,7 +327,7 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   API/derivative slice contracts D1.10-D1.14/D1.19, independent S D2.14, and the yes
   rows in D3/D4. They do not close the broader finding. Outstanding numerical checks:
   D1.15; D2.10-D2.13; D3.2/D3.3/D3.5/D3.7/D3.8/D3.13-D3.15/D3.18/D3.20;
-  D4.3-D4.7/D4.9/D4.10/D4.13/D4.16-D4.18. Partial binding and provenance
+  D4.13/D4.16-D4.18. Partial binding and provenance
   checks D5.1-D5.5/D5.8-D5.17 and D7.3-D7.5/D7.7 also remain explicit.
 - F2 is closed as a behavior check: vle_nonfinite_inputs_and_callback_outcomes passes
   at both component positions and widths. No successful nonfinite output occurs.
@@ -355,5 +355,22 @@ Base commit: 8435bdb7930a75668236097cd57aab8c14520242. Date: 2026-12-06.
   Workspace SVERIF also passes all 25 (3.16 s); replay_guard passes all seven
   perturbation/acceptance checks (0.46 s), and all 43 core doctests pass.
 - Gate: pending final execution with the requested local temporary/cache folders.
+
+## R3-4: binding version and error coverage (SVERIF-FIX-R3-4-BINDING-CONTRACTS)
+
+Tests only. New tests and the command that runs each:
+
+- `capi/tests/binding_contracts.rs` (`cargo test -p ricemath-activity-capi --test binding_contracts`, 7 passed): `rm_activity_version` equals core `VERSION` and the package version; InvalidInput detail carries the core name and reason; a later success clears code, set, counts, values, field and reason; a null output gives kind NullPointer with the field name `out`; a null detail pointer is accepted; the kind names for 0 to 6 and an unknown kind; eight threads with their own detail structs keep their own code and field (D1.15 for C, D5 error and detail coverage for C).
+- `wasm/tests/named-generic.mjs` (`node wasm/tests/named-generic.mjs target/wasm/activity.wasm`, run by `tools/gate.sh`): 12 input pairs (f64 and f32; success, x1 out of range, NaN, t below zero) give equal result bits and equal status, code, input and reason through the named member, `call` with slots and `call` with an object; the wasm `version` equals the root Cargo.toml version; the run is under five seconds (D1.15 for wasm, D5.8).
+- Go `TestVersionAndModule` and Python `test_contract` already compare their versions to Cargo.toml and were not changed.
+
+Variants with no public trigger, classified by reading the code and not by an unsafe call:
+
+- NotConverged: built only by `dew_pressure` after DEW_STEPS iterations (`src/vle.rs:211`); no fixture input that reaches it through a public binding is known, so C, cgo, ctypes and wasm code 3 stay untriggered here.
+- Panic (code 5): `guard` uses `catch_unwind` (`capi/src/lib.rs:188`); no public input that panics is known, and none was invented.
+- UnknownError (code 6): `Error` is `#[non_exhaustive]` (`src/error.rs:13`) and every current variant has a mapping (`capi/src/lib.rs:164`); the code can only occur after a new core variant is added.
+- NullPointer is reachable in C (tested above); ctypes passes Python objects and builds its own pointers, and wasm boundary codes 4 to 6 come from the same C encoding, so neither has a public null trigger.
+
+D1.15 stays SKIPPED for Perl, Excel, MATLAB and ctypes runtime version equality; the grade stays B.
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
