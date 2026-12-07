@@ -56,10 +56,7 @@ def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
     assert any(n.startswith("pyrmactivity/_native_pyo3.abi3.") for n in names), names
     for file in CTYPES_LAYER:
         assert f"pyrmactivity/{file}" in names, f"wheel has no pyrmactivity/{file}"
-    assert any(
-        n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n
-        for n in names
-    )
+    assert any(n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n for n in names)
     assert "pyrmactivity/_lib/ricemath_activity.h" in names
 
 
