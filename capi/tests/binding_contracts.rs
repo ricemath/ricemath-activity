@@ -32,9 +32,7 @@ fn dirty() -> RmActivityErrorDetail {
 fn margules(x1: f64, detail: &mut RmActivityErrorDetail) -> (i32, [f64; 2]) {
     let mut out = [0.0_f64; 2];
     // SAFETY: out holds two values and detail is one exclusive struct; inputs are plain values.
-    let code = unsafe {
-        rm_activity_margules_ln_gamma(0.7, 1.3, x1, out.as_mut_ptr(), detail)
-    };
+    let code = unsafe { rm_activity_margules_ln_gamma(0.7, 1.3, x1, out.as_mut_ptr(), detail) };
     (code, out)
 }
 
@@ -76,7 +74,10 @@ fn success_after_error_clears_every_detail_field() {
     let want: [f64; 2] = binary::margules_ln_gamma(0.7_f64, 1.3_f64, 0.3_f64).unwrap();
     assert_eq!(out[0].to_bits(), want[0].to_bits());
     assert_eq!(out[1].to_bits(), want[1].to_bits());
-    assert_eq!((d.code, d.set, d.expected, d.found, d.index), (0, 0, 0, 0, 0));
+    assert_eq!(
+        (d.code, d.set, d.expected, d.found, d.index),
+        (0, 0, 0, 0, 0)
+    );
     assert_eq!(d.expected_value.to_bits(), 0);
     assert_eq!(d.found_value.to_bits(), 0);
     assert!(d.field.iter().chain(d.reason.iter()).all(|&c| c == 0));
