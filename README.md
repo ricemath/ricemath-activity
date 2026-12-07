@@ -126,7 +126,7 @@ These are measured fixture errors, not bounds over all inputs; no independent-li
 
 ## C library
 
-The C library provides 18 model functions in f64 and f32, with the bits of the Rust result, and `unifac_work_len`.
+The C library provides 18 model functions in f64 and f32, with the bits of the Rust result, and `unifac_work_len`. It adds no `bubble_pressure` or `dew_pressure`, and no module-qualified derivative functions (such as `nrtl::nrtl_ln_gamma_dn`), which only the Rust crate offers. These bindings are present in the repository, not published; parameters stay caller-owned and no parameter database is included.
 The functions return stateless error codes with optional caller-owned error details; `unsafe` is used only at the C boundary.
 The library is not published; see [docs/c-api.md](docs/c-api.md).
 
