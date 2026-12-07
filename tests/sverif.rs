@@ -671,9 +671,6 @@ fn fresh_route_s_f32() {
 }
 
 fn derivative_contracts<T: Float>() {
-    use ricemath_activity::binary::{
-        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
-    };
     use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
@@ -749,6 +746,13 @@ fn derivative_contracts<T: Float>() {
             }
         }
     }
+    binary_derivative_contracts::<T>();
+}
+
+fn binary_derivative_contracts<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
     let zero = T::from_f64(0.0);
     for fraction in [0.0, 0.3125, 1.0] {
         let x = T::from_f64(fraction);
