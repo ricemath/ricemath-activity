@@ -6,3 +6,4 @@ Resolved the append-only conflict by retaining both follow-up sections verbatim;
 The launcher already cleared the merge index stages, so the optional stage-by-stage comparison could not run. Direct document checks confirm both sections occur once and no conflict markers remain; gate lint checks pass so far.
 Full gate has passed default/no_std Rust tests, documentation, lint and fixture/spec checks; it is continuing through cross-target and binding checks. No further report edits are needed.
 C header/export checks, 229 C smoke checks, and microcontroller builds pass; Go lint reports zero issues. Waiting for the remaining gate tests without changing task scope.
+Go race tests and benchmarks pass; gate cross-builds are still running. Both report additions remain intact, and all work stays within the report and required notes file.
