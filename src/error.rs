@@ -10,8 +10,8 @@ use crate::float::Float;
 
 /// Why a function gave no value.
 ///
-/// Units: not applicable. Source: none (`read: none`, `locator: missing`). Precision: not
-/// applicable. A variant field `name` is an argument name, `reason` fixed text, `steps` a count.
+/// Units: not applicable. Source: none (`read: none`, `locator: missing`).
+/// Precision: not applicable. A variant field `name` is an argument name, `reason` fixed text, `steps` a count.
 ///
 /// # Examples
 ///
