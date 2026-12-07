@@ -623,7 +623,6 @@ fn binary_model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool) -> Vec
         ]
     }
 }
-
 fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
@@ -705,7 +704,6 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
     out.push(g);
     out
 }
-
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
     let bound = k * eps * expected.abs().max(1.0);
     assert!(
@@ -713,7 +711,6 @@ fn close(actual: f64, expected: f64, eps: f64, k: f64) {
         "{actual:e} != {expected:e}; bound {bound:e}"
     );
 }
-
 fn model_bound(id: usize, matrix: bool) -> f64 {
     // Minimum of the activity and Gibbs key bounds; matrix keys use 256 eps.
     if matrix {
@@ -722,7 +719,6 @@ fn model_bound(id: usize, matrix: bool) -> f64 {
         [16.0, 16.0, 128.0, 32.0, 16.0, 16.0, 16.0, 16.0, 16.0][id]
     }
 }
-
 fn invariants<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in 0..9 {
@@ -759,14 +755,12 @@ fn invariants<T: Float>() {
         }
     }
 }
-
 #[test]
 // Given fresh interior/endpoint inputs, when scaled, permuted or idealized, then the model identities hold.
 fn fresh_model_scale_permutation_pure_and_ideal_limits() {
     invariants::<f64>();
     invariants::<f32>();
 }
-
 #[test]
 // Given interior inputs, when independent central differences are refined, then Gibbs-Duhem holds.
 fn fresh_gibbs_duhem_with_step_refinement() {
@@ -788,7 +782,6 @@ fn fresh_gibbs_duhem_with_step_refinement() {
         }
     }
 }
-
 fn matrix_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in [1, 2, 5, 6] {
@@ -848,14 +841,12 @@ fn matrix_properties<T: Float>() {
         }
     }
 }
-
 #[test]
 // Given fresh derivative matrices, when axes and amount scale change, then symmetry and weighted null sums hold.
 fn fresh_amount_derivative_matrix_properties() {
     matrix_properties::<f64>();
     matrix_properties::<f32>();
 }
-
 fn binary_sign_domains<T: Float>(xx: T) {
     use ricemath_activity::binary::{van_laar_ln_gamma_dx, van_laar_stability};
     for (aa, bb) in [(0.0, 0.0), (0.75, 1.25), (-0.75, -1.25)] {
@@ -877,25 +868,9 @@ fn binary_sign_domains<T: Float>(xx: T) {
     }
     for (aa, bb) in [(0.0, 1.0), (1.0, 0.0), (-1.0, 1.0), (1.0, -1.0)] {
         let (aa, bb) = (T::from_f64(aa), T::from_f64(bb));
-        assert!(matches!(
-            van_laar_ln_gamma(aa, bb, xx),
-            Err(Error::InvalidInput { .. })
-        ));
-        assert!(matches!(
-            van_laar_gibbs_excess(aa, bb, xx),
-            Err(Error::InvalidInput { .. })
-        ));
-        assert!(matches!(
-            van_laar_ln_gamma_dx(aa, bb, xx),
-            Err(Error::InvalidInput { .. })
-        ));
-        assert!(matches!(
-            van_laar_stability(aa, bb, xx),
-            Err(Error::InvalidInput { .. })
-        ));
+        invalid!("a21"; van_laar_ln_gamma(aa,bb,xx),van_laar_gibbs_excess(aa,bb,xx),van_laar_ln_gamma_dx(aa,bb,xx),van_laar_stability(aa,bb,xx));
     }
 }
-
 fn binary_properties<T: Float>() {
     use ricemath_activity::binary::{
         margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
@@ -965,21 +940,18 @@ fn binary_properties<T: Float>() {
         invalid!("x1"; margules_ln_gamma(a,b,x),margules_gibbs_excess(a,b,x),van_laar_ln_gamma(a,b,x),van_laar_gibbs_excess(a,b,x),margules_ln_gamma_dx(a,b,x),van_laar_ln_gamma_dx(a,b,x),margules_stability(a,b,x),van_laar_stability(a,b,x));
     }
 }
-
 #[test]
 // Given signed binary parameters and endpoint/interior fractions, when evaluated, then domain and derivative identities hold.
 fn binary_edges_dilution_and_derivative_identities() {
     binary_properties::<f64>();
     binary_properties::<f32>();
 }
-
 fn ideal<T: Float>() -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
     |_, lg| {
         lg.fill(T::from_f64(0.0));
         Ok(())
     }
 }
-
 fn ideal_dew_start<T: Float>(x: [f64; 2]) {
     let eps = T::EPSILON.to_f64();
     // Independent dew-start round trip, rather than only using vapor from bubble.
@@ -1006,13 +978,11 @@ fn ideal_dew_start<T: Float>(x: [f64; 2]) {
         close(vapor[i].to_f64(), x[i], T::EPSILON.to_f64(), 16.0);
     }
 }
-
 fn ideal_vle_scaling<T: Float>(x: [f64; 2], p: T, y: &[T]) {
     let eps = T::EPSILON.to_f64();
     let mut work = conv::<T>(&x);
     let mut liquid = work.clone();
     let mut vapor = work.clone();
-
     close(p.to_f64(), x[0] * 31.0 + x[1] * 83.0, eps, 16.0);
     let harmonic = 1.0 / (x[0] / 31.0 + x[1] / 83.0);
     close(
@@ -1062,7 +1032,6 @@ fn ideal_vle_scaling<T: Float>(x: [f64; 2], p: T, y: &[T]) {
             >= p.to_f64()
     );
 }
-
 fn vle_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
@@ -1126,14 +1095,12 @@ fn vle_properties<T: Float>() {
         ideal_dew_start::<T>(x);
     }
 }
-
 #[test]
 // Given ideal and weakly nonideal mixtures, when solved in both directions, then phase and pressure identities hold.
 fn vle_fresh_round_trips_means_and_scaling() {
     vle_properties::<f64>();
     vle_properties::<f32>();
 }
-
 #[test]
 // Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
 fn dew_requires_composition_convergence_and_propagates_errors() {
@@ -1211,7 +1178,6 @@ fn dew_requires_composition_convergence_and_propagates_errors() {
         .is_finite()
     );
 }
-
 #[test]
 // Given valid/invalid composition boundaries, when models evaluate, then named errors and finite limits result.
 fn composition_domains_and_strong_interaction_edges() {
@@ -1291,7 +1257,6 @@ fn composition_domains_and_strong_interaction_edges() {
     assert_eq!(out[0], 0.0);
     assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
 }
-
 #[test]
 // Given equal solubility parameters, when volumes and temperature change, then energy vanishes and entropy remains.
 fn regular_equal_delta_entropy_and_inverse_temperature() {
@@ -1316,7 +1281,6 @@ fn regular_equal_delta_entropy_and_inverse_temperature() {
         close(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
     }
 }
-
 #[test]
 // Given unused subgroups and common residual inputs, when combinatorial parts are removed, then UNIFAC residuals agree.
 fn unifac_unused_subgroup_and_shared_residual() {
@@ -1372,7 +1336,6 @@ fn unifac_unused_subgroup_and_shared_residual() {
         }
     }
 }
-
 #[test]
 // Given exactly promoted f32 inputs near cancellation, when evaluated, then every model rounds the f64 result once.
 fn model_f32_rounds_once_near_zero() {
@@ -1388,5 +1351,47 @@ fn model_f32_rounds_once_near_zero() {
                 assert_eq!(a.to_bits(), f32::from_f64(b).to_bits(), "model {id}");
             }
         }
+    }
+}
+#[test]
+// Given multiple bad arguments, when checked, then the earliest field wins before arithmetic.
+fn paired_invalid_arguments_preserve_signature_order() {
+    let tau = Interaction::<f64>::new(2, &[], &[], &[], &[]).unwrap();
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    invalid!("t"; wilson_ln_gamma(&tau,0.0,&[],&mut [],&mut []),wilson_gibbs_excess(&tau,0.0,&[]));
+    invalid!("alpha"; nrtl_ln_gamma(&tau,&[],0.0,&[],&mut [],&mut []),nrtl_gibbs_excess(&tau,&[],0.0,&[]));
+    invalid!("r"; uniquac_ln_gamma(&[],&[],&tau,0.0,&[],&mut [],&mut []),uniquac_gibbs_excess(&[],&[],&tau,0.0,&[]));
+    invalid!("v"; regular_ln_gamma(&[],&[],0.0,&[],&mut []),regular_gibbs_excess(&[],&[],0.0,&[]),regular_flory_huggins_ln_gamma(&[],&[],0.0,&[],&mut []),regular_flory_huggins_gibbs_excess(&[],&[],0.0,&[]));
+    invalid!("psat"; bubble_pressure(&[],&[],ideal(),&mut out),dew_pressure(&[],&[],ideal(),&mut [],&mut out));
+    invalid!("a"; Interaction::new(2,&[1.0],&[1.0],&[],&[]));
+    invalid!("r"; Groups::new(2,2,&[0.0],&[],&[],&[]));
+    invalid!("x"; wilson_ln_gamma(&tau,317.0,&[-1.0,2.0],&mut [],&mut out));
+    invalid!("work"; wilson_ln_gamma(&tau,317.0,&[1.0,2.0],&mut [],&mut []));
+    invalid!("out"; wilson_ln_gamma(&tau,317.0,&[1.0,2.0],&mut work,&mut []));
+}
+#[test]
+// Given invalid positive/nonnegative domains, when evaluated, then each field is named.
+fn zero_negative_geometry_and_nonnegative_domains() {
+    let tau = Interaction::<f64>::new(2, &[], &[], &[], &[]).unwrap();
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    for i in 0..2 {
+        for bad in [-0.0, -1.0] {
+            let mut geometry = [1.0, 2.0];
+            geometry[i] = bad;
+            invalid!("r"; uniquac_ln_gamma(&geometry,&[1.0,2.0],&tau,317.0,&[1.0,2.0],&mut work,&mut out));
+            invalid!("q"; uniquac_ln_gamma(&[1.0,2.0],&geometry,&tau,317.0,&[1.0,2.0],&mut work,&mut out));
+            invalid!("v"; regular_ln_gamma(&geometry,&[0.0,0.0],317.0,&[1.0,2.0],&mut out));
+            invalid!("psat"; bubble_pressure(&geometry,&[1.0,2.0],ideal(),&mut out));
+        }
+        let mut delta = [0.0, 0.0];
+        delta[i] = -1.0;
+        invalid!("delta"; regular_ln_gamma(&[1.0,2.0],&delta,317.0,&[1.0,2.0],&mut out));
+    }
+    for i in 0..4 {
+        let mut alpha = [0.0; 4];
+        alpha[i] = -1.0;
+        invalid!("alpha"; nrtl_ln_gamma(&tau,&alpha,317.0,&[1.0,2.0],&mut work,&mut out));
     }
 }
