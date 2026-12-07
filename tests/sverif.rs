@@ -534,6 +534,7 @@ fn nonfinite_binary_inputs<T: Float>() {
 }
 
 #[test]
+// Given one nonfinite input, when each model is called, then its argument name is returned.
 fn every_model_rejects_each_nonfinite_input_position() {
     nonfinite_group_inputs::<f64>();
     nonfinite_group_inputs::<f32>();
@@ -582,6 +583,7 @@ fn nonfinite_constructors<T: Float>() {
 }
 
 #[test]
+// Given one nonfinite field entry, when constructed, then the field name is returned.
 fn constructors_reject_each_nonfinite_field_position() {
     nonfinite_constructors::<f64>();
     nonfinite_constructors::<f32>();
@@ -649,7 +651,8 @@ fn nonfinite_vle<T: Float>() {
 }
 
 #[test]
-fn vle_nonfinite_inputs_and_callback_results_follow_their_contracts() {
+// Given nonfinite inputs/results, when VLE runs, then named errors or the recorded F2 outcomes occur.
+fn vle_nonfinite_inputs_and_callback_outcomes() {
     nonfinite_vle::<f64>();
     nonfinite_vle::<f32>();
 }
@@ -661,6 +664,7 @@ fn gibbs_identity<T: Float>() {
     for row in rows.iter().filter(|r| r.key.ends_with("_gibbs_excess")) {
         // Only interior compositions; binary rows carry x1 rather than mole amounts.
         assert!(row.x.iter().all(|&x| x > 0.0));
+        if row.x.len() == 1 { assert!(row.x[0] < 1.0); }
         let activity = row.key.replace("gibbs_excess", "ln_gamma");
         let x = conv::<T>(&row.x);
         let t = T::from_f64(row.t);
@@ -695,6 +699,7 @@ fn gibbs_identity<T: Float>() {
 }
 
 #[test]
+// Given interior inputs, when both model functions run, then their weighted Gibbs identity holds.
 fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f64>();
     gibbs_identity::<f32>();
