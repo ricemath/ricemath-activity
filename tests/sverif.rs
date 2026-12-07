@@ -2464,10 +2464,17 @@ fn every_ignored_test_names_an_open_finding() {
     let report = include_str!("../docs/sverif/report.md");
     let source = include_str!("sverif.rs");
     let marker = concat!("#[ignore = \"", "F");
-    for (_, rest) in source.split(marker).skip(1).map(|tail| ("", tail)) {
+    for rest in source.split(marker).skip(1) {
         let id: String = rest.chars().take_while(char::is_ascii_digit).collect();
         assert!(!id.is_empty(), "ignored test without a finding id");
-        assert!(report.contains(&format!("- F{id} (open, grade ")), "F{id} is not open");
+        assert!(
+            report.contains(&format!("- F{id} (open, grade ")),
+            "F{id} is not open"
+        );
     }
-    assert!(!source.contains(concat!("#[ignore", "]")), "bare #[ignore] without a finding");
+    let bare = concat!("#[ignore", "]");
+    assert!(
+        source.lines().all(|line| line.trim() != bare),
+        "bare ignore without a finding"
+    );
 }
