@@ -19,9 +19,13 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 ## Findings
 
+- R2-1 execution: 18 SVERIF tests pass in standard and no_std modes (final-source gate executions: 4.63 s and 2.61 s). The test addition is 401 lines shorter than the rejected attempt. The full gate passes all checks before the Wine-backed XLL replay, then exits 1: wineserver cannot create its directory under read-only /run/user/1000. Writable temporary cache/runtime directories and a short checkout alias do not resolve this Wine restriction. No GATE GREEN is claimed; repository gate configuration is unchanged.
+
+- R2-1 now adds nine compact edge/property tests using the existing dispatcher. To meet the 400-line budget, duplicate setup and several broader checks were removed; their table rows explicitly remain SKIPPED. Production code, fixtures and gate configuration are unchanged.
+
 - F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
   the Gibbs identity test, and the binding/doc audits below. Other SKIPPED statements retain their original
-  status except where the R2-2 evidence below supersedes it. Broader edge/property or upstream verification is not inferred.
+  status except where the R2-1 and R2-2 evidence below supersedes it. Broader edge/property or upstream verification is not inferred.
 - F2 (callback exception): with otherwise finite two-component inputs, bubble pressure accepts a callback
   logarithm of negative infinity at either position; dew pressure accepts positive infinity at either position.
   Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite
@@ -84,43 +88,43 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.14 | yes | `tools/sverif/fresh_points.py::checked_route_s` recomputes independent S at 250 digits for all 120 fresh inputs and rejects O/S discrepancies before rounding: 1e-40*scale for M, 1e-30*scale for V inverse round trips. `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` replay all 230 S values; see follow-up below. |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | partial | Caller inputs: every_model_rejects_each_nonfinite_input_position, constructors_reject_each_nonfinite_field_position, vle_nonfinite_inputs_and_callback_outcomes (both widths); callback exceptions F2 |
-| D3.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D3.2 | SKIPPED | zero_negative_geometry_and_nonnegative_domains and composition_domains_and_strong_interaction_edges cover t/x/r/q/v/psat/delta/alpha domains. Fresh binary sign-domain coverage is omitted to meet the line budget; base fixture replay remains. |
+| D3.3 | SKIPPED | composition_domains_and_strong_interaction_edges checks overflowing f64 sums. A signed-zero/subnormal/MAX matrix for every scalar and constructor field is not implemented. |
+| D3.4 | yes | composition_domains_and_strong_interaction_edges: empty/zero/negative/overflowing sums and n=1 Wilson; fresh_model_scale_and_pure_limits: unnormalized amounts in seven multicomponent models, both widths. |
+| D3.5 | SKIPPED | fresh_model_scale_and_pure_limits checks finite pure/zero-fraction activity and Gibbs in seven multicomponent models, both widths. Fresh binary and derivative endpoint limits and independent O limits remain unchecked. |
 | D3.6 | yes | yes (partial): short composition gives InvalidInput; work and out lengths covered by the base fixture error rows replayed in base_fixtures_through_the_dispatcher |
 | D3.7 | partial | All four coefficient tables, every position, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; other constructor boundaries remain unchecked here |
 | D3.8 | partial | All r/q/nu positions, NaN/+infinity/-infinity in constructors_reject_each_nonfinite_field_position; integer/index/count boundaries remain unchecked here |
-| D3.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.12 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.14 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.15 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.16 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.17 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.19 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D3.20 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D3.9 | yes | composition_domains_and_strong_interaction_edges: tau=4,6, alpha=0 and positive asymmetric alpha; activity and Gibbs succeed. base_fixtures_through_the_dispatcher supplies route O evidence. |
+| D3.10 | yes | composition_domains_and_strong_interaction_edges: ln Lambda=-6,-4 succeeds; 1000 overflows with interior and zero amount; activity and Gibbs return NoValue. |
+| D3.11 | yes | composition_domains_and_strong_interaction_edges: r=20 against 1 at zero/interior fractions, activity/Gibbs finite or NoValue on exponential overflow; base_fixtures_through_the_dispatcher checks O bounds. |
+| D3.12 | yes | unifac_unused_subgroup_and_shared_residual: unused third subgroup, one/two main groups, a/b/f inputs at two temperatures, independent combinatorial subtraction. |
+| D3.13 | SKIPPED | Fresh binary sign-rule boundaries are not checked by this compact suite; base_fixtures_through_the_dispatcher retains generated binary edge/error rows. |
+| D3.14 | SKIPPED | regular_equal_delta_entropy_and_inverse_temperature checks equal delta and unequal volumes; adjacent representable binary fractions outside [0,1] are not checked here. |
+| D3.15 | SKIPPED | vle_fresh_round_trips_means_and_scaling covers exact zero fractions; dew_requires_composition_convergence_and_propagates_errors covers f32 pressure overflow with f64 success. A fresh azeotropic case is not yet checked. |
+| D3.16 | yes | dew_requires_composition_convergence_and_propagates_errors: pressure stays constant while liquid fractions alternate; requires all 200 callbacks and NotConverged{steps:200}. Convergent cases: vle_fresh_round_trips_means_and_scaling. |
+| D3.17 | yes | composition_domains_and_strong_interaction_edges reaches named InvalidInput and NoValue; dew_requires_composition_convergence_and_propagates_errors reaches NotConverged with actual callback count equal to DEW_STEPS. |
+| D3.18 | SKIPPED | paired_invalid_arguments_preserve_signature_order tests first-invalid precedence for activity/Gibbs, VLE and constructors plus x/work/out order. Paired-invalid cases for all derivative and UNIFAC signatures remain unchecked. |
+| D3.19 | yes | dew_requires_composition_convergence_and_propagates_errors propagates all three callback Error variants unchanged through bubble/dew; vle_nonfinite_inputs_and_callback_outcomes checks both widths and all nonfinite callback positions, including finite-output exceptions F2. |
+| D3.20 | SKIPPED | dew_requires_composition_convergence_and_propagates_errors checks f32 pressure overflow with f64 success. Fresh once-rounded bit comparisons for all M/A/V calls are not implemented in this compact suite. |
 | D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
-| D4.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.8 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.12 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.14 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.15 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.16 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.17 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D4.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D4.2 | yes | fresh_gibbs_duhem_with_step_refinement: fresh asymmetric binary compositions dispatched with existing generated parameter cases; central differences at h=1e-3 and h/2, O(h^2) estimate and Richardson residual <2e-7. Only f64 activity differences are taken. |
+| D4.3 | SKIPPED | fresh_model_scale_and_pure_limits tests exact doubling for seven multicomponent activity models, both widths. Binary, V and derivative scaling remain unchecked here. |
+| D4.4 | SKIPPED | Fresh permutation checks are omitted from the compact suite; no component, group or interaction-axis permutation coverage is claimed here. |
+| D4.5 | SKIPPED | fresh_model_scale_and_pure_limits checks present-component activity and Gibbs zero in seven multicomponent models, both widths. Fresh binary pure endpoints remain unchecked here. |
+| D4.6 | SKIPPED | Fresh ideal-parameter Wilson/NRTL/UNIQUAC checks are omitted from this compact suite; base_fixtures_through_the_dispatcher retains generated ideal cases. |
+| D4.7 | SKIPPED | regular_equal_delta_entropy_and_inverse_temperature independently checks unequal-volume entropy at equal delta. Fresh equal-volume Flory-Huggins vanishing is not checked here. |
+| D4.8 | yes | regular_equal_delta_entropy_and_inverse_temperature: fresh nonnegative activity and inverse-temperature ratio at 317 and 634 K, 32 eps bound. |
+| D4.9 | SKIPPED | Fresh exact Margules endpoint and exchange identities are omitted from this compact suite; base_fixtures_through_the_dispatcher retains generated endpoints. |
+| D4.10 | SKIPPED | Fresh both-zero van Laar derivative/stability identities are omitted from this compact suite; no new derivative/stability coverage is claimed. |
+| D4.11 | yes | unifac_unused_subgroup_and_shared_residual: independently subtracts original and Dortmund combinatorial terms; residual agreement and one-main-group residual zero within 64 eps. |
+| D4.12 | yes | vle_fresh_round_trips_means_and_scaling: ideal/nonideal bubble-dew and independent ideal dew-bubble starts at interior and endpoint compositions, both widths; 1024 eps pressure/composition bound. |
+| D4.13 | SKIPPED | vle_fresh_round_trips_means_and_scaling checks nonnegative normalized phases and exact zeros, both widths. Independent component equilibrium residuals are not checked in this compact suite. |
+| D4.14 | yes | vle_fresh_round_trips_means_and_scaling: independent arithmetic/harmonic ideal pressure identities and pressure range, fresh interior/endpoints, both widths. |
+| D4.15 | yes | vle_fresh_round_trips_means_and_scaling: ideal psat monotonicity and common scaling for both pressures, bubble fraction preservation, both widths. |
+| D4.16 | SKIPPED | Fresh NRTL/UNIQUAC derivative matrix properties are omitted from this compact suite; existing module tests remain in the gate. |
+| D4.17 | SKIPPED | Fresh regular/Flory-Huggins derivative matrix properties are omitted from this compact suite; existing module tests remain in the gate. |
+| D4.18 | SKIPPED | Fresh binary derivative/stability identities and finite differences are omitted from this compact suite; existing binary module tests remain in the gate. |
 | D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.3 | partial | capi/tests/smoke.c holds 11 offsetof/sizeof/_Static_assert layout probes; cargo test -p ricemath-activity-capi: 19, 7 and 2 passed, 0 failed. Running smoke.c as a program was not done in this row; the gate step C library C99 smoke test does it |

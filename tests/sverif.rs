@@ -609,6 +609,393 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
+fn close(actual: f64, expected: f64, eps: f64, k: f64) {
+    let bound = k * eps * expected.abs().max(1.0);
+    assert!(
+        (actual - expected).abs() <= bound,
+        "{actual:e} != {expected:e}; bound {bound:e}"
+    );
+}
+fn activity_rows() -> impl Iterator<Item = Fresh> {
+    fresh()
+        .into_iter()
+        .filter(|r| r.i == 0 && r.key.ends_with("_ln_gamma"))
+}
+// Use the existing dispatcher and generated parameter cases; only amounts are fresh.
+fn model_properties<T: Float>() {
+    let cases = common::cases();
+    for r in activity_rows() {
+        let c = &cases[&r.case];
+        let x = conv::<T>(&r.x);
+        let t = T::from_f64(r.t);
+        let k = if T::MANTISSA_DIGITS == 53 {
+            r.k64
+        } else {
+            r.k32
+        };
+        let y = eval(&r.key, c, t, &x).unwrap();
+        assert!(y.iter().all(|v| v.to_f64().is_finite()));
+        if r.key.starts_with("margules") || r.key.starts_with("van_laar") {
+            continue;
+        }
+        let scaled: Vec<T> = x.iter().map(|v| T::from_f64(2.0 * v.to_f64())).collect();
+        assert_eq!(y, eval(&r.key, c, t, &scaled).unwrap(), "{}", r.key);
+        for present in 0..x.len() {
+            let mut pure = vec![T::from_f64(0.0); x.len()];
+            pure[present] = T::from_f64(1.0);
+            let limits = eval(&r.key, c, t, &pure).unwrap();
+            assert!(limits.iter().all(|v| v.to_f64().is_finite()));
+            close(limits[present].to_f64(), 0.0, T::EPSILON.to_f64(), k);
+            let g = eval(&r.key.replace("ln_gamma", "gibbs_excess"), c, t, &pure).unwrap();
+            close(g[0].to_f64(), 0.0, T::EPSILON.to_f64(), k);
+        }
+    }
+}
+#[test]
+// Given fresh amounts, when doubled or made pure, then scale and pure-component identities hold.
+fn fresh_model_scale_and_pure_limits() {
+    model_properties::<f64>();
+    model_properties::<f32>();
+}
+#[test]
+// Given fresh interior amounts, when independent differences are refined, then Gibbs-Duhem holds.
+fn fresh_gibbs_duhem_with_step_refinement() {
+    let cases = common::cases();
+    for r in activity_rows() {
+        let c = &cases[&r.case];
+        let binary = r.key.starts_with("margules") || r.key.starts_with("van_laar");
+        if !binary && r.x.len() != 2 {
+            continue;
+        }
+        let x = [0.34375, 0.65625];
+        let residual = |h: f64| {
+            let mut p = x.to_vec();
+            let mut m = x.to_vec();
+            p[0] += h;
+            p[1] -= h;
+            m[0] -= h;
+            m[1] += h;
+            if binary {
+                p.truncate(1);
+                m.truncate(1);
+            }
+            let plus = eval::<f64>(&r.key, c, r.t, &p).unwrap();
+            let minus = eval::<f64>(&r.key, c, r.t, &m).unwrap();
+            x.iter()
+                .zip(plus.iter().zip(minus))
+                .map(|(x, (p, m))| x * (p - m) / (2.0 * h))
+                .sum::<f64>()
+        };
+        let (coarse, fine) = (residual(0.001), residual(0.0005));
+        let truncation = (coarse - fine).abs() / 3.0;
+        assert!(fine.abs() <= 1.1 * truncation + 2e-8, "{}", r.key);
+        assert!(((4.0 * fine - coarse) / 3.0).abs() < 2e-7, "{}", r.key);
+    }
+}
+fn constant<T: Float>(value: T) -> impl FnMut(&[T], &mut [T]) -> Result<(), Error> {
+    move |_, lg| {
+        lg.fill(value);
+        Ok(())
+    }
+}
+fn pressure<T: Float>(psat: &[T], x: &[T], nonideal: bool, dew: bool) -> Vec<T> {
+    let callback = |xx: &[T], lg: &mut [T]| {
+        let fraction = T::from_f64(xx[0].to_f64() / (xx[0].to_f64() + xx[1].to_f64()));
+        let a = T::from_f64(if nonideal { 0.25 } else { 0.0 });
+        let b = T::from_f64(if nonideal { 0.375 } else { 0.0 });
+        lg.copy_from_slice(&margules_ln_gamma(a, b, fraction)?);
+        Ok(())
+    };
+    let mut out = x.to_vec();
+    let p = if dew {
+        dew_pressure(psat, x, callback, &mut x.to_vec(), &mut out)
+    } else {
+        bubble_pressure(psat, x, callback, &mut out)
+    }
+    .unwrap();
+    out.insert(0, p);
+    out
+}
+fn vle_properties<T: Float>() {
+    let eps = T::EPSILON.to_f64();
+    for x in [[0.21875, 0.78125], [0.5625, 0.4375], [0.0, 1.0], [1.0, 0.0]] {
+        let amounts = conv::<T>(&x);
+        let psat = conv::<T>(&[31.0, 83.0]);
+        for nonideal in [false, true] {
+            let bubble = pressure(&psat, &amounts, nonideal, false);
+            let dew = pressure(&psat, &bubble[1..], nonideal, true);
+            close(dew[0].to_f64(), bubble[0].to_f64(), eps, 1024.0);
+            for i in 0..2 {
+                close(dew[i + 1].to_f64(), x[i], eps, 1024.0);
+                if x[i] == 0.0 {
+                    assert_eq!(bubble[i + 1].to_f64(), 0.0);
+                    assert_eq!(dew[i + 1].to_f64(), 0.0);
+                }
+            }
+            for phase in [&bubble[1..], &dew[1..]] {
+                assert!(phase.iter().all(|v| v.to_f64() >= 0.0));
+                close(phase.iter().map(|v| v.to_f64()).sum(), 1.0, eps, 16.0);
+            }
+        }
+        for dew in [false, true] {
+            let base = pressure(&psat, &amounts, false, dew);
+            let mean = if dew {
+                1.0 / (x[0] / 31.0 + x[1] / 83.0)
+            } else {
+                x[0] * 31.0 + x[1] * 83.0
+            };
+            close(base[0].to_f64(), mean, eps, if dew { 1024.0 } else { 16.0 });
+            let other = pressure(&psat, &base[1..], false, !dew);
+            close(other[0].to_f64(), base[0].to_f64(), eps, 1024.0);
+            for i in 0..2 {
+                close(other[i + 1].to_f64(), x[i], eps, 1024.0);
+            }
+            let scaled = pressure(&conv::<T>(&[62.0, 166.0]), &amounts, false, dew);
+            close(scaled[0].to_f64(), 2.0 * base[0].to_f64(), eps, 16.0);
+            for i in 1..3 {
+                close(scaled[i].to_f64(), base[i].to_f64(), eps, 16.0);
+            }
+            assert!((31.0..=83.0).contains(&base[0].to_f64()));
+            assert!(pressure(&conv::<T>(&[32.0, 83.0]), &amounts, false, dew)[0] >= base[0]);
+        }
+    }
+}
+#[test]
+// Given ideal/nonideal mixtures, when solved both ways, then phase, mean and scaling identities hold.
+fn vle_fresh_round_trips_means_and_scaling() {
+    vle_properties::<f64>();
+    vle_properties::<f32>();
+}
+fn overflow<T: Float>() -> Result<T, Error> {
+    let psat = [T::from_f64(f64::from(f32::MAX)); 2];
+    let amounts = conv::<T>(&[0.3, 0.7]);
+    bubble_pressure(
+        &psat,
+        &amounts,
+        constant(T::from_f64(1.0)),
+        &mut [T::from_f64(0.0); 2],
+    )
+}
+#[test]
+// Given constant pressure but alternating liquid compositions, when dew iterates, then it exhausts exactly DEW_STEPS.
+fn dew_requires_composition_convergence_and_propagates_errors() {
+    use ricemath_activity::vle::DEW_STEPS;
+    let mut calls = 0;
+    let mut out = [0.0; 2];
+    let mut work = out;
+    let result = dew_pressure(
+        &[1.0, 1.0],
+        &[0.5, 0.5],
+        |_, lg| {
+            calls += 1;
+            lg.copy_from_slice(&[0.25, 0.75].map(|x| libm::log(0.5 / x)));
+            if calls % 2 == 0 {
+                lg.reverse();
+            }
+            Ok(())
+        },
+        &mut work,
+        &mut out,
+    );
+    assert_eq!(result, Err(Error::NotConverged { steps: DEW_STEPS }));
+    assert_eq!(calls, DEW_STEPS);
+    for error in [
+        Error::InvalidInput {
+            name: "callback",
+            reason: "test",
+        },
+        Error::NoValue { reason: "callback" },
+        Error::NotConverged { steps: 7 },
+    ] {
+        assert_eq!(
+            bubble_pressure(&[31.0, 83.0], &[0.3, 0.7], |_, _| Err(error), &mut out),
+            Err(error)
+        );
+        assert_eq!(
+            dew_pressure(
+                &[31.0, 83.0],
+                &[0.3, 0.7],
+                |_, _| Err(error),
+                &mut work,
+                &mut out
+            ),
+            Err(error)
+        );
+    }
+    assert!(matches!(overflow::<f32>(), Err(Error::NoValue { .. })));
+    assert!(overflow::<f64>().unwrap().is_finite());
+}
+#[test]
+// Given valid/invalid composition boundaries, when models evaluate, then named errors and finite limits result.
+fn composition_domains_and_strong_interaction_edges() {
+    let cases = common::cases();
+    for row in activity_rows().filter(|r| r.x.len() > 1) {
+        let c = &cases[&row.case];
+        let n = row.x.len();
+        for x in [Vec::new(), vec![0.0; n], vec![-0.1; n], vec![f64::MAX; n]] {
+            invalid_named(eval::<f64>(&row.key, c, row.t, &x), "x", &row.key);
+        }
+        for t in [-0.0, -1.0] {
+            invalid_named(eval::<f64>(&row.key, c, t, &row.x), "t", &row.key);
+        }
+    }
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    let strong = [0.0_f64, 4.0, 6.0, 0.0];
+    let tau = Interaction::new(2, &strong, &[], &[], &[]).unwrap();
+    for alpha in [[0.0; 4], [0.0, 0.3, 0.2, 0.0]] {
+        nrtl_ln_gamma(&tau, &alpha, 317.0, &[0.3125, 0.6875], &mut work, &mut out).unwrap();
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(
+            nrtl_gibbs_excess(&tau, &alpha, 317.0, &[0.3125, 0.6875])
+                .unwrap()
+                .is_finite()
+        );
+    }
+    for a in [[0.0, -6.0, -4.0, 0.0], [0.0, 1000.0, 1000.0, 0.0]] {
+        let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
+        for x in [[0.0, 1.0], [0.3125, 0.6875]] {
+            for result in [
+                wilson_ln_gamma(&interaction, 317.0, &x, &mut work, &mut out),
+                uniquac_ln_gamma(
+                    &[20.0, 1.0],
+                    &[1.3, 0.9],
+                    &interaction,
+                    317.0,
+                    &x,
+                    &mut work,
+                    &mut out,
+                ),
+                wilson_gibbs_excess(&interaction, 317.0, &x).map(|g| assert!(g.is_finite())),
+                uniquac_gibbs_excess(&[20.0, 1.0], &[1.3, 0.9], &interaction, 317.0, &x)
+                    .map(|g| assert!(g.is_finite())),
+            ] {
+                if a[1] > 0.0 {
+                    assert!(matches!(result, Err(Error::NoValue { .. })));
+                } else {
+                    result.unwrap();
+                }
+            }
+        }
+    }
+    let single = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
+    assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
+}
+#[test]
+// Given equal solubility parameters, when volumes and temperature change, then energy vanishes and entropy remains.
+fn regular_equal_delta_entropy_and_inverse_temperature() {
+    let x = [0.3125, 0.6875];
+    let v = [0.00013, 0.00021];
+    let mut out = [0.0; 2];
+    let mut hot = out;
+    regular_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
+    for value in out {
+        close(value, 0.0, f64::EPSILON, 32.0);
+    }
+    regular_flory_huggins_ln_gamma(&v, &[17000.0; 2], 317.0, &x, &mut out).unwrap();
+    let mean = x[0] * v[0] + x[1] * v[1];
+    for i in 0..2 {
+        let ratio = v[i] / mean;
+        close(out[i], (libm::log(ratio) + 1.0) - ratio, f64::EPSILON, 64.0);
+    }
+    regular_ln_gamma(&v, &[14300.0, 18700.0], 317.0, &x, &mut out).unwrap();
+    regular_ln_gamma(&v, &[14300.0, 18700.0], 634.0, &x, &mut hot).unwrap();
+    for i in 0..2 {
+        assert!(out[i] >= 0.0);
+        close(out[i], 2.0 * hot[i], f64::EPSILON, 32.0);
+    }
+}
+#[test]
+// Given unused subgroups and common residual inputs, when combinatorial parts are removed, then UNIFAC residuals agree.
+fn unifac_unused_subgroup_and_shared_residual() {
+    let (r, q, nu) = (
+        [1.17, 2.31, 1.4],
+        [0.93, 1.71, 0.8],
+        [1.0, 0.0, 0.0, 0.0, 2.0, 0.0],
+    );
+    let x = [0.3125, 0.6875];
+    for main in [[0, 1, 1], [0, 0, 0]] {
+        let m = if main[1] == 0 { 1 } else { 2 };
+        let table = |v: &'static [f64]| if m == 1 { &[][..] } else { v };
+        let psi = Interaction::new(
+            m,
+            table(&[0.0, 0.37, -0.21, 0.0]),
+            table(&[0.0, 31.0, -17.0, 0.0]),
+            &[],
+            table(&[0.0, 0.0002, -0.0001, 0.0]),
+        )
+        .unwrap();
+        let groups = Groups::new(2, m, &r, &q, &main, &nu).unwrap();
+        for t in [283.0, 347.0] {
+            let mut original = [0.0; 2];
+            let mut dortmund = original;
+            let mut work = [0.0; 64];
+            unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut original).unwrap();
+            unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut dortmund).unwrap();
+            let ri = [r[0], 2.0 * r[1]];
+            let qi = [q[0], 2.0 * q[1]];
+            let rm = x[0] * ri[0] + x[1] * ri[1];
+            let qm = x[0] * qi[0] + x[1] * qi[1];
+            let powers = ri.map(|v| libm::pow(v, 0.75));
+            let pm = x[0] * powers[0] + x[1] * powers[1];
+            for i in 0..2 {
+                let v = ri[i] / rm;
+                let f = qi[i] / qm;
+                let w = powers[i] / pm;
+                let surface = 5.0 * qi[i] * ((1.0 - v / f) + libm::log(v / f));
+                let co = ((1.0 - v) + libm::log(v)) - surface;
+                let cd = ((1.0 - w) + libm::log(w)) - surface;
+                close(original[i] - co, dortmund[i] - cd, f64::EPSILON, 64.0);
+                if m == 1 {
+                    close(original[i] - co, 0.0, f64::EPSILON, 64.0);
+                }
+            }
+        }
+    }
+}
+#[test]
+// Given multiple bad arguments, when checked, then the earliest field wins before arithmetic.
+fn paired_invalid_arguments_preserve_signature_order() {
+    let tau = Interaction::<f64>::new(2, &[], &[], &[], &[]).unwrap();
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    invalid!("t"; wilson_ln_gamma(&tau,0.0,&[],&mut [],&mut []),wilson_gibbs_excess(&tau,0.0,&[]));
+    invalid!("alpha"; nrtl_ln_gamma(&tau,&[],0.0,&[],&mut [],&mut []),nrtl_gibbs_excess(&tau,&[],0.0,&[]));
+    invalid!("r"; uniquac_ln_gamma(&[],&[],&tau,0.0,&[],&mut [],&mut []),uniquac_gibbs_excess(&[],&[],&tau,0.0,&[]));
+    invalid!("v"; regular_ln_gamma(&[],&[],0.0,&[],&mut []),regular_gibbs_excess(&[],&[],0.0,&[]),regular_flory_huggins_ln_gamma(&[],&[],0.0,&[],&mut []),regular_flory_huggins_gibbs_excess(&[],&[],0.0,&[]));
+    invalid!("psat"; bubble_pressure(&[],&[],constant(0.0),&mut out),dew_pressure(&[],&[],constant(0.0),&mut [],&mut out));
+    invalid!("a"; Interaction::new(2,&[1.0],&[1.0],&[],&[]));
+    invalid!("r"; Groups::new(2,2,&[0.0],&[],&[],&[]));
+    invalid!("x"; wilson_ln_gamma(&tau,317.0,&[-1.0,2.0],&mut [],&mut out));
+    invalid!("work"; wilson_ln_gamma(&tau,317.0,&[1.0,2.0],&mut [],&mut []));
+    invalid!("out"; wilson_ln_gamma(&tau,317.0,&[1.0,2.0],&mut work,&mut []));
+}
+#[test]
+// Given invalid positive/nonnegative domains, when evaluated, then each field is named.
+fn zero_negative_geometry_and_nonnegative_domains() {
+    let tau = Interaction::<f64>::new(2, &[], &[], &[], &[]).unwrap();
+    let mut out = [0.0; 2];
+    let mut work = [0.0; 64];
+    for i in 0..2 {
+        for bad in [-0.0, -1.0] {
+            let mut geometry = [1.0, 2.0];
+            geometry[i] = bad;
+            invalid!("r"; uniquac_ln_gamma(&geometry,&[1.0,2.0],&tau,317.0,&[1.0,2.0],&mut work,&mut out));
+            invalid!("q"; uniquac_ln_gamma(&[1.0,2.0],&geometry,&tau,317.0,&[1.0,2.0],&mut work,&mut out));
+            invalid!("v"; regular_ln_gamma(&geometry,&[0.0,0.0],317.0,&[1.0,2.0],&mut out));
+            invalid!("psat"; bubble_pressure(&geometry,&[1.0,2.0],constant(0.0),&mut out));
+        }
+        let mut delta = [0.0, 0.0];
+        delta[i] = -1.0;
+        invalid!("delta"; regular_ln_gamma(&[1.0,2.0],&delta,317.0,&[1.0,2.0],&mut out));
+    }
+    for i in 0..4 {
+        let mut alpha = [0.0; 4];
+        alpha[i] = -1.0;
+        invalid!("alpha"; nrtl_ln_gamma(&tau,&alpha,317.0,&[1.0,2.0],&mut work,&mut out));
+    }
+}
+
 // Given fresh O/S rows, when each route is replayed, then both widths meet the key bound.
 fn replay_fresh_s<T: Float>() {
     let cases = common::cases();
