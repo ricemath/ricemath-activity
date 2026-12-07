@@ -3,8 +3,10 @@
 The inputs are drawn with a fixed seed from the cases of tools/oracle/gen_fixtures.py: inside the
 main range, next to each end of the composition range (x near 0 and near 1) and of the
 temperature range of the case. Values are exact in float32, so one input serves both types. The
-oracle value is mpmath at 60 digits (tools/oracle/formulas.py, not changed). Route X (upstream
-code) is not available: `--upstream-src PATH` is accepted and recorded as SKIPPED.
+oracle O value is mpmath at 60 digits; S is recomputed at 250 digits with the
+independent Gibbs derivative / weighted activity / VLE inverse routes of gen_fixtures.py.
+For VLE, S columns hold inverse pressure and reconstructed normalized input fractions.
+Route X (upstream code) is not available: `--upstream-src PATH` is accepted and recorded as SKIPPED.
 """
 
 from __future__ import annotations
@@ -51,6 +53,22 @@ def draw(rng: np.random.Generator, n: int, kind: int) -> list[float]:
     return x
 
 
+def checked_route_s(fn: str, cid: int, t: float | None, x: list[float], o: list) -> list:
+    """Compute S independently and reject disagreement before rounding the references."""
+    with mpmath.workdps(gf.S_DPS):
+        pairs = gf.route_s(fn, gf.CASES[cid], t, x, o)
+        if len(pairs) != len(o):
+            msg = f"route S output length differs: {fn} case {cid}"
+            raise SystemExit(msg)
+        tolerance = gf.S_TOL_VLE if fn.endswith("_pressure") else gf.S_TOL
+        for i, (expected, actual) in enumerate(pairs):
+            scale = max(gf.scale_of(fn, expected), 1e-300)
+            if not mpmath.isfinite(actual) or abs(expected - actual) > tolerance * scale:
+                msg = f"routes O and S differ: {fn} case {cid} t {t} x {x} [{i}]"
+                raise SystemExit(msg)
+    return pairs
+
+
 def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> list[str]:
     """Return the rows of the fresh points of one function."""
     k64, k32 = ks
@@ -83,6 +101,7 @@ def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> lis
             continue
         if not o or not all(np.isfinite(float(v)) for v in [*o, *m32]):
             continue
+        pairs = checked_route_s(fn, cid, t, x, o)
         known.add((fn, cid, t, tuple(x)))
         taken += 1
         for i, ov in enumerate(o):
@@ -95,6 +114,7 @@ def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> lis
                         ",".join(gf.fmt(v) for v in x),
                         str(i),
                         f"{mpmath.nstr(ov, 17)}",
+                        mpmath.nstr(pairs[i][1], 17),
                         "-",
                         gf.fmt(gf.scale_of(fn, ov)),
                         str(k64[fn]),
@@ -102,6 +122,9 @@ def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> lis
                     ]
                 )
             )
+    if taken != PER_FUNCTION:
+        msg = f"only {taken} fresh inputs for {fn}; expected {PER_FUNCTION}"
+        raise SystemExit(msg)
     return out
 
 
@@ -130,9 +153,11 @@ def main() -> int:
         print("SKIPPED: route X, no upstream code is read in this repository", file=sys.stderr)
     head = (
         f"# generator: tools/sverif/fresh_points.py {args.date} mpmath "
-        f"{mpmath.__version__} upstream {upstream}"
+        f"{mpmath.__version__} numpy {np.__version__} Python {sys.version.split()[0]} "
+        f"O_dps {gf.O_DPS} S_dps {gf.S_DPS} "
+        f"S_tol {gf.S_TOL} VLE_S_tol {gf.S_TOL_VLE} upstream {upstream}"
     )
-    cols = "function\tcase\tt\tx\ti\to\tupstream\tscale\tk64\tk32"
+    cols = "function\tcase\tt\tx\ti\to\ts\tupstream\tscale\tk64\tk32"
     path = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
     path.write_text("\n".join([head, cols, *out]) + "\n", encoding="utf-8")
     print(f"rows {len(out)}")

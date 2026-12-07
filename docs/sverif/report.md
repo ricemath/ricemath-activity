@@ -7,6 +7,7 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 - Fresh oracle points: `tools/sverif/fresh_points.py` imports the oracle modules (not changed), draws 6 inputs per
   function (20 functions, 230 value rows) that are not in tests/fixtures/, and writes
   `tests/sverif/generated/fresh_points.tsv`. All rows pass for f64 and f32 within the fixture factors of the key.
+  Follow-up R2-2 also computes and checks independent route S (see below).
   No wrong result was found in the main range, near the ends of the composition and temperature ranges of the cases,
   or at the regime changes that the cases hold.
 - Follow-up SVERIF-FIX-1: `cargo test --offline --locked -j 2 --test sverif`: 9 tests pass, 0 ignored; final execution 4.51 s. See the positional input, Gibbs identity, binding and documentation audits below.
@@ -24,12 +25,20 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 - F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
   the Gibbs identity test, and the binding/doc audits below. Other SKIPPED statements retain their original
+<<<<<<< HEAD
   status except the R2-1 updates below; fresh route S, provenance and upstream verification are not inferred.
+=======
+  status except where the R2-2 evidence below supersedes it. Broader edge/property or upstream verification is not inferred.
+>>>>>>> origin/dev-001
 - F2 (callback exception): with otherwise finite two-component inputs, bubble pressure accepts a callback
   logarithm of negative infinity at either position; dew pressure accepts positive infinity at either position.
   Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite
   infinities give `NoValue`. This is observed behavior, not a claim that all callback nonfinite results are
   rejected. Caller input positions still give the required named `InvalidInput`. Production code is unchanged.
+  Classification: a callback log of -inf (bubble) or +inf (dew) means a zero-contribution component, which is a
+  finite and mathematically consistent limit; it is recorded as a documented limitation, not a confirmed defect.
+  Test `vle_nonfinite_inputs_and_callback_outcomes` in `tests/sverif.rs` pins it (not ignored). Whether the
+  public docs should state this limit is left to the owner (see F3).
 - F3 (documentation gaps): the public item audit below identifies missing item-level citation metadata and
   units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
 
@@ -57,16 +66,16 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D1.7 | yes | yes: the dispatcher of tests/sverif.rs instantiates the functions for f64 and f32 and compiles; test base_fixtures_through_the_dispatcher |
 | D1.8 | yes | yes: the dispatcher of tests/sverif.rs instantiates the functions for f64 and f32 and compiles; test base_fixtures_through_the_dispatcher |
 | D1.9 | yes | yes: the dispatcher of tests/sverif.rs instantiates the functions for f64 and f32 and compiles; test base_fixtures_through_the_dispatcher |
-| D1.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.12 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.14 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.15 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D1.10 | yes | `tests/sverif.rs::shared_api_constants_and_version` compiles the root constants and work helper; dispatcher and constructor tests use Float/Error/Interaction/Groups in both widths. Source audit: `src/unifac.rs` declares residual `pub(crate)` and `src/lib.rs` does not re-export it. |
+| D1.11 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts` calls all four module-qualified binary derivative/stability functions with typed [T; 2]/T results for both widths, including endpoints and zero parameters. |
+| D1.12 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: NRTL matrix has exactly four entries for n=2; three/five fail as out, minimum work succeeds and one less fails as work, both widths and zero/interior amounts. |
+| D1.13 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: both regular matrices accept n*n=4 and reject three/five output entries, both widths, zero/interior amounts; equal geometry/delta gives the ideal matrix within rounding error. |
+| D1.14 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: UNIQUAC matrix has exactly n*n entries, short/long out rejected, minimum work succeeds and one less fails, both widths and zero/interior amounts. |
+| D1.15 | SKIPPED | Reason: complete runtime comparison across binding version calls has not been established. Partial evidence: `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `metadata` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
 | D1.16 | yes | yes: `grep -rnE "todo!|unimplemented!|panic!" src/` prints nothing |
-| D1.17 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D1.19 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D1.17 | audited | Distribution source/data inventory and `PROVENANCE.md` reviewed: core parameters enter through Interaction::new, Groups::new and numeric slices; fixtures/data are generated invented cases. No published parameter database identified; this is a source audit, not independent authentication of invented parameters. |
+| D1.18 | audited | Upstream coverage remains unavailable: PROVENANCE.md authorizes no upstream activity-library code. Exclusions remain excess enthalpy/temperature derivatives, liquid-liquid flash, electrolytes, Lyngby UNIFAC, PSRK, gamma-phi, and t^2/1/t^2 interaction terms. Composition derivatives are later implemented additions (D1.11-D1.14), rather than a continuing API exclusion. |
+| D1.19 | yes | `cargo check --offline --locked --no-default-features -j 2` passes. Source audit: src/lib.rs forbids unsafe and selects no_std without std; Cargo.toml core dependency is libm only, no dev dependencies; src/ has no allocation APIs (std string use is inside an error unit test). |
 | D2.1 | yes | yes: Wilson: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.2 | yes | yes: NRTL: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.3 | yes | yes: UNIQUAC: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
@@ -76,11 +85,11 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D2.7 | yes | yes: Margules and van Laar: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.8 | yes | yes: bubble pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.9 | yes | yes: dew pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
-| D2.10 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D2.11 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D2.12 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D2.13 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D2.14 | SKIPPED | route S of the fresh points is not recomputed in fresh_points.py (only route O); the base fixtures carry their own S check; see F1 |
+| D2.10 | SKIPPED | Reason: fresh rows randomly select existing temperature-dependent cases; they do not systematically enable each a/b/e/f term separately and together. Interaction::eval source matches the stated order, but this does not prove the required fresh isolated-term numerical coverage. |
+| D2.11 | SKIPPED | Reason: fresh_points.py selects the 20 activity/Gibbs/VLE keys in gen_fixtures.FUNCS, which excludes binary derivative/stability keys. Existing tests/binary_dx.rs replays generated base derivative data; the new API/ideal-limit probes do not supply fresh 60/250-digit derivative comparisons or prove pre-conversion stability rounding. |
+| D2.12 | SKIPPED | Reason: fresh_points.py has no NRTL/UNIQUAC derivative matrix keys or fresh matrix O/S rows. Existing tests/nrtl_dn.rs and tests/uniquac_dn.rs replay base derivative data; the new work/output boundary probes establish contracts, not the fresh numerical chain-rule comparison. |
+| D2.13 | SKIPPED | Reason: fresh_points.py has no regular derivative matrix keys or fresh matrix O/S rows. Existing tests/regular_dn.rs replays base derivative data; the new ideal-limit and dimension probes do not establish fresh energetic/Flory-Huggins matrix accuracy. |
+| D2.14 | yes | `tools/sverif/fresh_points.py::checked_route_s` recomputes independent S at 250 digits for all 120 fresh inputs and rejects O/S discrepancies before rounding: 1e-40*scale for M, 1e-30*scale for V inverse round trips. `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` replay all 230 S values; see follow-up below. |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | partial | Caller inputs: every_model_rejects_each_nonfinite_input_position, constructors_reject_each_nonfinite_field_position, vle_nonfinite_inputs_and_callback_outcomes (both widths); callback exceptions F2 |
 | D3.2 | SKIPPED | zero_negative_geometry_and_nonnegative_domains and composition_domains_and_strong_interaction_edges cover t/x/r/q/v/psat/delta/alpha domains. Fresh binary sign-domain coverage is omitted to meet the line budget; base fixture replay remains. |
@@ -122,13 +131,13 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D4.18 | SKIPPED | Fresh binary derivative/stability identities and finite differences are omitted from this compact suite; existing binary module tests remain in the gate. |
 | D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.3 | partial | capi/tests/smoke.c holds 11 offsetof/sizeof/_Static_assert layout probes; cargo test -p ricemath-activity-capi: 19, 7 and 2 passed, 0 failed. Running smoke.c as a program was not done in this row; the gate step C library C99 smoke test does it |
 | D5.4 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.5 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.8 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.6 | yes | node wasm/tests/check-types.mjs target/wasm/activity.wasm: types check: 3 exports, 29 members; node wasm/tests/replay.mjs: wasm replay: 5700 fixture rows with equal bits (f64 and f32) |
+| D5.7 | yes | same two commands as D5.6: 29 members checked against activity.d.ts, 5700 fixture rows equal in bits |
+| D5.8 | partial | same two commands as D5.6: 29 members and 5700 rows equal; host callbacks run inside the bubble and dew replay rows; a separate named-versus-generic dispatch compare was not run |
+| D5.9 | partial | STATUS in wasm/js/activity.js has BAD_CALL 100; wasm/examples/fixture_results.rs maps NotConverged to 3; the 5700-row replay includes error rows with equal status. Boundary codes 4, 5 and 6 are not triggered by any replay |
 | D5.10 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.11 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.12 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
@@ -137,20 +146,20 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D5.15 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.16 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.17 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.18 | absent | grep -i pyo3 over the repository finds only docs/sverif files: no pyo3 surface is present; recorded without a defect grade |
 | D6.1 | partial | Read all public numerical function/type/constant docs and shared methods; explicit shared-item gaps listed in Documentation audit |
 | D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
 | D6.3 | gaps | Documentation audit: model specs have read:none/locator:missing citations, but item-level citation metadata is absent; shared items also listed |
 | D6.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.1 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
+| D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
+| D7.3 | partial | Fixture header and AGENTS.md fixture rule 4 read; cargo test --test sverif (fresh points, route O): 9 passed in 1.06 s; a full call-graph read was not done |
+| D7.4 | partial | tests/sverif.rs fresh_points_cover_every_function_and_miss_the_fixtures passes; a spec-by-spec map to tests/binary_dx.rs, nrtl_dn.rs, regular_dn.rs and uniquac_dn.rs is not written |
+| D7.5 | partial | tests/sverif.rs replays pass within bounds; a perturbation beyond the bound was not run in this row |
+| D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
+| D7.7 | partial | cargo test --release --test sverif: 9 passed in 1.06 s (7.0 s wall with link); a failing-perturbation demonstration was not run |
 | D7.8 | yes | yes: see the gate line at the end of this report |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
@@ -251,3 +260,61 @@ Base commit: e18e206227da2a78c3f02e3b4c7d8b495c7a7b91. Date: 2026-12-06.
   No `GATE GREEN` is claimed by this report.
 
 SVERIF: B 2026-12-06 e18e206227da2a78c3f02e3b4c7d8b495c7a7b91
+
+## Follow-up R2-2: fresh S points and D1/D2 evidence
+
+Given fresh inputs, when `checked_route_s` runs, then every TSV row carries an S value
+and both `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` compare it within
+the applicable key bound. O uses 60 digits; S uses 250 digits and step 1e-150 for
+Gibbs derivatives. Gibbs S uses weighted activity logarithms; UNIFAC S differentiates
+the independent closed group Gibbs formula. The generator stops on a high-precision
+mismatch, missing S outputs or fewer than six inputs per key; it writes only after all
+keys succeed. All 120 inputs (230 scalar rows) are fresh against the base fixtures.
+
+For VLE, S means the inverse round trip: pressure plus the reconstructed normalized
+input phase, not the forward output phase. Rust runs the forward function and its
+inverse before comparing S. The round-trip bound uses the dew key factor read from
+the generated file (1024 for both widths), because every round trip includes dew
+iteration; the separate forward O comparison keeps each function's original key.
+No fixture factor or base fixture is changed. Route X remains SKIPPED because no
+authorized upstream implementation is available.
+
+Regeneration: `nice -n 10 python3 -I tools/sverif/fresh_points.py --date 2026-12-06`.
+This run used Python 3.14.4, mpmath 1.3.0 and numpy 2.3.5 as recorded in the TSV header;
+the earlier environment version statements are historical. No download was needed.
+
+Given each targeted D1/D2 statement, when its probe or audit runs, then it has the
+evidence or specific skip reason in the statement table. The regression test
+`tests/sverif.rs::d1_d2_report_records_evidence_or_specific_skip_reason` rejects the
+old generic time-limit reason for these statements. D2.10-D2.13 remain SKIPPED for
+the precise numerical coverage gaps listed there; their passing API probes are not
+numerical formula verification. D1.15 remains SKIPPED for complete binding version coverage, with partial evidence listed.
+F1 remains open for these and the other previously listed gaps; D2.14 is resolved.
+
+Validation:
+
+- `nice -n 10 cargo test --offline --locked -j 2 --test sverif`: 14 passed,
+  zero failed or ignored (1.81 s); also 14 pass in the gate's no_std run (1.55 s).
+- Focused clippy and Python generator lint pass; deterministic regeneration produces
+  the identical SHA-256 digest. The no-default-features check passes.
+- `XDG_CACHE_HOME="$PWD/target/gate-cache" nice -n 10 tools/gate.sh` passed all
+  checks through Windows XLL compilation and lint, then exited 1 at the final
+  Wine-backed XLL harness. Its failure is environmental:
+  `wineserver: mkdir /run/user/1000/wine/server-2d-6a7968c: Read-only file system`.
+  An earlier attempt needed the cache redirect because staticcheck's default cache
+  was also read-only. Redirecting XDG_RUNTIME_DIR, TMPDIR and WINESERVER_SOCKET_DIR
+  into target/ did not move Wine's socket directory. No gate check was weakened.
+- The uncompleted test is `XLL: UDF harness under wine` (the final gate step).
+  It needs a writable Wine runtime directory on the gate host. No `GATE GREEN`
+  is claimed for this execution. All Rust changes and requested report updates
+  are complete; the remaining D1.15/D2.10-D2.13 skips are documented above.
+
+## F1 update: D5 binding and D7 provenance evidence
+
+Rows D5.3, D5.6 to D5.9, D5.18 and D7.1 to D7.7 now carry command output in the table.
+Error variants that no public binding replay triggers:
+
+- C public calls: Panic (code 5) and UnknownError (code 6). NotConverged is built only in the internal `error_mapping` tests, not by a public dew or bubble call.
+- Go cgo: NotConverged conversion is not exercised by `TestAgreement`.
+- Python ctypes: NotConvergedError, NullPointerError, PanicError and UnknownError have no established trigger.
+- wasm: boundary codes 4, 5 and 6 are not triggered by the 5700-row replay; only core codes 1 to 3 and BAD_CALL 100 appear.

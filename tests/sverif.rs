@@ -28,6 +28,7 @@ struct Fresh {
     x: Vec<f64>,
     i: usize,
     o: f64,
+    s: f64,
     scale: f64,
     k64: f64,
     k32: f64,
@@ -50,12 +51,12 @@ fn fresh() -> Vec<Fresh> {
         lines
             .next()
             .unwrap()
-            .starts_with("function\tcase\tt\tx\ti\to\tupstream")
+            .starts_with("function\tcase\tt\tx\ti\to\ts\tupstream")
     );
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert_eq!(f.len(), 10, "bad row {l:?}");
+            assert_eq!(f.len(), 11, "bad row {l:?}");
             Fresh {
                 key: f[0].to_string(),
                 case: f[1].parse().unwrap(),
@@ -67,9 +68,10 @@ fn fresh() -> Vec<Fresh> {
                 x: f[3].split(',').map(|v| v.parse().unwrap()).collect(),
                 i: f[4].parse().unwrap(),
                 o: f[5].parse().unwrap(),
-                scale: f[7].parse().unwrap(),
-                k64: f[8].parse().unwrap(),
-                k32: f[9].parse().unwrap(),
+                s: f[6].parse().unwrap(),
+                scale: f[8].parse().unwrap(),
+                k64: f[9].parse().unwrap(),
+                k32: f[10].parse().unwrap(),
             }
         })
         .collect()
@@ -210,7 +212,7 @@ fn replay_fresh<T: Float>() {
             Ok(v) => {
                 let y = v[r.i].to_f64();
                 let bound = k * eps * r.scale;
-                if (y - r.o).abs() > bound {
+                if !y.is_finite() || (y - r.o).abs() > bound {
                     failures.push(format!(
                         "{} case {} t {} x {:?} i {}: got {y:e}, oracle {:e}, bound {bound:e}",
                         r.key, r.case, r.t, r.x, r.i, r.o
@@ -241,7 +243,16 @@ fn fresh_points_cover_every_function_and_miss_the_fixtures() {
     keys.sort_unstable();
     keys.dedup();
     assert_eq!(keys.len(), 20, "{keys:?}");
+    for key in &keys {
+        assert_eq!(
+            rows.iter().filter(|r| r.key == *key && r.i == 0).count(),
+            6,
+            "six fresh inputs required for {key}"
+        );
+    }
     for r in &rows {
+        assert!(r.o.is_finite() && r.s.is_finite() && r.scale.is_finite());
+        assert!(r.scale >= 0.0 && r.k64 >= 16.0 && r.k32 >= 16.0);
         for fixture in common::rows::<f64>()
             .iter()
             .filter(|f| f.key == r.key && f.case == r.case)
@@ -598,6 +609,7 @@ fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f32>();
 }
 
+<<<<<<< HEAD
 fn close(actual: f64, expected: f64, eps: f64, k: f64) {
     let bound = k * eps * expected.abs().max(1.0);
     assert!(
@@ -617,11 +629,42 @@ fn model_properties<T: Float>() {
         let c = &cases[&r.case];
         let x = conv::<T>(&r.x);
         let t = T::from_f64(r.t);
+=======
+// Given fresh O/S rows, when each route is replayed, then both widths meet the key bound.
+fn replay_fresh_s<T: Float>() {
+    let cases = common::cases();
+    let rows = fresh();
+    let dew = rows.iter().find(|r| r.key == "dew_pressure").unwrap();
+    let dew_k = if T::MANTISSA_DIGITS == 53 {
+        dew.k64
+    } else {
+        dew.k32
+    };
+    for r in rows {
+        assert!(r.o.is_finite() && r.s.is_finite());
+        let c = &cases[&r.case];
+        let t = T::from_f64(r.t);
+        let x = conv::<T>(&r.x);
+        let forward = eval::<T>(&r.key, c, t, &x).unwrap();
+        let (got, scale) = if r.key.ends_with("_pressure") {
+            // S reconstructs the input phase with the inverse VLE function.
+            let inverse = if r.key == "bubble_pressure" {
+                "dew_pressure"
+            } else {
+                "bubble_pressure"
+            };
+            let back = eval::<T>(inverse, c, t, &forward[1..]).unwrap();
+            (back[r.i].to_f64(), r.s.abs())
+        } else {
+            (forward[r.i].to_f64(), r.scale)
+        };
+>>>>>>> origin/dev-001
         let k = if T::MANTISSA_DIGITS == 53 {
             r.k64
         } else {
             r.k32
         };
+<<<<<<< HEAD
         let y = eval(&r.key, c, t, &x).unwrap();
         assert!(y.iter().all(|v| v.to_f64().is_finite()));
         if r.key.starts_with("margules") || r.key.starts_with("van_laar") {
@@ -863,10 +906,113 @@ fn composition_domains_and_strong_interaction_edges() {
                     assert!(matches!(result, Err(Error::NoValue { .. })));
                 } else {
                     result.unwrap();
+=======
+        // Inverting bubble requires the dew iteration's key factor.
+        let k = if r.key == "bubble_pressure" {
+            k.max(dew_k)
+        } else {
+            k
+        };
+        let bound = k * T::EPSILON.to_f64() * scale;
+        assert!(
+            got.is_finite() && (got - r.s).abs() <= bound,
+            "{} case {} i {}: got {got:e}, S {:e}, bound {bound:e}",
+            r.key,
+            r.case,
+            r.i,
+            r.s
+        );
+    }
+}
+
+#[test]
+fn fresh_route_s_f64() {
+    replay_fresh_s::<f64>();
+}
+
+#[test]
+fn fresh_route_s_f32() {
+    replay_fresh_s::<f32>();
+}
+
+fn derivative_contracts<T: Float>() {
+    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
+    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+
+    let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
+    let alpha = conv::<T>(&[0.0; 4]);
+    let geometry = conv::<T>(&[1.0, 1.0]);
+    let delta = conv::<T>(&[100.0, 100.0]);
+    let t = T::from_f64(317.0);
+    // Include zero amounts as well as an unnormalized interior composition.
+    for source in [[0.0, 1.0], [3.0, 7.0], [1.0, 0.0]] {
+        let x = conv::<T>(&source);
+        for out_len in [3, 4, 5] {
+            let mut out = vec![T::from_f64(f64::NAN); out_len];
+            for work_len in [NRTL_DN_WORK * 2 - 1, NRTL_DN_WORK * 2] {
+                let result = nrtl_ln_gamma_dn(
+                    &interaction,
+                    &alpha,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < NRTL_DN_WORK * 2 {
+                    invalid_named(result, "work", "nrtl derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "nrtl derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                }
+            }
+            for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
+                let result = uniquac_ln_gamma_dn(
+                    &geometry,
+                    &geometry,
+                    &interaction,
+                    t,
+                    &x,
+                    &mut vec![0.0; work_len],
+                    &mut out,
+                );
+                if work_len < UNIQUAC_DN_WORK * 2 {
+                    invalid_named(result, "work", "uniquac derivative work boundary");
+                } else if out_len != 4 {
+                    invalid_named(result, "out", "uniquac derivative matrix dimensions");
+                } else {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                }
+            }
+            for flory in [false, true] {
+                let result = if flory {
+                    regular_flory_huggins_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                } else {
+                    regular_ln_gamma_dn(&geometry, &delta, t, &x, &mut out)
+                };
+                if out_len == 4 {
+                    result.unwrap();
+                    assert!(
+                        out.iter()
+                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
+                    );
+                } else {
+                    invalid_named(result, "out", "regular derivative matrix dimensions");
+>>>>>>> origin/dev-001
                 }
             }
         }
     }
+<<<<<<< HEAD
     let single = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
     assert_eq!(wilson_gibbs_excess(&single, 317.0, &[3.0]).unwrap(), 0.0);
 }
@@ -984,3 +1130,72 @@ fn zero_negative_geometry_and_nonnegative_domains() {
         invalid!("alpha"; nrtl_ln_gamma(&tau,&alpha,317.0,&[1.0,2.0],&mut work,&mut out));
     }
 }
+=======
+    binary_derivative_contracts::<T>();
+}
+
+fn binary_derivative_contracts<T: Float>() {
+    use ricemath_activity::binary::{
+        margules_ln_gamma_dx, margules_stability, van_laar_ln_gamma_dx, van_laar_stability,
+    };
+    let zero = T::from_f64(0.0);
+    for fraction in [0.0, 0.3125, 1.0] {
+        let x = T::from_f64(fraction);
+        let margules: [T; 2] = margules_ln_gamma_dx(zero, zero, x).unwrap();
+        let van_laar: [T; 2] = van_laar_ln_gamma_dx(zero, zero, x).unwrap();
+        assert!(margules.iter().chain(&van_laar).all(|v| v.to_f64() == 0.0));
+        let m: T = margules_stability(zero, zero, x).unwrap();
+        let v: T = van_laar_stability(zero, zero, x).unwrap();
+        assert_eq!(m.to_f64(), 1.0);
+        assert_eq!(v.to_f64(), 1.0);
+    }
+}
+
+#[test]
+// Given valid or boundary slices, when derivative APIs run, then dimensions and work rules hold.
+fn derivative_api_and_slice_contracts() {
+    derivative_contracts::<f64>();
+    derivative_contracts::<f32>();
+}
+
+#[test]
+// Given the public shared API, when imported, then constants, types and version remain available.
+fn shared_api_constants_and_version() {
+    use ricemath_activity::{
+        DEW_STEPS, GAS_CONSTANT, NRTL_WORK, UNIQUAC_WORK, VERSION, WILSON_WORK,
+    };
+    let r: f64 = GAS_CONSTANT;
+    assert!(r.is_finite() && r > 0.0);
+    let work: [usize; 4] = [WILSON_WORK, NRTL_WORK, UNIQUAC_WORK, unifac_work_len(2, 3)];
+    assert_eq!(work, [1, 2, 1, 11]);
+    let steps: u32 = DEW_STEPS;
+    assert_eq!(steps, 200);
+    let version: &str = VERSION;
+    assert_eq!(version, env!("CARGO_PKG_VERSION"));
+}
+
+#[test]
+// Given outstanding D1/D2 statements, when reported, then each has evidence or a specific skip reason.
+fn d1_d2_report_records_evidence_or_specific_skip_reason() {
+    let report = include_str!("../docs/sverif/report.md");
+    for id in [
+        "D1.10", "D1.11", "D1.12", "D1.13", "D1.14", "D1.15", "D1.17", "D1.18", "D1.19", "D2.10",
+        "D2.11", "D2.12", "D2.13", "D2.14",
+    ] {
+        let prefix = format!("| {id} | ");
+        let line = report
+            .lines()
+            .find(|line| line.starts_with(&prefix))
+            .unwrap();
+        assert!(!line.contains("time and turn limit"), "{line}");
+        let cells: Vec<_> = line.split('|').map(str::trim).collect();
+        assert!(!cells[3].is_empty(), "{line}");
+        if cells[2] == "SKIPPED" {
+            assert!(
+                cells[3].contains("Reason:"),
+                "specific reason required: {line}"
+            );
+        }
+    }
+}
+>>>>>>> origin/dev-001
