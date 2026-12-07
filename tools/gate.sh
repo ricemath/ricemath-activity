@@ -291,7 +291,9 @@ cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixt
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
 
 step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+# Required step: the gate allows SKIPPED only for missing repository files, never for a missing tool.
+python3 -c 'import setuptools, wheel' 2>/dev/null || fail "setuptools or wheel is not installed; the wheel step needs both"
+{
   python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
   WHEELS=$(find target/wheels -maxdepth 1 -name 'pyrmactivity-0.1.0-*.whl' | sort)
   [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmactivity wheel, found: $WHEELS"
