@@ -78,7 +78,7 @@ fn kind_name(status: i32) -> &'static str {
 
 /// Returns the class name of a kind, as `_errors.py` makes it from the kind name.
 fn class_name(kind: &str) -> String {
-    let mut name: String = kind
+    let name: String = kind
         .split('_')
         .map(|part| {
             let mut chars = part.chars();
@@ -87,10 +87,8 @@ fn class_name(kind: &str) -> String {
             })
         })
         .collect();
-    if let Some(stem) = name.strip_suffix("Error") {
-        name = stem.to_owned();
-    }
-    name + "Error"
+    let stem = name.strip_suffix("Error").unwrap_or(&name);
+    format!("{stem}Error")
 }
 
 /// Makes the exception object of a fault, with the fields that `_errors.ActivityError` sets.
@@ -212,7 +210,8 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 /// The module `pyrmactivity._native_pyo3`.
 #[pymodule]
-fn _native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_native_pyo3")]
+fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
     module.add_function(wrap_pyfunction!(raise_core_error, module)?)?;
