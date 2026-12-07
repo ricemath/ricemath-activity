@@ -1594,7 +1594,7 @@ fn ideal_and_equal_volume<T: Float>() {
         // Equal volumes: the Flory-Huggins entropy term vanishes, so it equals the regular solution;
         // equal solubility parameters as well make both zero.
         let v = conv::<T>(&[1.5e-4; NC]);
-        for delta in [[15000.0, 17500.0, 21000.0], [18000.0; NC]] {
+        for (delta, equal) in [([15000.0, 17500.0, 21000.0], false), ([18000.0; NC], true)] {
             let d = conv::<T>(&delta);
             let mut fh = vec![T::from_f64(0.0); NC];
             let mut rg = fh.clone();
@@ -1612,7 +1612,7 @@ fn ideal_and_equal_volume<T: Float>() {
                 regular_gibbs_excess(&v, &d, t, &x).unwrap().to_f64(),
             );
             agree(&[gf], &[gr], eps, 16.0, "equal-volume FH gE");
-            if delta[0] == delta[1] {
+            if equal {
                 agree(&fh, &[0.0; NC], eps, 16.0, "equal volume and delta");
                 agree(&[gf], &[0.0], eps, 16.0, "equal volume and delta gE");
             }
