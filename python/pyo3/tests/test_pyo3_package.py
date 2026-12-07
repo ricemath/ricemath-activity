@@ -126,8 +126,11 @@ def test_each_status_maps_to_the_same_error_class(
 
 @pytest.mark.parametrize(
     ("variant", "cls", "found"),
-    [("invalid_input", "InvalidInputError", None), ("no_value", "NoValueError", None)]
-    + [("not_converged", "NotConvergedError", 3)],
+    [
+        ("invalid_input", "InvalidInputError", None),
+        ("no_value", "NoValueError", None),
+        ("not_converged", "NotConvergedError", 3),
+    ],
 )
 def test_crate_errors_raise_the_ctypes_class(variant: str, cls: str, found: int | None) -> None:
     """Given a crate error, the pyo3 class is the ctypes class of the same C status."""
