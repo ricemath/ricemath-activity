@@ -20,3 +20,4 @@ Focused mutation run finished: all four listed equivalents survived, one adjacen
 Sweep progress: 97 completed, 93 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
 Sweep progress: 104 completed, 100 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
 Sweep progress: 110 completed, 106 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
+Sweep progress: 116 completed, 112 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
