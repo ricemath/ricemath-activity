@@ -36,3 +36,4 @@ Sweep progress: 84 completed, 80 caught, 1 missed, 0 timeouts, 3 unviable. Conti
 Sweep progress: 91 completed, 87 caught, 1 missed, 0 timeouts, 3 unviable. Continuing verification.
 Sweep progress: 101 completed, 96 caught, 1 missed, 0 timeouts, 4 unviable. Continuing verification.
 Sweep progress: 109 completed, 103 caught, 2 missed, 0 timeouts, 4 unviable. Continuing verification.
+The gate passed all language checks through the final XLL Wine harness, where Wine tried to create its runtime directory on read-only /run. Retrying the gate with XDG_RUNTIME_DIR under target/ as well as writable caches; stopping the broad mutation continuation to prioritize the required gate.
