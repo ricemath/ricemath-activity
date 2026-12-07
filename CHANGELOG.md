@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- pyo3 package `python/pyo3/` (module `pyrmactivity._native_pyo3`, abi3-py311, pinned pyo3, exception classes equal to `_errors.py`, gate build and tests, not published).
 - Python package `python/` (ctypes, equal-bit fixture replay and thread tests, checked example, `docs/python.md`, not published; no wheel).
 - C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).
 - WebAssembly module and JavaScript wrapper `wasm/` (29 functions in f64 and f32, types, fixture replay and example run by the gate, `docs/wasm.md`, not published).
