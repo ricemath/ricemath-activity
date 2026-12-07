@@ -15,64 +15,40 @@ const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic 
 const CLASSES: &str = "InvalidInputError NoValueError NotConvergedError NullPointerError \
                        PanicError UnknownError";
 
-/// The details of one failed call: the same fields as the C `rm_activity_error_detail`.
-#[derive(Debug, Default)]
-struct Fault {
-    /// The C status: the kind in the low byte, the parameter position plus 1 above it.
-    status: i32,
-    /// The core argument or field name.
-    field: String,
-    /// The core reason text.
-    reason: String,
-    /// The found value (the number of steps of `not_converged`), when present.
-    found: Option<u64>,
-}
+/// The details of one failed call, as the C `rm_activity_error_detail`: the status (the kind in
+/// the low byte, the parameter position plus 1 above it), the field, the reason and the found value.
+type Fault<'a> = (i32, &'a str, &'a str, Option<u64>);
 
 /// Returns the fault that the C library records for a crate error with no parameter position:
 /// status 1 `invalid_input`, 2 `no_value`, 3 `not_converged`, else 6 `unknown_error`.
-fn fault_of(e: &Error) -> Fault {
+fn fault_of(e: &Error) -> Fault<'static> {
     match *e {
-        Error::InvalidInput { name, reason } => Fault {
-            status: 1,
-            field: name.into(),
-            reason: reason.into(),
-            found: None,
-        },
-        Error::NoValue { reason } => Fault {
-            status: 2,
-            reason: reason.into(),
-            ..Fault::default()
-        },
-        Error::NotConverged { steps } => Fault {
-            status: 3,
-            found: Some(u64::from(steps)),
-            ..Fault::default()
-        },
-        _ => Fault {
-            status: 6,
-            ..Fault::default()
-        },
+        Error::InvalidInput { name, reason } => (1, name, reason, None),
+        Error::NoValue { reason } => (2, "", reason, None),
+        Error::NotConverged { steps } => (3, "", "", Some(u64::from(steps))),
+        _ => (6, "", "", None),
     }
 }
 
 /// Makes the exception object of a fault, with the fields that `_errors.ActivityError` sets.
-fn exception<'py>(module: &Bound<'py, PyModule>, fault: &Fault) -> PyResult<Bound<'py, PyAny>> {
-    let code = fault.status & 255;
+fn exception<'py>(module: &Bound<'py, PyModule>, fault: Fault<'_>) -> PyResult<Bound<'py, PyAny>> {
+    let (status, field, reason, found) = fault;
+    let code = status & 255;
     let class = module.getattr("ERRORS")?.get_item(code)?;
     let kind = module.getattr("ErrorKind")?.call1((code,))?;
     let kind_name = usize::try_from(code)
         .ok()
         .and_then(|k| KINDS.split(' ').nth(k));
     let kind_name = kind_name.unwrap_or("unknown");
-    let error = class.call1((format!("{kind_name}: {}: {}", fault.field, fault.reason),))?;
-    error.setattr("status", fault.status)?;
+    let error = class.call1((format!("{kind_name}: {field}: {reason}"),))?;
+    error.setattr("status", status)?;
     error.setattr("kind", kind)?;
     error.setattr("kind_name", kind_name)?;
-    error.setattr("name", fault.field.as_str())?;
-    error.setattr("reason", fault.reason.as_str())?;
-    let position = fault.status >> 8;
+    error.setattr("name", field)?;
+    error.setattr("reason", reason)?;
+    let position = status >> 8;
     error.setattr("position", (position != 0).then(|| position - 1))?;
-    if let Some(found) = fault.found {
+    if let Some(found) = found {
         error.setattr("found", found)?;
     }
     Ok(error)
@@ -86,18 +62,13 @@ fn exception<'py>(module: &Bound<'py, PyModule>, fault: &Fault) -> PyResult<Boun
 fn raise_status(
     module: &Bound<'_, PyModule>,
     status: i32,
-    field: String,
-    reason: String,
+    field: &str,
+    reason: &str,
     found: Option<u64>,
 ) -> PyResult<()> {
     Err(PyErr::from_value(exception(
         module,
-        &Fault {
-            status,
-            field,
-            reason,
-            found,
-        },
+        (status, field, reason, found),
     )?))
 }
 
@@ -116,7 +87,7 @@ fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()>
         "not_converged" => Error::NotConverged { steps: 3 },
         _ => return Err(PyValueError::new_err(format!("unknown variant {variant}"))),
     };
-    Err(PyErr::from_value(exception(module, &fault_of(&e))?))
+    Err(PyErr::from_value(exception(module, fault_of(&e))?))
 }
 
 /// Adds `ErrorKind`, `ActivityError`, the kind classes and the `ERRORS` list to the module.

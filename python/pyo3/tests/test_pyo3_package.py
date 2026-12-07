@@ -35,11 +35,6 @@ def _signature(cls: type) -> tuple[str, tuple[str, ...]]:
     return cls.__name__, tuple(base.__name__ for base in cls.__bases__)
 
 
-def _fields(error: BaseException) -> dict[str, object]:
-    """Return the instance fields that the ctypes layer sets on an exception."""
-    return {key: value for key, value in vars(error).items() if not key.startswith("_")}
-
-
 def test_pyo3_package_is_outside_the_root_workspace() -> None:
     """Given the root Cargo.toml, cargo metadata lists no python/pyo3 member."""
     cargo = shutil.which("cargo")
@@ -70,13 +65,9 @@ def test_pyo3_manifest_is_pinned_and_linted() -> None:
     assert f'name = "pyo3"\nversion = "{pyo3["version"].removeprefix("=")}"' in lock
 
 
-def test_pyo3_module_imports() -> None:
-    """Given the built module, the import works and __name__ is the package path."""
+def test_pyo3_module_imports_and_error_classes_equal_ctypes_error_classes() -> None:
+    """Given both layers, the module name is right and each class has the same name, bases, status."""
     assert _native_pyo3.__name__ == "pyrmactivity._native_pyo3"
-
-
-def test_pyo3_error_classes_equal_ctypes_error_classes() -> None:
-    """Given both layers, each class has the same name, bases and status number."""
     assert list(map(_signature, _native_pyo3.ERRORS)) == list(map(_signature, _errors.ERRORS))
     for status, cls in enumerate(_errors.ERRORS):
         assert getattr(_native_pyo3, cls.__name__) is _native_pyo3.ERRORS[status]
@@ -92,10 +83,8 @@ def test_each_status_maps_to_the_same_error_class(
 ) -> None:
     """Given a C status, both layers raise the same class with the same fields."""
     status = kind + 256 * position
-    detail = _native.Detail()
-    detail.field, detail.reason = b"x", b"must be finite"
-    if found is not None:
-        detail.set, detail.found = 2, found
+    extra = {} if found is None else {"set": 2, "found": found}
+    detail = _native.Detail(field=b"x", reason=b"must be finite", **extra)
     with pytest.raises(_errors.ActivityError) as ctypes_caught:
         _errors.check(status, detail)
     with pytest.raises(_native_pyo3.ActivityError) as pyo3_caught:
@@ -103,8 +92,8 @@ def test_each_status_maps_to_the_same_error_class(
     ctypes_error, pyo3_error = ctypes_caught.value, pyo3_caught.value
     assert _signature(type(pyo3_error)) == _signature(type(ctypes_error))
     assert _native_pyo3.ERRORS.index(type(pyo3_error)) == _errors.ERRORS.index(type(ctypes_error))
-    assert _fields(pyo3_error) == _fields(ctypes_error)
-    assert set(FIELDS) <= set(_fields(pyo3_error))
+    assert vars(pyo3_error) == vars(ctypes_error)
+    assert set(FIELDS) <= set(vars(pyo3_error))
     assert str(pyo3_error) == str(ctypes_error)
 
 
