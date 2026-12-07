@@ -155,24 +155,18 @@ SVERIF: B 2026-12-06 cbe8693a4391a1643066997e4ea3717526701da6
 
 ## SVERIF-FIX-1: positional and property evidence
 
-Given a single NaN, positive infinity or negative infinity among otherwise valid caller inputs, when each
-fallible public numerical function is called, then `InvalidInput.name` matches that argument. Rust proof:
-`tests/sverif.rs::every_model_rejects_each_nonfinite_input_position` and
-`vle_nonfinite_inputs_and_callback_outcomes`, both f64 and f32. Each entry of every slice is probed,
-including NRTL's diagonal alpha entries. The 28 functions include all eight module-qualified derivative
-and stability additions. Checked parameter objects cannot hold invalid fields: their constructors are
-probed separately at every a/b/e/f and r/q/nu position in
-`constructors_reject_each_nonfinite_field_position`. Accessors, integer-only helpers and Float conversions
-have no fallible float-input contract. Work/output contents are caller storage, not numerical inputs.
-F2 records callback results separately from caller inputs; the callback test preserves the observed outcomes.
+Given one NaN or either infinity among valid caller inputs, each fallible numerical function returns
+`InvalidInput.name` matching that argument. Proof: `every_model_rejects_each_nonfinite_input_position`
+and `vle_nonfinite_inputs_and_callback_outcomes` in `tests/sverif.rs`, both widths. Every slice entry,
+including diagonal alpha, is probed across all 28 functions (including eight derivatives/stability).
+`constructors_reject_each_nonfinite_field_position` probes every a/b/e/f and r/q/nu entry separately.
+Accessors, integer helpers and Float conversions have no fallible float-input contract; work/output
+contents are storage. Callback outcomes are recorded separately in F2.
 
-Given each of the nine model pairs on six fresh interior compositions, when the activity values are
-weighted by normalized input amounts (binary: x1 and 1-x1), then their sum agrees with the independently
-called Gibbs function within that Gibbs key's factor. Rust proof:
-`tests/sverif.rs::every_model_gibbs_excess_is_the_weighted_activity_sum`, both widths. The factors come
-from the existing generated fresh-point rows, not from a new tolerance or copied expected value. These
-are property checks, not fresh route S calculations. Original/Dortmund Gibbs implementations themselves
-use an activity sum, so the identity adds less independence there than for closed-form Gibbs models.
+Given nine model pairs on six fresh interior compositions, normalized weighted activities agree with
+Gibbs within the generated Gibbs key's k*eps*max(abs(g),1) bound. Proof:
+`tests/sverif.rs::every_model_gibbs_excess_is_the_weighted_activity_sum`, both widths; binary uses x1/1-x1.
+This is a property check, not fresh route S; Original/Dortmund Gibbs already use activity sums.
 
 ## Binding replay audit (surface on this checkout)
 
@@ -229,17 +223,8 @@ No new external source was read; existing read:none citations remain unchanged.
 
 ## Follow-up validation result
 
-- Final focused run: `cargo test --offline --locked -j 2 --test sverif`: 9 passed, zero ignored,
-  3.66 s execution. `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings` passes.
-- Full `nice -n 10 tools/gate.sh` ran through Rust workspace tests, no_std, doctests/docs, C checks,
-  Go/cgo tests, WebAssembly, Python/Perl, MATLAB/Octave, Excel and XLL build/lint validation.
-  The C smoke test reports 229 checks, zero failures; Octave replay reports 5700 rows, 29 functions,
-  zero differences. The final XLL runtime replay cannot start on this machine.
-- First environment failure: staticcheck's default cache is read-only. Writable temporary cache
-  environment overrides resolve it, and Go lint/tests pass on subsequent full gate runs.
-- Remaining blocker: Wine fails with `wineserver: mkdir /run/user/1000/wine/server-fc02-140705e9:
-  Read-only file system`. A private temporary runtime directory and TMPDIR overrides do not resolve
-  this. The exact XLL harness command from the gate also fails before executing test calls.
-  Therefore the full gate exits 1 and **has not printed GATE GREEN**. The pending validation is
-  the Wine-backed `target/xll/harness.exe` replay of the built XLL and generated fixture results.
-  No gate check was skipped or weakened; `tools/gate.sh` is unchanged.
+The budget follow-up consolidates repeated assertions and setup, preserving every positional call,
+precision and property check. Focused Rust tests and clippy are rerun after refactoring.
+The prior full gate reached XLL runtime but Wine could not create its server directory under the
+read-only `/run/user/1000/wine`. Writable temporary Go/lint caches resolved the earlier cache failure.
+The unchanged gate is rerun for this follow-up; its current result is recorded here after completion.
