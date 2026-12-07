@@ -1205,7 +1205,7 @@ fn d1_d2_report_records_evidence_or_specific_skip_reason() {
 // Given the recheck report, when read, then each unresolved statement has a specific reason and grade.
 fn recheck_report_has_current_dispositions() {
     let report = include_str!("../docs/sverif/report.md");
-    assert!(report.contains("## Recheck 2"));
+    assert!(report.contains("## Recheck 3"));
     for line in report.lines().filter(|line| line.starts_with("| D")) {
         assert!(!line.contains("time and turn limit"), "{line}");
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
@@ -1214,12 +1214,17 @@ fn recheck_report_has_current_dispositions() {
             assert!(cells[3].contains("Reason:"), "{line}");
         }
     }
-    for finding in ["F1 (open, grade B)", "F2 (closed", "F3 (open, grade B)"] {
+    for finding in [
+        "F1 (open, grade B)",
+        "F2 (closed",
+        "F3 (open, grade B)",
+        "F4 (open, grade C)",
+    ] {
         assert!(report.contains(finding), "missing disposition: {finding}");
     }
     let stamp: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
     assert_eq!(stamp.len(), 4);
-    assert_eq!(&stamp[..2], ["SVERIF:", "B"]);
+    assert_eq!(&stamp[..2], ["SVERIF:", "C"]);
     assert_eq!(stamp[2].len(), 10);
     assert_eq!(stamp[3].len(), 40);
     assert!(stamp[3].bytes().all(|byte| byte.is_ascii_hexdigit()));
@@ -1227,12 +1232,12 @@ fn recheck_report_has_current_dispositions() {
 
 #[test]
 // Given outstanding findings, when follow-ups are read, then each row has scope and executable criteria.
-fn recheck_followups_have_r3_scope_and_criteria() {
+fn recheck_followups_have_r4_scope_and_criteria() {
     let followups = include_str!("../docs/sverif/followups.md");
     let rows: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
     assert!((1..=6).contains(&rows.len()));
     for (index, row) in rows.iter().enumerate() {
-        assert!(row.starts_with(&format!("SVERIF-FIX-R3-{}-", index + 1)));
+        assert!(row.starts_with(&format!("SVERIF-FIX-R4-{}-", index + 1)));
         for required in [
             "TITLE:",
             "SIZE: m",
@@ -2451,4 +2456,18 @@ fn interaction_new_rejects_a_dimension_whose_square_overflows() {
         });
         assert_eq!(built.ok(), Some(true), "n = {n}");
     }
+}
+
+#[test]
+// Given tests/sverif.rs, when its ignored tests are read, then each names a finding the report marks open.
+fn every_ignored_test_names_an_open_finding() {
+    let report = include_str!("../docs/sverif/report.md");
+    let source = include_str!("sverif.rs");
+    let marker = concat!("#[ignore = \"", "F");
+    for (_, rest) in source.split(marker).skip(1).map(|tail| ("", tail)) {
+        let id: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        assert!(!id.is_empty(), "ignored test without a finding id");
+        assert!(report.contains(&format!("- F{id} (open, grade ")), "F{id} is not open");
+    }
+    assert!(!source.contains(concat!("#[ignore", "]")), "bare #[ignore] without a finding");
 }
