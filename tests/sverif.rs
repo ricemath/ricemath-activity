@@ -707,9 +707,7 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out),
             regular_flory_huggins_gibbs_excess(&v, &delta, t, x)
         ),
-        _ => {
-            return binary_model(id, x, reverse, ideal);
-        }
+        _ => return binary_model(id, x, reverse, ideal),
     };
     out.push(g);
     out
