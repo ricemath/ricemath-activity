@@ -28,6 +28,7 @@ struct Fresh {
     x: Vec<f64>,
     i: usize,
     o: f64,
+    s: f64,
     scale: f64,
     k64: f64,
     k32: f64,
@@ -50,12 +51,12 @@ fn fresh() -> Vec<Fresh> {
         lines
             .next()
             .unwrap()
-            .starts_with("function\tcase\tt\tx\ti\to\tupstream")
+            .starts_with("function\tcase\tt\tx\ti\to\ts\tupstream")
     );
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert_eq!(f.len(), 10, "bad row {l:?}");
+            assert_eq!(f.len(), 11, "bad row {l:?}");
             Fresh {
                 key: f[0].to_string(),
                 case: f[1].parse().unwrap(),
@@ -67,9 +68,10 @@ fn fresh() -> Vec<Fresh> {
                 x: f[3].split(',').map(|v| v.parse().unwrap()).collect(),
                 i: f[4].parse().unwrap(),
                 o: f[5].parse().unwrap(),
-                scale: f[7].parse().unwrap(),
-                k64: f[8].parse().unwrap(),
-                k32: f[9].parse().unwrap(),
+                s: f[6].parse().unwrap(),
+                scale: f[8].parse().unwrap(),
+                k64: f[9].parse().unwrap(),
+                k32: f[10].parse().unwrap(),
             }
         })
         .collect()
@@ -210,7 +212,7 @@ fn replay_fresh<T: Float>() {
             Ok(v) => {
                 let y = v[r.i].to_f64();
                 let bound = k * eps * r.scale;
-                if (y - r.o).abs() > bound {
+                if !y.is_finite() || (y - r.o).abs() > bound {
                     failures.push(format!(
                         "{} case {} t {} x {:?} i {}: got {y:e}, oracle {:e}, bound {bound:e}",
                         r.key, r.case, r.t, r.x, r.i, r.o
@@ -596,4 +598,48 @@ fn gibbs_identity<T: Float>() {
 fn every_model_gibbs_excess_is_the_weighted_activity_sum() {
     gibbs_identity::<f64>();
     gibbs_identity::<f32>();
+}
+
+// Given fresh O/S rows, when each route is replayed, then both widths meet the key bound.
+fn replay_fresh_s<T: Float>() {
+    let cases = common::cases();
+    let rows = fresh();
+    let dew = rows.iter().find(|r| r.key == "dew_pressure").unwrap();
+    let dew_k = if T::MANTISSA_DIGITS == 53 { dew.k64 } else { dew.k32 };
+    for r in rows {
+        assert!(r.o.is_finite() && r.s.is_finite());
+        let c = &cases[&r.case];
+        let t = T::from_f64(r.t);
+        let x = conv::<T>(&r.x);
+        let forward = eval::<T>(&r.key, c, t, &x).unwrap();
+        let (got, scale) = if r.key.ends_with("_pressure") {
+            // S reconstructs the input phase with the inverse VLE function.
+            let inverse = if r.key == "bubble_pressure" {
+                "dew_pressure"
+            } else {
+                "bubble_pressure"
+            };
+            let back = eval::<T>(inverse, c, t, &forward[1..]).unwrap();
+            (back[r.i].to_f64(), r.s.abs())
+        } else {
+            (forward[r.i].to_f64(), r.scale)
+        };
+        let k = if T::MANTISSA_DIGITS == 53 { r.k64 } else { r.k32 };
+        // Inverting bubble requires the dew iteration's key factor.
+        let k = if r.key == "bubble_pressure" { k.max(dew_k) } else { k };
+        let bound = k * T::EPSILON.to_f64() * scale;
+        assert!(got.is_finite() && (got - r.s).abs() <= bound,
+            "{} case {} i {}: got {got:e}, S {:e}, bound {bound:e}",
+            r.key, r.case, r.i, r.s);
+    }
+}
+
+#[test]
+fn fresh_route_s_f64() {
+    replay_fresh_s::<f64>();
+}
+
+#[test]
+fn fresh_route_s_f32() {
+    replay_fresh_s::<f32>();
 }
