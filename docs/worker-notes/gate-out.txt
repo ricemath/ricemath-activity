@@ -408,3 +408,375 @@ Public function rustdoc sections OK
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.17s
 
 == lint standard v1
+lint standard v1: ok, 2 baseline exceptions
+lint standard v1: ok, 2 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.26s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90192-c2343413254c42ea903101f09923c6bc/demand-6f54067383574f52beb34eeb0f0ee831-20261206-222042/work/capi/examples/example.c.
+1756 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-90192-c2343413254c42ea903101f09923c6bc/demand-6f54067383574f52beb34eeb0f0ee831-20261206-222042/work/capi/tests/smoke.c.
+5877 warnings generated.
+
+== JavaScript lint v1
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/build/ricemath-activity/6587cf47f0e2db43/out/ricemath_activity-6587cf47f0e2db43)
+
+running 11 tests
+test error::tests::errors_display ... ok
+test error::tests::length_and_composition ... ok
+test error::tests::scalar_checks ... ok
+test error::tests::values ... ok
+test float::tests::conversions_and_constants ... ok
+test groups::tests::accessors ... ok
+test interaction::tests::checks ... ok
+test groups::tests::checks_in_order ... ok
+test interaction::tests::eval_order ... ok
+test tests::version_is_set ... ok
+test unifac::tests::subgroup_sizes_are_positive_and_additive ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/binary.rs (target/debug/build/ricemath-activity/f60b119262cf4425/out/binary-f60b119262cf4425)
+
+running 8 tests
+test dilution_and_gibbs_mean ... ok
+test f32_is_rounded_f64 ... ok
+test input_checks_in_signature_order ... ok
+test replay_margules_ln_gamma ... ok
+test replay_margules_gibbs_excess ... ok
+test replay_van_laar_gibbs_excess ... ok
+test symmetric_margules ... ok
+test replay_van_laar_ln_gamma ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/binary_dx.rs (target/debug/build/ricemath-activity/b8cac922a23b9029/out/binary_dx-b8cac922a23b9029)
+
+running 1 test
+test oracle_rows_and_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-activity/74028c519ac8c110/out/doc_examples-74028c519ac8c110)
+
+running 12 tests
+test activity_coefficients_margules_van_laar_block_1 ... ok
+test activity_coefficients_regular_solution_flory_huggins_block_1 ... ok
+test activity_coefficients_unifac_dortmund_block_1 ... ok
+test bubble_dew_pressure_modified_raoult_block_1 ... ok
+test activity_coefficients_wilson_nrtl_uniquac_block_1 ... ok
+test guide_index_covers_readme_tasks ... ok
+test metadata_meets_discovery_limits ... ok
+test guides_have_sections_and_matching_examples ... ok
+test readme_block_1 ... ok
+test readme_and_guide_links_resolve ... ok
+test readme_sections_and_example_match ... ok
+test readme_indexes_every_root_function ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-activity/a18794a678de7726/out/fixtures-a18794a678de7726)
+
+running 4 tests
+test both_files_hold_the_plan ... ok
+test the_seed_rows_replay ... ok
+test the_hard_cases_have_rows ... ok
+test value_rows_have_a_bound_and_error_rows_have_none ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-activity/7ac3dce8fa4f02b4/out/fn_docs-7ac3dce8fa4f02b4)
+
+running 7 tests
+test given_comments_strings_and_private_functions_when_checked_then_ignores_them ... ok
+test given_crate_when_checker_runs_then_docs_pass_and_gate_enforces_both_checks ... ok
+test given_missing_sections_when_checked_then_reports_path_line_and_all_sections ... ok
+test given_documented_functions_when_checked_then_accepts_attributes_and_const ... ok
+test given_one_missing_section_when_checked_then_names_that_section ... ok
+test given_result_types_when_checked_then_errors_required_only_for_result_return ... ok
+test given_unrelated_or_example_headings_when_checked_then_cannot_satisfy_sections ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/lint_standard.rs (target/debug/build/ricemath-activity/123eccbe9a315216/out/lint_standard-123eccbe9a315216)
+
+running 4 tests
+test given_invalid_javascript_when_node_checks_it_then_gate_fails ... ok
+test given_javascript_without_node_when_gate_runs_then_it_fails ... ok
+test given_no_javascript_when_gate_runs_then_skip_reason_is_printed ... ok
+test given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rejected ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+
+     Running tests/mutants_1_vle_binary.rs (target/debug/build/ricemath-activity/c527a767fd511149/out/mutants_1_vle_binary-c527a767fd511149)
+
+running 4 tests
+test dew_pressure_ideal_start_and_unnormalized_y ... ok
+test dew_pressure_output_uses_gamma_in_denominator ... ok
+test van_laar_rejects_one_zero_parameter_with_any_sign ... ok
+test unifac_amounts_are_normalized_by_their_sum ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_2_binary_unifac.rs (target/debug/build/ricemath-activity/1873d940eaa31777/out/mutants_2_binary_unifac-1873d940eaa31777)
+
+running 3 tests
+test dew_pressure_requires_relative_pressure_convergence ... ok
+test nrtl_derivative_checks_the_scratch_boundary ... ok
+test unifac_large_amounts_preserve_the_identical_component_limit ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mutants_3_binary_unifac.rs (target/debug/build/ricemath-activity/a10476a249316f38/out/mutants_3_binary_unifac-a10476a249316f38)
+
+running 3 tests
+test van_laar_equal_nonzero_parameters_reach_the_nonideal_branch ... ok
+test unifac_normalization_preserves_the_identical_component_limit_with_absent_groups ... ok
+test van_laar_zero_branch_is_reached_only_with_two_zero_parameters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nrtl.rs (target/debug/build/ricemath-activity/bd3a5a949cfe7bb6/out/nrtl-bd3a5a949cfe7bb6)
+
+running 8 tests
+test amounts_scale ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test ideal_limit ... ok
+test input_checks ... ok
+test replay_gibbs_excess ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/nrtl_dn.rs (target/debug/build/ricemath-activity/c74c528a348305c5/out/nrtl_dn-c74c528a348305c5)
+
+running 2 tests
+test ideal_derivative ... ok
+test replay_o_s_and_rounding ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/regular.rs (target/debug/build/ricemath-activity/a3d29f04faf1211a/out/regular-a3d29f04faf1211a)
+
+running 14 tests
+test equal_delta_is_zero_for_the_regular_form ... ok
+test equal_volumes_drop_the_flory_term ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test input_checks_gibbs_and_flory ... ok
+test input_checks_t_x_and_out ... ok
+test input_checks_v_and_delta ... ok
+test one_component_is_zero ... ok
+test replay_flory_huggins_ln_gamma ... ok
+test replay_flory_huggins_gibbs_excess ... ok
+test replay_gibbs_excess ... ok
+test scale_keeps_the_bits ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/regular_dn.rs (target/debug/build/ricemath-activity/34a52a5ce631928e/out/regular_dn-34a52a5ce631928e)
+
+running 2 tests
+test central_difference_and_rounding ... ok
+test oracle_rows_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-activity/4de512c6a80a5d3a/out/replay_guard-4de512c6a80a5d3a)
+
+running 7 tests
+test helper_accepts_the_f64_oracle ... ok
+test replay_rejects_a_value_off_by_a_small_factor - should panic ... ok
+test replay_rejects_a_value_where_an_error_is_due - should panic ... ok
+test replay_rejects_a_wrong_error_name - should panic ... ok
+test replay_rejects_an_f32_value_off_by_a_small_factor - should panic ... ok
+test helper_accepts_the_f32_oracle ... ok
+test replay_rejects_swapped_outputs - should panic ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-activity/c85535f9abd446e7/out/sverif-c85535f9abd446e7)
+
+running 30 tests
+test bad_inputs_give_invalid_input ... ok
+test composition_domains_and_strong_interaction_edges ... ok
+test constructors_reject_each_nonfinite_field_position ... ok
+test d1_d2_report_records_evidence_or_specific_skip_reason ... ok
+test derivative_api_and_slice_contracts ... ok
+test dew_requires_composition_convergence_and_propagates_errors ... ok
+test every_model_gibbs_excess_is_the_weighted_activity_sum ... ok
+test every_model_rejects_each_nonfinite_input_position ... ok
+test fresh_binary_endpoints_exchange_and_zero_parameter_identities ... ok
+test fresh_doubling_and_component_permutation_all_models ... ok
+test fresh_gibbs_duhem_with_step_refinement ... ok
+test fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins ... ok
+test fresh_model_scale_and_pure_limits ... ok
+test base_fixtures_through_the_dispatcher ... ok
+test fresh_points_f32 ... ok
+test fresh_points_f64 ... ok
+test fresh_route_s_f32 ... ok
+test fresh_route_s_f64 ... ok
+test fresh_unifac_doubling_and_group_permutation ... ok
+test fresh_vle_doubling_and_permutation ... ok
+test paired_invalid_arguments_preserve_signature_order ... ok
+test recheck_followups_have_r3_scope_and_criteria ... ok
+test recheck_report_has_current_dispositions ... ok
+test regular_equal_delta_entropy_and_inverse_temperature ... ok
+test shared_api_constants_and_version ... ok
+test unifac_unused_subgroup_and_shared_residual ... ok
+test vle_fresh_round_trips_means_and_scaling ... ok
+test vle_nonfinite_inputs_and_callback_outcomes ... ok
+test zero_negative_geometry_and_nonnegative_domains ... ok
+test fresh_points_cover_every_function_and_miss_the_fixtures ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.70s
+
+     Running tests/unifac.rs (target/debug/build/ricemath-activity/df6d5f25c2dcaab9/out/unifac-df6d5f25c2dcaab9)
+
+running 9 tests
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test input_checks_in_order ... ok
+test one_main_group_has_zero_residual ... ok
+test replay_gibbs_excess_f64 ... ok
+test replay_gibbs_excess_f32 ... ok
+test replay_ln_gamma_f64 ... ok
+test replay_ln_gamma_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/unifac_dortmund.rs (target/debug/build/ricemath-activity/2de35b1235ef92cb/out/unifac_dortmund-2de35b1235ef92cb)
+
+running 9 tests
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test input_checks_in_order ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test replay_gibbs_excess_f64 ... ok
+test replay_gibbs_excess_f32 ... ok
+test replay_ln_gamma_f32 ... ok
+test residual_matches_original ... ok
+test replay_ln_gamma_f64 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/uniquac.rs (target/debug/build/ricemath-activity/d740480ec435ffe7/out/uniquac-d740480ec435ffe7)
+
+running 9 tests
+test amounts_scale ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_input_checks ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test ideal_limit ... ok
+test input_checks ... ok
+test replay_gibbs_excess ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/uniquac_dn.rs (target/debug/build/ricemath-activity/4cbda21bb4b06275/out/uniquac_dn-4cbda21bb4b06275)
+
+running 2 tests
+test ideal_derivative ... ok
+test replay_o_s_and_rounding ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/vle.rs (target/debug/build/ricemath-activity/a5793dcae4c1ebb5/out/vle-a5793dcae4c1ebb5)
+
+running 6 tests
+test input_checks_before_closure ... ok
+test raoult_limit ... ok
+test nonfinite_and_iteration_limit ... ok
+test replay_bubble ... ok
+test round_trips ... ok
+test replay_dew ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/wilson.rs (target/debug/build/ricemath-activity/6f858d719bb4087a/out/wilson-6f858d719bb4087a)
+
+running 8 tests
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test ideal_limit ... ok
+test input_checks ... ok
+test replay_gibbs_excess ... ok
+test scale_and_permutation ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-activity-capi/049abffe62e024f3/out/ricemath_activity_capi-049abffe62e024f3)
+
+running 19 tests
+test tests::bits_f32 ... ok
+test tests::bits_f64 ... ok
+test tests::core_details_and_truncation ... ok
+test tests::detail_layout ... ok
+test tests::detail_values_f32 ... ok
+test tests::detail_values_f64 ... ok
+test tests::details_f32 ... ok
+test tests::details_f64 ... ok
+test tests::error_mapping ... ok
+test tests::errors_and_null_precedence ... ok
+test tests::finite_f32_maximum ... ok
+test tests::group_work_length ... ok
+test tests::layout ... ok
+test tests::metadata ... ok
+test tests::independent_callers ... ok
+test tests::model_layouts ... ok
+test tests::models_f64 ... ok
+test tests::panic_is_caught ... ok
+test tests::models_f32 ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mutants_1_missing_error.rs (target/debug/build/ricemath-activity-capi/d501d4c272802e83/out/mutants_1_missing_error-d501d4c272802e83)
+
+running 7 tests
+test copied_text_cuts_at_char_boundary ... ok
+test copied_text_truncates_with_final_nul ... ok
+test kind_masks_low_byte ... ok
+test kind_names_are_exact ... ok
+test reason_text_fits_or_truncates_at_exact_capacity ... ok
+test regular_null_v_or_delta_is_reported ... ok
+test uniquac_null_r_or_q_is_reported ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay.rs (target/debug/build/ricemath-activity-capi/a12544fea3aa4ed3/out/replay-a12544fea3aa4ed3)
+
+running 2 tests
+test concurrent_replay ... ok
+test fixture_replay ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-activity-wasm/0a26fa9a57931e2f/out/ricemath_activity_wasm-0a26fa9a57931e2f)
+
+running 5 tests
+test tests::bad_calls_clear_results ... ok
+test tests::error_codes_and_details ... ok
+test tests::integer_slots_and_count_edges ... ok
+test tests::names_follow_c_exports ... ok
+test tests::all_core_bits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_activity
