@@ -623,6 +623,12 @@ fn binary_model<T: Float>(id: usize, x: &[T], reverse: bool, ideal: bool) -> Vec
         ]
     }
 }
+macro_rules! pair {
+    ($activity:expr, $gibbs:expr) => {{
+        $activity.unwrap();
+        $gibbs.unwrap()
+    }};
+}
 fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix: bool) -> Vec<T> {
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
     use ricemath_activity::{nrtl::nrtl_ln_gamma_dn, uniquac::uniquac_ln_gamma_dn};
@@ -661,18 +667,9 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
         return out;
     }
     let g = match id {
-        0 => {
-            wilson_ln_gamma(&interaction, t, x, &mut work, &mut out).unwrap();
-            wilson_gibbs_excess(&interaction, t, x).unwrap()
-        }
-        1 => {
-            nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out).unwrap();
-            nrtl_gibbs_excess(&interaction, &alpha, t, x).unwrap()
-        }
-        2 => {
-            uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out).unwrap();
-            uniquac_gibbs_excess(&r, &q, &interaction, t, x).unwrap()
-        }
+        0 => pair!(wilson_ln_gamma(&interaction, t, x, &mut work, &mut out), wilson_gibbs_excess(&interaction, t, x))
+        1 => pair!(nrtl_ln_gamma(&interaction, &alpha, t, x, &mut work, &mut out), nrtl_gibbs_excess(&interaction, &alpha, t, x))
+        2 => pair!(uniquac_ln_gamma(&r, &q, &interaction, t, x, &mut work, &mut out), uniquac_gibbs_excess(&r, &q, &interaction, t, x))
         3 | 4 => {
             let nu = conv::<T>(if reverse {
                 &[2.0, 0.0, 0.0, 1.0]
@@ -681,22 +678,10 @@ fn model<T: Float>(id: usize, x: &[T], t: T, reverse: bool, ideal: bool, matrix:
             });
             let groups = Groups::new(2, 2, &r, &q, &[0, 1], &nu).unwrap();
             // Group axes are reversed with geometry/interactions; counts above reverse both axes.
-            if id == 3 {
-                unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
-                unifac_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
-            } else {
-                unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out).unwrap();
-                unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work).unwrap()
-            }
+            if id == 3 pair!(unifac_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out), unifac_gibbs_excess(&groups, &interaction, t, x, &mut work)) else pair!(unifac_dortmund_ln_gamma(&groups, &interaction, t, x, &mut work, &mut out), unifac_dortmund_gibbs_excess(&groups, &interaction, t, x, &mut work))
         }
-        5 => {
-            regular_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
-            regular_gibbs_excess(&v, &delta, t, x).unwrap()
-        }
-        6 => {
-            regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out).unwrap();
-            regular_flory_huggins_gibbs_excess(&v, &delta, t, x).unwrap()
-        }
+        5 => pair!(regular_ln_gamma(&v, &delta, t, x, &mut out), regular_gibbs_excess(&v, &delta, t, x))
+        6 => pair!(regular_flory_huggins_ln_gamma(&v, &delta, t, x, &mut out), regular_flory_huggins_gibbs_excess(&v, &delta, t, x))
         _ => {
             return binary_model(id, x, reverse, ideal);
         }
@@ -778,10 +763,22 @@ fn fresh_gibbs_duhem_with_step_refinement() {
 fn matrix_properties<T: Float>() {
     let eps = T::EPSILON.to_f64();
     for id in [1, 2, 5, 6] {
+        let key = match id {
+            1 => "nrtl_ln_gamma_dn",
+            2 => "uniquac_ln_gamma_dn",
+            5 => "regular_ln_gamma_dn",
+            _ => "regular_flory_huggins_ln_gamma_dn",
+        };
+        let k = common::rows::<T>()
+            .iter()
+            .filter(|r| r.key == key && r.error.is_none())
+            .map(|r| r.k)
+            .fold(f64::INFINITY, f64::min);
+        assert!(k.is_finite());
         for x in [0.21875, 0.40625, 0.6875] {
             let amounts = conv::<T>(&[x, 1.0 - x]);
             let d = model(id, &amounts, T::from_f64(331.0), false, false, true);
-            close(d[1].to_f64(), d[2].to_f64(), eps, 256.0);
+            close(d[1].to_f64(), d[2].to_f64(), eps, k);
             let perm = model(
                 id,
                 &[amounts[1], amounts[0]],
@@ -793,7 +790,7 @@ fn matrix_properties<T: Float>() {
             let doubled = conv::<T>(&[2.0 * x, 2.0 * (1.0 - x)]);
             let scaled = model(id, &doubled, T::from_f64(331.0), false, false, true);
             for i in 0..4 {
-                close(d[i].to_f64(), perm[3 - i].to_f64(), eps, 256.0);
+                close(d[i].to_f64(), perm[3 - i].to_f64(), eps, k);
                 assert_eq!(d[i].to_f64().to_bits(), scaled[i].to_f64().to_bits());
             }
             for i in 0..2 {
@@ -801,17 +798,17 @@ fn matrix_properties<T: Float>() {
                     x * d[2 * i].to_f64() + (1.0 - x) * d[2 * i + 1].to_f64(),
                     0.0,
                     eps,
-                    256.0,
+                    k,
                 );
                 close(
                     x * d[i].to_f64() + (1.0 - x) * d[2 + i].to_f64(),
                     0.0,
                     eps,
-                    256.0,
+                    k,
                 );
             }
             for value in model(id, &amounts, T::from_f64(331.0), false, true, true) {
-                close(value.to_f64(), 0.0, eps, 256.0);
+                close(value.to_f64(), 0.0, eps, k);
             }
             // Independent activity differences use f64 to avoid differentiating rounded f32 outputs.
             for j in 0..2 {
@@ -827,7 +824,7 @@ fn matrix_properties<T: Float>() {
                         (p[i] - m[i]) / (2.0 * h),
                         d[2 * i + j].to_f64(),
                         eps.max(1e-10),
-                        256.0,
+                        k,
                     );
                 }
             }
