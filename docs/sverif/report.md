@@ -18,6 +18,8 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
 
 ## Findings
 
+- R2-1 execution: all 21 SVERIF tests pass in standard and no_std modes; new tests complete within the one-minute limit. The gate passes core, C, Go, wasm, Python, Perl, MATLAB, Excel and XLL build/lint checks, then fails before the Wine harness can run: `wineserver: mkdir /run/user/1000/wine/server-802-15e2941: Read-only file system`. External TMPDIR fixes MATLAB packaging; external XDG_RUNTIME_DIR and WINE_SERVER_DIR do not redirect Wine. No `GATE GREEN` was obtained. Seven targeted statements retain specific SKIPPED coverage gaps below.
+
 - R2-1 adds twelve edge/property tests in `tests/sverif.rs`; the D3/D4 rows below distinguish executed checks from remaining positional, derivative-limit and V/binary property gaps. Production code and fixtures are unchanged.
 
 - F1 (grade B, narrowed by SVERIF-FIX-1): the four packet criteria are now checked by positional tests,
