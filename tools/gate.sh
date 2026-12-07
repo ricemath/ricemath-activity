@@ -303,7 +303,15 @@ PYTHONPATH=python PYRMACTIVITY_PYO3_DIR="$PWD/target/pyo3/module" PYTHONDONTWRIT
 
 step "Python: wheel build, install and replay"
 # Required step: the gate allows SKIPPED only for missing repository files, never for a missing tool.
-python3 -m maturin --version >/dev/null 2>&1 || fail "maturin is not installed; the wheel step needs it"
+# maturin may be a Python module (pip) or a standalone binary on PATH (pipx, cargo, ~/.local/bin).
+if python3 -m maturin --version >/dev/null 2>&1; then
+  MATURIN=(python3 -m maturin)
+elif command -v maturin >/dev/null 2>&1 && maturin --version >/dev/null 2>&1; then
+  MATURIN=(maturin)
+else
+  fail "maturin is not installed (neither python3 -m maturin nor maturin on PATH); the wheel step needs it"
+fi
+echo "maturin: $("${MATURIN[@]}" --version)"
 {
   # maturin builds the pyo3 module; the ctypes layer takes the C library and header from _lib/.
   mkdir -p python/pyrmactivity/_lib target/wheels/maturin
@@ -311,7 +319,7 @@ python3 -m maturin --version >/dev/null 2>&1 || fail "maturin is not installed; 
   find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-*.whl' -delete
   (
     cd python
-    python3 -m maturin build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
+    "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
   )
   WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-0.1.0-*.whl' | sort)
   [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmactivity wheel, found: $WHEELS"
