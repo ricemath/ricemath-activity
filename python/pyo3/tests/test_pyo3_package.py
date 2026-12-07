@@ -23,12 +23,8 @@ TIMEOUT_SECONDS = 50
 
 async def _run(*args: str) -> bytes:
     """Run a command in the repository root with a bounded wait and return its stdout."""
-    process = await asyncio.create_subprocess_exec(
-        *args,
-        cwd=ROOT,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    pipe = asyncio.subprocess.PIPE
+    process = await asyncio.create_subprocess_exec(*args, cwd=ROOT, stdout=pipe, stderr=pipe)
     stdout, stderr = await asyncio.wait_for(process.communicate(), TIMEOUT_SECONDS)
     assert process.returncode == 0, stderr.decode()
     return stdout
@@ -112,18 +108,15 @@ def test_each_status_maps_to_the_same_error_class(
     assert str(pyo3_error) == str(ctypes_error)
 
 
-@pytest.mark.parametrize(
-    ("variant", "cls", "found"),
-    [("invalid_input", "InvalidInputError", None), ("no_value", "NoValueError", None)]
-    + [("not_converged", "NotConvergedError", 3)],
-)
-def test_crate_errors_raise_the_ctypes_class(variant: str, cls: str, found: int | None) -> None:
+@pytest.mark.parametrize("variant", ["invalid_input", "no_value", "not_converged"])
+def test_crate_errors_raise_the_ctypes_class(variant: str) -> None:
     """Given a crate error, the pyo3 class is the ctypes class of the same C status."""
     with pytest.raises(_native_pyo3.ActivityError) as caught:
         _native_pyo3.raise_core_error(variant)
+    cls = "".join(word.title() for word in variant.split("_")) + "Error"
     assert type(caught.value).__name__ == cls
     assert caught.value.status == _errors.ERRORS.index(getattr(_errors, cls))
-    assert getattr(caught.value, "found", None) == found
+    assert getattr(caught.value, "found", None) == (3 if variant == "not_converged" else None)
     with pytest.raises(ValueError, match="unknown variant"):
         _native_pyo3.raise_core_error("other")
 
