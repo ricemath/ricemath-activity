@@ -101,7 +101,7 @@ It has no import, no `require` and no network access, and computes nothing.
 |---|---|
 | `STATUS` | Frozen C error kinds (`OK` 0 … `UNKNOWN_ERROR` 6) and `BAD_CALL: 100` |
 | `ActivityError` | `extends Error`; `status` (C code), `code` (kind name), `input` (detail field), `reason` |
-| `load(source, callbacks?)` | `source` is an `ArrayBuffer`, typed array or `WebAssembly.Module`; resolves to exactly `version`, `exports`, `functionNames`, `f64`, `f32` |
+| `load(source?, callbacks?)` | `source` is an `ArrayBuffer`, typed array or `WebAssembly.Module`, or none for the packaged `activity.wasm`; resolves to exactly `version`, `exports`, `functionNames`, `f64`, `f32` |
 
 A function number is the index of its name in `functionNames`. `callbacks[slot]` is a
 host function for VLE: it takes the composition array and returns the ln_gamma values.
@@ -163,7 +163,9 @@ block in [Example](#example).
 - `f32` rounds each floating input and each callback result to f32 before the core call.
 - A list has at most 16777216 slots. A longer list gives status 100 (`bad_call`).
 - A panic in the module is a `WebAssembly.RuntimeError`, not an `ActivityError`.
-- The package `wasm/js/package.json` is private. It is not published.
+- `wasm/js/` is the npm package `@ricemath/activity`. `wasm/build-npm.sh` builds the module and
+  copies it as `wasm/js/activity.wasm`, with the licence files; `.github/workflows/npm.yml`
+  publishes it on a tag `npm-v<version>` through npm trusted publishing.
 
 ## Example
 
