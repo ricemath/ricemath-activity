@@ -156,7 +156,7 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D7.4 | yes | R3-6: tests/sverif.rs every_spec_has_an_executed_o_s_p_map_for_both_widths maps all 12 specs (ROUTE_MAP) to named, non-ignored #[test] functions for O and P, checks each spec's O/S/P lines name that file, that O runs f64 and f32, and that 28 functions have O rows in both widths plus fresh S rows (fixture keys) or an O/S generator header and replay of both data files (derivative specs) (0.46 s) |
 | D7.5 | partial | R3-6: tests/replay_guard.rs sweeps all 20 fixture keys in both widths: +0.5 bound accepted, +2 bounds rejected, exact-zero fraction rows (448 per width, all 20 keys) rejected at 2 bounds and kept exact (scale 0) inside; wrong error variant and value-for-error rejected for all 20 keys; reversed outputs rejected for all 11 multi-output keys. No bound or k factor changed. The agree/close property assertions reject swaps, NaN and 2-bound values. Reason: the private replay loops of the four derivative test files are not mutation-swept |
 | D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
-| D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 1.36 s; each has a matching wrong-behavior mutant that fails |
+| D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 2.30 s; each has a matching wrong-behavior mutant that fails |
 | D7.8 | SKIPPED | Reason: final gate execution is pending in Recheck 2; historical gate failures are not passes. |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
@@ -368,10 +368,10 @@ Timing, each test alone (`cargo test --offline -q --test <file> -- --exact <name
 
 | Test | Time | Rejected mutant |
 |---|---|---|
-| sverif every_spec_has_an_executed_o_s_p_map_for_both_widths | TIME_MAP | route_map_audit_rejects_a_missing_test, route_map_audit_rejects_an_ignored_test |
-| sverif reference_routes_never_call_the_crate | TIME_ROUTE | route_audit_rejects_a_crate_call, route_audit_rejects_a_foreign_import |
+| sverif every_spec_has_an_executed_o_s_p_map_for_both_widths | 0.46 s | route_map_audit_rejects_a_missing_test, route_map_audit_rejects_an_ignored_test |
+| sverif reference_routes_never_call_the_crate | 0.01 s | route_audit_rejects_a_crate_call, route_audit_rejects_a_foreign_import |
 | sverif property_agree_rejects_swapped_outputs, property_agree_rejects_a_value_beyond_its_bound, property_close_rejects_nan_and_beyond_bound | 0.00 s each | the test is the mutant (should_panic) |
-| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked (f64, f32) | TIME_BOUND | +2 bounds on all rows and on zero-fraction rows only |
-| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs (f64, f32) | TIME_ERR | wrong error, value for error, reversed outputs |
+| replay_guard every_key_bound_is_tight_and_zero_fractions_are_checked (f64, f32) | 2.30 s | +2 bounds on all rows and on zero-fraction rows only |
+| replay_guard every_key_rejects_wrong_errors_and_swapped_outputs (f64, f32) | 1.42 s | wrong error, value for error, reversed outputs |
 
 SVERIF: B 2026-12-06 8435bdb7930a75668236097cd57aab8c14520242
