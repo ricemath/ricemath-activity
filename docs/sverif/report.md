@@ -27,6 +27,10 @@ Base commit: cbe8693a4391a1643066997e4ea3717526701da6. Date: 2026-12-06. Grade: 
   Both return finite pressure and zero fraction for that component, in both precisions. NaN and the opposite
   infinities give `NoValue`. This is observed behavior, not a claim that all callback nonfinite results are
   rejected. Caller input positions still give the required named `InvalidInput`. Production code is unchanged.
+  Classification: a callback log of -inf (bubble) or +inf (dew) means a zero-contribution component, which is a
+  finite and mathematically consistent limit; it is recorded as a documented limitation, not a confirmed defect.
+  Test `vle_nonfinite_inputs_and_callback_outcomes` in `tests/sverif.rs` pins it (not ignored). Whether the
+  public docs should state this limit is left to the owner (see F3).
 - F3 (documentation gaps): the public item audit below identifies missing item-level citation metadata and
   units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
 
@@ -119,13 +123,13 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D4.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.3 | partial | capi/tests/smoke.c holds 11 offsetof/sizeof/_Static_assert layout probes; cargo test -p ricemath-activity-capi: 19, 7 and 2 passed, 0 failed. Running smoke.c as a program was not done in this row; the gate step C library C99 smoke test does it |
 | D5.4 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.5 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.8 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D5.9 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.6 | yes | node wasm/tests/check-types.mjs target/wasm/activity.wasm: types check: 3 exports, 29 members; node wasm/tests/replay.mjs: wasm replay: 5700 fixture rows with equal bits (f64 and f32) |
+| D5.7 | yes | same two commands as D5.6: 29 members checked against activity.d.ts, 5700 fixture rows equal in bits |
+| D5.8 | partial | same two commands as D5.6: 29 members and 5700 rows equal; host callbacks run inside the bubble and dew replay rows; a separate named-versus-generic dispatch compare was not run |
+| D5.9 | partial | STATUS in wasm/js/activity.js has BAD_CALL 100; wasm/examples/fixture_results.rs maps NotConverged to 3; the 5700-row replay includes error rows with equal status. Boundary codes 4, 5 and 6 are not triggered by any replay |
 | D5.10 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.11 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.12 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
@@ -134,20 +138,20 @@ None. `cargo test --offline --test sverif -- --ignored` runs 0 tests.
 | D5.15 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.16 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.17 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.18 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D5.18 | absent | grep -i pyo3 over the repository finds only docs/sverif files: no pyo3 surface is present; recorded without a defect grade |
 | D6.1 | partial | Read all public numerical function/type/constant docs and shared methods; explicit shared-item gaps listed in Documentation audit |
 | D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
 | D6.3 | gaps | Documentation audit: model specs have read:none/locator:missing citations, but item-level citation metadata is absent; shared items also listed |
 | D6.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
 | D6.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.1 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.2 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.3 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.4 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.5 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.6 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
-| D7.7 | SKIPPED | SKIPPED: not checked in this row (time and turn limit); see F1 |
+| D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
+| D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
+| D7.3 | partial | Fixture header and AGENTS.md fixture rule 4 read; cargo test --test sverif (fresh points, route O): 9 passed in 1.06 s; a full call-graph read was not done |
+| D7.4 | partial | tests/sverif.rs fresh_points_cover_every_function_and_miss_the_fixtures passes; a spec-by-spec map to tests/binary_dx.rs, nrtl_dn.rs, regular_dn.rs and uniquac_dn.rs is not written |
+| D7.5 | partial | tests/sverif.rs replays pass within bounds; a perturbation beyond the bound was not run in this row |
+| D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
+| D7.7 | partial | cargo test --release --test sverif: 9 passed in 1.06 s (7.0 s wall with link); a failing-perturbation demonstration was not run |
 | D7.8 | yes | yes: see the gate line at the end of this report |
 
 Gate: see the last line of the run of `tools/gate.sh` recorded in the final message of the row.
@@ -296,3 +300,13 @@ Validation:
   It needs a writable Wine runtime directory on the gate host. No `GATE GREEN`
   is claimed for this execution. All Rust changes and requested report updates
   are complete; the remaining D1.15/D2.10-D2.13 skips are documented above.
+
+## F1 update: D5 binding and D7 provenance evidence
+
+Rows D5.3, D5.6 to D5.9, D5.18 and D7.1 to D7.7 now carry command output in the table.
+Error variants that no public binding replay triggers:
+
+- C public calls: Panic (code 5) and UnknownError (code 6). NotConverged is built only in the internal `error_mapping` tests, not by a public dew or bubble call.
+- Go cgo: NotConverged conversion is not exercised by `TestAgreement`.
+- Python ctypes: NotConvergedError, NullPointerError, PanicError and UnknownError have no established trigger.
+- wasm: boundary codes 4, 5 and 6 are not triggered by the 5700-row replay; only core codes 1 to 3 and BAD_CALL 100 appear.
