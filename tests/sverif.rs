@@ -1983,10 +1983,7 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
             .unwrap_or_else(|| panic!("{name}: no route {route}"));
         let rest = &spec[at + claim.len()..];
         let next = rest.find("  - route:").unwrap_or(rest.len());
-        assert!(
-            rest[..next].contains(&format!("test: {file}")),
-            "{name}: route {route}"
-        );
+        assert!(rest[..next].contains(&format!("test: {file}")), "{route}");
     }
     assert!(spec.contains("types: [f32, f64]"), "{name}: both widths");
     let text = repo_text(&file);
@@ -1994,15 +1991,10 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
         .split(' ')
         .map(|n| executed_test(&text, &file, n))
         .collect();
-    assert!(
-        o.contains("f64") && o.contains("f32"),
-        "{name}: O both widths"
-    );
+    assert!(o.contains("f64") && o.contains("f32"), "{name}");
     for p in row[2].split(' ') {
-        assert!(
-            executed_test(&text, &file, p).contains("assert"),
-            "{name}: P {p}"
-        );
+        let body = executed_test(&text, &file, p);
+        assert!(body.contains("assert"), "{name}: P {p}");
     }
     let line = spec
         .lines()
