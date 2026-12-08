@@ -45,6 +45,8 @@ const failing = [
   ["publish without the build job", replaced("    needs: wheels\n", "    needs: []\n"), /must need the build job wheels/],
   ["a wrong environment url", replaced("https://pypi.org/p/pyrmathactivity", "https://pypi.org/p/other"), /environment url/],
   ["the version check on another file", replaced('open("python/pyproject.toml"', 'open("pyproject.toml.txt"'), /version of python\/pyproject\.toml/],
+  ["the retired runner macos-13", replaced("os: macos-15-intel", "os: macos-13"), /retired macOS runner/],
+  ["the retired runner macos-14", replaced("os: macos-15\n", "os: macos-14\n"), /retired macOS runner/],
   ["an unpinned action", replaced("pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3", "pypa/gh-action-pypi-publish@v1.14.3"), /must publish with pypa|40-hex commit/],
   ["an action without a version comment", replaced("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"), /40-hex commit/],
   ["id-token in a build job", replaced("on:\n  push:", "permissions:\n  contents: read\n  id-token: write\non:\n  push:").replace("permissions:\n  contents: read\njobs:", "jobs:"), /id-token must appear exactly once/],

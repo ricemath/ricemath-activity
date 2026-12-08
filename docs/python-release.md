@@ -23,3 +23,5 @@ It must exist before the first tag is pushed.
 4. The workflow builds the wheels, checks that the version equals the tag, and publishes them.
 
 The Rust crate tags (`v*`) do not start this workflow.
+
+The gate (`.github/workflows/check-wheels-publish.mjs`) also fails when a workflow file names a macOS runner that GitHub retired.
