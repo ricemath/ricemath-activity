@@ -41,8 +41,14 @@ fn van_laar_equal_subnormal_parameters_are_not_the_zero_branch() {
     // when x1 is a pure endpoint, then ln gamma of the dilute component equals its parameter
     // bit for bit and gE is zero (exact van Laar limits).
     for a in [TINY, -TINY] {
-        assert_eq!(van_laar_ln_gamma(a, a, 1.0).unwrap()[1].to_bits(), a.to_bits());
-        assert_eq!(van_laar_ln_gamma(a, a, 0.0).unwrap()[0].to_bits(), a.to_bits());
+        assert_eq!(
+            van_laar_ln_gamma(a, a, 1.0).unwrap()[1].to_bits(),
+            a.to_bits()
+        );
+        assert_eq!(
+            van_laar_ln_gamma(a, a, 0.0).unwrap()[0].to_bits(),
+            a.to_bits()
+        );
         for x1 in [0.0_f64, 1.0] {
             assert_eq!(van_laar_gibbs_excess(a, a, x1).unwrap(), 0.0);
         }
