@@ -41,6 +41,8 @@ print(f"gE/(R T): {ge:.6f}")
 Output:
 
 ```text
+ln gamma: 0.496197 0.208491
+gE/(R T): 0.323574
 ```
 
 ## What you can calculate
