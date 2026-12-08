@@ -93,14 +93,10 @@ pub(crate) fn file_of<T: Float>() -> &'static str {
     }
 }
 
-/// Every data row of the fixture file of the type `T`.
-pub(crate) fn rows<T: Float>() -> Vec<Row> {
-    cached_rows::<T>().to_vec()
-}
-
-/// The rows of [`rows`], parsed once per test process: a parse in every [`replay`] call made
+/// Every data row of the fixture file of the type `T`, parsed once per test process: a parse
+/// in every [`replay`] call made
 /// the sweeps of `tests/replay_guard.rs` too slow for their 5 s limit on an emulated target.
-pub(crate) fn cached_rows<T: Float>() -> &'static [Row] {
+pub(crate) fn rows<T: Float>() -> &'static [Row] {
     static F64: OnceLock<Vec<Row>> = OnceLock::new();
     static F32: OnceLock<Vec<Row>> = OnceLock::new();
     let cache = if T::MANTISSA_DIGITS == 53 { &F64 } else { &F32 };
@@ -157,13 +153,8 @@ impl Case {
     }
 }
 
-/// Every case of `tests/fixtures/cases.tsv`.
-pub(crate) fn cases() -> HashMap<usize, Case> {
-    cached_cases().clone()
-}
-
-/// The cases of [`cases`], parsed once per test process.
-pub(crate) fn cached_cases() -> &'static HashMap<usize, Case> {
+/// Every case of `tests/fixtures/cases.tsv`, parsed once per test process.
+pub(crate) fn cases() -> &'static HashMap<usize, Case> {
     static CASES: OnceLock<HashMap<usize, Case>> = OnceLock::new();
     CASES.get_or_init(read_cases)
 }
@@ -246,10 +237,10 @@ where
 {
     let file = file_of::<T>();
     let eps = T::EPSILON.to_f64();
-    let all = cached_cases();
+    let all = cases();
     let mut report = Report::default();
     let mut failures = Vec::new();
-    for r in cached_rows::<T>().iter().filter(|r| r.key == function) {
+    for r in rows::<T>().iter().filter(|r| r.key == function) {
         report.rows += 1;
         let at = format!(
             "{file} {} case {} t {} x {:?} i {:?}",
