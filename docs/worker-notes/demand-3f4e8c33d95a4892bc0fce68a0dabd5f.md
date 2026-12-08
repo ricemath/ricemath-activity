@@ -10,3 +10,5 @@ Keep the README example in sync with tests/doc_examples.rs. Run tools/gate.sh at
 - Updated heading list in readme_sections_and_example_match (doc_examples.rs). Added tests/readme_for_users.rs. Tests pass.
 - Mistake: one Write put a placeholder README.md one folder above the work tree; not deleted (no rm allowed).
 - Next: run tools/gate.sh.
+- tools/gate.sh needed a permission this session does not have; not run. cargo fmt --check, clippy -D warnings
+  and the full cargo test pass. Last line: the work is done; the launcher gate must confirm GATE GREEN.
