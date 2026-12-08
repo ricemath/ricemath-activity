@@ -1,5 +1,41 @@
 # Python binding
 
+## Install
+
+```sh
+pip install pyrmathactivity
+```
+
+```python
+import pyrmathactivity
+```
+
+You need Python 3.11 or newer.
+There are wheels for Linux x86_64 and aarch64 (manylinux and musllinux).
+There are also wheels for macOS x86_64 and arm64, and for Windows x64.
+
+### Build from source
+
+You need a checkout of the repository, a Rust toolchain and maturin.
+Run these commands from the repository root on Linux:
+
+```sh
+cargo build --release --locked -p ricemath-activity-capi
+mkdir -p python/pyrmathactivity/_lib
+cp target/release/libricemath_activity_capi.so capi/include/ricemath_activity.h python/pyrmathactivity/_lib/
+cd python
+python3 -m maturin build --release --locked --out ../target/wheels
+```
+
+On macOS, copy `libricemath_activity_capi.dylib`. On Windows, copy `ricemath_activity_capi.dll`.
+The wheel is in `target/wheels/`. Install it with `pip install`.
+
+The gate step "Python: wheel build, install and replay" does this build offline.
+It installs the wheel in a new virtual environment.
+It checks that the compiled module `pyrmathactivity._native_pyo3` is in use.
+Then it replays the fixtures through that module.
+`.github/workflows/wheels.yml` builds the platform wheels with maturin-action.
+
 ## Status
 
 `pyrmathactivity` is a Python 3.11+ package in `python/`. Its PyPI name is
@@ -17,25 +53,6 @@ results and stateless error details. No Python extension compiler or additional
 runtime package is needed. The checkout supplies the generated C header and Python
 signature file that the binding reads at import time; keep them with the package.
 An installed wheel holds its own copy of the header.
-
-## Install
-
-```sh
-pip install pyrmathactivity
-```
-
-```python
-import pyrmathactivity
-```
-
-A local wheel builds from the checkout with maturin. First build the C library with
-`cargo build --release --locked -p ricemath-activity-capi` and copy it and
-`capi/include/ricemath_activity.h` into `python/pyrmathactivity/_lib/`; then run
-`python3 -m maturin build --release --locked --out ../target/wheels` in `python/`. The gate step
-"Python: wheel build, install and replay" does this offline, installs the wheel in a fresh
-virtual environment, checks that `pyrmathactivity._native_pyo3` is the compiled module in use, and
-replays the fixtures through it. `.github/workflows/wheels.yml` builds the platform wheels with
-maturin-action and publishes nothing.
 
 ## ctypes and pyo3 call overhead
 
