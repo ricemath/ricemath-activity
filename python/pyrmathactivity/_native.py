@@ -103,5 +103,5 @@ for result, name, params in re.findall(
     restype = c.c_int32 if result.strip() == "int32_t" else c.c_char_p
     PROTOTYPES.append((name, arguments, restype))
     function = getattr(LIB, name)
-    setattr(function, "restype", restype)
-    setattr(function, "argtypes", arguments)
+    function.restype = restype
+    function.argtypes = arguments

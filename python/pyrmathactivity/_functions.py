@@ -13,6 +13,7 @@ from typing import Any
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
+
 @dataclass(frozen=True)
 class Interaction:
     """Interaction parameters: count n and four coefficient sequences."""
