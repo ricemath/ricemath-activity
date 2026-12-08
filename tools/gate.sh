@@ -61,6 +61,10 @@ if (existsSync(folder)) {
 }
 JS
 
+step "wheels.yml publishes py-v tags with PyPI trusted publishing (check and its tests)"
+node --test .github/workflows/check-wheels-publish.test.mjs
+node .github/workflows/check-wheels-publish.mjs .github/workflows/wheels.yml
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I <<'PY'
 import json
