@@ -5,7 +5,7 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
 my @functions = (

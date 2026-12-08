@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-activity"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Liquid activity coefficients and excess Gibbs energy: Wilson, NRTL, UNIQUAC, UNIFAC, regular solution, Margules, van Laar; modified Raoult bubble and dew pressure. Caller parameters, no_std."
