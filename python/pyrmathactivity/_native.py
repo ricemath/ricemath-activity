@@ -6,6 +6,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 
 class LibraryNotFoundError(OSError):
@@ -64,7 +65,7 @@ TYPES: dict = {
 def declaration(text: str) -> tuple[str, type]:
     """Translate the fixed declaration syntax emitted by tools/gen_capi.py."""
     kind, name = text.removeprefix("const ").rsplit(" ", 1)
-    value = TYPES[kind]
+    value: Any = TYPES[kind]
     if name.startswith("*"):
         value, name = c.POINTER(value), name[1:]
     if "[" in name:
