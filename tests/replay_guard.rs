@@ -101,7 +101,7 @@ impl Oracle {
         let mut bounds: HashMap<RowKey, Vec<f64>> = HashMap::new();
         let eps = T::EPSILON.to_f64();
         for r in common::rows::<T>() {
-            let key = key_of(&r);
+            let key = key_of(r);
             match (&r.error, r.i) {
                 (Some(e), _) => {
                     map.insert(key, Err(e.clone()));
@@ -114,7 +114,7 @@ impl Oracle {
                         }
                         v[i] = r.o;
                     }
-                    let b = bounds.entry(key_of(&r)).or_default();
+                    let b = bounds.entry(key_of(r)).or_default();
                     b.resize(b.len().max(i + 1), 0.0);
                     b[i] = r.k * eps * r.scale;
                 }

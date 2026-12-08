@@ -32,7 +32,7 @@ const PLAN: [&str; 20] = [
 ];
 
 fn names<T: Float>() -> Vec<String> {
-    let mut v: Vec<String> = rows::<T>().into_iter().map(|r| r.key).collect();
+    let mut v: Vec<String> = rows::<T>().iter().map(|r| r.key.clone()).collect();
     v.sort();
     v.dedup();
     v
@@ -61,8 +61,8 @@ fn check_bounds(all: &[Row]) {
 
 #[test]
 fn value_rows_have_a_bound_and_error_rows_have_none() {
-    check_bounds(&rows::<f64>());
-    check_bounds(&rows::<f32>());
+    check_bounds(rows::<f64>());
+    check_bounds(rows::<f32>());
 }
 
 fn has(all: &[Row], key: &str, test: impl Fn(&Row) -> bool) -> bool {
@@ -100,7 +100,7 @@ fn the_hard_cases_have_rows() {
             && r.x.contains(&0.0)));
     }
     let f32_rows = rows::<f32>();
-    assert!(has(&f32_rows, "bubble_pressure", |r| r.error.as_deref()
+    assert!(has(f32_rows, "bubble_pressure", |r| r.error.as_deref()
         == Some("NoValue")));
 }
 
