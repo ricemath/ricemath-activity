@@ -242,22 +242,24 @@ where
     let mut failures = Vec::new();
     for r in rows::<T>().iter().filter(|r| r.key == function) {
         report.rows += 1;
-        let at = format!(
-            "{file} {} case {} t {} x {:?} i {:?}",
-            r.key, r.case, r.t, r.x, r.i
-        );
+        let at = || {
+            format!(
+                "{file} {} case {} t {} x {:?} i {:?}",
+                r.key, r.case, r.t, r.x, r.i
+            )
+        };
         let c = all
             .get(&r.case)
-            .unwrap_or_else(|| panic!("{at}: no case {}", r.case));
-        assert_eq!(c.id(), r.case, "{at}: case id");
+            .unwrap_or_else(|| panic!("{}: no case {}", at(), r.case));
+        assert_eq!(c.id(), r.case, "{}: case id", at());
         if let (Some(&n), None) = (c.get::<usize>("n").first(), &r.error) {
-            assert_eq!(r.x.len(), n, "{at}: the composition needs n entries");
+            assert_eq!(r.x.len(), n, "{}: the composition needs n entries", at());
         }
         let got = f(c, T::from_f64(r.t), &conv::<T>(&r.x));
         if let Some(want) = &r.error {
             report.error_rows += 1;
             if !error_matches(want, &got) {
-                failures.push(format!("{at}: expected {want}, got {got:?}"));
+                failures.push(format!("{}: expected {want}, got {got:?}", at()));
             }
             continue;
         }
@@ -265,14 +267,19 @@ where
         let y = match got {
             Ok(v) => output(&v, i),
             Err(err) => {
-                failures.push(format!("{at}: expected {:e}, got the error {err:?}", r.o));
+                failures.push(format!(
+                    "{}: expected {:e}, got the error {err:?}",
+                    at(),
+                    r.o
+                ));
                 continue;
             }
         };
         let bound = r.k * eps * r.scale;
         if !within((y - r.o).abs(), bound) {
             failures.push(format!(
-                "{at}: route O: got {y:e}, oracle {:e}, error {:e}, bound {bound:e}",
+                "{}: route O: got {y:e}, oracle {:e}, error {:e}, bound {bound:e}",
+                at(),
                 r.o,
                 (y - r.o).abs()
             ));
