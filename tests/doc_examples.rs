@@ -53,11 +53,13 @@ fn readme_sections_and_example_match() {
     let mut remainder = readme;
     for heading in [
         "# ricemath-activity",
-        "## What you can compute",
-        "## Install and compute Wilson activity coefficients",
+        "## Install",
+        "## Example",
+        "## What you can calculate",
         "## Function index",
-        "## Handle errors and supply valid inputs",
+        "## Errors and valid inputs",
         "## Accuracy and validation",
+        "## Other languages",
         "## Citations and licence",
     ] {
         let found = remainder.split_once(heading);
