@@ -65,8 +65,8 @@ fn unifac_identical_components_have_no_excess() {
     let a = [0.0, 50.0, -20.0, 80.0, 0.0, 10.0, 30.0, -40.0, 0.0];
     let psi = Interaction::new(3, &a, &[], &[], &[]).unwrap();
     let mut work = [0.0; 64];
-    for x in [[0.5, 0.5], [0.25, 0.75], [3.0, 1.0], [1.0, 0.0]] {
-        let mut out = [1.0; 2];
+    for x in [[0.5, 0.5], [0.25, 0.75], [3.0, 1.0], [1.0, 0.0_f64]] {
+        let mut out = [1.0_f64; 2];
         unifac_ln_gamma(&groups, &psi, 320.0, &x, &mut work, &mut out).unwrap();
         assert!(out[0].abs() < 1e-14 && out[1].abs() < 1e-14, "{out:?}");
         let ge = unifac_gibbs_excess(&groups, &psi, 320.0, &x, &mut work).unwrap();

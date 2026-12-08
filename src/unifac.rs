@@ -146,7 +146,7 @@ pub(crate) fn residual<T: Float>(
         |k| {
             let mut acc = 0.0;
             for (&xj, row) in x.iter().zip(groups.nu().chunks(g)) {
-                acc += (xj.to_f64() / s) * row.get(k).map_or(0.0, |v| v.to_f64());
+                acc -= (xj.to_f64() / s) * row.get(k).map_or(0.0, |v| v.to_f64());
             }
             acc
         },
