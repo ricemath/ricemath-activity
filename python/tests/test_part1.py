@@ -113,7 +113,7 @@ def test_contract() -> None:
     equal(len(CASES), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
     tree = ast.parse((ROOT / "python/pyrmathactivity/__init__.pyi").read_text())
     declared = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
-    declared.update(n.name for n in tree.body if isinstance(n, ast.FunctionDef))
+    declared.update(n.name for n in tree.body if isinstance(n, ast.FunctionDef | ast.ClassDef))
     declared.update(
         a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names
     )
