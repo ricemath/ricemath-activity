@@ -2,21 +2,23 @@
 from collections.abc import Callable as _Callable
 from collections.abc import MutableSequence as _Mutable
 from collections.abc import Sequence as _Sequence
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 from ._errors import ActivityError as ActivityError
 from ._errors import ErrorKind as ErrorKind
-from ._errors import InvalidInputError as InvalidInputError
-from ._errors import NotConvergedError as NotConvergedError
-from ._errors import NoValueError as NoValueError
-from ._errors import NullPointerError as NullPointerError
-from ._errors import PanicError as PanicError
-from ._errors import UnknownError as UnknownError
 from ._functions import Groups as Groups
-from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
 
-_F = float
+Interaction: TypeAlias = Any
+
+class InvalidInputError(ActivityError): ...
+class NotConvergedError(ActivityError): ...
+class NoValueError(ActivityError): ...
+class NullPointerError(ActivityError): ...
+class PanicError(ActivityError): ...
+class UnknownError(ActivityError): ...
+
+_F: TypeAlias = float
 _V: TypeAlias = _Sequence[_F]
 _O: TypeAlias = _Mutable[_F]
 _R: TypeAlias = _F | tuple[_F, ...]

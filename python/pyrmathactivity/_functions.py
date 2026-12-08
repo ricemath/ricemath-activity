@@ -5,21 +5,24 @@ import ast
 import ctypes as c
 import logging
 from collections.abc import Callable, MutableSequence, Sequence
-from dataclasses import dataclass, field, make_dataclass
+from dataclasses import dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
+from typing import Any
 
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
-Interaction = make_dataclass(
-    "Interaction",
-    [
-        ("n", int),
-        *((p, Sequence[float], field(default=())) for p in ("a", "b", "e", "f")),
-    ],
-    frozen=True,
-)
+
+@dataclass(frozen=True)
+class Interaction:
+    """Interaction parameters: count n and four coefficient sequences."""
+
+    n: int
+    a: Sequence[float] = ()
+    b: Sequence[float] = ()
+    e: Sequence[float] = ()
+    f: Sequence[float] = ()
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,7 @@ def marshal_model(name: str, suffix: str, bound: dict, arrays: dict, values: dic
     """Retain native model structs and coefficient buffers for one call."""
     scalar = c.c_float if suffix else c.c_double
     storage, model = [], None
+    table: Any = None
 
     interaction = next((bound[p] for p in ("lambda_", "psi", "tau") if p in bound), None)
     if interaction is not None:

@@ -5,7 +5,7 @@ import struct
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
-import pyrmactivity as activity
+import pyrmathactivity as activity
 
 from .test_replay import FUNCTIONS, ReplayRow, arguments_for, read_results
 

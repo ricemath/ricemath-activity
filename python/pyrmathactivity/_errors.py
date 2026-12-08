@@ -1,11 +1,13 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Exceptions retain the complete details of their own native call."""
 
+from ctypes import Structure
 from enum import IntEnum
+from typing import Any
 
-from ._native import LIB, Detail
+from ._native import LIB
 
-ErrorKind = IntEnum(
+ErrorKind: Any = IntEnum(
     "ErrorKind",
     {LIB.rm_activity_error_kind_name(code).decode().upper(): code for code in range(7)},
 )
@@ -14,7 +16,7 @@ ErrorKind = IntEnum(
 class ActivityError(Exception):
     """Native status, kind, core name, reason, position and present numeric details."""
 
-    def __init__(self, status: int, detail: Detail) -> None:
+    def __init__(self, status: int, detail: Structure) -> None:
         """Copy details before the caller's temporary storage is released."""
         self.status, self.kind = status, ErrorKind(status & 255)
         self.kind_name = LIB.rm_activity_error_kind_name(self.kind).decode()
@@ -37,7 +39,7 @@ for _kind in list(ErrorKind)[1:]:
 globals().update((kind.__name__, kind) for kind in ERRORS[1:])
 
 
-def check(code: int, detail: Detail) -> None:
+def check(code: int, detail: Structure) -> None:
     """Raise ActivityError for a nonzero C status, leaving success untouched."""
     if code:
         raise ERRORS[code & 255](code, detail)
