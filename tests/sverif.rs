@@ -4,20 +4,20 @@
 
 mod common;
 
-use common::{Case, conv};
+use common::{conv, Case};
 use ricemath_activity::binary::{
     margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
 };
-use ricemath_activity::nrtl::{NRTL_WORK, nrtl_gibbs_excess, nrtl_ln_gamma};
+use ricemath_activity::nrtl::{nrtl_gibbs_excess, nrtl_ln_gamma, NRTL_WORK};
 use ricemath_activity::regular::{
     regular_flory_huggins_gibbs_excess, regular_flory_huggins_ln_gamma, regular_gibbs_excess,
     regular_ln_gamma,
 };
 use ricemath_activity::unifac::{unifac_gibbs_excess, unifac_ln_gamma, unifac_work_len};
 use ricemath_activity::unifac_dortmund::{unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma};
-use ricemath_activity::uniquac::{UNIQUAC_WORK, uniquac_gibbs_excess, uniquac_ln_gamma};
+use ricemath_activity::uniquac::{uniquac_gibbs_excess, uniquac_ln_gamma, UNIQUAC_WORK};
 use ricemath_activity::vle::{bubble_pressure, dew_pressure};
-use ricemath_activity::wilson::{WILSON_WORK, wilson_gibbs_excess, wilson_ln_gamma};
+use ricemath_activity::wilson::{wilson_gibbs_excess, wilson_ln_gamma, WILSON_WORK};
 use ricemath_activity::{Error, Float, Groups, Interaction};
 
 /// One data row of the fresh points file.
@@ -41,18 +41,14 @@ fn fresh() -> Vec<Fresh> {
     ))
     .expect("fresh_points.tsv");
     let mut lines = text.lines();
-    assert!(
-        lines
-            .next()
-            .unwrap()
-            .starts_with("# generator: tools/sverif/fresh_points.py ")
-    );
-    assert!(
-        lines
-            .next()
-            .unwrap()
-            .starts_with("function\tcase\tt\tx\ti\to\ts\tupstream")
-    );
+    assert!(lines
+        .next()
+        .unwrap()
+        .starts_with("# generator: tools/sverif/fresh_points.py "));
+    assert!(lines
+        .next()
+        .unwrap()
+        .starts_with("function\tcase\tt\tx\ti\to\ts\tupstream"));
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
@@ -846,11 +842,9 @@ fn composition_domains_and_strong_interaction_edges() {
     for alpha in [[0.0; 4], [0.0, 0.3, 0.2, 0.0]] {
         nrtl_ln_gamma(&tau, &alpha, 317.0, &[0.3125, 0.6875], &mut work, &mut out).unwrap();
         assert!(out.iter().all(|v| v.is_finite()));
-        assert!(
-            nrtl_gibbs_excess(&tau, &alpha, 317.0, &[0.3125, 0.6875])
-                .unwrap()
-                .is_finite()
-        );
+        assert!(nrtl_gibbs_excess(&tau, &alpha, 317.0, &[0.3125, 0.6875])
+            .unwrap()
+            .is_finite());
     }
     for a in [[0.0, -6.0, -4.0, 0.0], [0.0, 1000.0, 1000.0, 0.0]] {
         let interaction = Interaction::new(2, &a, &[], &[], &[]).unwrap();
@@ -1058,9 +1052,9 @@ fn fresh_route_s_f32() {
 }
 
 fn derivative_contracts<T: Float>() {
-    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::nrtl::{nrtl_ln_gamma_dn, NRTL_DN_WORK};
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
-    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+    use ricemath_activity::uniquac::{uniquac_ln_gamma_dn, UNIQUAC_DN_WORK};
 
     let interaction = Interaction::<T>::new(2, &[], &[], &[], &[]).unwrap();
     let alpha = conv::<T>(&[0.0; 4]);
@@ -1087,10 +1081,9 @@ fn derivative_contracts<T: Float>() {
                     invalid_named(result, "out", "nrtl derivative matrix dimensions");
                 } else {
                     result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
+                    assert!(out
+                        .iter()
+                        .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64()));
                 }
             }
             for work_len in [UNIQUAC_DN_WORK * 2 - 1, UNIQUAC_DN_WORK * 2] {
@@ -1109,10 +1102,9 @@ fn derivative_contracts<T: Float>() {
                     invalid_named(result, "out", "uniquac derivative matrix dimensions");
                 } else {
                     result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
+                    assert!(out
+                        .iter()
+                        .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64()));
                 }
             }
             for flory in [false, true] {
@@ -1123,10 +1115,9 @@ fn derivative_contracts<T: Float>() {
                 };
                 if out_len == 4 {
                     result.unwrap();
-                    assert!(
-                        out.iter()
-                            .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64())
-                    );
+                    assert!(out
+                        .iter()
+                        .all(|v| v.to_f64().abs() <= 16.0 * T::EPSILON.to_f64()));
                 } else {
                     invalid_named(result, "out", "regular derivative matrix dimensions");
                 }
@@ -1354,12 +1345,12 @@ fn dn_matrix<T: Float>(m: &Model, t: f64, amounts: &[f64]) -> Vec<T> {
     let mut out = vec![T::from_f64(f64::NAN); n * n];
     match m {
         Model::Nrtl => {
-            use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+            use ricemath_activity::nrtl::{nrtl_ln_gamma_dn, NRTL_DN_WORK};
             let mut w = vec![0.0; NRTL_DN_WORK * n];
             nrtl_ln_gamma_dn(&tau, &alpha, t, &x, &mut w, &mut out).unwrap();
         }
         Model::Uniquac => {
-            use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+            use ricemath_activity::uniquac::{uniquac_ln_gamma_dn, UNIQUAC_DN_WORK};
             let mut w = vec![0.0; UNIQUAC_DN_WORK * n];
             uniquac_ln_gamma_dn(&r, &q, &tau, t, &x, &mut w, &mut out).unwrap();
         }
@@ -1621,9 +1612,9 @@ fn permuted(p: &Pm, s: &[usize]) -> Pm {
 /// Every amount-based call of the five component models, as (kind, values) in f64.
 /// Kind 0 is a scalar, 1 a vector over components, 2 a matrix over components.
 fn model_calls<T: Float>(p: &Pm, t: f64, x: &[f64]) -> Vec<(usize, Vec<f64>)> {
-    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::nrtl::{nrtl_ln_gamma_dn, NRTL_DN_WORK};
     use ricemath_activity::regular::{regular_flory_huggins_ln_gamma_dn, regular_ln_gamma_dn};
-    use ricemath_activity::uniquac::{UNIQUAC_DN_WORK, uniquac_ln_gamma_dn};
+    use ricemath_activity::uniquac::{uniquac_ln_gamma_dn, UNIQUAC_DN_WORK};
     let (a, b) = (conv::<T>(&p.a), conv::<T>(&p.b));
     let (alpha, r, q) = (conv::<T>(&p.alpha), conv::<T>(&p.r), conv::<T>(&p.q));
     let (v, d) = (conv::<T>(&p.v), conv::<T>(&p.delta));
@@ -1919,7 +1910,7 @@ fn fresh_vle_doubling_and_permutation() {
 }
 
 fn ideal_and_equal_volume<T: Float>() {
-    use ricemath_activity::nrtl::{NRTL_DN_WORK, nrtl_ln_gamma_dn};
+    use ricemath_activity::nrtl::{nrtl_ln_gamma_dn, NRTL_DN_WORK};
     let eps = T::EPSILON.to_f64();
     let zero = vec![T::from_f64(0.0); NC * NC];
     let ideal = Interaction::new(NC, &zero, &[], &[], &[]).unwrap();
@@ -2195,16 +2186,14 @@ fn f32_outputs_round_once_from_promoted_f64() {
         ),
         Err(Error::NoValue { .. })
     ));
-    assert!(
-        regular_ln_gamma(
-            &[1.0e3, 1.0e3],
-            &[1.0e10, 0.0],
-            1.0e-30,
-            &[0.5, 0.5],
-            &mut [0.0_f64; 2]
-        )
-        .is_ok()
-    );
+    assert!(regular_ln_gamma(
+        &[1.0e3, 1.0e3],
+        &[1.0e10, 0.0],
+        1.0e-30,
+        &[0.5, 0.5],
+        &mut [0.0_f64; 2]
+    )
+    .is_ok());
     // Regular and Wilson models, once rounded, near cancellation.
     let (v, d, x) = (
         [1.3e-4_f32, 2.1e-4],
@@ -2369,6 +2358,38 @@ fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
     let start = std::time::Instant::now();
     assert_eq!(audit_route_map(), 28);
     assert!(start.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+// Given the route map audit, when its row check is read, then it parses no fixture: each fixture is
+// parsed once per audit, so the audit keeps its 5 s limit on an emulated target.
+fn route_map_audit_parses_each_fixture_once() {
+    let this = repo_text("tests/sverif.rs");
+    let at = this.find("fn audit_map_row(").expect("audit_map_row");
+    let body = this[at..].split_once("\n}\n").expect("end").0;
+    assert!(
+        !body.contains(&["common::", "rows"].concat()),
+        "row check parses a fixture"
+    );
+    let audit = this.find("fn audit_route_map(").expect("audit_route_map");
+    let body = this[audit..].split_once("\n}\n").expect("end").0;
+    assert_eq!(body.matches(&["common::", "rows::<"].concat()).count(), 2);
+}
+
+#[test]
+#[should_panic(expected = "O rows of both widths")]
+// Given a function with no O row, when its map row is audited, then the audit fails.
+fn route_map_audit_rejects_a_function_without_o_rows() {
+    let empty = OKeys {
+        f64: std::collections::HashSet::new(),
+        f32: std::collections::HashSet::new(),
+    };
+    let row = [
+        "wilson -",
+        "replay_ln_gamma replay_gibbs_excess",
+        "gibbs_duhem",
+    ];
+    audit_map_row(&row, &fresh(), &empty);
 }
 
 #[test]
