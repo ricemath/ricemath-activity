@@ -2285,10 +2285,31 @@ fn audit_route_map() -> usize {
         executed_test(&this, "tests/sverif.rs", name);
     }
     let fresh_rows = fresh();
-    rows.iter().map(|r| audit_map_row(r, &fresh_rows)).sum()
+    // Each fixture is parsed once here, not once per function: a parse per function made the
+    // audit too slow for its 5 s limit under an emulated target.
+    let o_keys = OKeys {
+        f64: o_keys(&common::rows::<f64>()),
+        f32: o_keys(&common::rows::<f32>()),
+    };
+    rows.iter()
+        .map(|r| audit_map_row(r, &fresh_rows, &o_keys))
+        .sum()
 }
 
-fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
+/// The functions that have at least one value row (no error) in the O fixture of each width.
+struct OKeys {
+    f64: std::collections::HashSet<String>,
+    f32: std::collections::HashSet<String>,
+}
+
+fn o_keys(rows: &[common::Row]) -> std::collections::HashSet<String> {
+    rows.iter()
+        .filter(|r| r.error.is_none())
+        .map(|r| r.key.clone())
+        .collect()
+}
+
+fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
     let (name, data) = row[0].split_once(' ').unwrap();
     let file = format!("tests/{name}.rs");
     let spec = repo_text(&format!("spec/{name}.yaml"));
@@ -2323,9 +2344,8 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
         .collect();
     for f in &functions {
         if data == "-" {
-            let o = |rows: Vec<common::Row>| rows.iter().any(|r| r.key == *f && r.error.is_none());
             let s = fresh_rows.iter().filter(|r| r.key == *f && r.s.is_finite());
-            let ok = o(common::rows::<f64>()) && o(common::rows::<f32>()) && s.count() >= 6;
+            let ok = o_keys.f64.contains(*f) && o_keys.f32.contains(*f) && s.count() >= 6;
             assert!(ok, "{f}: O rows of both widths and 6 fresh S rows");
             continue;
         }
@@ -2349,6 +2369,38 @@ fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
     let start = std::time::Instant::now();
     assert_eq!(audit_route_map(), 28);
     assert!(start.elapsed().as_secs_f64() < 5.0);
+}
+
+#[test]
+// Given the route map audit, when its row check is read, then it parses no fixture: each fixture is
+// parsed once per audit, so the audit keeps its 5 s limit on an emulated target.
+fn route_map_audit_parses_each_fixture_once() {
+    let this = repo_text("tests/sverif.rs");
+    let at = this.find("fn audit_map_row(").expect("audit_map_row");
+    let body = this[at..].split_once("\n}\n").expect("end").0;
+    assert!(
+        !body.contains(&["common::", "rows"].concat()),
+        "row check parses a fixture"
+    );
+    let audit = this.find("fn audit_route_map(").expect("audit_route_map");
+    let body = this[audit..].split_once("\n}\n").expect("end").0;
+    assert_eq!(body.matches(&["common::", "rows::<"].concat()).count(), 2);
+}
+
+#[test]
+#[should_panic(expected = "O rows of both widths")]
+// Given a function with no O row, when its map row is audited, then the audit fails.
+fn route_map_audit_rejects_a_function_without_o_rows() {
+    let empty = OKeys {
+        f64: std::collections::HashSet::new(),
+        f32: std::collections::HashSet::new(),
+    };
+    let row = [
+        "wilson -",
+        "replay_ln_gamma replay_gibbs_excess",
+        "gibbs_duhem",
+    ];
+    audit_map_row(&row, &fresh(), &empty);
 }
 
 #[test]
