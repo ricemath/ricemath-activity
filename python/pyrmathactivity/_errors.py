@@ -2,10 +2,11 @@
 """Exceptions retain the complete details of their own native call."""
 
 from enum import IntEnum
+from typing import Any
 
-from ._native import LIB, Detail
+from ._native import LIB
 
-ErrorKind = IntEnum(
+ErrorKind: type[IntEnum] = IntEnum(
     "ErrorKind",
     {LIB.rm_activity_error_kind_name(code).decode().upper(): code for code in range(7)},
 )
