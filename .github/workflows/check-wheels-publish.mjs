@@ -32,8 +32,8 @@ function block(header, indent) {
 }
 
 const on = block("on:", 0);
-require(/^ {4}tags: \["py-v\*"\]$/m.test(on), "the push trigger must be tags [\"py-v*\"]");
 require(!/"v\*"|'v\*'|- v\*/.test(on), "the workflow must not trigger on a v* tag");
+require(/^ {4}tags: \["py-v\*"\]$/m.test(on), "the push trigger must be tags [\"py-v*\"]");
 require(/^ {2}workflow_dispatch:$/m.test(on), "workflow_dispatch trigger is required");
 
 const publish = block("  publish:", 2);
@@ -46,7 +46,8 @@ require(/^ {6}id-token: write$/m.test(publish), "publish must have id-token: wri
 require(/^ {6}contents: read$/m.test(publish), "publish must have contents: read");
 require(/^ {10}pattern: wheels-\*$/m.test(publish), "publish must download the wheels-* artifacts");
 require(/^ {10}merge-multiple: true$/m.test(publish), "publish must merge the artifacts");
-require(/python\/pyproject\.toml/.test(publish) && /refs\/tags\/py-v/.test(publish), "publish must check the version against the tag");
+require(/tomllib\.load\(open\("python\/pyproject\.toml"/.test(publish) && /"\$version" != "\$tag"/.test(publish),
+  "publish must check the version of python/pyproject.toml against the tag");
 require(/exit 1/.test(publish) && /pyrmathactivity-\*\)/.test(publish), "publish must check that every dist file is a pyrmathactivity file");
 require(/uses: pypa\/gh-action-pypi-publish@[0-9a-f]{40} # v\S+/.test(publish), "publish must publish with pypa/gh-action-pypi-publish");
 require(/^ {10}packages-dir: dist$/m.test(publish), "publish must set packages-dir: dist");
