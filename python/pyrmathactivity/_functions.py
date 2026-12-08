@@ -13,14 +13,15 @@ from typing import Any
 from ._errors import check
 from ._native import LIB, PARAMETERS, STRUCTS, TYPES, Detail
 
-Interaction = make_dataclass(
-    "Interaction",
-    [
-        ("n", int),
-        *((p, Sequence[float], field(default=())) for p in ("a", "b", "e", "f")),
-    ],
-    frozen=True,
-)
+@dataclass(frozen=True)
+class Interaction:
+    """Interaction parameters: count n and four coefficient sequences."""
+
+    n: int
+    a: Sequence[float] = ()
+    b: Sequence[float] = ()
+    e: Sequence[float] = ()
+    f: Sequence[float] = ()
 
 
 @dataclass(frozen=True)
