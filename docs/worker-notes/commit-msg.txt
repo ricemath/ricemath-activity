@@ -1,7 +1,0 @@
-ACTIVITY-README-FOR-RUST-USERS: README for Rust users on crates.io
-
-Rewrite README.md: crate description first, Install, Example, guides,
-function index, errors, number types, accuracy, one header per language,
-citations. Remove publish-state text. Add tests/readme_for_users.rs.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
