@@ -282,6 +282,12 @@ test -s target/wasm/example.expected
 node wasm/js/example.mjs target/wasm/activity.wasm > target/wasm/example.actual
 diff -u target/wasm/example.expected target/wasm/example.actual
 
+step "Python: package name prefix is pyrmath"
+a='py''rm'
+b='PY''RM'
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+  fail "old Python name prefix: rename to pyrmath"
+fi
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
@@ -299,7 +305,7 @@ step "Python: pyo3 module build, clippy and tests (python/pyo3)"
 )
 mkdir -p target/pyo3/module
 cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/_native_pyo3.abi3.so
-PYTHONPATH=python PYRMACTIVITY_PYO3_DIR="$PWD/target/pyo3/module" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+PYTHONPATH=python PYRMATHACTIVITY_PYO3_DIR="$PWD/target/pyo3/module" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
 
 step "Python: wheel build, install and replay"
 # Required step: the gate allows SKIPPED only for missing repository files, never for a missing tool.
@@ -314,17 +320,17 @@ fi
 echo "maturin: $("${MATURIN[@]}" --version)"
 {
   # maturin builds the pyo3 module; the ctypes layer takes the C library and header from _lib/.
-  mkdir -p python/pyrmactivity/_lib target/wheels/maturin
-  cp target/release/libricemath_activity_capi.so capi/include/ricemath_activity.h python/pyrmactivity/_lib/
-  find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-*.whl' -delete
+  mkdir -p python/pyrmathactivity/_lib target/wheels/maturin
+  cp target/release/libricemath_activity_capi.so capi/include/ricemath_activity.h python/pyrmathactivity/_lib/
+  find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-*.whl' -delete
   (
     cd python
     "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
   )
-  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-0.1.0-*.whl' | sort)
-  [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmactivity wheel, found: $WHEELS"
+  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.0-*.whl' | sort)
+  [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmathactivity wheel, found: $WHEELS"
   case "$WHEELS" in
-    target/wheels/maturin/pyrmactivity-0.1.0-cp311-abi3-*.whl) ;;
+    target/wheels/maturin/pyrmathactivity-0.1.0-cp311-abi3-*.whl) ;;
     *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -332,10 +338,10 @@ echo "maturin: $("${MATURIN[@]}" --version)"
   mkdir -p target/wheel-run
   (
     cd target/wheel-run
-    unset RICEMATH_ACTIVITY_LIB PYTHONPATH PYRMACTIVITY_PYO3_DIR
+    unset RICEMATH_ACTIVITY_LIB PYTHONPATH PYRMATHACTIVITY_PYO3_DIR
     VENV_PY="$PWD/../wheel-venv/bin/python"
-    "$VENV_PY" -I -c 'import pyrmactivity, sys; sys.exit(0 if "/wheel-venv/" in pyrmactivity.__file__ else pyrmactivity.__file__)'
-    PYRMACTIVITY_WHEEL="$PWD/../../$WHEELS" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_RESULTS="$PWD/../python/fixture_results.tsv" timeout 60 "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir "$PWD" "$PWD/../../python/tests/wheel/test_pyo3_wheel.py" "$PWD/../../python/tests/test_replay.py"
+    "$VENV_PY" -I -c 'import pyrmathactivity, sys; sys.exit(0 if "/wheel-venv/" in pyrmathactivity.__file__ else pyrmathactivity.__file__)'
+    PYRMATHACTIVITY_WHEEL="$PWD/../../$WHEELS" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_RESULTS="$PWD/../python/fixture_results.tsv" timeout 60 "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir "$PWD" "$PWD/../../python/tests/wheel/test_pyo3_wheel.py" "$PWD/../../python/tests/test_replay.py"
   )
 }
 

@@ -3,9 +3,9 @@ requires = ["maturin>=1.9,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmactivity"
+name = "pyrmathactivity"
 version = "0.1.0"
-description = "Liquid activity coefficients and excess Gibbs energy: compiled pyo3 module, ctypes layer as fallback."
+description = "Calculate liquid activity coefficients, excess Gibbs energy, and bubble and dew pressures."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
@@ -25,18 +25,21 @@ classifiers = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/ricemath/ricemath-activity"
+Documentation = "https://github.com/ricemath/ricemath-activity/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-activity-rust"
+Issues = "https://github.com/ricemath/ricemath-activity/issues"
 
-# One abi3 wheel per platform: the pyo3 module pyrmactivity._native_pyo3 (abi3-py311 in
-# pyo3/Cargo.toml) and the ctypes layer with its C library in pyrmactivity/_lib/.
-# The build copies the C library and header into pyrmactivity/_lib/ first (tools/gate.sh,
+# One abi3 wheel per platform: the pyo3 module pyrmathactivity._native_pyo3 (abi3-py311 in
+# pyo3/Cargo.toml) and the ctypes layer with its C library in pyrmathactivity/_lib/.
+# The build copies the C library and header into pyrmathactivity/_lib/ first (tools/gate.sh,
 # .github/workflows/wheels.yml).
 [tool.maturin]
 bindings = "pyo3"
-module-name = "pyrmactivity._native_pyo3"
+module-name = "pyrmathactivity._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
-python-packages = ["pyrmactivity"]
+python-packages = ["pyrmathactivity"]
 features = ["pyo3/abi3-py311"]
-include = [{ path = "pyrmactivity/_lib/*", format = "wheel" }]
-exclude = ["pyrmactivity/**/__pycache__/**"]
+include = [{ path = "pyrmathactivity/_lib/*", format = "wheel" }]
+exclude = ["pyrmathactivity/**/__pycache__/**"]

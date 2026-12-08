@@ -11,9 +11,9 @@ import os
 import zipfile
 from pathlib import Path
 
-import pyrmactivity as activity
+import pyrmathactivity as activity
 import pytest
-from pyrmactivity import _errors, _functions, _native
+from pyrmathactivity import _errors, _functions, _native
 
 CTYPES_LAYER = (
     "__init__.py",
@@ -26,16 +26,16 @@ CTYPES_LAYER = (
 
 
 def wheel_names() -> list[str]:
-    """Return the file list of the wheel that PYRMACTIVITY_WHEEL names."""
-    path = os.environ.get("PYRMACTIVITY_WHEEL")
-    assert path, "PYRMACTIVITY_WHEEL must name the built wheel"
+    """Return the file list of the wheel that PYRMATHACTIVITY_WHEEL names."""
+    path = os.environ.get("PYRMATHACTIVITY_WHEEL")
+    assert path, "PYRMATHACTIVITY_WHEEL must name the built wheel"
     with zipfile.ZipFile(path) as wheel:
         return wheel.namelist()
 
 
 def test_installed_wheel_uses_the_pyo3_module() -> None:
     """Given the installed wheel, when imported, then the compiled _native_pyo3 is in use."""
-    pyo3 = importlib.import_module("pyrmactivity._native_pyo3")
+    pyo3 = importlib.import_module("pyrmathactivity._native_pyo3")
     location = pyo3.__file__
     spec = pyo3.__spec__
     assert location is not None
@@ -55,7 +55,7 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
 
 def test_pyo3_errors_are_the_ctypes_error_classes() -> None:
     """Given the installed wheel, when a pyo3 call fails, then one except clause catches it."""
-    pyo3 = importlib.import_module("pyrmactivity._native_pyo3")
+    pyo3 = importlib.import_module("pyrmathactivity._native_pyo3")
     assert pyo3.ERRORS is _errors.ERRORS
     assert pyo3.ActivityError is activity.ActivityError
     with pytest.raises(activity.ActivityError) as caught:
@@ -69,11 +69,12 @@ def test_pyo3_errors_are_the_ctypes_error_classes() -> None:
 def test_wheel_holds_pyo3_module_and_ctypes_layer() -> None:
     """Given the built wheel, when its file list is read, then it holds both bindings."""
     names = wheel_names()
-    assert any(n.startswith("pyrmactivity/_native_pyo3.abi3.") for n in names), names
+    assert any(n.startswith("pyrmathactivity/_native_pyo3.abi3.") for n in names), names
     for file in CTYPES_LAYER:
-        assert f"pyrmactivity/{file}" in names, f"wheel has no pyrmactivity/{file}"
-    assert any(n.startswith("pyrmactivity/_lib/") and "ricemath_activity_capi" in n for n in names)
-    assert "pyrmactivity/_lib/ricemath_activity.h" in names
+        assert f"pyrmathactivity/{file}" in names, f"wheel has no pyrmathactivity/{file}"
+    lib_names = [n for n in names if n.startswith("pyrmathactivity/_lib/")]
+    assert any("ricemath_activity_capi" in n for n in lib_names), lib_names
+    assert "pyrmathactivity/_lib/ricemath_activity.h" in names
 
 
 def test_ctypes_layer_loads_the_bundled_library() -> None:

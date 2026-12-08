@@ -12,9 +12,9 @@ from itertools import groupby, islice
 from operator import itemgetter
 from pathlib import Path
 
-import pyrmactivity as activity
+import pyrmathactivity as activity
 import pytest
-from pyrmactivity import _functions, _native
+from pyrmathactivity import _functions, _native
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
@@ -111,9 +111,9 @@ def test_errors(name: str, arguments: tuple, status: int, field: str, position: 
 def test_contract() -> None:
     """Given exports, then stub signatures and Cargo version match."""
     equal(len(CASES), len(_functions.FUNCTIONS) * INPUTS_PER_FUNCTION * 2)
-    tree = ast.parse((ROOT / "python/pyrmactivity/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmathactivity/__init__.pyi").read_text())
     declared = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
-    declared.update(n.name for n in tree.body if isinstance(n, ast.FunctionDef))
+    declared.update(n.name for n in tree.body if isinstance(n, ast.FunctionDef | ast.ClassDef))
     declared.update(
         a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names
     )
@@ -134,7 +134,7 @@ async def missing_import() -> None:
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-c",
-        "import pyrmactivity",
+        "import pyrmathactivity",
         stderr=asyncio.subprocess.PIPE,
         env=os.environ | {"RICEMATH_ACTIVITY_LIB": str(ROOT / "target/no-such-library")},
     )

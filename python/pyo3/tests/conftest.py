@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Add the built pyo3 module folder to the pyrmactivity package path before collection."""
+"""Add the built pyo3 module folder to the pyrmathactivity package path before collection."""
 
 import os
 
-import pyrmactivity
+import pyrmathactivity
 
-pyrmactivity.__path__.append(os.environ["PYRMACTIVITY_PYO3_DIR"])
+pyrmathactivity.__path__.append(os.environ["PYRMATHACTIVITY_PYO3_DIR"])

@@ -11,11 +11,11 @@ from array import array
 from collections.abc import Callable, Iterator
 from typing import Any
 
-import pyrmactivity
+import pyrmathactivity
 import pytest
-from pyrmactivity import _errors, _functions
+from pyrmathactivity import _errors, _functions
 
-_native_pyo3: Any = importlib.import_module("pyrmactivity._native_pyo3")
+_native_pyo3: Any = importlib.import_module("pyrmathactivity._native_pyo3")
 
 # Source modules that the pyo3 module covers so far (the rest is a continuation task).
 MODULES = ("margules", "van_laar", "regular")
@@ -137,15 +137,15 @@ def test_a_buffer_with_the_wrong_item_format_raises_the_ctypes_class() -> None:
 
 def test_init_selects_pyo3_else_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given the pyo3 module present, then hidden, the package binds pyo3, then ctypes."""
-    select: Any = vars(pyrmactivity)["_select"]
+    select: Any = vars(pyrmathactivity)["_select"]
     assert select() is _native_pyo3
     for name in NAMES:
-        assert getattr(pyrmactivity, name) is getattr(_native_pyo3, name)
+        assert getattr(pyrmathactivity, name) is getattr(_native_pyo3, name)
     with monkeypatch.context() as patch:
-        patch.setitem(sys.modules, "pyrmactivity._native_pyo3", None)
+        patch.setitem(sys.modules, "pyrmathactivity._native_pyo3", None)
         assert select() is None
         for name in NAMES:
-            assert getattr(pyrmactivity, name) is getattr(_functions, name)
+            assert getattr(pyrmathactivity, name) is getattr(_functions, name)
     assert select() is _native_pyo3
 
 

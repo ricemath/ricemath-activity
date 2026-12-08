@@ -146,7 +146,7 @@ No route X compares with an independent library. See [validation routes](PLAN.md
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python (package `pyrmactivity`).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmathactivity`).
 Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
@@ -158,6 +158,9 @@ Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 
 The repository of this crate also contains a WebAssembly module of the Rust core with a JavaScript wrapper.
 Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+
+The `pyrmathactivity` package in `python/` uses ctypes to call the C library.
+The PyPI package is `pyrmathactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
 
 ### Go
 
