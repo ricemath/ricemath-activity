@@ -1,7 +1,9 @@
 // Gate check of .github/workflows/wheels.yml: the workflow publishes pyrmathactivity on a py-v* tag
 // with PyPI trusted publishing. Reads the file named by the first argument; exits 1 with a
 // "gate: ERROR" line on the first failed rule. Plain text checks, no YAML dependency.
-import { readFileSync } from "node:fs";
+// It also fails when any workflow file in the same folder names the retired runners macos-13 or macos-14.
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const path = process.argv[2];
 const text = readFileSync(path, "utf8");
@@ -61,4 +63,14 @@ for (const [index, line] of lines.entries()) {
     require(/^\s*(?:-\s*)?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9a-f]{40} # \S+\s*$/.test(line),
       `line ${index + 1}: every uses line must be pinned to a 40-hex commit with a version comment`);
   }
+}
+
+// GitHub retired these runners: a job on macos-13 never gets a runner and a job on macos-14 stops
+// with "configuration not supported". Use macos-15-intel (x86_64) and macos-15 (arm64).
+const retired = /\bmacos-1[34]\b/;
+const folder = dirname(path);
+for (const file of readdirSync(folder).filter((name) => /\.ya?ml$/.test(name)).sort()) {
+  const fileLines = readFileSync(join(folder, file), "utf8").split("\n");
+  const at = fileLines.findIndex((line) => retired.test(line));
+  require(at === -1, `${file}: line ${at + 1}: retired macOS runner (use macos-15-intel or macos-15)`);
 }

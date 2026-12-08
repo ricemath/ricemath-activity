@@ -35,11 +35,11 @@ jobs:
             target: aarch64
             manylinux: musllinux_1_2
             test: false
-          - os: macos-13
+          - os: macos-15-intel
             target: x86_64
             manylinux: "off"
             test: true
-          - os: macos-14
+          - os: macos-15
             target: aarch64
             manylinux: "off"
             test: true
