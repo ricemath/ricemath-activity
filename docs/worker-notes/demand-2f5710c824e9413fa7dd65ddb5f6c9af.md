@@ -5,3 +5,6 @@ write tests in tests/mutants_5_binary_unifac.rs that fail on each mutant, list a
 docs/mutants/5-binary-unifac.md, then run cargo mutants and tools/gate.sh.
 
 - start: reading src/binary.rs and src/unifac.rs at the mutant lines.
+- all 4 are equivalent (inputs() rejects one-zero pairs; theta = q*a/sum(q*a) cancels sign). Same list as row 4.
+- cargo mutants run was refused (approval); used the hand fallback: all 4 mutations survive the full suite; files restored.
+- wrote tests/mutants_5_binary_unifac.rs (f32 path + absent subgroup) and docs/mutants/5-binary-unifac.md. Next: gate.
