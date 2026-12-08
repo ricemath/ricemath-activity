@@ -1,37 +1,36 @@
 # ricemath-activity
 
-Compute liquid activity coefficients (`ln gamma_i`, dimensionless), excess Gibbs energy
-(`gE/(R T)`, dimensionless), and bubble and dew pressures in Rust for engineers and scientists
-using Wilson, NRTL, UNIQUAC, UNIFAC, regular solution, Margules, van Laar and modified Raoult law.
+This crate calculates liquid activity coefficients (`ln gamma_i`, dimensionless) and excess Gibbs energy
+(`gE/(R T)`, dimensionless). It also calculates bubble and dew pressures by the modified Raoult law.
+It is for engineers and scientists who write Rust.
+The models are Wilson, NRTL, UNIQUAC, original and Dortmund UNIFAC, regular solution, Margules and van Laar.
 
-## What you can compute
+- `no_std`: disable the default feature `std`.
+- No memory allocation: the caller supplies all scratch slices.
+- No unsafe code (`#![forbid(unsafe_code)]`).
+- `f32` and `f64` through the sealed `Float` trait.
+- The same bits on every platform: all transcendental math uses `libm`.
+- All model and group parameters come from the caller. The crate has no published parameter tables.
 
-Use the [guide index and “Which function do I need?” map](docs/guide/index.md) to choose a method.
-The function index below covers the implemented API.
+## Install
 
-- [Compute Wilson, NRTL and UNIQUAC activity coefficients](docs/guide/activity-coefficients-wilson-nrtl-uniquac.md).
-- [Compute original and Dortmund UNIFAC activity coefficients from groups](docs/guide/activity-coefficients-unifac-dortmund.md).
-- [Compute regular solution and Flory-Huggins activity coefficients](docs/guide/activity-coefficients-regular-solution-flory-huggins.md).
-- [Compute binary Margules and van Laar activity coefficients](docs/guide/activity-coefficients-margules-van-laar.md).
-- [Compute bubble and dew pressure by modified Raoult law](docs/guide/bubble-dew-pressure-modified-raoult.md).
-
-All model and group parameters come from the caller. No published parameter tables are included.
-
-## Install and compute Wilson activity coefficients
-
-The package is `ricemath-activity`; Rust imports use `ricemath_activity`.
-Release 0.1.0 is implemented but has not been published to crates.io. Until the owner publishes,
-use a local checkout; see the [release checklist](docs/release-checklist-0.1.md).
-Add this dependency, adjusting the path to your checkout:
-
-```toml
-[dependencies]
-ricemath-activity = { path = "../ricemath-activity" }
+```sh
+cargo add ricemath-activity
 ```
 
-After publication, the registry dependency line will be `ricemath-activity = "0.1.0"`.
-This example computes Wilson activity logarithms at 350 K with illustrative parameters.
-Run it in a function returning `Result<(), ricemath_activity::Error>`:
+Or add this line to the `[dependencies]` section of Cargo.toml:
+
+```toml
+ricemath-activity = "0.1"
+```
+
+For `no_std`, add `default-features = false` to the dependency entry.
+The package name is `ricemath-activity`. Rust code imports `ricemath_activity`.
+
+## Example
+
+This example calculates Wilson activity logarithms at 350 K with example parameters.
+Run it in a function that returns `Result<(), ricemath_activity::Error>`:
 
 ```rust
 use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
@@ -46,15 +45,25 @@ assert!(ln_gamma.iter().all(|value| value.is_finite()));
 Ok::<(), ricemath_activity::Error>(())
 ```
 
-The example runs in [tests/doc_examples.rs](tests/doc_examples.rs).
-`ln_gamma` contains natural logarithms; exponentiate them to obtain activity coefficients.
+The test [tests/doc_examples.rs](tests/doc_examples.rs) runs this example.
+`ln_gamma` holds natural logarithms. Use `exp` to get the activity coefficients.
+
+## What you can calculate
+
+To select a method, use the [guide index and “Which function do I need?” map](docs/guide/index.md).
+
+- [Calculate Wilson, NRTL and UNIQUAC activity coefficients](docs/guide/activity-coefficients-wilson-nrtl-uniquac.md).
+- [Calculate original and Dortmund UNIFAC activity coefficients from groups](docs/guide/activity-coefficients-unifac-dortmund.md).
+- [Calculate regular solution and Flory-Huggins activity coefficients](docs/guide/activity-coefficients-regular-solution-flory-huggins.md).
+- [Calculate binary Margules and van Laar activity coefficients](docs/guide/activity-coefficients-margules-van-laar.md).
+- [Calculate bubble and dew pressure by the modified Raoult law](docs/guide/bubble-dew-pressure-modified-raoult.md).
 
 ## Function index
 
-Every free function re-exported by [src/lib.rs](src/lib.rs) appears here.
-`ln gamma_i` and `gE/(R T)` have no units. To obtain molar excess Gibbs energy in J/mol,
+This table shows every free function that [src/lib.rs](src/lib.rs) re-exports.
+`ln gamma_i` and `gE/(R T)` have no units. To get the molar excess Gibbs energy in J/mol,
 multiply `gE/(R T)` by `GAS_CONSTANT * T`, with `T` in K.
-`x` and `y` are mole amounts, normalized internally; `x1` is a mole fraction.
+`x` and `y` are mole amounts. The functions normalize them. `x1` is a mole fraction.
 `r`, `q`, group parameters and interaction values `E` are dimensionless.
 
 | Function | Output (units) | Main inputs (units) | Note |
@@ -81,81 +90,106 @@ multiply `gE/(R T)` by `GAS_CONSTANT * T`, with `T` in K.
 | `bubble_pressure` | Pressure (psat unit); writes vapor mole fractions (dimensionless) | psat (one pressure unit), liquid x (mole amounts), ln gamma callback (dimensionless) | Modified Raoult law; ideal vapor. |
 | `dew_pressure` | Pressure (psat unit); writes liquid mole fractions (dimensionless) | psat (one pressure unit), vapor y (mole amounts), ln gamma callback (dimensionless) | Modified Raoult law; successive substitution. |
 
-## Handle errors and supply valid inputs
+The modules also have module-qualified derivative functions, for example `nrtl::nrtl_ln_gamma_dn`.
+See the [module docs](src/lib.rs) for them.
 
-Functions return `Result<_, Error>`; `Error` is non-exhaustive.
+## Errors and valid inputs
 
-- `Error::InvalidInput { name, reason }`: wrong lengths, NaN, infinity or an argument outside its rules.
-  Checks follow the documented argument order; constructors check their fields when created.
-- `Error::NoValue`: an intermediate or result cannot be represented as a finite value, including overflow.
-- `Error::NotConverged { steps }`: `dew_pressure` fails to converge within `DEW_STEPS` (200) iterations.
-  Bubble and dew functions propagate errors from the activity callback. Outputs are unspecified on error.
+The functions return `Result<_, Error>`. `Error` is non-exhaustive.
 
-Temperatures must be greater than 0 K. Composition slices must have the model's component count,
-finite nonnegative entries and a finite positive sum. A zero entry is allowed, including infinite dilution.
-Binary `x1` must be in [0, 1]. All parameters must be finite. Regular solution volumes must be positive
-(m³/mol) and solubility parameters nonnegative (Pa½). NRTL alpha values must be nonnegative;
-UNIQUAC r and q must be positive. Van Laar parameters must both be zero or nonzero with the same sign.
-Saturation pressures must be positive and use one common pressure unit at the model temperature.
+- `Error::InvalidInput { name, reason }`: a wrong length, NaN, infinity, or an argument outside its rules.
+  The checks follow the documented argument order. Constructors check their fields when they make the value.
+- `Error::NoValue`: an intermediate value or a result is not a finite value, for example after an overflow.
+- `Error::NotConverged { steps }`: `dew_pressure` does not converge in `DEW_STEPS` (200) iterations.
+  The bubble and dew functions return the errors of the activity callback. After an error, the outputs are unspecified.
 
-`Interaction::new` takes row-major square tables with zero diagonals; an empty table means zero.
-The shared form is `E(T) = ((a + b/T) + e ln T) + f T`: b is in K, f in K⁻¹,
-and a and e are dimensionless with T expressed in K. The model determines the meaning of E.
-`Groups::new` checks positive R and Q, main-group indices, and nonnegative whole subgroup counts;
-each component must contain a group. All parameters must suit the mixture and temperature;
-the numerical input checks do not establish a model's physical validity.
+Temperatures must be more than 0 K. A composition slice must have the component count of the model.
+Its entries must be finite and not negative, and their sum must be finite and positive.
+A zero entry is permitted, which includes infinite dilution. Binary `x1` must be in [0, 1].
+All parameters must be finite. Regular solution volumes must be positive (m³/mol).
+Solubility parameters must not be negative (Pa½). NRTL alpha values must not be negative.
+UNIQUAC r and q must be positive. The two van Laar parameters must both be zero, or nonzero with the same sign.
+Saturation pressures must be positive. They must use one common pressure unit at the model temperature.
 
-For n components, activity output slices have exactly n entries. Supply at least
-`WILSON_WORK * n`, `NRTL_WORK * n` or `UNIQUAC_WORK * n` f64 scratch entries for those
-activity functions. Both UNIFAC variants require `unifac_work_len(n, g)` f64 entries for either output.
-Dew pressure requires n scratch entries of the input float type. The crate allocates no memory.
+`Interaction::new` takes row-major square tables with zero diagonals. An empty table means zero.
+The shared form is `E(T) = ((a + b/T) + e ln T) + f T`. b is in K and f is in K⁻¹.
+a and e are dimensionless, with T in K. The model sets the meaning of E.
+`Groups::new` checks positive R and Q, the main-group indices, and whole subgroup counts that are not negative.
+Each component must contain a group. All parameters must suit the mixture and the temperature.
+The numerical input checks do not show that a model is physically valid.
 
-The sealed `Float` trait supports `f32` and `f64`. Both compute in f64 and round outputs to the chosen
-type; f32 is not a separate single-precision algorithm. Transcendental math uses `libm`.
-For `no_std`, add `default-features = false` to the dependency entry. See the
-[module docs](src/lib.rs), [specifications](spec/) and [design rules](PLAN.md) for argument details.
+For n components, activity output slices have exactly n entries. Supply a minimum of
+`WILSON_WORK * n`, `NRTL_WORK * n` or `UNIQUAC_WORK * n` f64 scratch entries for those activity functions.
+Both UNIFAC variants need `unifac_work_len(n, g)` f64 entries for each output.
+Dew pressure needs n scratch entries of the input float type.
+
+## Number types
+
+The sealed `Float` trait supports `f32` and `f64`. Both types calculate in f64 and round the outputs
+to the selected type. f32 is not a separate single-precision algorithm.
+For the argument details, see the [module docs](src/lib.rs), the [specifications](spec/) and the [design rules](PLAN.md).
 
 ## Accuracy and validation
 
-[The validation report](docs/validation-report.json) covers 20 numerical functions for both float types:
+[The validation report](docs/validation-report.json) covers 20 numerical functions for the two float types:
 2,651 f64 rows (292 error rows) and 2,643 f32 rows (296 error rows).
-Route O compares against a 60-digit mpmath oracle; route S checks thermodynamic identities at 250 digits during generation.
-Route P tests identities, ideal limits, composition scaling and permutations, and float rounding in Rust.
-Report `worst` values are errors in units of `eps * scale` over successful fixtures; scale is `max(abs(reference), 1)` for ln gamma and excess energy, and `abs(reference)` for pressures and fractions (zero must be exact).
-These are measured fixture errors, not bounds over all inputs; no independent-library route X is present. See [validation routes](PLAN.md#sources-and-validation-routes).
+Route O compares the results with a 60-digit mpmath oracle.
+Route S checks thermodynamic identities at 250 digits when it makes the fixtures.
+Route P tests identities, ideal limits, composition scaling, permutations and float rounding in Rust.
+The `worst` values of the report are errors in units of `eps * scale` over the successful fixtures.
+For ln gamma and excess energy, scale is `max(abs(reference), 1)`.
+For pressures and fractions, scale is `abs(reference)`, and a zero must be exact.
+These numbers are measured fixture errors, not bounds over all inputs.
+No route X compares with an independent library. See [validation routes](PLAN.md#sources-and-validation-routes).
 
-## C library
+## Other languages
 
-The C library provides 18 model functions in f64 and f32, with the bits of the Rust result, and `unifac_work_len`. It adds no `bubble_pressure` or `dew_pressure`, and no module-qualified derivative functions (such as `nrtl::nrtl_ln_gamma_dn`), which only the Rust crate offers. These bindings are present in the repository, not published; parameters stay caller-owned and no parameter database is included.
-The functions return stateless error codes with optional caller-owned error details; `unsafe` is used only at the C boundary.
-The library is not published; see [docs/c-api.md](docs/c-api.md).
+### Python
 
-A pure Go port of every function is in `go/` (package `activity`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
-- MATLAB/Octave functions call the C library through a MEX gateway; see [docs/matlab.md](docs/matlab.md).
+The repository of this crate also contains a binding over the C library for Python (package `pyrmactivity`).
+Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-## JavaScript and WebAssembly
+### C
 
-A WebAssembly module and an ES-module wrapper in `wasm/` call the same core from JavaScript, in f64 and f32.
-The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a C library over the Rust core, with f64 and f32 functions.
+Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 
-- [Excel add-in](docs/excel.md)
-- [Excel XLL](docs/excel-xll.md)
+### WebAssembly and JavaScript
 
-## Python
+The repository of this crate also contains a WebAssembly module of the Rust core with a JavaScript wrapper.
+Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
 
-The `pyrmactivity` package in `python/` uses ctypes to call the C library.
-The PyPI package is `pyrmactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
+### Go
 
-## Perl
+The repository of this crate also contains a complete port for Go (package `activity`, standard library only).
+Status: complete, not yet published. See [docs/go.md](docs/go.md).
 
-The `Math::RiceMath::Activity` dist in `perl/` uses FFI::Platypus to call the C library.
-It is not on CPAN; see [docs/perl.md](docs/perl.md).
+### Perl
+
+The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::Activity`).
+Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains an Office.js add-in for Excel over the WebAssembly module.
+Status: partial. The bubble and dew pressure functions have no Excel form. See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for 64-bit Excel for Windows.
+Status: partial. The bubble and dew pressure functions have no worksheet function. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave, through a MEX gateway.
+Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
 
 ## Citations and licence
 
-The recorded citations below all have `read: none` and `locator: missing`: the seed recalled the equations
-and did not read the papers or book. This README preserves that state; see [provenance](PROVENANCE.md)
-and each linked specification. No parameter tables or other libraries' source code were used.
+All the recorded citations below have `read: none` and `locator: missing`.
+The equations come from memory; nobody read the papers or the book for them.
+This README keeps that state. See [provenance](PROVENANCE.md) and each linked specification.
+No parameter tables and no source code of other libraries were used.
 
 - [Wilson](spec/wilson.yaml): G. M. Wilson (1964), *Vapor-liquid equilibrium. XI. A new expression for the excess free energy of mixing*.
 - [NRTL](spec/nrtl.yaml): H. Renon and J. M. Prausnitz (1968), *Local compositions in thermodynamic excess functions for liquid mixtures*.
@@ -166,5 +200,5 @@ and each linked specification. No parameter tables or other libraries' source co
 - [Binary models](spec/binary.yaml): M. Margules (1895); J. J. van Laar (1910), two-parameter forms.
 - [Modified Raoult law](spec/vle.yaml): textbook relation for an ideal vapor and liquid activity coefficients; no source text read.
 
-Licence: `MIT OR Apache-2.0`, as stated in [Cargo.toml](Cargo.toml).
+The licence is `MIT OR Apache-2.0`, as [Cargo.toml](Cargo.toml) states.
 See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
