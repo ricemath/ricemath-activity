@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathactivity"
-version = "0.1.0"
+version = "0.1.1"
 description = "Calculate liquid activity coefficients, excess Gibbs energy, and bubble and dew pressures."
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
