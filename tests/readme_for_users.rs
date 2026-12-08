@@ -25,9 +25,6 @@ fn first_line_is_crate_name() {
 fn description_follows_title() {
     let paragraph = README.lines().skip(1).find(|line| !line.trim().is_empty());
     assert!(paragraph.is_some_and(|line| line.contains("activity coefficients")));
-    let install = heading("## Install");
-    let first_heading = README.lines().skip(1).position(|line| line.starts_with('#'));
-    assert!(install.is_some() && first_heading.is_some());
 }
 
 // Given the README, when read, then Install, Example and Citations come in this order.
