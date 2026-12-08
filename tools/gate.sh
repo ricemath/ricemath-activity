@@ -103,6 +103,59 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", "Zenodo creator orcid must be an empty string")
 PY
 
+step "crates.io package: file list and size"
+python3 -I <<'PY'
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+LIMIT = 5000000
+FILES = (
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md", "LICENSE-MIT",
+    "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+)
+FOLDERS = ("src/", "tests/", "examples/")
+# The extra paths of the include list of Cargo.toml (a file, or a folder that ends with "/").
+EXTRA = ()
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+
+
+def fail(message):
+    raise SystemExit(f"gate: ERROR: crates.io package: {message}")
+
+
+def allowed(path):
+    if path in FILES or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra)) for extra in EXTRA)
+
+
+result = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if result.returncode != 0:
+    fail(f"cargo package --list failed with exit {result.returncode}: {result.stderr.strip()}")
+listed = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in listed:
+    if not allowed(path):
+        fail(f"path is not allowed in the package: {path}")
+for path in REQUIRED:
+    if path not in listed:
+        fail(f"required file is not in the package: {path}")
+with tempfile.TemporaryDirectory() as folder:
+    archive = Path(folder, "package.tar.gz")
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in listed:
+            if Path(path).is_file():
+                tar.add(path, arcname=path)
+    size = archive.stat().st_size
+if size > LIMIT:
+    fail(f"archive is {size} bytes, larger than {LIMIT} bytes")
+print(f"crates.io package: {len(listed)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -205,7 +258,7 @@ for tool in gofumpt goimports; do
 done
 step "Go: staticcheck and golangci-lint"
 (cd go && staticcheck ./...)
-(cd go && golangci-lint run ./...)
+(cd go && golangci-lint run --allow-parallel-runners ./...)
 step "Go: tests with the race detector, benchmarks once"
 (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
@@ -235,7 +288,56 @@ ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/python/fixture_results.tsv
-PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider python/tests
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/python/fixture_results.tsv" python3 -m pytest -q -p no:cacheprovider --ignore=python/tests/wheel python/tests
+
+step "Python: pyo3 module build, clippy and tests (python/pyo3)"
+(
+  cd python/pyo3
+  cargo fmt --check
+  cargo clippy --offline --locked $J --quiet --target-dir ../../target/pyo3 --all-targets -- -D warnings
+  cargo build --offline --locked $J --quiet --release --target-dir ../../target/pyo3
+)
+mkdir -p target/pyo3/module
+cp target/pyo3/release/lib_native_pyo3.so target/pyo3/module/_native_pyo3.abi3.so
+PYTHONPATH=python PYRMACTIVITY_PYO3_DIR="$PWD/target/pyo3/module" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+
+step "Python: wheel build, install and replay"
+# Required step: the gate allows SKIPPED only for missing repository files, never for a missing tool.
+# maturin may be a Python module (pip) or a standalone binary on PATH (pipx, cargo, ~/.local/bin).
+if python3 -m maturin --version >/dev/null 2>&1; then
+  MATURIN=(python3 -m maturin)
+elif command -v maturin >/dev/null 2>&1 && maturin --version >/dev/null 2>&1; then
+  MATURIN=(maturin)
+else
+  fail "maturin is not installed (neither python3 -m maturin nor maturin on PATH); the wheel step needs it"
+fi
+echo "maturin: $("${MATURIN[@]}" --version)"
+{
+  # maturin builds the pyo3 module; the ctypes layer takes the C library and header from _lib/.
+  mkdir -p python/pyrmactivity/_lib target/wheels/maturin
+  cp target/release/libricemath_activity_capi.so capi/include/ricemath_activity.h python/pyrmactivity/_lib/
+  find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-*.whl' -delete
+  (
+    cd python
+    "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
+  )
+  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmactivity-0.1.0-*.whl' | sort)
+  [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmactivity wheel, found: $WHEELS"
+  case "$WHEELS" in
+    target/wheels/maturin/pyrmactivity-0.1.0-cp311-abi3-*.whl) ;;
+    *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
+  esac
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
+  mkdir -p target/wheel-run
+  (
+    cd target/wheel-run
+    unset RICEMATH_ACTIVITY_LIB PYTHONPATH PYRMACTIVITY_PYO3_DIR
+    VENV_PY="$PWD/../wheel-venv/bin/python"
+    "$VENV_PY" -I -c 'import pyrmactivity, sys; sys.exit(0 if "/wheel-venv/" in pyrmactivity.__file__ else pyrmactivity.__file__)'
+    PYRMACTIVITY_WHEEL="$PWD/../../$WHEELS" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_RESULTS="$PWD/../python/fixture_results.tsv" timeout 60 "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir "$PWD" "$PWD/../../python/tests/wheel/test_pyo3_wheel.py" "$PWD/../../python/tests/test_replay.py"
+  )
+}
 
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do

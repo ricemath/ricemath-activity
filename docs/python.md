@@ -2,8 +2,12 @@
 
 ## Status
 
-`ricemath_activity` is a Python 3.10+ package in `python/`. It is not published;
-there is no wheel. It uses only the Python standard library at runtime.
+`pyrmactivity` is a Python 3.11+ package in `python/`. Its PyPI name is
+`pyrmactivity`. maturin builds one abi3 wheel per platform (`cp311-abi3-<platform>`). The wheel
+uses the compiled pyo3 module `pyrmactivity._native_pyo3`: `import pyrmactivity` binds each
+public function to it. The wheel also holds the ctypes layer, with the C library and its header
+in `pyrmactivity/_lib/`, as the fallback when the compiled module is not present (for example a
+checkout with `PYTHONPATH=python`). It uses only the Python standard library at runtime.
 All model and group parameters are caller inputs; no parameter database is included.
 
 ## Why ctypes
@@ -12,6 +16,36 @@ All model and group parameters are caller inputs; no parameter database is inclu
 results and stateless error details. No Python extension compiler or additional
 runtime package is needed. The checkout supplies the generated C header and Python
 signature file that the binding reads at import time; keep them with the package.
+An installed wheel holds its own copy of the header.
+
+## Install
+
+```sh
+pip install pyrmactivity
+```
+
+```python
+import pyrmactivity
+```
+
+A local wheel builds from the checkout with maturin. First build the C library with
+`cargo build --release --locked -p ricemath-activity-capi` and copy it and
+`capi/include/ricemath_activity.h` into `python/pyrmactivity/_lib/`; then run
+`python3 -m maturin build --release --locked --out ../target/wheels` in `python/`. The gate step
+"Python: wheel build, install and replay" does this offline, installs the wheel in a fresh
+virtual environment, checks that `pyrmactivity._native_pyo3` is the compiled module in use, and
+replays the fixtures through it. `.github/workflows/wheels.yml` builds the platform wheels with
+maturin-action and publishes nothing.
+
+## ctypes and pyo3 call overhead
+
+Both bindings run the same Rust core and give equal bits. The difference is the cost of one
+call. The ctypes layer converts each Python list into a C array, checks the status code and
+reads the error detail in Python. The pyo3 module does this conversion in compiled code. For
+small systems (2 to 3 components) the call overhead is most of the run time, so the pyo3
+module is several times faster there; for large UNIFAC systems the model work dominates and the
+two bindings are close. The measured numbers of the change that made the wheel switch are in its
+commit message.
 
 ## Setup
 
@@ -22,19 +56,20 @@ nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-activity-ca
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-The loader defaults to the repository's `target/release/libricemath_activity_capi.so`
-on Linux, `libricemath_activity_capi.dylib` on macOS, or
-`ricemath_activity_capi.dll` on Windows. Set `RICEMATH_ACTIVITY_LIB` to an explicit
-shared-library path to override it. Set `PYTHONPATH=python` when running from the
+The loader tries, in order: `RICEMATH_ACTIVITY_LIB` (an explicit shared-library path,
+used alone when set); the bundled `_lib/` copy next to `_native.py` in an installed wheel;
+and the repository's `target/release/libricemath_activity_capi.so` on Linux,
+`libricemath_activity_capi.dylib` on macOS, or `ricemath_activity_capi.dll` on Windows.
+Set `PYTHONPATH=python` when running from the
 repository root, or add that directory to your Python import path.
-A load failure raises `LibraryNotFoundError`, with the explicit and default paths.
+A load failure raises `LibraryNotFoundError`, with the explicit, bundled and repository paths.
 
 ## API
 
 Unsuffixed numerical functions use f64 inputs and results. `_f32` functions narrow
 inputs to f32, compute in f64 and round outputs to f32; Python represents both as
 `float`. Signatures and argument order are in
-[the type declarations](../python/ricemath_activity/__init__.pyi).
+[the type declarations](../python/pyrmactivity/__init__.pyi).
 Every function below maps to its listed C export; `_f32` uses the C `_f32` export,
 except that both work-length helpers use the same integer C export.
 
@@ -176,3 +211,10 @@ regular ln_gamma: 0.563776664262778 0.125283703169506
 wilson gibbs_excess_f32: 0.323573
 error: 513 kind=1 invalid_input position=1 field=t
 ```
+
+## pyo3 module (python/pyo3)
+
+`python/pyo3/` is a separate Cargo package (outside the root workspace, own `Cargo.lock`) that builds
+the abi3 module `pyrmactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
+exception classes equal those of `pyrmactivity/_errors.py`; a crate error raises the class of the same
+C status. The gate step "Python: pyo3 module build, clippy and tests" runs `python/pyo3/tests/`.

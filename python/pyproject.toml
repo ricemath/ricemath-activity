@@ -1,0 +1,42 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmactivity"
+version = "0.1.0"
+description = "Liquid activity coefficients and excess Gibbs energy: compiled pyo3 module, ctypes layer as fallback."
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-activity-rust"
+
+# One abi3 wheel per platform: the pyo3 module pyrmactivity._native_pyo3 (abi3-py311 in
+# pyo3/Cargo.toml) and the ctypes layer with its C library in pyrmactivity/_lib/.
+# The build copies the C library and header into pyrmactivity/_lib/ first (tools/gate.sh,
+# .github/workflows/wheels.yml).
+[tool.maturin]
+bindings = "pyo3"
+module-name = "pyrmactivity._native_pyo3"
+manifest-path = "pyo3/Cargo.toml"
+python-source = "."
+python-packages = ["pyrmactivity"]
+features = ["pyo3/abi3-py311"]
+include = [{ path = "pyrmactivity/_lib/*", format = "wheel" }]
+exclude = ["pyrmactivity/**/__pycache__/**"]

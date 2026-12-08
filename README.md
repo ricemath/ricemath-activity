@@ -143,8 +143,8 @@ The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
 
 ## Python
 
-The `ricemath_activity` package in `python/` uses ctypes to call the C library.
-It is not published and has no wheel; see [docs/python.md](docs/python.md).
+The `pyrmactivity` package in `python/` uses ctypes to call the C library.
+The PyPI package is `pyrmactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
 
 ## Perl
 
