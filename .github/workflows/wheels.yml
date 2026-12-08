@@ -1,6 +1,6 @@
-# Platform wheels of the Python package pyrmactivity, built with maturin: one cp311-abi3 wheel per
-# platform with the compiled pyo3 module pyrmactivity._native_pyo3 and the ctypes layer (C library
-# in pyrmactivity/_lib/). This workflow builds and tests the wheels and uploads them as an artifact.
+# Platform wheels of the Python package pyrmathactivity, built with maturin: one cp311-abi3 wheel per
+# platform with the compiled pyo3 module pyrmathactivity._native_pyo3 and the ctypes layer (C library
+# in pyrmathactivity/_lib/). This workflow builds and tests the wheels and uploads them as an artifact.
 # It publishes nothing and uses no secret: the owner uploads to PyPI by hand.
 name: wheels
 on:
@@ -57,12 +57,12 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal
           rustup default 1.100.1
-          mkdir -p wheel-test python/pyrmactivity/_lib
+          mkdir -p wheel-test python/pyrmathactivity/_lib
           cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results > wheel-test/fixture_results.tsv
           if [ "${{ runner.os }}" != "Linux" ]; then
             cargo build --release --locked -p ricemath-activity-capi
-            cp capi/include/ricemath_activity.h python/pyrmactivity/_lib/
-            cp target/release/*ricemath_activity_capi.{dylib,dll} python/pyrmactivity/_lib/ 2>/dev/null || true
+            cp capi/include/ricemath_activity.h python/pyrmathactivity/_lib/
+            cp target/release/*ricemath_activity_capi.{dylib,dll} python/pyrmathactivity/_lib/ 2>/dev/null || true
           fi
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
@@ -74,9 +74,9 @@ jobs:
           # Inside the manylinux or musllinux container: build the C library with the same target.
           before-script-linux: |
             cargo build --release --locked -p ricemath-activity-capi --manifest-path ../Cargo.toml ${CARGO_BUILD_TARGET:+--target $CARGO_BUILD_TARGET}
-            mkdir -p pyrmactivity/_lib
-            cp ../capi/include/ricemath_activity.h pyrmactivity/_lib/
-            cp ../target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release/libricemath_activity_capi.so pyrmactivity/_lib/
+            mkdir -p pyrmathactivity/_lib
+            cp ../capi/include/ricemath_activity.h pyrmathactivity/_lib/
+            cp ../target/${CARGO_BUILD_TARGET:+$CARGO_BUILD_TARGET/}release/libricemath_activity_capi.so pyrmathactivity/_lib/
       - name: Install the wheel and replay through the pyo3 module
         if: matrix.test
         shell: bash
@@ -86,8 +86,8 @@ jobs:
           python -m venv wheel-venv
           VENV_PY=$PWD/wheel-venv/bin/python
           [ -x "$VENV_PY" ] || VENV_PY=$PWD/wheel-venv/Scripts/python.exe
-          "$VENV_PY" -m pip install pytest wheelhouse/pyrmactivity-*.whl
-          "$VENV_PY" -c "import importlib, pyrmactivity; m = importlib.import_module('pyrmactivity._native_pyo3'); assert pyrmactivity.nrtl_ln_gamma is m.nrtl_ln_gamma"
+          "$VENV_PY" -m pip install pytest wheelhouse/pyrmathactivity-*.whl
+          "$VENV_PY" -c "import importlib, pyrmathactivity; m = importlib.import_module('pyrmathactivity._native_pyo3'); assert pyrmathactivity.nrtl_ln_gamma is m.nrtl_ln_gamma"
           cd wheel-test
           "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib ../python/tests/test_replay.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

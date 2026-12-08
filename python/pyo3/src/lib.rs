@@ -1,5 +1,5 @@
-//! The pyo3 module `pyrmactivity._native_pyo3`, with the exception classes of
-//! `python/pyrmactivity/_errors.py` (the same objects when that module imports); the class for a
+//! The pyo3 module `pyrmathactivity._native_pyo3`, with the exception classes of
+//! `python/pyrmathactivity/_errors.py` (the same objects when that module imports); the class for a
 //! status is `ERRORS[status & 255]`.
 
 use pyo3::exceptions::{PyArithmeticError, PyException, PyValueError};
@@ -88,12 +88,12 @@ fn raise_core_error(module: &Bound<'_, PyModule>, variant: &str) -> PyResult<()>
 
 /// Adds `ErrorKind`, `ActivityError`, the kind classes and the `ERRORS` list to the module.
 ///
-/// When `pyrmactivity._errors` imports, the module uses those same classes, so that one
-/// `except pyrmactivity.ActivityError` catches the errors of both bindings. Else (no C library)
+/// When `pyrmathactivity._errors` imports, the module uses those same classes, so that one
+/// `except pyrmathactivity.ActivityError` catches the errors of both bindings. Else (no C library)
 /// it makes classes with the same names, bases and order.
 fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();
-    if let Ok(shared) = py.import("pyrmactivity._errors") {
+    if let Ok(shared) = py.import("pyrmathactivity._errors") {
         for name in ["ErrorKind", "ActivityError", "ERRORS"]
             .into_iter()
             .chain(CLASSES.split_whitespace())
@@ -145,7 +145,7 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("ERRORS", errors)
 }
 
-/// The module `pyrmactivity._native_pyo3`.
+/// The module `pyrmathactivity._native_pyo3`.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {

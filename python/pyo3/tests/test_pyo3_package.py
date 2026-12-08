@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pyrmactivity import _errors, _native
+from pyrmathactivity import _errors, _native
 
-_native_pyo3: Any = importlib.import_module("pyrmactivity._native_pyo3")
+_native_pyo3: Any = importlib.import_module("pyrmathactivity._native_pyo3")
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / "python" / "pyo3"
@@ -66,7 +66,7 @@ def test_pyo3_manifest_is_pinned_and_linted() -> None:
 
 def test_pyo3_module_imports_and_error_classes_equal_ctypes_error_classes() -> None:
     """Given both layers, the module imports and the classes match by name, bases, status."""
-    assert _native_pyo3.__name__ == "pyrmactivity._native_pyo3"
+    assert _native_pyo3.__name__ == "pyrmathactivity._native_pyo3"
     assert list(map(_signature, _native_pyo3.ERRORS)) == list(map(_signature, _errors.ERRORS))
     for status, cls in enumerate(_errors.ERRORS):
         assert getattr(_native_pyo3, cls.__name__) is _native_pyo3.ERRORS[status]

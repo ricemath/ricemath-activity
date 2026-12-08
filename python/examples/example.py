@@ -3,7 +3,7 @@
 
 import sys
 
-import pyrmactivity as activity
+import pyrmathactivity as activity
 
 interaction = activity.Interaction(2, [0, -0.3, 0.2, 0], [0, -150, -420, 0])
 x = [0.4, 0.6]

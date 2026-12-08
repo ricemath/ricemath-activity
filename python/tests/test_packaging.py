@@ -23,11 +23,11 @@ def test_pyproject_builds_with_maturin() -> None:
     assert config["build-system"]["build-backend"] == "maturin"
     maturin = config["tool"]["maturin"]
     assert maturin["bindings"] == "pyo3"
-    assert maturin["module-name"] == "pyrmactivity._native_pyo3"
+    assert maturin["module-name"] == "pyrmathactivity._native_pyo3"
     assert "pyo3/abi3-py311" in maturin["features"]
     cargo = (ROOT / "python" / maturin["manifest-path"]).read_text(encoding="utf-8")
     assert re.search(r'pyo3 = \{ version = "=0\.30\.1", features = \["abi3-py311"', cargo)
-    assert {"path": "pyrmactivity/_lib/*", "format": "wheel"} in maturin["include"]
+    assert {"path": "pyrmathactivity/_lib/*", "format": "wheel"} in maturin["include"]
 
 
 def test_wheels_workflow_builds_without_publish() -> None:

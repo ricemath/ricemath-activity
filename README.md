@@ -143,8 +143,8 @@ The module and the wrapper are not published; see [docs/wasm.md](docs/wasm.md).
 
 ## Python
 
-The `pyrmactivity` package in `python/` uses ctypes to call the C library.
-The PyPI package is `pyrmactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
+The `pyrmathactivity` package in `python/` uses ctypes to call the C library.
+The PyPI package is `pyrmathactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
 
 ## Perl
 

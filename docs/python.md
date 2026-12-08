@@ -2,11 +2,11 @@
 
 ## Status
 
-`pyrmactivity` is a Python 3.11+ package in `python/`. Its PyPI name is
-`pyrmactivity`. maturin builds one abi3 wheel per platform (`cp311-abi3-<platform>`). The wheel
-uses the compiled pyo3 module `pyrmactivity._native_pyo3`: `import pyrmactivity` binds each
+`pyrmathactivity` is a Python 3.11+ package in `python/`. Its PyPI name is
+`pyrmathactivity`. maturin builds one abi3 wheel per platform (`cp311-abi3-<platform>`). The wheel
+uses the compiled pyo3 module `pyrmathactivity._native_pyo3`: `import pyrmathactivity` binds each
 public function to it. The wheel also holds the ctypes layer, with the C library and its header
-in `pyrmactivity/_lib/`, as the fallback when the compiled module is not present (for example a
+in `pyrmathactivity/_lib/`, as the fallback when the compiled module is not present (for example a
 checkout with `PYTHONPATH=python`). It uses only the Python standard library at runtime.
 All model and group parameters are caller inputs; no parameter database is included.
 
@@ -21,19 +21,19 @@ An installed wheel holds its own copy of the header.
 ## Install
 
 ```sh
-pip install pyrmactivity
+pip install pyrmathactivity
 ```
 
 ```python
-import pyrmactivity
+import pyrmathactivity
 ```
 
 A local wheel builds from the checkout with maturin. First build the C library with
 `cargo build --release --locked -p ricemath-activity-capi` and copy it and
-`capi/include/ricemath_activity.h` into `python/pyrmactivity/_lib/`; then run
+`capi/include/ricemath_activity.h` into `python/pyrmathactivity/_lib/`; then run
 `python3 -m maturin build --release --locked --out ../target/wheels` in `python/`. The gate step
 "Python: wheel build, install and replay" does this offline, installs the wheel in a fresh
-virtual environment, checks that `pyrmactivity._native_pyo3` is the compiled module in use, and
+virtual environment, checks that `pyrmathactivity._native_pyo3` is the compiled module in use, and
 replays the fixtures through it. `.github/workflows/wheels.yml` builds the platform wheels with
 maturin-action and publishes nothing.
 
@@ -69,7 +69,7 @@ A load failure raises `LibraryNotFoundError`, with the explicit, bundled and rep
 Unsuffixed numerical functions use f64 inputs and results. `_f32` functions narrow
 inputs to f32, compute in f64 and round outputs to f32; Python represents both as
 `float`. Signatures and argument order are in
-[the type declarations](../python/pyrmactivity/__init__.pyi).
+[the type declarations](../python/pyrmathactivity/__init__.pyi).
 Every function below maps to its listed C export; `_f32` uses the C `_f32` export,
 except that both work-length helpers use the same integer C export.
 
@@ -215,6 +215,6 @@ error: 513 kind=1 invalid_input position=1 field=t
 ## pyo3 module (python/pyo3)
 
 `python/pyo3/` is a separate Cargo package (outside the root workspace, own `Cargo.lock`) that builds
-the abi3 module `pyrmactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
-exception classes equal those of `pyrmactivity/_errors.py`; a crate error raises the class of the same
+the abi3 module `pyrmathactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
+exception classes equal those of `pyrmathactivity/_errors.py`; a crate error raises the class of the same
 C status. The gate step "Python: pyo3 module build, clippy and tests" runs `python/pyo3/tests/`.
