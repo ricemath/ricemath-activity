@@ -29,6 +29,10 @@ Homepage = "https://github.com/ricemath/ricemath-activity"
 Documentation = "https://github.com/ricemath/ricemath-activity/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-activity-rust"
 Issues = "https://github.com/ricemath/ricemath-activity/issues"
+Install = "https://github.com/ricemath/ricemath-activity/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-activity/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-activity/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md"
 
 # One abi3 wheel per platform: the pyo3 module pyrmathactivity._native_pyo3 (abi3-py311 in
 # pyo3/Cargo.toml) and the ctypes layer with its C library in pyrmathactivity/_lib/.
