@@ -5,7 +5,7 @@ import ast
 import ctypes as c
 import logging
 from collections.abc import Callable, MutableSequence, Sequence
-from dataclasses import dataclass, field, make_dataclass
+from dataclasses import dataclass
 from inspect import Parameter, Signature
 from pathlib import Path
 from typing import Any
