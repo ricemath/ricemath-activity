@@ -2,10 +2,9 @@
 from collections.abc import Callable as _Callable
 from collections.abc import MutableSequence as _Mutable
 from collections.abc import Sequence as _Sequence
-from typing import TypeAlias, Any
+from typing import Any, TypeAlias
 
 from ._errors import ActivityError as ActivityError
-from ._errors import ErrorKind as ErrorKind
 from ._errors import ErrorKind as ErrorKind
 from ._functions import Groups as Groups
 from ._native import LibraryNotFoundError as LibraryNotFoundError
