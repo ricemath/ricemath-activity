@@ -43,7 +43,9 @@ fn van_laar_f32_two_zeros_give_positive_zero() {
             );
             assert_eq!(van_laar_gibbs_excess(a12, a21, x1).unwrap().to_bits(), zero);
             assert_eq!(
-                van_laar_ln_gamma_dx(a12, a21, x1).unwrap().map(f32::to_bits),
+                van_laar_ln_gamma_dx(a12, a21, x1)
+                    .unwrap()
+                    .map(f32::to_bits),
                 [zero; 2]
             );
         }
