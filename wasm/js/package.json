@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/activity",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Liquid activity coefficients and excess Gibbs energy as a WebAssembly module with a JavaScript wrapper.",
   "type": "module",
   "main": "activity.js",

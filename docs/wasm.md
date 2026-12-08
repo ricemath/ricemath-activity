@@ -174,7 +174,7 @@ Every number comes from the module.
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-version 0.1.0 functions 29
+version 0.1.1 functions 29
 margules ln_gamma f64 0.5194 0.04139999999999999
 margules ln_gamma f32 0.5194000005722046 0.0414000041782856
 van Laar G^E 0.170625

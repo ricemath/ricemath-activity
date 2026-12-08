@@ -61,6 +61,14 @@ if (existsSync(folder)) {
 }
 JS
 
+step "wheels.yml publishes py-v tags with PyPI trusted publishing (check and its tests)"
+node --test .github/workflows/check-wheels-publish.test.mjs
+node .github/workflows/check-wheels-publish.mjs .github/workflows/wheels.yml
+
+step "version: python/pyproject.toml equals the root Cargo.toml"
+python3 -I tools/check_versions.py
+python3 -I tools/check_versions.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I <<'PY'
 import json
@@ -327,10 +335,10 @@ echo "maturin: $("${MATURIN[@]}" --version)"
     cd python
     "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
   )
-  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.0-*.whl' | sort)
+  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.1-*.whl' | sort)
   [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmathactivity wheel, found: $WHEELS"
   case "$WHEELS" in
-    target/wheels/maturin/pyrmathactivity-0.1.0-cp311-abi3-*.whl) ;;
+    target/wheels/maturin/pyrmathactivity-0.1.1-cp311-abi3-*.whl) ;;
     *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv
