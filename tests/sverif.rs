@@ -2285,10 +2285,31 @@ fn audit_route_map() -> usize {
         executed_test(&this, "tests/sverif.rs", name);
     }
     let fresh_rows = fresh();
-    rows.iter().map(|r| audit_map_row(r, &fresh_rows)).sum()
+    // Each fixture is parsed once here, not once per function: a parse per function made the
+    // audit too slow for its 5 s limit under an emulated target.
+    let o_keys = OKeys {
+        f64: o_keys(&common::rows::<f64>()),
+        f32: o_keys(&common::rows::<f32>()),
+    };
+    rows.iter()
+        .map(|r| audit_map_row(r, &fresh_rows, &o_keys))
+        .sum()
 }
 
-fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
+/// The functions that have at least one value row (no error) in the O fixture of each width.
+struct OKeys {
+    f64: std::collections::HashSet<String>,
+    f32: std::collections::HashSet<String>,
+}
+
+fn o_keys(rows: &[common::Row]) -> std::collections::HashSet<String> {
+    rows.iter()
+        .filter(|r| r.error.is_none())
+        .map(|r| r.key.clone())
+        .collect()
+}
+
+fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
     let (name, data) = row[0].split_once(' ').unwrap();
     let file = format!("tests/{name}.rs");
     let spec = repo_text(&format!("spec/{name}.yaml"));
@@ -2323,9 +2344,8 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh]) -> usize {
         .collect();
     for f in &functions {
         if data == "-" {
-            let o = |rows: Vec<common::Row>| rows.iter().any(|r| r.key == *f && r.error.is_none());
             let s = fresh_rows.iter().filter(|r| r.key == *f && r.s.is_finite());
-            let ok = o(common::rows::<f64>()) && o(common::rows::<f32>()) && s.count() >= 6;
+            let ok = o_keys.f64.contains(*f) && o_keys.f32.contains(*f) && s.count() >= 6;
             assert!(ok, "{f}: O rows of both widths and 6 fresh S rows");
             continue;
         }
