@@ -17,7 +17,9 @@ BASE = "https://github.com/ricemath/ricemath-activity/blob/main/"
 BLOCKS = [
     pytest.param(block, id=f"{name}-{number}")
     for name in ("python-install.md", "python-notes.md")
-    for number, block in enumerate(re.findall(r"^```python\n(.*?)^```", DOCS[name], re.M | re.S))
+    for number, block in enumerate(
+        re.findall(r"^```python\n(.*?)^```", DOCS[name], re.MULTILINE | re.DOTALL)
+    )
     if block.split("\n", 1)[0] != "# not run"
 ]
 
@@ -56,7 +58,9 @@ def test_wheel_table_has_each_workflow_platform() -> None:
     """Given the workflow, then the wheel table has one row for each platform it builds."""
     workflow = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     matrix = re.findall(r"- os: (\S+)\n\s+target: (\S+)\n\s+manylinux: (\S+)", workflow)
-    rows = re.findall(r"^\| (?:Linux|macOS|Windows)[^`]*`([^`]+)`", DOCS["python-wheels.md"], re.M)
+    rows = re.findall(
+        r"^\| (?:Linux|macOS|Windows)[^`]*`([^`]+)`", DOCS["python-wheels.md"], re.MULTILINE
+    )
     expected = set()
     for system, cpu, libc in matrix:
         if system.startswith("ubuntu"):
