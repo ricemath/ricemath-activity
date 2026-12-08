@@ -287,6 +287,20 @@ fn bounds_are_tight<T: Float>() {
 }
 
 #[test]
+// Given a second read of a fixture, when it is made, then it is the parse of the first read: no
+// replay of a sweep parses a file again (that made the sweeps exceed 5 s on an emulated target).
+fn replay_parses_each_fixture_once() {
+    let (a, b) = (common::cached_rows::<f64>(), common::cached_rows::<f64>());
+    assert!(core::ptr::eq(a, b));
+    let (a, b) = (common::cached_rows::<f32>(), common::cached_rows::<f32>());
+    assert!(core::ptr::eq(a, b));
+    assert!(core::ptr::eq(
+        common::cached_cases(),
+        common::cached_cases()
+    ));
+}
+
+#[test]
 // Given declared bounds, when each output moves by 0.5 or 2 bounds, then the helper accepts or rejects it (f64, f32).
 fn every_key_bound_is_tight_and_zero_fractions_are_checked() {
     bounds_are_tight::<f64>();

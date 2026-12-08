@@ -30,6 +30,7 @@ use core::str::FromStr;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use ricemath_activity::{Error, Float};
 
@@ -92,8 +93,22 @@ pub(crate) fn file_of<T: Float>() -> &'static str {
     }
 }
 
-/// Reads every data row of the fixture file of the type `T` (the `#` lines are the header).
+/// Every data row of the fixture file of the type `T`.
 pub(crate) fn rows<T: Float>() -> Vec<Row> {
+    cached_rows::<T>().to_vec()
+}
+
+/// The rows of [`rows`], parsed once per test process: a parse in every [`replay`] call made
+/// the sweeps of `tests/replay_guard.rs` too slow for their 5 s limit on an emulated target.
+pub(crate) fn cached_rows<T: Float>() -> &'static [Row] {
+    static F64: OnceLock<Vec<Row>> = OnceLock::new();
+    static F32: OnceLock<Vec<Row>> = OnceLock::new();
+    let cache = if T::MANTISSA_DIGITS == 53 { &F64 } else { &F32 };
+    cache.get_or_init(read_rows::<T>)
+}
+
+/// Reads every data row of the fixture file of the type `T` (the `#` lines are the header).
+fn read_rows<T: Float>() -> Vec<Row> {
     let name = file_of::<T>();
     let text = fixture_text(name);
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -142,8 +157,19 @@ impl Case {
     }
 }
 
-/// Reads every case of `tests/fixtures/cases.tsv`.
+/// Every case of `tests/fixtures/cases.tsv`.
 pub(crate) fn cases() -> HashMap<usize, Case> {
+    cached_cases().clone()
+}
+
+/// The cases of [`cases`], parsed once per test process.
+pub(crate) fn cached_cases() -> &'static HashMap<usize, Case> {
+    static CASES: OnceLock<HashMap<usize, Case>> = OnceLock::new();
+    CASES.get_or_init(read_cases)
+}
+
+/// Reads every case of `tests/fixtures/cases.tsv`.
+fn read_cases() -> HashMap<usize, Case> {
     let text = fixture_text("cases.tsv");
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     assert_eq!(
@@ -220,10 +246,10 @@ where
 {
     let file = file_of::<T>();
     let eps = T::EPSILON.to_f64();
-    let all = cases();
+    let all = cached_cases();
     let mut report = Report::default();
     let mut failures = Vec::new();
-    for r in rows::<T>().into_iter().filter(|r| r.key == function) {
+    for r in cached_rows::<T>().iter().filter(|r| r.key == function) {
         report.rows += 1;
         let at = format!(
             "{file} {} case {} t {} x {:?} i {:?}",
