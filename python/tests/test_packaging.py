@@ -30,8 +30,8 @@ def test_pyproject_builds_with_maturin() -> None:
     assert {"path": "pyrmathactivity/_lib/*", "format": "wheel"} in maturin["include"]
 
 
-def test_wheels_workflow_builds_without_publish() -> None:
-    """Given wheels.yml, when read, then maturin-action builds every platform with no publish."""
+def test_wheels_workflow_publishes_only_on_py_tags() -> None:
+    """Given wheels.yml, when read, then it builds every platform and only publish has id-token."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     assert "uses: PyO3/maturin-action@" in text
     assert "cibuildwheel" not in text
@@ -41,9 +41,14 @@ def test_wheels_workflow_builds_without_publish() -> None:
     assert found == PLATFORMS
     lowered = text.lower()
     assert "secrets." not in lowered
-    assert "publish" not in lowered.replace("publishes nothing", "")
-    assert "upload-pypi" not in lowered
     assert "twine" not in lowered
+    assert 'tags: ["py-v*"]' in text
+    assert "if: startsWith(github.ref, 'refs/tags/py-v')" in text
+    assert "uses: pypa/gh-action-pypi-publish@" in text
+    publish = text[text.index("\n  publish:") :]
+    assert text.count("id-token: write") == 1
+    assert "id-token: write" in publish
+    assert "needs: wheels" in publish
 
 
 def test_docs_describe_the_compiled_module() -> None:
