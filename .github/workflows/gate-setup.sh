@@ -6,7 +6,7 @@ export CARGO_BUILD_JOBS=2
 export GOFLAGS='-p=2'
 sudo apt-get update
 sudo apt-get install -y binutils build-essential clang-tidy cppcheck \
-  gcc-mingw-w64-x86-64 libffi-platypus-perl liboctave-dev libperl-critic-perl \
+  gcc-mingw-w64-x86-64 libffi-platypus-perl octave-dev libperl-critic-perl \
   libtest2-suite-perl octave perltidy wine wine64
 rustup target add thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu
 sudo npm install --global typescript@5.9.3
