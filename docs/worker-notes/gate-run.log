@@ -1561,3 +1561,45 @@ maturin: maturin 1.16.0
 📡 Using build options features, bindings from pyproject.toml
 📦 Including files matching "pyrmathactivity/_lib/*"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/maturin/pyrmathactivity-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
+........                                                                 [100%]
+8 passed in 1.16s
+
+== Perl: perl -c and podchecker (perl/)
+perl/examples/example.pl syntax OK
+perl/lib/Math/RiceMath/Activity/Error.pm syntax OK
+perl/lib/Math/RiceMath/Activity/FFI.pm syntax OK
+perl/lib/Math/RiceMath/Activity.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+perl/t/03-part3.t syntax OK
+perl/t/10-replay.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/lib/Replay.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Activity/Error.pm source OK
+perl/lib/Math/RiceMath/Activity/FFI.pm source OK
+perl/lib/Math/RiceMath/Activity.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+perl/t/03-part3.t source OK
+perl/t/10-replay.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/lib/Replay.pm source OK
+
+== Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+    Finished `release` profile [optimized] target(s) in 0.02s
+fixture_results: 5700 rows, 94 rows not stated on the wire
+perl/t/00-dist.t .... ok
+perl/t/02-part2.t ... ok
+perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+Filehandle STDIN reopened as $out only for output at /usr/share/perl/5.40/Test2/Util.pm line 191.
