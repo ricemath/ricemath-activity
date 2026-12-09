@@ -196,13 +196,12 @@ type UnifacTotal<T> =
 
 /// The marshaling of `wilson_ln_gamma`.
 fn wilson_vector<'py, T: Scalar>(
-    module: &Bound<'py, PyModule>,
+    (module, core): (&Bound<'py, PyModule>, WilsonVector<T>),
     lambda: &Bound<'py, PyAny>,
     t: T,
     x: &Bound<'py, PyAny>,
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
-    core: WilsonVector<T>,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let (table, x) = (Table::<T>::read(lambda)?, T::read(x)?);
     let params = params!(WILSON; "work" "work_len" "out" "out_len");
@@ -213,11 +212,10 @@ fn wilson_vector<'py, T: Scalar>(
 
 /// The marshaling of `wilson_gibbs_excess`.
 fn wilson_total<T: Scalar>(
-    module: &Bound<'_, PyModule>,
+    (module, core): (&Bound<'_, PyModule>, WilsonTotal<T>),
     lambda: &Bound<'_, PyAny>,
     t: T,
     x: &Bound<'_, PyAny>,
-    core: WilsonTotal<T>,
 ) -> PyResult<T> {
     let (table, x) = (Table::<T>::read(lambda)?, T::read(x)?);
     total(module, params!(WILSON; "out"), || {
@@ -227,14 +225,13 @@ fn wilson_total<T: Scalar>(
 
 /// The marshaling of the NRTL functions with an output slice.
 fn nrtl_vector<'py, T: Scalar>(
-    module: &Bound<'py, PyModule>,
+    (module, core): (&Bound<'py, PyModule>, NrtlVector<T>),
     tau: &Bound<'py, PyAny>,
     alpha: &Bound<'py, PyAny>,
     t: T,
     x: &Bound<'py, PyAny>,
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
-    core: NrtlVector<T>,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let (table, alpha, x) = (Table::<T>::read(tau)?, T::read(alpha)?, T::read(x)?);
     let params = params!(NRTL; "work" "work_len" "out" "out_len");
@@ -245,12 +242,11 @@ fn nrtl_vector<'py, T: Scalar>(
 
 /// The marshaling of `nrtl_gibbs_excess`.
 fn nrtl_total<T: Scalar>(
-    module: &Bound<'_, PyModule>,
+    (module, core): (&Bound<'_, PyModule>, NrtlTotal<T>),
     tau: &Bound<'_, PyAny>,
     alpha: &Bound<'_, PyAny>,
     t: T,
     x: &Bound<'_, PyAny>,
-    core: NrtlTotal<T>,
 ) -> PyResult<T> {
     let (table, alpha, x) = (Table::<T>::read(tau)?, T::read(alpha)?, T::read(x)?);
     total(module, params!(NRTL; "out"), || {
@@ -260,7 +256,7 @@ fn nrtl_total<T: Scalar>(
 
 /// The marshaling of the UNIQUAC functions with an output slice.
 fn uniquac_vector<'py, T: Scalar>(
-    module: &Bound<'py, PyModule>,
+    (module, core): (&Bound<'py, PyModule>, UniquacVector<T>),
     r: &Bound<'py, PyAny>,
     q: &Bound<'py, PyAny>,
     tau: &Bound<'py, PyAny>,
@@ -268,7 +264,6 @@ fn uniquac_vector<'py, T: Scalar>(
     x: &Bound<'py, PyAny>,
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
-    core: UniquacVector<T>,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let (r, q, x) = (T::read(r)?, T::read(q)?, T::read(x)?);
     let table = Table::<T>::read(tau)?;
@@ -280,13 +275,12 @@ fn uniquac_vector<'py, T: Scalar>(
 
 /// The marshaling of `uniquac_gibbs_excess`.
 fn uniquac_total<T: Scalar>(
-    module: &Bound<'_, PyModule>,
+    (module, core): (&Bound<'_, PyModule>, UniquacTotal<T>),
     r: &Bound<'_, PyAny>,
     q: &Bound<'_, PyAny>,
     tau: &Bound<'_, PyAny>,
     t: T,
     x: &Bound<'_, PyAny>,
-    core: UniquacTotal<T>,
 ) -> PyResult<T> {
     let (r, q, x) = (T::read(r)?, T::read(q)?, T::read(x)?);
     let table = Table::<T>::read(tau)?;
@@ -297,14 +291,13 @@ fn uniquac_total<T: Scalar>(
 
 /// The marshaling of the UNIFAC functions with an output slice.
 fn unifac_vector<'py, T: Scalar>(
-    module: &Bound<'py, PyModule>,
+    (module, core): (&Bound<'py, PyModule>, UnifacVector<T>),
     groups: &Bound<'py, PyAny>,
     psi: &Bound<'py, PyAny>,
     t: T,
     x: &Bound<'py, PyAny>,
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
-    core: UnifacVector<T>,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let x = T::read(x)?;
     let (groups, table) = (Subgroups::<T>::read(groups)?, Table::<T>::read(psi)?);
@@ -316,13 +309,12 @@ fn unifac_vector<'py, T: Scalar>(
 
 /// The marshaling of the UNIFAC excess Gibbs energies; on success writes `work` back.
 fn unifac_total<'py, T: Scalar>(
-    module: &Bound<'py, PyModule>,
+    (module, core): (&Bound<'py, PyModule>, UnifacTotal<T>),
     groups: &Bound<'py, PyAny>,
     psi: &Bound<'py, PyAny>,
     t: T,
     x: &Bound<'py, PyAny>,
     work: &Bound<'py, PyAny>,
-    core: UnifacTotal<T>,
 ) -> PyResult<T> {
     let (x, mut scratch) = (T::read(x)?, read_f64(work)?);
     let (groups, table) = (Subgroups::<T>::read(groups)?, Table::<T>::read(psi)?);
@@ -420,7 +412,7 @@ macro_rules! forms {
             t: $t,
             $($after: &Bound<'py, PyAny>,)*
         ) -> PyResult<Bound<'py, PyTuple>> {
-            $marshal(module, $($before,)* t, $($after,)* $core)
+            $marshal((module, $core), $($before,)* t, $($after,)*)
         }
     };
     (@number $name:ident, $t:ty, $core:path, $marshal:ident,
@@ -433,7 +425,7 @@ macro_rules! forms {
             t: $t,
             $($after: &Bound<'py, PyAny>,)*
         ) -> PyResult<$t> {
-            $marshal(module, $($before,)* t, $($after,)* $core)
+            $marshal((module, $core), $($before,)* t, $($after,)*)
         }
     };
 }
