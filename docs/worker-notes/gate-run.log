@@ -1681,3 +1681,122 @@ test_shapes: 4 of 4 passed
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
 Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given JSDoc, when checked, then metadata has all 27 functions and range types
+ok 1 - Given JSDoc, when checked, then metadata has all 27 functions and range types
+  ---
+  duration_ms: 74.959905
+  type: 'test'
+  ...
+# Subtest: Given changed or empty documentation, when checked, then the function is named
+ok 2 - Given changed or empty documentation, when checked, then the function is named
+  ---
+  duration_ms: 302.484111
+  type: 'test'
+  ...
+# Subtest: Given invalid manifest resources or XML, when validated, then the check fails
+ok 3 - Given invalid manifest resources or XML, when validated, then the check fails
+  ---
+  duration_ms: 555.578289
+  type: 'test'
+  ...
+# Subtest: Given registration, when Office becomes ready, then every metadata id is associated
+ok 4 - Given registration, when Office becomes ready, then every metadata id is associated
+  ---
+  duration_ms: 82.842621
+  type: 'test'
+  ...
+# Subtest: Given no engine, when accessed, then initialization is required
+ok 5 - Given no engine, when accessed, then initialization is required
+  ---
+  duration_ms: 2.770113
+  type: 'test'
+  ...
+# Subtest: Given binary inputs, when dispatched, then f64 results match bit for bit
+ok 6 - Given binary inputs, when dispatched, then f64 results match bit for bit
+  ---
+  duration_ms: 11.162542
+  type: 'test'
+  ...
+# Subtest: Given invalid input, when called, then NUM names the input
+ok 7 - Given invalid input, when called, then NUM names the input
+  ---
+  duration_ms: 1.834029
+  type: 'test'
+  ...
+# Subtest: Given wrapper errors, when mapped, then NUM or VALUE and details survive
+ok 8 - Given wrapper errors, when mapped, then NUM or VALUE and details survive
+  ---
+  duration_ms: 1.679818
+  type: 'test'
+  ...
+# Subtest: Given missing tools, when Excel gate runs, then it fails and preserves files
+ok 9 - Given missing tools, when Excel gate runs, then it fails and preserves files
+  ---
+  duration_ms: 108.329513
+  type: 'test'
+  ...
+# Subtest: Given the guide, when the wasm example runs, then its output matches every documented line
+ok 10 - Given the guide, when the wasm example runs, then its output matches every documented line
+  ---
+  duration_ms: 198.075988
+  type: 'test'
+  ...
+# Subtest: Given one changed output line, when compared, then the failure names that line
+ok 11 - Given one changed output line, when compared, then the failure names that line
+  ---
+  duration_ms: 4.530408
+  type: 'test'
+  ...
+# Subtest: Given the guide, when source and metadata are read, then the example and every id are documented
+ok 12 - Given the guide, when source and metadata are read, then the example and every id are documented
+  ---
+  duration_ms: 3.052568
+  type: 'test'
+  ...
+# Excel replay: 2630 f64 lines with equal bits or mapped errors; 224 callback lines unbound
+# Subtest: Given wrapper members, when inspected, then each non-callback has a custom function
+ok 13 - Given wrapper members, when inspected, then each non-callback has a custom function
+  ---
+  duration_ms: 6.647014
+  type: 'test'
+  ...
+# Subtest: Given native results, when replayed, then every bound f64 line has equal bits or mapped error
+ok 14 - Given native results, when replayed, then every bound f64 line has equal bits or mapped error
+  ---
+  duration_ms: 308.583084
+  type: 'test'
+  ...
+# Subtest: Given malformed packed ranges, when called, then Excel NUM names the rejected field
+ok 15 - Given malformed packed ranges, when called, then Excel NUM names the rejected field
+  ---
+  duration_ms: 1.988055
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1297.043235
+
+== Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-activity v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work)
+   Compiling ricemath-activity-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/capi)
+    Finished `release` profile [optimized] target(s) in 7.32s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/excel-xll/src/xll.c.
