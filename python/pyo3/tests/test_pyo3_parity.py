@@ -17,7 +17,7 @@ from pyrmathactivity import _errors, _functions
 
 _native_pyo3: Any = importlib.import_module("pyrmathactivity._native_pyo3")
 
-# Source modules that the pyo3 module covers so far (the rest is a continuation task).
+# Source modules whose bits and errors this file compares; python/tests/wheel compares the rest.
 MODULES = ("margules", "van_laar", "regular")
 NAMES = [
     name + suffix
