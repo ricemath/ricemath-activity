@@ -1533,3 +1533,24 @@ all doctests ran in 0.81s; merged doctests compilation took 0.74s
 == Go: gofumpt -l and goimports -l print nothing
 
 == Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-activity-rust/go	2.298s
+ok  	github.com/ricemath/ricemath-activity-rust/go/cgo	1.563s
+?   	github.com/ricemath/ricemath-activity-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-activity-rust/go	0.008s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-activity-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkBubblePressureGo-88      	       1	     49434 ns/op
+BenchmarkBubblePressureCgo-88     	       1	     84387 ns/op
+BenchmarkMargulesLnGammaGo-88     	       1	      2773 ns/op
+BenchmarkMargulesLnGammaCgo-88    	       1	     27664 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-activity-rust/go/cgo	0.044s
+?   	github.com/ricemath/ricemath-activity-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
