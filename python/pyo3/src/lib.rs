@@ -145,12 +145,37 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("ERRORS", errors)
 }
 
+/// Adds each public name of the ctypes layer that has no native form here: the same objects, so
+/// names, arguments, errors and results are equal. Those functions run through the C library.
+/// With no C library (the ctypes layer does not import) the module has its native names only.
+fn add_ctypes_names(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    let py = module.py();
+    let Ok(ctypes) = py.import("pyrmathactivity._functions") else {
+        return Ok(());
+    };
+    let native = py.import("pyrmathactivity._native")?;
+    let not_found = native.getattr("LibraryNotFoundError")?;
+    module.add("LibraryNotFoundError", not_found)?;
+    let table: Vec<(String, String)> = ctypes.getattr("ALL_FUNCTIONS")?.extract()?;
+    let functions = table
+        .iter()
+        .flat_map(|(name, _)| [name.clone(), format!("{name}_f32")]);
+    for name in functions.chain(["Groups".into(), "Interaction".into()]) {
+        if !module.hasattr(name.as_str())? {
+            module.add(name.as_str(), ctypes.getattr(name.as_str())?)?;
+        }
+    }
+    Ok(())
+}
+
 /// The module `pyrmathactivity._native_pyo3`.
 #[pymodule]
 #[pyo3(name = "_native_pyo3")]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     functions::add_functions(module)?;
+    add_ctypes_names(module)?;
+    module.add("__version__", ricemath_activity::VERSION)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
     module.add_function(wrap_pyfunction!(raise_core_error, module)?)
 }
