@@ -9,6 +9,7 @@ Each finding is printed as FILE:LINE: RULE: MESSAGE to standard error, and the e
 import re
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 Add = Callable[[int, str, str], None]
@@ -62,10 +63,30 @@ jobs:
 """
 
 
-def parse_jobs(lines: list[str]) -> dict[str, dict[str, object]]:
+@dataclass
+class Job:
+    """One job of the jobs: section: its first line, its lines, its if: and its environment."""
+
+    line: int
+    lines: list[int] = field(default_factory=list)
+    condition: str = ""
+    environment: str = ""
+
+
+def _read_job_line(job: Job, line: str) -> None:
+    """Record the if: and environment: values of one line of a job."""
+    match = re.match(r"^    if:\s*(.*?)\s*$", line)
+    if match:
+        job.condition = match[1]
+    match = re.match(r"^    environment:\s*(.*?)\s*$", line)
+    if match:
+        job.environment = match[1]
+
+
+def parse_jobs(lines: list[str]) -> dict[str, Job]:
     """Return the jobs of the jobs: section, with the if:, environment and line numbers."""
-    jobs: dict[str, dict[str, object]] = {}
-    current: str | None = None
+    jobs: dict[str, Job] = {}
+    current: Job | None = None
     in_jobs = False
     for number, line in enumerate(lines, 1):
         if not line.strip() or line.startswith("#"):
@@ -77,25 +98,15 @@ def parse_jobs(lines: list[str]) -> dict[str, dict[str, object]]:
             in_jobs = False
             current = None
             continue
-        if not in_jobs:
-            continue
         match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
-        if match:
-            current = match[1]
-            jobs[current] = {"line": number, "if": "", "environment": "", "lines": [number]}
+        if in_jobs and match:
+            current = Job(line=number, lines=[number])
+            jobs[match[1]] = current
             continue
-        if current is None:
+        if current is None or not in_jobs:
             continue
-        job = jobs[current]
-        lines_of_job = job["lines"]
-        if isinstance(lines_of_job, list):
-            lines_of_job.append(number)
-        match = re.match(r"^    if:\s*(.*?)\s*$", line)
-        if match:
-            job["if"] = match[1]
-        match = re.match(r"^    environment:\s*(.*?)\s*$", line)
-        if match:
-            job["environment"] = match[1]
+        current.lines.append(number)
+        _read_job_line(current, line)
     return jobs
 
 
@@ -148,20 +159,20 @@ def check_publish_lines(lines: list[str], add: Add) -> None:
             continue
         if "--dry-run" in line:
             continue
-        job = next((j for j in jobs.values() if number in j["lines"]), None)
+        job = next((j for j in jobs.values() if number in j.lines), None)
         if job is None:
             add(number, "workflow_dispatch", "npm publish without --dry-run is outside any job")
             continue
-        conditions = [str(job["if"]), *step_conditions(lines, number)]
+        conditions = [job.condition, *step_conditions(lines, number)]
         if not any(TAG_TEST in c for c in conditions):
             message = f"npm publish without --dry-run can run on workflow_dispatch: the if: must require {TAG_TEST}"
             add(number, "workflow_dispatch", message)
         if not any(TAG_PREFIX in c for c in conditions):
             message = "npm publish without --dry-run must require a tag that starts with npm-v"
             add(number, "tag pattern", message)
-        if job["environment"] != "npm":
+        if job.environment != "npm":
             message = "the job that publishes has no environment: npm (trusted publishing needs it)"
-            add(int(job["line"]), "environment", message)
+            add(job.line, "environment", message)
 
 
 def check_pins(lines: list[str], add: Add) -> None:
