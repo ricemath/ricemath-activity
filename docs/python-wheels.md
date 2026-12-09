@@ -16,6 +16,10 @@ In a tag, `*` is a version number that the build tools set.
 | Windows x64 | `win_amd64` | `cp311-abi3` | Yes |
 
 The musllinux wheels have the musl 1.2 tag.
+For the musl targets, the workflow builds the C library as a shared library: the before-script sets
+`RUSTFLAGS="-C target-feature=-crt-static"` only when `CARGO_BUILD_TARGET` ends in `-musl`.
+Without this, cargo drops the `cdylib` crate type on musl and no `.so` is made.
+The musllinux wheels are not tested in the workflow, so this fix is proved by a test build on GitHub.
 The workflow and `pyproject.toml` set no minimum glibc version and no minimum macOS version.
 The file name of each wheel shows its platform tag.
 
