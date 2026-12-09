@@ -6,6 +6,7 @@ next to python/tests/test_replay.py, which then replays the fixtures through the
 """
 
 import copy
+import ctypes
 import importlib
 import importlib.machinery
 import inspect
@@ -127,6 +128,7 @@ def outcome(function: Callable, args: list) -> tuple:
         TypeError,
         ValueError,
         activity.ActivityError,
+        ctypes.ArgumentError,
     ) as error:
         result = repr((type(error), vars(error), str(error)))
     return result, repr([a for a in args if isinstance(a, list)])
@@ -172,7 +174,7 @@ def test_pyo3_errors_equal_ctypes_errors(name: str, suffix: str) -> None:
             expected = outcome(getattr(_functions, name + suffix), ctypes_args)
             found = outcome(getattr(pyo3, name + suffix), pyo3_args)
             where = f"argument {position} = {bad!r}"
-            if "TypeError" in expected[0]:
+            if "TypeError" in expected[0]:  # also inside ctypes.ArgumentError
                 assert "TypeError" in found[0], where
             else:
                 assert found == expected, where

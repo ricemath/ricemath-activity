@@ -2,6 +2,7 @@
 //! `uniquac`, `unifac`, `unifac_dortmund`) and the pressure functions of `vle`: the same names,
 //! parameter names, f64 and f32 forms, results, output writes and errors.
 
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
 use ricemath_activity::{
@@ -94,6 +95,10 @@ struct Table<T> {
 impl<T: Scalar> Table<T> {
     /// Reads the attributes of the Python object.
     fn read(obj: &Bound<'_, PyAny>) -> PyResult<Self> {
+        // The ctypes layer raises TypeError for no table, as its C struct refuses `None`.
+        if obj.is_none() {
+            return Err(PyTypeError::new_err("an Interaction is needed, not None"));
+        }
         let part = |name| T::read(&obj.getattr(name)?);
         let parts = [part("a")?, part("b")?, part("e")?, part("f")?];
         Ok(Self {
