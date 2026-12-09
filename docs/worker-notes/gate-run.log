@@ -1650,3 +1650,4 @@ MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 30 file(s) ex
 MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
 
 == MATLAB: MEX gateway C lint
+4478 warnings generated.
