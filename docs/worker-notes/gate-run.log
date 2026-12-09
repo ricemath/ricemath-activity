@@ -1554,3 +1554,28 @@ ok  	github.com/ricemath/ricemath-activity-rust/go/cgo	0.044s
 ?   	github.com/ricemath/ricemath-activity-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+   Compiling libm v0.2.16
+   Compiling ricemath-activity v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work)
+   Compiling ricemath-activity-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/capi)
+   Compiling ricemath-activity-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/wasm)
+    Finished `release` profile [optimized] target(s) in 10.04s
+types check: 3 exports, 29 members, package public
+fixture_results: 5700 rows, 94 rows not stated on the wire
+wasm replay: 5700 fixture rows with equal bits
+wasm named-generic: 12 input pairs agree in results and errors
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Python: package name prefix is pyrmath
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+21 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
+fixture_results: 5700 rows, 94 rows not stated on the wire
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+..............
