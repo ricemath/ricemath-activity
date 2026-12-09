@@ -61,6 +61,10 @@ if (existsSync(folder)) {
 }
 JS
 
+step "action pins: no old PyPI publish pin, every sha is 40 lowercase hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
 step "wheels.yml publishes py-v tags with PyPI trusted publishing (check and its tests)"
 node --test .github/workflows/check-wheels-publish.test.mjs
 node .github/workflows/check-wheels-publish.mjs .github/workflows/wheels.yml
