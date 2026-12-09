@@ -1276,3 +1276,250 @@ test replay_rejects_swapped_outputs - should panic ... ok
 test replay_rejects_an_f32_value_off_by_a_small_factor - should panic ... ok
 test helper_accepts_the_f64_oracle ... ok
 test helper_accepts_the_f32_oracle ... ok
+test every_key_rejects_wrong_errors_and_swapped_outputs ... ok
+test every_key_bound_is_tight_and_zero_fractions_are_checked ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-activity/a6d5b7ff311f2a74/out/sverif-a6d5b7ff311f2a74)
+
+running 51 tests
+test binary_sign_rules_and_pure_endpoints_both_widths ... ok
+test constructor_dimensions_indices_and_counts_both_widths ... ok
+test constructors_reject_each_nonfinite_field_position ... ok
+test derivative_api_and_slice_contracts ... ok
+test d1_d2_report_records_evidence_or_specific_skip_reason ... ok
+test dew_requires_composition_convergence_and_propagates_errors ... ok
+test f32_outputs_round_once_from_promoted_f64 ... ok
+test fresh_azeotrope_closure_and_residuals ... ok
+test every_model_rejects_each_nonfinite_input_position ... ok
+test fresh_binary_derivative_identities ... ok
+test bad_inputs_give_invalid_input ... ok
+test fresh_binary_endpoints_exchange_and_zero_parameter_identities ... ok
+test every_ignored_test_names_an_open_finding ... ok
+test fresh_ideal_wilson_nrtl_uniquac_and_equal_volume_flory_huggins ... ok
+test fresh_gibbs_duhem_with_step_refinement ... ok
+test fresh_dn_matrices_satisfy_identities ... ok
+test fresh_doubling_and_component_permutation_all_models ... ok
+test composition_domains_and_strong_interaction_edges ... ok
+test every_model_gibbs_excess_is_the_weighted_activity_sum ... ok
+test fresh_points_f32 ... ok
+test fresh_points_f64 ... ok
+test fresh_route_s_f32 ... ok
+test every_spec_has_an_executed_o_s_p_map_for_both_widths ... ok
+test fresh_route_s_f64 ... ok
+test fresh_model_scale_and_pure_limits ... ok
+test interaction_new_rejects_a_dimension_whose_square_overflows ... ignored, F4 open: Interaction::new computes n * n without an overflow check (src/interaction.rs:38)
+test paired_invalid_derivative_and_unifac_precedence ... ok
+test interaction_terms_separately_and_together ... ok
+test property_agree_rejects_swapped_outputs - should panic ... ok
+test property_close_rejects_nan_and_beyond_bound - should panic ... ok
+test paired_invalid_arguments_preserve_signature_order ... ok
+test property_agree_rejects_a_value_beyond_its_bound - should panic ... ok
+test fresh_vle_doubling_and_permutation ... ok
+test fresh_unifac_doubling_and_group_permutation ... ok
+test regular_equal_delta_entropy_and_inverse_temperature ... ok
+test recheck_followups_have_r4_scope_and_criteria ... ok
+test route_audit_rejects_a_foreign_import - should panic ... ok
+test route_map_audit_rejects_a_missing_test - should panic ... ok
+test recheck_report_has_current_dispositions ... ok
+test route_audit_rejects_a_crate_call - should panic ... ok
+test route_map_audit_rejects_a_function_without_o_rows - should panic ... ok
+test route_map_audit_parses_each_fixture_once ... ok
+test route_map_audit_rejects_an_ignored_test - should panic ... ok
+test shared_api_constants_and_version ... ok
+test unifac_unused_subgroup_and_shared_residual ... ok
+test vle_fresh_round_trips_means_and_scaling ... ok
+test zero_negative_geometry_and_nonnegative_domains ... ok
+test vle_nonfinite_inputs_and_callback_outcomes ... ok
+test reference_routes_never_call_the_crate ... ok
+test base_fixtures_through_the_dispatcher ... ok
+test fresh_points_cover_every_function_and_miss_the_fixtures ... ok
+
+test result: ok. 50 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+     Running tests/unifac.rs (target/debug/build/ricemath-activity/91e94460ba5715a3/out/unifac-91e94460ba5715a3)
+
+running 9 tests
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test one_main_group_has_zero_residual ... ok
+test input_checks_in_order ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test replay_ln_gamma_f64 ... ok
+test replay_gibbs_excess_f32 ... ok
+test replay_gibbs_excess_f64 ... ok
+test replay_ln_gamma_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/unifac_dortmund.rs (target/debug/build/ricemath-activity/e00b02616df2f55d/out/unifac_dortmund-e00b02616df2f55d)
+
+running 9 tests
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test residual_matches_original ... ok
+test input_checks_in_order ... ok
+test replay_gibbs_excess_f64 ... ok
+test replay_gibbs_excess_f32 ... ok
+test replay_ln_gamma_f32 ... ok
+test replay_ln_gamma_f64 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/uniquac.rs (target/debug/build/ricemath-activity/c67f99857fa6d60d/out/uniquac-c67f99857fa6d60d)
+
+running 9 tests
+test amounts_scale ... ok
+test ideal_limit ... ok
+test f32_is_the_rounded_f64 ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test gibbs_duhem ... ok
+test gibbs_input_checks ... ok
+test input_checks ... ok
+test replay_gibbs_excess ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/uniquac_dn.rs (target/debug/build/ricemath-activity/54ffa9285364aff2/out/uniquac_dn-54ffa9285364aff2)
+
+running 2 tests
+test ideal_derivative ... ok
+test replay_o_s_and_rounding ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/vle.rs (target/debug/build/ricemath-activity/9bca31defc707c3d/out/vle-9bca31defc707c3d)
+
+running 6 tests
+test raoult_limit ... ok
+test input_checks_before_closure ... ok
+test round_trips ... ok
+test nonfinite_and_iteration_limit ... ok
+test replay_bubble ... ok
+test replay_dew ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/wilson.rs (target/debug/build/ricemath-activity/2997cb939e4e3b0c/out/wilson-2997cb939e4e3b0c)
+
+running 8 tests
+test f32_is_the_rounded_f64 ... ok
+test gibbs_duhem ... ok
+test gibbs_is_the_mean_of_ln_gamma ... ok
+test ideal_limit ... ok
+test input_checks ... ok
+test scale_and_permutation ... ok
+test replay_gibbs_excess ... ok
+test replay_ln_gamma ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests ricemath_activity
+
+running 45 tests
+test src/binary.rs - binary::margules_stability (line 275) ... ok
+test src/binary.rs - binary::van_laar_gibbs_excess (line 218) ... ok
+test src/binary.rs - binary::margules_ln_gamma_dx (line 248) ... ok
+test src/binary.rs - binary::van_laar_ln_gamma_dx (line 296) ... ok
+test src/error.rs - error::Error (line 18) ... ok
+test src/binary.rs - binary::van_laar_ln_gamma (line 176) ... ok
+test src/binary.rs - binary::van_laar_stability (line 330) ... ok
+test src/float.rs - float::Float (line 25) ... ok
+test src/binary.rs - binary::margules_ln_gamma (line 102) ... ok
+test src/groups.rs - groups::Groups<'a,T>::components (line 124) ... ok
+test src/groups.rs - groups::Groups<'a,T>::subgroups (line 149) ... ok
+test src/groups.rs - groups::Groups<'a,T>::main (line 249) ... ok
+test src/binary.rs - binary::margules_gibbs_excess (line 140) ... ok
+test src/groups.rs - groups::Groups<'a,T>::new (line 51) ... ok
+test src/groups.rs - groups::Groups<'a,T>::nu (line 275) ... ok
+test src/groups.rs - groups::Groups<'a,T>::q (line 224) ... ok
+test src/interaction.rs - interaction::Interaction<'a,T>::count (line 111) ... ok
+test src/nrtl.rs - nrtl::nrtl_gibbs_excess (line 274) ... ok
+test src/groups.rs - groups::Groups<'a,T>::main_groups (line 174) ... ok
+test src/interaction.rs - interaction::Interaction<'a,T>::new (line 74) ... ok
+test src/groups.rs - groups::Groups<'a,T>::r (line 199) ... ok
+test src/lib.rs - (line 48) ... ok
+test src/lib.rs - (line 33) ... ok
+test src/regular.rs - regular::regular_flory_huggins_ln_gamma_dn (line 305) ... ok
+test src/regular.rs - regular::regular_flory_huggins_ln_gamma (line 211) ... ok
+test src/nrtl.rs - nrtl::nrtl_ln_gamma (line 209) ... ok
+test src/nrtl.rs - nrtl::nrtl_ln_gamma_dn (line 52) ... ok
+test src/regular.rs - regular::regular_flory_huggins_gibbs_excess (line 253) ... ok
+test src/regular.rs - regular::regular_ln_gamma (line 132) ... ok
+test src/regular.rs - regular::regular_gibbs_excess (line 174) ... ok
+test src/uniquac.rs - uniquac::UNIQUAC_DN_WORK (line 292) ... ok
+test src/unifac.rs - unifac::unifac_work_len (line 64) ... ok
+test src/regular.rs - regular::regular_ln_gamma_dn (line 282) ... ok
+test src/uniquac.rs - uniquac::UNIQUAC_WORK (line 48) ... ok
+test src/unifac.rs - unifac::unifac_ln_gamma (line 221) ... ok
+test src/unifac_dortmund.rs - unifac_dortmund::unifac_dortmund_ln_gamma (line 112) ... ok
+test src/unifac_dortmund.rs - unifac_dortmund::unifac_dortmund_gibbs_excess (line 168) ... ok
+test src/unifac.rs - unifac::unifac_gibbs_excess (line 277) ... ok
+test src/uniquac.rs - uniquac::uniquac_gibbs_excess (line 428) ... ok
+test src/uniquac.rs - uniquac::uniquac_ln_gamma_dn (line 371) ... ok
+test src/vle.rs - vle::bubble_pressure (line 99) ... ok
+test src/vle.rs - vle::dew_pressure (line 161) ... ok
+test src/uniquac.rs - uniquac::uniquac_ln_gamma (line 235) ... ok
+test src/wilson.rs - wilson::wilson_ln_gamma (line 62) ... ok
+test src/wilson.rs - wilson::wilson_gibbs_excess (line 122) ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+all doctests ran in 1.56s; merged doctests compilation took 0.95s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-116287-f1e09becfb2e4b7a80b7365ea44f7b65/demand-eaa29c6193ab4c25a6763c62f1f3d00e-20261208-184457/work/target/doc/ricemath_activity/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s
+
+== C library: header is generated
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: header names equal the exported symbols
+
+== C library: header is valid C99 and C++11
+
+== C library: C99 smoke test
+229 checks, 0 failures
+
+== C library: no_std static library for thumbv7em-none-eabihf
+    Finished `release` profile [optimized] target(s) in 0.65s
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-activity-rust/go	2.317s
+ok  	github.com/ricemath/ricemath-activity-rust/go/cgo	1.571s
+?   	github.com/ricemath/ricemath-activity-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-activity-rust/go	0.080s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-activity-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+BenchmarkBubblePressureGo-48      	       1	     42158 ns/op
+BenchmarkBubblePressureCgo-48     	       1	     73151 ns/op
+BenchmarkMargulesLnGammaGo-48     	       1	      3149 ns/op
+BenchmarkMargulesLnGammaCgo-48    	       1	     10610 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-activity-rust/go/cgo	0.031s
+?   	github.com/ricemath/ricemath-activity-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build
+    Blocking waiting for file lock on package cache
