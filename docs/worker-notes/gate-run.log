@@ -1603,3 +1603,17 @@ perl/t/03-part3.t ... ok
 perl/t/10-replay.t .. ok
 perl/t/20-docs.t .... ok
 Filehandle STDIN reopened as $out only for output at /usr/share/perl/5.40/Test2/Util.pm line 191.
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=411,  4 wallclock secs ( 0.11 usr  0.02 sys +  2.91 cusr  0.42 csys =  3.46 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 30 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4478 warnings generated.
