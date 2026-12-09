@@ -1,0 +1,3 @@
+- Plan: point repository/homepage/documentation in Cargo.toml files to ricemath-activity; update wasm/js/package.json fields; add checks to wasm/tests/package.mjs; fix stale link in wasm/js/README.md if gate red.
+- Started: reading files.
+- Root Cargo.toml has no authors; package.json already has repo fields. Running package test then gate.
