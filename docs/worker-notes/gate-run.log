@@ -1765,3 +1765,16 @@ ok 15 - Given malformed packed ranges, when called, then Excel NUM names the rej
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-116287-f1e09becfb2e4b7a80b7365ea44f7b65/demand-eaa29c6193ab4c25a6763c62f1f3d00e-20261208-184457/work/excel-xll/src/xll.c.
 77984 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-116287-f1e09becfb2e4b7a80b7365ea44f7b65/demand-eaa29c6193ab4c25a6763c62f1f3d00e-20261208-184457/work/excel-xll/tests/harness.c.
+158990 warnings generated.
+
+== XLL: UDF harness under wine
+fixture_results: 5700 rows, 94 rows not stated on the wire
+XLL replay: 2630 f64 rows, 224 unregistered rows, 0 differences
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,0.37) = 0.2149182
+ACTIVITY.WILSON_GIBBS_EXCESS(lambda,300,x) = -0
+ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,300,x) = 0.841906485299
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,-1) = #NUM!
+XLL harness: 0 failures
+
+GATE GREEN
+GATE_EXIT=0
