@@ -149,11 +149,10 @@ const NAMES: [&str; 23] = [
 
 fn helper_accepts_the_oracle<T: Float>() -> (usize, usize) {
     let oracle = Oracle::new::<T>();
-    let keys: std::collections::BTreeSet<String> =
-        common::cached_rows::<T>()
-            .iter()
-            .map(|r| r.key.clone())
-            .collect();
+    let keys: std::collections::BTreeSet<String> = common::cached_rows::<T>()
+        .iter()
+        .map(|r| r.key.clone())
+        .collect();
     let mut total = (0, 0);
     for key in &keys {
         let (rows, errors) =
@@ -255,7 +254,7 @@ fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
 fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool, min: usize) {
     let start = std::time::Instant::now();
     let oracle = Oracle::new::<T>();
-    let keys: std::collections::BTreeSet<String> = common::rows::<T>()
+    let keys: std::collections::BTreeSet<String> = common::cached_rows::<T>()
         .iter()
         .filter(|r| pick(r))
         .map(|r| r.key.clone())
@@ -293,9 +292,9 @@ fn bounds_are_tight<T: Float>() {
 // Given a second read of a fixture, when it is made, then it is the parse of the first read: no
 // replay of a sweep parses a file again (that made the sweeps exceed 5 s on an emulated target).
 fn replay_parses_each_fixture_once() {
-    let (a, b) = (common::rows::<f64>(), common::rows::<f64>());
+    let (a, b) = (common::cached_rows::<f64>(), common::cached_rows::<f64>());
     assert!(core::ptr::eq(a, b));
-    let (a, b) = (common::rows::<f32>(), common::rows::<f32>());
+    let (a, b) = (common::cached_rows::<f32>(), common::cached_rows::<f32>());
     assert!(core::ptr::eq(a, b));
     assert!(core::ptr::eq(common::cases(), common::cases()));
 }
