@@ -18,6 +18,6 @@ console.log(m.version, ln_gamma);
 // load(bytes) accepts module bytes or a WebAssembly.Module of your own.
 ```
 
-All functions, arguments, results and errors: [docs/wasm.md](https://github.com/ricemath/ricemath-activity-rust/blob/HEAD/docs/wasm.md).
+All functions, arguments, results and errors: [docs/wasm.md](https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/wasm.md).
 
 Licence: MIT OR Apache-2.0, at your option (LICENSE-MIT, LICENSE-APACHE, NOTICE).
