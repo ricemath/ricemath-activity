@@ -25,9 +25,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-activity-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-activity.git",
     "directory": "wasm/js"
   },
+  "homepage": "https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-activity/issues"
+  },
+  "keywords": ["thermodynamics", "activity-coefficient", "nrtl", "unifac", "no-std", "webassembly", "wasm"],
   "engines": {
     "node": ">=22"
   },
