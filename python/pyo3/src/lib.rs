@@ -8,7 +8,6 @@ use pyo3::types::{PyDict, PyList, PyTuple, PyType};
 use ricemath_activity::Error;
 
 mod functions;
-mod models;
 
 /// The C status kinds 0 to 6, by number (the `rm_activity_error_kind_name` texts).
 const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error";
@@ -101,15 +100,6 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
         {
             module.add(name, shared.getattr(name)?)?;
         }
-        // The other public names of the ctypes layer: the same objects, so both layers take them.
-        for (source, name) in [
-            ("_functions", "Groups"),
-            ("_functions", "Interaction"),
-            ("_native", "LibraryNotFoundError"),
-        ] {
-            let source = py.import(format!("pyrmathactivity.{source}"))?;
-            module.add(name, source.getattr(name)?)?;
-        }
         return Ok(());
     }
     let members = PyDict::new(py);
@@ -161,8 +151,6 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     functions::add_functions(module)?;
-    models::add_functions(module)?;
-    module.add("__version__", ricemath_activity::VERSION)?;
     module.add_function(wrap_pyfunction!(raise_status, module)?)?;
     module.add_function(wrap_pyfunction!(raise_core_error, module)?)
 }
