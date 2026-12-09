@@ -133,9 +133,12 @@ def check_triggers(lines: list[str], add: Add) -> None:
             values = [v.strip().strip("'\"") for v in match[1].split(",")] if match else []
             if values != [TAG_PATTERN]:
                 message = f"the push tag pattern must be ['{TAG_PATTERN}'], found {values}"
-                add(number, "tag pattern", message)    if not tag_found:
-        add(1, "tag pattern", f"no push tag pattern; it must be ['{TAG_PATTERN}']")    if not dispatch_found:
+                add(number, "tag pattern", message)
+    if not tag_found:
+        add(1, "tag pattern", f"no push tag pattern; it must be ['{TAG_PATTERN}']")
+    if not dispatch_found:
         add(1, "workflow_dispatch", "the workflow_dispatch trigger is missing")
+
 
 def check_publish_lines(lines: list[str], add: Add) -> None:
     """Check every npm publish line that is not a dry run: its job and its conditions."""
@@ -145,16 +148,21 @@ def check_publish_lines(lines: list[str], add: Add) -> None:
             continue
         if "--dry-run" in line:
             continue
-        job = next((j for j in jobs.values() if number in j["lines"]), None)        if job is None:
-            add(number, "workflow_dispatch", "npm publish without --dry-run is outside any job")            continue
+        job = next((j for j in jobs.values() if number in j["lines"]), None)
+        if job is None:
+            add(number, "workflow_dispatch", "npm publish without --dry-run is outside any job")
+            continue
         conditions = [str(job["if"]), *step_conditions(lines, number)]
         if not any(TAG_TEST in c for c in conditions):
             message = f"npm publish without --dry-run can run on workflow_dispatch: the if: must require {TAG_TEST}"
-            add(number, "workflow_dispatch", message)        if not any(TAG_PREFIX in c for c in conditions):
+            add(number, "workflow_dispatch", message)
+        if not any(TAG_PREFIX in c for c in conditions):
             message = "npm publish without --dry-run must require a tag that starts with npm-v"
-            add(number, "tag pattern", message)        if job["environment"] != "npm":
+            add(number, "tag pattern", message)
+        if job["environment"] != "npm":
             message = "the job that publishes has no environment: npm (trusted publishing needs it)"
-            add(job["line"], "environment", message)
+            add(int(job["line"]), "environment", message)
+
 
 def check_pins(lines: list[str], add: Add) -> None:
     """Check that every uses: line names an action by a 40-character commit sha."""
