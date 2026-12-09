@@ -1,16 +1,17 @@
-#!/usr/bin/env python3
 """Check .github/workflows/npm.yml: a tag publishes from environment npm, a manual run is a dry run.
 
-Standard library only. Usage:
-  check_npm_workflow.py FILE      check the workflow file; exit 0 when it passes
-  check_npm_workflow.py --self-test
-Each finding is printed as FILE:LINE: RULE: MESSAGE, and the exit code is 1.
+Standard library only. Run it with python3 -I. Usage:
+  python3 -I tools/check_npm_workflow.py FILE      check the workflow file; exit 0 when it passes
+  python3 -I tools/check_npm_workflow.py --self-test
+Each finding is printed as FILE:LINE: RULE: MESSAGE to standard error, and the exit code is 1.
 """
 
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+Add = Callable[[int, str, str], None]
 TAG_PATTERN = "npm-v*"
 TAG_TEST = "github.ref_type == 'tag'"
 TAG_PREFIX = "startsWith(github.ref_name, 'npm-v')"
@@ -61,10 +62,10 @@ jobs:
 """
 
 
-def parse_jobs(lines):
-    """Return {job name: {"line", "if", "environment", "lines"}} for the jobs: section."""
-    jobs = {}
-    current = None
+def parse_jobs(lines: list[str]) -> dict[str, dict[str, object]]:
+    """Return the jobs of the jobs: section, with the if:, environment and line numbers."""
+    jobs: dict[str, dict[str, object]] = {}
+    current: str | None = None
     in_jobs = False
     for number, line in enumerate(lines, 1):
         if not line.strip() or line.startswith("#"):
@@ -81,21 +82,24 @@ def parse_jobs(lines):
         match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
         if match:
             current = match[1]
-            jobs[current] = {"line": number, "if": "", "environment": "", "lines": []}
+            jobs[current] = {"line": number, "if": "", "environment": "", "lines": [number]}
             continue
         if current is None:
             continue
-        jobs[current]["lines"].append(number)
+        job = jobs[current]
+        lines_of_job = job["lines"]
+        if isinstance(lines_of_job, list):
+            lines_of_job.append(number)
         match = re.match(r"^    if:\s*(.*?)\s*$", line)
         if match:
-            jobs[current]["if"] = match[1]
+            job["if"] = match[1]
         match = re.match(r"^    environment:\s*(.*?)\s*$", line)
         if match:
-            jobs[current]["environment"] = match[1]
+            job["environment"] = match[1]
     return jobs
 
 
-def step_conditions(lines, number):
+def step_conditions(lines: list[str], number: int) -> list[str]:
     """Return the if: values of the step that holds line number (lines are 1-based)."""
     start = number
     while start > 1 and not re.match(r"^\s*- ", lines[start - 1]):
@@ -108,15 +112,8 @@ def step_conditions(lines, number):
     return conditions
 
 
-def check(text, name):
-    """Return the list of findings for the workflow text."""
-    findings = []
-    lines = text.split("\n")
-
-    def add(number, rule, message):
-        findings.append(f"{name}:{number}: {rule}: {message}")
-
-    # The trigger section: the tag pattern and the manual trigger.
+def check_triggers(lines: list[str], add: Add) -> None:
+    """Check the on: section: the push tag pattern and the workflow_dispatch trigger."""
     in_on = False
     tag_found = False
     dispatch_found = False
@@ -135,96 +132,95 @@ def check(text, name):
             match = re.search(r"\[(.*)\]", line)
             values = [v.strip().strip("'\"") for v in match[1].split(",")] if match else []
             if values != [TAG_PATTERN]:
-                add(number, "tag pattern", f"the push tag pattern must be ['{TAG_PATTERN}'], found {values}")
-    if not tag_found:
-        add(1, "tag pattern", f"no push tag pattern; it must be ['{TAG_PATTERN}']")
-    if not dispatch_found:
+                message = f"the push tag pattern must be ['{TAG_PATTERN}'], found {values}"
+                add(number, "tag pattern", message)    if not tag_found:
+        add(1, "tag pattern", f"no push tag pattern; it must be ['{TAG_PATTERN}']")    if not dispatch_found:
         add(1, "workflow_dispatch", "the workflow_dispatch trigger is missing")
 
+def check_publish_lines(lines: list[str], add: Add) -> None:
+    """Check every npm publish line that is not a dry run: its job and its conditions."""
     jobs = parse_jobs(lines)
     for number, line in enumerate(lines, 1):
         if line.lstrip().startswith("#") or not re.search(r"\bnpm publish\b", line):
             continue
         if "--dry-run" in line:
             continue
-        job = next((j for j in jobs.values() if number in j["lines"]), None)
-        if job is None:
-            add(number, "workflow_dispatch", "npm publish without --dry-run is outside any job")
-            continue
-        conditions = [job["if"]] + step_conditions(lines, number)
+        job = next((j for j in jobs.values() if number in j["lines"]), None)        if job is None:
+            add(number, "workflow_dispatch", "npm publish without --dry-run is outside any job")            continue
+        conditions = [str(job["if"]), *step_conditions(lines, number)]
         if not any(TAG_TEST in c for c in conditions):
-            add(number, "workflow_dispatch",
-                f"npm publish without --dry-run can run on workflow_dispatch: the if: must require {TAG_TEST}")
-        if not any(TAG_PREFIX in c for c in conditions):
-            add(number, "tag pattern", "npm publish without --dry-run must require a tag that starts with npm-v")
-        if job["environment"] != "npm":
-            add(job["line"], "environment",
-                "the job that publishes has no environment: npm (trusted publishing needs it)")
+            message = f"npm publish without --dry-run can run on workflow_dispatch: the if: must require {TAG_TEST}"
+            add(number, "workflow_dispatch", message)        if not any(TAG_PREFIX in c for c in conditions):
+            message = "npm publish without --dry-run must require a tag that starts with npm-v"
+            add(number, "tag pattern", message)        if job["environment"] != "npm":
+            message = "the job that publishes has no environment: npm (trusted publishing needs it)"
+            add(job["line"], "environment", message)
 
-    if not re.search(r"npm-v\$\{\w+\}", text) or "wasm/js/package.json" not in text:
-        add(1, "tag/version check",
-            "missing: the tag must be npm-v plus the version of wasm/js/package.json")
-    if DRY_RUN not in text:
-        add(1, "workflow_dispatch", f"a manual run must run: {DRY_RUN}")
-
+def check_pins(lines: list[str], add: Add) -> None:
+    """Check that every uses: line names an action by a 40-character commit sha."""
     for number, line in enumerate(lines, 1):
         match = re.match(r"^\s*(?:- )?uses:\s*(\S+)", line)
         if match and not re.search(r"@[0-9a-f]{40}$", match[1]):
             add(number, "pin", f"action {match[1]} is not pinned by a 40-character sha")
+
+def check(text: str, name: str) -> list[str]:
+    """Return the list of findings for the workflow text."""
+    findings: list[str] = []
+
+    def add(number: int, rule: str, message: str) -> None:
+        findings.append(f"{name}:{number}: {rule}: {message}")
+
+    lines = text.split("\n")
+    check_triggers(lines, add)
+    check_publish_lines(lines, add)
+    if not re.search(r"npm-v\$\{\w+\}", text) or "wasm/js/package.json" not in text:
+        add(1, "tag/version check", "missing: the tag must be npm-v plus the version of wasm/js/package.json")
+    if DRY_RUN not in text:
+        add(1, "workflow_dispatch", f"a manual run must run: {DRY_RUN}")
+    check_pins(lines, add)
     return findings
 
 
-def line_of(text, needle):
-    """Return the 1-based number of the first line that contains needle."""
-    for number, line in enumerate(text.split("\n"), 1):
-        if needle in line:
-            return number
-    raise AssertionError(f"self-test: {needle!r} is not in the text")
-
-
-def self_test():
-    """Check the good file passes and each failure is reported with its rule and line."""
-    if check(GOOD, "good.yml"):
-        print("self-test: the good file reports findings:", file=sys.stderr)
-        for finding in check(GOOD, "good.yml"):
+def self_test() -> int:
+    """Check that the good file passes and that each failure is reported with its rule and line."""
+    good_findings = check(GOOD, "good.yml")
+    if good_findings:
+        for finding in good_findings:
             print(finding, file=sys.stderr)
         return 1
     cases = [
         ("publish on workflow_dispatch",
          GOOD.replace("if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')", "if: always()"),
-         "workflow_dispatch", "npm publish --provenance"),
+         "workflow_dispatch"),
         ("publish job without environment",
          GOOD.replace("    environment: npm\n", ""),
-         "environment", "npm publish --provenance"),
+         "environment"),
         ("tag pattern not npm-v*",
          GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"),
-         "tag pattern", "tags:"),
+         "tag pattern"),
         ("no tag/version check",
          GOOD.replace('"npm-v${v}"', '"${v}"'),
-         "tag/version check", "tags:"),
+         "tag/version check"),
         ("action not pinned by sha",
          GOOD.replace("actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
                       "actions/checkout@v4"),
-         "pin", "uses: actions/checkout@v4"),
+         "pin"),
     ]
-    for label, text, rule, needle in cases:
-        findings = check(text, "case.yml")
-        matching = [f for f in findings if f": {rule}: " in f]
+    for label, text, rule in cases:
+        matching = [f for f in check(text, "case.yml") if f": {rule}: " in f]
         if not matching:
-            print(f"self-test: {label}: no {rule} finding; got {findings}", file=sys.stderr)
+            print(f"self-test: {label}: no {rule} finding", file=sys.stderr)
             return 1
         if not any(re.match(r"^case\.yml:[1-9][0-9]*: ", f) for f in matching):
             print(f"self-test: {label}: no file and line in {matching}", file=sys.stderr)
-            return 1
-        if needle not in text:
-            print(f"self-test: {label}: the needle {needle!r} is missing", file=sys.stderr)
             return 1
         print(f"self-test: {label}: {matching[0]}")
     print(f"self-test: {len(cases)} failure cases and 1 good file: OK")
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Check the file named in argv, or run the self-test."""
     if argv == ["--self-test"]:
         return self_test()
     if len(argv) != 1:
