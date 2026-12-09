@@ -120,7 +120,14 @@ def outcome(function: Callable, args: list) -> tuple:
     """Return the result or the error of a call, and the caller's lists after it."""
     try:
         result = repr(function(*args))
-    except Exception as error:
+    except (
+        ArithmeticError,
+        AttributeError,
+        LookupError,
+        TypeError,
+        ValueError,
+        activity.ActivityError,
+    ) as error:
         result = repr((type(error), vars(error), str(error)))
     return result, repr([a for a in args if isinstance(a, list)])
 
