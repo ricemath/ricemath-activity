@@ -73,6 +73,11 @@ jobs:
           args: --release --locked --out ../wheelhouse
           # Inside the manylinux or musllinux container: build the C library with the same target.
           before-script-linux: |
+            # musl targets link statically by default, and cargo then drops the cdylib crate type:
+            # turn off crt-static for musl only, so the C library is built as a shared library.
+            case "${CARGO_BUILD_TARGET:-}" in
+              *-musl) export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=-crt-static" ;;
+            esac
             cargo build --release --locked -p ricemath-activity-capi --manifest-path ../Cargo.toml ${CARGO_BUILD_TARGET:+--target $CARGO_BUILD_TARGET}
             mkdir -p pyrmathactivity/_lib
             cp ../capi/include/ricemath_activity.h pyrmathactivity/_lib/
