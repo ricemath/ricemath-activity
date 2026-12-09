@@ -2,9 +2,9 @@
 //! `uniquac`, `unifac`, `unifac_dortmund`) and the pressure functions of `vle`: the same names,
 //! parameter names, f64 and f32 forms, results, output writes and errors.
 
-use pyo3::exceptions::PyTypeError;
+use pyo3::exceptions::{PyKeyError, PyTypeError};
 use pyo3::prelude::*;
-use pyo3::types::{PyList, PyTuple};
+use pyo3::types::{PyList, PySequence, PyTuple};
 use ricemath_activity::{
     Error, Float, Groups, Interaction, nrtl, unifac, unifac_dortmund, uniquac, vle, wilson,
 };
@@ -13,6 +13,8 @@ use crate::functions::{Params, fail, read_f32, read_f64, write_back};
 
 /// A result type of a function form: how Python values become values of the type.
 trait Scalar: Float + Send + Sync + for<'py> IntoPyObject<'py> {
+    /// The fill value of a scratch output.
+    const ZERO: Self;
     /// Reads a slice input.
     fn read(obj: &Bound<'_, PyAny>) -> PyResult<Vec<Self>>;
     /// Reads one number.
@@ -23,6 +25,7 @@ trait Scalar: Float + Send + Sync + for<'py> IntoPyObject<'py> {
 macro_rules! scalar_type {
     ($t:ty, $read:ident) => {
         impl Scalar for $t {
+            const ZERO: Self = 0.0;
             fn read(obj: &Bound<'_, PyAny>) -> PyResult<Vec<Self>> {
                 $read(obj)
             }
@@ -82,6 +85,18 @@ const DEW: Params = &[
 fn size(obj: &Bound<'_, PyAny>) -> PyResult<usize> {
     let operator = obj.py().import("operator")?;
     operator.call_method1("and_", (obj, usize::MAX))?.extract()
+}
+
+/// Reads a model array. The ctypes layer raises `KeyError` with the parameter name when the
+/// argument is not a sequence.
+fn model_array<T: Scalar>(obj: &Bound<'_, PyAny>, name: &'static str) -> PyResult<Vec<T>> {
+    T::read(obj).map_err(|error| {
+        if obj.cast::<PySequence>().is_ok() {
+            error
+        } else {
+            PyKeyError::new_err(name)
+        }
+    })
 }
 
 /// The owned copy of an `Interaction` argument.
@@ -156,12 +171,21 @@ fn vector<'py, T: Scalar>(
     out: &Bound<'py, PyAny>,
     call: impl FnOnce(&mut [f64], &mut [T]) -> Result<(), Error> + Send,
 ) -> PyResult<Bound<'py, PyTuple>> {
-    let (mut scratch, mut values) = (read_f64(work)?, T::read(out)?);
+    let mut scratch = read_f64(work)?;
+    // As in the ctypes layer, an `out` that is not a sequence is ignored: the results go to two
+    // fresh values, and nothing is written back to the argument.
+    let (mut values, echo) = match T::read(out) {
+        Ok(values) => (values, true),
+        Err(error) if out.cast::<PySequence>().is_ok() => return Err(error),
+        Err(_) => (vec![T::ZERO; 2], false),
+    };
     module
         .py()
         .detach(|| call(&mut scratch, &mut values))
         .map_err(|e| fail(module, &e, params))?;
-    write_back(out, &values)?;
+    if echo {
+        write_back(out, &values)?;
+    }
     write_back(work, &scratch)?;
     PyTuple::new(module.py(), values)
 }
@@ -238,7 +262,8 @@ fn nrtl_vector<'py, T: Scalar>(
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyTuple>> {
-    let (table, alpha, x) = (Table::<T>::read(tau)?, T::read(alpha)?, T::read(x)?);
+    let table = Table::<T>::read(tau)?;
+    let (alpha, x) = (model_array::<T>(alpha, "alpha")?, T::read(x)?);
     let params = params!(NRTL; "work" "work_len" "out" "out_len");
     vector(module, params, work, out, |work, out| {
         core(&table.view()?, &alpha, t, &x, work, out)
@@ -253,7 +278,8 @@ fn nrtl_total<T: Scalar>(
     t: T,
     x: &Bound<'_, PyAny>,
 ) -> PyResult<T> {
-    let (table, alpha, x) = (Table::<T>::read(tau)?, T::read(alpha)?, T::read(x)?);
+    let table = Table::<T>::read(tau)?;
+    let (alpha, x) = (model_array::<T>(alpha, "alpha")?, T::read(x)?);
     total(module, params!(NRTL; "out"), || {
         core(&table.view()?, &alpha, t, &x)
     })
@@ -270,8 +296,9 @@ fn uniquac_vector<'py, T: Scalar>(
     work: &Bound<'py, PyAny>,
     out: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyTuple>> {
-    let (r, q, x) = (T::read(r)?, T::read(q)?, T::read(x)?);
     let table = Table::<T>::read(tau)?;
+    let (r, q) = (model_array::<T>(r, "r")?, model_array::<T>(q, "q")?);
+    let x = T::read(x)?;
     let params = params!(UNIQUAC; "work" "work_len" "out" "out_len");
     vector(module, params, work, out, |work, out| {
         core(&r, &q, &table.view()?, t, &x, work, out)
@@ -287,8 +314,9 @@ fn uniquac_total<T: Scalar>(
     t: T,
     x: &Bound<'_, PyAny>,
 ) -> PyResult<T> {
-    let (r, q, x) = (T::read(r)?, T::read(q)?, T::read(x)?);
     let table = Table::<T>::read(tau)?;
+    let (r, q) = (model_array::<T>(r, "r")?, model_array::<T>(q, "q")?);
+    let x = T::read(x)?;
     total(module, params!(UNIQUAC; "out"), || {
         core(&r, &q, &table.view()?, t, &x)
     })
