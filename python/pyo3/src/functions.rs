@@ -1,4 +1,4 @@
-//! The public functions of the ctypes package, by source module: the same names, parameter
+//! The binary and regular solution functions of the ctypes package: the same names, parameter
 //! names and f64 and f32 forms. Slices come through the buffer protocol (or any sequence of
 //! numbers, as the ctypes layer accepts); the GIL is released around the pure math.
 
@@ -11,7 +11,7 @@ use crate::{Fault, exception, fault_of};
 
 /// The core names of each C parameter, in C order: the position of the group that holds the
 /// name of an `invalid_input` error is the position in the status, as the C library sets it.
-type Params = &'static [&'static [&'static str]];
+pub(crate) type Params = &'static [&'static [&'static str]];
 
 /// The C parameters of the binary functions.
 const BINARY: Params = &[&["a12"], &["a21"], &["x1"], &["out"]];
@@ -34,7 +34,7 @@ const REGULAR_SCALAR: Params = &[
 ];
 
 /// Returns the Python exception of a crate error, with the status that the C library sets.
-fn fail(module: &Bound<'_, PyModule>, e: &Error, params: Params) -> PyErr {
+pub(crate) fn fail(module: &Bound<'_, PyModule>, e: &Error, params: Params) -> PyErr {
     let (kind, field, reason, found): Fault<'static> = fault_of(e);
     let position = params.iter().position(|p| p.contains(&field));
     let status = match (kind, position.and_then(|p| i32::try_from(p).ok())) {
@@ -55,7 +55,7 @@ fn fail(module: &Bound<'_, PyModule>, e: &Error, params: Params) -> PyErr {
 macro_rules! reader {
     ($name:ident, $t:ty) => {
         /// Reads a slice input through the buffer protocol, else as a sequence of numbers.
-        fn $name(obj: &Bound<'_, PyAny>) -> PyResult<Vec<$t>> {
+        pub(crate) fn $name(obj: &Bound<'_, PyAny>) -> PyResult<Vec<$t>> {
             match PyBuffer::<$t>::get(obj) {
                 Ok(buffer) => buffer.to_vec(obj.py()),
                 Err(_) => obj.extract::<Vec<$t>>(),
@@ -67,7 +67,7 @@ reader!(read_f64, f64);
 reader!(read_f32, f32);
 
 /// Writes the results back into the caller's output sequence, as the ctypes layer does.
-fn write_back<T: for<'py> IntoPyObject<'py> + Copy>(
+pub(crate) fn write_back<T: for<'py> IntoPyObject<'py> + Copy>(
     out: &Bound<'_, PyAny>,
     values: &[T],
 ) -> PyResult<()> {
