@@ -1548,3 +1548,16 @@ fixture_results: 5700 rows, 94 rows not stated on the wire
 159 passed in 8.67s
 
 == Python: pyo3 module build, clippy and tests (python/pyo3)
+........................................................................ [ 44%]
+........................................................................ [ 88%]
+...................                                                      [100%]
+163 passed in 1.42s
+
+== Python: wheel build, install and replay
+maturin: maturin 1.16.0
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathactivity/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/maturin/pyrmathactivity-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl
