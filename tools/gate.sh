@@ -65,6 +65,10 @@ step "action pins: no old PyPI publish pin, every sha is 40 lowercase hex (stand
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py
 
+step "npm.yml publishes npm-v tags from environment npm; a manual run is a dry run (check and its self-test)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "wheels.yml publishes py-v tags with PyPI trusted publishing (check and its tests)"
 node --test .github/workflows/check-wheels-publish.test.mjs
 node .github/workflows/check-wheels-publish.mjs .github/workflows/wheels.yml
