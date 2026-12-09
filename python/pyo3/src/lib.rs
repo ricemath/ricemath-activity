@@ -101,6 +101,15 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
         {
             module.add(name, shared.getattr(name)?)?;
         }
+        // The other public names of the ctypes layer: the same objects, so both layers take them.
+        for (source, name) in [
+            ("_functions", "Groups"),
+            ("_functions", "Interaction"),
+            ("_native", "LibraryNotFoundError"),
+        ] {
+            let source = py.import(format!("pyrmathactivity.{source}"))?;
+            module.add(name, source.getattr(name)?)?;
+        }
         return Ok(());
     }
     let members = PyDict::new(py);
