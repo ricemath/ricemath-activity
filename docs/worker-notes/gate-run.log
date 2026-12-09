@@ -1544,4 +1544,7 @@ All checks passed!
 fixture_results: 5700 rows, 94 rows not stated on the wire
 ........................................................................ [ 45%]
 ........................................................................ [ 90%]
-..............
+...............                                                          [100%]
+159 passed in 8.67s
+
+== Python: pyo3 module build, clippy and tests (python/pyo3)
