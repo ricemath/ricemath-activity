@@ -1800,3 +1800,10 @@ ok 15 - Given malformed packed ranges, when called, then Excel NUM names the rej
 
 == XLL: clang-tidy and cppcheck
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/excel-xll/src/xll.c.
+77984 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/excel-xll/tests/harness.c.
+158990 warnings generated.
+
+== XLL: UDF harness under wine
+fixture_results: 5700 rows, 94 rows not stated on the wire
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-117353-47ca0e61455541ecb15c9d09260ea704/demand-d8e80303b8254fb3bd7d442c516960f3-20261208-221005/work/target/xll/wine'
