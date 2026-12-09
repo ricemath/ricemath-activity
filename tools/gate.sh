@@ -291,6 +291,7 @@ node wasm/tests/check-types.mjs target/wasm/activity.wasm
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 node wasm/tests/named-generic.mjs target/wasm/activity.wasm
+RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/wasm.md > target/wasm/example.expected
