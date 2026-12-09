@@ -93,18 +93,18 @@ pub(crate) fn file_of<T: Float>() -> &'static str {
     }
 }
 
-/// Every data row of the fixture file of the type `T`, parsed once per test process: a parse
-/// in every [`replay`] call made
-/// the sweeps of `tests/replay_guard.rs` too slow for their 5 s limit on an emulated target.
-pub(crate) fn rows<T: Float>() -> &'static [Row] {
+/// The [`rows`] of the type `T`, parsed once per test process: a parse in every [`replay`]
+/// call made the sweeps of `tests/replay_guard.rs` too slow for their 5 s limit on an
+/// emulated target.
+pub(crate) fn cached_rows<T: Float>() -> &'static [Row] {
     static F64: OnceLock<Vec<Row>> = OnceLock::new();
     static F32: OnceLock<Vec<Row>> = OnceLock::new();
     let cache = if T::MANTISSA_DIGITS == 53 { &F64 } else { &F32 };
-    cache.get_or_init(read_rows::<T>)
+    cache.get_or_init(rows::<T>)
 }
 
 /// Reads every data row of the fixture file of the type `T` (the `#` lines are the header).
-fn read_rows<T: Float>() -> Vec<Row> {
+pub(crate) fn rows<T: Float>() -> Vec<Row> {
     let name = file_of::<T>();
     let text = fixture_text(name);
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
@@ -240,7 +240,7 @@ where
     let all = cases();
     let mut report = Report::default();
     let mut failures = Vec::new();
-    for r in rows::<T>().iter().filter(|r| r.key == function) {
+    for r in cached_rows::<T>().iter().filter(|r| r.key == function) {
         report.rows += 1;
         let at = || {
             format!(

@@ -2288,8 +2288,8 @@ fn audit_route_map() -> usize {
     // Each fixture is parsed once here, not once per function: a parse per function made the
     // audit too slow for its 5 s limit under an emulated target.
     let o_keys = OKeys {
-        f64: o_keys(common::rows::<f64>()),
-        f32: o_keys(common::rows::<f32>()),
+        f64: o_keys(&common::rows::<f64>()),
+        f32: o_keys(&common::rows::<f32>()),
     };
     rows.iter()
         .map(|r| audit_map_row(r, &fresh_rows, &o_keys))

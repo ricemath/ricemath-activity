@@ -100,7 +100,7 @@ impl Oracle {
         let mut map: HashMap<_, Result<Vec<f64>, String>> = HashMap::new();
         let mut bounds: HashMap<RowKey, Vec<f64>> = HashMap::new();
         let eps = T::EPSILON.to_f64();
-        for r in common::rows::<T>() {
+        for r in common::cached_rows::<T>() {
             let key = key_of(r);
             match (&r.error, r.i) {
                 (Some(e), _) => {
@@ -150,7 +150,10 @@ const NAMES: [&str; 23] = [
 fn helper_accepts_the_oracle<T: Float>() -> (usize, usize) {
     let oracle = Oracle::new::<T>();
     let keys: std::collections::BTreeSet<String> =
-        common::rows::<T>().iter().map(|r| r.key.clone()).collect();
+        common::cached_rows::<T>()
+            .iter()
+            .map(|r| r.key.clone())
+            .collect();
     let mut total = (0, 0);
     for key in &keys {
         let (rows, errors) =
