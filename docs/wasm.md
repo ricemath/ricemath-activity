@@ -136,6 +136,15 @@ try {
 }
 ```
 
+## Install from npm
+
+```sh
+npm install @ricemath/activity
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/activity.
+The package holds the compiled module, so it needs no build.
+
 ## Build
 
 Installing the compile target is an owner step: `rustup target add wasm32-unknown-unknown`.

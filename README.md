@@ -157,7 +157,7 @@ Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
 ### WebAssembly and JavaScript
 
 The repository of this crate also contains a WebAssembly module of the Rust core with a JavaScript wrapper.
-Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+Install it from npm with `npm install @ricemath/activity`. See [docs/wasm.md](docs/wasm.md).
 
 The `pyrmathactivity` package in `python/` uses ctypes to call the C library.
 The PyPI package is `pyrmathactivity` (platform wheels with the C library inside); see [docs/python.md](docs/python.md).
