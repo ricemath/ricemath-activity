@@ -165,7 +165,10 @@ def check_publish_lines(lines: list[str], add: Add) -> None:
             continue
         conditions = [job.condition, *step_conditions(lines, number)]
         if not any(TAG_TEST in c for c in conditions):
-            message = f"npm publish without --dry-run can run on workflow_dispatch: the if: must require {TAG_TEST}"
+            message = (
+                "npm publish without --dry-run can run on workflow_dispatch: "
+                f"the if: must require {TAG_TEST}"
+            )
             add(number, "workflow_dispatch", message)
         if not any(TAG_PREFIX in c for c in conditions):
             message = "npm publish without --dry-run must require a tag that starts with npm-v"
@@ -193,7 +196,11 @@ def check(text: str, name: str) -> list[str]:
     check_triggers(lines, add)
     check_publish_lines(lines, add)
     if not re.search(r"npm-v\$\{\w+\}", text) or "wasm/js/package.json" not in text:
-        add(1, "tag/version check", "missing: the tag must be npm-v plus the version of wasm/js/package.json")
+        add(
+            1,
+            "tag/version check",
+            "missing: the tag must be npm-v plus the version of wasm/js/package.json",
+        )
     if DRY_RUN not in text:
         add(1, "workflow_dispatch", f"a manual run must run: {DRY_RUN}")
     check_pins(lines, add)
@@ -209,7 +216,10 @@ def self_test() -> int:
         return 1
     cases = [
         ("publish on workflow_dispatch",
-         GOOD.replace("if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')", "if: always()"),
+         GOOD.replace(
+            "if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')",
+            "if: always()",
+        ),
          "workflow_dispatch"),
         ("publish job without environment",
          GOOD.replace("    environment: npm\n", ""),
