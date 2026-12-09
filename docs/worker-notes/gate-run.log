@@ -1760,3 +1760,8 @@ ok 15 - Given malformed packed ranges, when called, then Excel NUM names the rej
     Finished `release` profile [optimized] target(s) in 0.18s
 
 == XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-116287-f1e09becfb2e4b7a80b7365ea44f7b65/demand-eaa29c6193ab4c25a6763c62f1f3d00e-20261208-184457/work/excel-xll/src/xll.c.
+77984 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-116287-f1e09becfb2e4b7a80b7365ea44f7b65/demand-eaa29c6193ab4c25a6763c62f1f3d00e-20261208-184457/work/excel-xll/tests/harness.c.
