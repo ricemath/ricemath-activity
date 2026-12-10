@@ -206,3 +206,5 @@ No parameter tables and no source code of other libraries were used.
 
 The licence is `MIT OR Apache-2.0`, as [Cargo.toml](Cargo.toml) states.
 See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
+
+Development cycle 2 (dev-002) starts from the dev-001 close-out (178e512705fe).
