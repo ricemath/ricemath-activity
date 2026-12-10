@@ -44,7 +44,7 @@ func TestUniquacLnGammaAndUniquacGibbsExcessReplay(t *testing.T) {
 }
 
 func replayUniquacDn[T Float](t *testing.T) {
-	file := "../data/uniquac_dn" + strings.TrimPrefix(fileOf[T](), "values")
+	file := "tests/data/uniquac_dn" + strings.TrimPrefix(fileOf[T](), "values")
 	cs, report := cases(t), replayReport{}
 	for _, row := range table(t, file, "function\tcase\tt\tx\tchange\terror\to\tscale\tk").Rows {
 		c, temp, x := cs[int(number(t, row[1]))], T(number(t, row[2])), conv[T](numbers(t, row[3]))

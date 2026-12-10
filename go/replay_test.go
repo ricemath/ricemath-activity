@@ -33,7 +33,11 @@ func fileOf[T Float]() string {
 }
 
 func table(t *testing.T, file, columns string) *fixture.Table {
-	v, e := fixture.Read("testdata/fixtures/" + file)
+	path := "testdata/fixtures/" + file
+	if strings.HasPrefix(file, "tests/") {
+		path = repoPath(t, file)
+	}
+	v, e := fixture.Read(path)
 	binaryCheck(t, e == nil, e)
 	if strings.Join(v.Columns, "\t") != columns {
 		t.Fatalf("%s: column line", file)

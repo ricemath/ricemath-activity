@@ -14,14 +14,11 @@ import (
 )
 
 func TestVersionAndModule(t *testing.T) {
-	data, err := repoFile(t, "Cargo.toml"), error(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "Cargo.toml")
 	if !strings.Contains(string(data), "\nversion = \""+Version+"\"\n") {
 		t.Fatal("version differs from Cargo.toml")
 	}
-	data, err = os.ReadFile("go.mod")
+	data, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}

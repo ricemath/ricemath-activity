@@ -30,7 +30,7 @@ func docsUnindent(text string) string {
 
 // Given the marked examples, their source and output must occur verbatim in the guide.
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	guide := docsRead(t, "../docs/go.md")
+	guide := string(repoFile(t, "docs/go.md"))
 	source := docsRead(t, "example_test.go")
 	positions := token.NewFileSet()
 	file, err := parser.ParseFile(positions, "example_test.go", source, parser.ParseComments)
@@ -81,12 +81,12 @@ func docsCheckOutput(t *testing.T, guide, marker, output, want string) {
 	for i < min(len(gotLines), len(wantLines)) && gotLines[i] == wantLines[i] {
 		i++
 	}
-	t.Errorf("../docs/go.md:%d: output differs at line %d; got %q, want %q", firstLine+i, i+1, output, want)
+	t.Errorf("docs/go.md:%d: output differs at line %d; got %q, want %q", firstLine+i, i+1, output, want)
 }
 
 // Given the existing Rust-to-Go map, every Go function must appear in the API table.
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	guide := docsRead(t, "../docs/go.md")
+	guide := string(repoFile(t, "docs/go.md"))
 	pattern := `(?s)func TestEveryRustFunctionHasAGoFunction\(.*?ports := map\[string\]any\{(.*?)\n\t}`
 	ports := regexp.MustCompile(pattern).FindStringSubmatch(docsRead(t, "wilson_test.go"))
 	if len(ports) != 2 {
