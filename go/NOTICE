@@ -1,0 +1,24 @@
+ricemath-activity
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the model equations.
+
+1. The equations of the Wilson, NRTL, UNIQUAC, UNIFAC (original and Dortmund), regular
+   solution (Scatchard-Hildebrand, Flory-Huggins), Margules and van Laar models and of the
+   modified Raoult law, as the seed author recalls them from the published literature. No
+   paper or book was read for the seed (every citation is read: none). No table of published
+   model or group parameters is in this repository.
+
+2. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (routes O and S). No code of it is
+   in this repository; the generator imports it.
+
+3. numpy (Python package), version 2.5.5, BSD-3-Clause
+   Used only by the generator, for the float mirror of the methods that sets the tolerance
+   factors of the fixtures, and for the random test inputs. No code of it is in this
+   repository.
+
+4. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
