@@ -42,6 +42,19 @@ test('package.json is publishable and matches the crate version', () => {
   }
 });
 
+test('package.json repository, homepage, bugs, keywords and version name the repository', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repository = /^repository = "([^"]+)"/m.exec(cargo)?.[1];
+  const version = /^version = "([^"]+)"/m.exec(cargo)?.[1];
+  assert.ok(repository, 'root Cargo.toml has a repository field');
+  assert.equal(pkg.repository?.url, `git+${repository}.git`, 'field repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.equal(pkg.repository?.directory, 'wasm/js', 'field repository.directory must be "wasm/js"');
+  assert.ok(typeof pkg.homepage === 'string' && pkg.homepage.startsWith(repository), 'field homepage must start with the Cargo.toml repository');
+  assert.ok(typeof pkg.bugs?.url === 'string' && pkg.bugs.url.startsWith(repository), 'field bugs.url must start with the Cargo.toml repository');
+  assert.ok(Array.isArray(pkg.keywords) && pkg.keywords.length > 0, 'field keywords must be a non-empty list');
+  assert.equal(pkg.version, version, 'field version must equal the root Cargo.toml version');
+});
+
 test('npm pack tarball installs; load() with and without bytes gives the recorded bits', async () => {
   if (!existsSync(join(js, 'activity.wasm'))) {
     execFileSync('bash', [join(root, 'wasm', 'build-npm.sh')], { stdio: 'inherit' });
@@ -64,6 +77,11 @@ test('npm pack tarball installs; load() with and without bytes gives the recorde
     execFileSync('npm', ['install', '--offline', '--no-audit', '--no-fund', '--no-package-lock',
       join(dir, packed[0].filename)], { cwd: app, stdio: 'ignore' });
     const installed = join(app, 'node_modules', '@ricemath', 'activity');
+    for (const f of listed) {
+      const bytes = await readFile(join(installed, f));
+      assert.equal(bytes.includes(Buffer.from('ricemath-activity-rust')), false,
+        `packed file ${f} must not contain the text "ricemath-activity-rust" (field files)`);
+    }
     const { load } = await import(pathToFileURL(join(installed, 'activity.js')).href);
 
     const line = fixtureResults().split('\n')

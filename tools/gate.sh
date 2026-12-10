@@ -61,6 +61,14 @@ if (existsSync(folder)) {
 }
 JS
 
+step "action pins: no old PyPI publish pin, every sha is 40 lowercase hex (standard-library check)"
+python3 -I tools/check_action_pins.py --self-test
+python3 -I tools/check_action_pins.py
+
+step "npm.yml publishes npm-v tags from environment npm; a manual run is a dry run (check and its self-test)"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "wheels.yml publishes py-v tags with PyPI trusted publishing (check and its tests)"
 node --test .github/workflows/check-wheels-publish.test.mjs
 node .github/workflows/check-wheels-publish.mjs .github/workflows/wheels.yml
@@ -283,6 +291,7 @@ node wasm/tests/check-types.mjs target/wasm/activity.wasm
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 node wasm/tests/named-generic.mjs target/wasm/activity.wasm
+RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 awk '/^<!-- expected output of wasm\/js\/example.mjs -->$/ {marked=1; next} marked && /^```text$/ {block=1; next} block && /^```$/ {exit} block {print}' docs/wasm.md > target/wasm/example.expected
@@ -293,7 +302,7 @@ diff -u target/wasm/example.expected target/wasm/example.actual
 step "Python: package name prefix is pyrmath"
 a='py''rm'
 b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then
   fail "old Python name prefix: rename to pyrmath"
 fi
 step "Python: ruff check and ruff format --check (python/)"

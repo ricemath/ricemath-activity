@@ -100,8 +100,8 @@ impl Oracle {
         let mut map: HashMap<_, Result<Vec<f64>, String>> = HashMap::new();
         let mut bounds: HashMap<RowKey, Vec<f64>> = HashMap::new();
         let eps = T::EPSILON.to_f64();
-        for r in common::rows::<T>() {
-            let key = key_of(&r);
+        for r in common::cached_rows::<T>() {
+            let key = key_of(r);
             match (&r.error, r.i) {
                 (Some(e), _) => {
                     map.insert(key, Err(e.clone()));
@@ -114,7 +114,7 @@ impl Oracle {
                         }
                         v[i] = r.o;
                     }
-                    let b = bounds.entry(key_of(&r)).or_default();
+                    let b = bounds.entry(key_of(r)).or_default();
                     b.resize(b.len().max(i + 1), 0.0);
                     b[i] = r.k * eps * r.scale;
                 }
@@ -149,8 +149,10 @@ const NAMES: [&str; 23] = [
 
 fn helper_accepts_the_oracle<T: Float>() -> (usize, usize) {
     let oracle = Oracle::new::<T>();
-    let keys: std::collections::BTreeSet<String> =
-        common::rows::<T>().into_iter().map(|r| r.key).collect();
+    let keys: std::collections::BTreeSet<String> = common::cached_rows::<T>()
+        .iter()
+        .map(|r| r.key.clone())
+        .collect();
     let mut total = (0, 0);
     for key in &keys {
         let (rows, errors) =
@@ -252,10 +254,10 @@ fn rejected<T: Float>(oracle: &Oracle, m: Mutant, key: &str) -> bool {
 fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool, min: usize) {
     let start = std::time::Instant::now();
     let oracle = Oracle::new::<T>();
-    let keys: std::collections::BTreeSet<String> = common::rows::<T>()
-        .into_iter()
-        .filter(pick)
-        .map(|r| r.key)
+    let keys: std::collections::BTreeSet<String> = common::cached_rows::<T>()
+        .iter()
+        .filter(|r| pick(r))
+        .map(|r| r.key.clone())
         .collect();
     let wrong: Vec<&String> = keys
         .iter()
@@ -284,6 +286,17 @@ fn bounds_are_tight<T: Float>() {
         true,
         10,
     );
+}
+
+#[test]
+// Given a second read of a fixture, when it is made, then it is the parse of the first read: no
+// replay of a sweep parses a file again (that made the sweeps exceed 5 s on an emulated target).
+fn replay_parses_each_fixture_once() {
+    let (a, b) = (common::cached_rows::<f64>(), common::cached_rows::<f64>());
+    assert!(core::ptr::eq(a, b));
+    let (a, b) = (common::cached_rows::<f32>(), common::cached_rows::<f32>());
+    assert!(core::ptr::eq(a, b));
+    assert!(core::ptr::eq(common::cases(), common::cases()));
 }
 
 #[test]

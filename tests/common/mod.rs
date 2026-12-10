@@ -30,6 +30,7 @@ use core::str::FromStr;
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use ricemath_activity::{Error, Float};
 
@@ -92,6 +93,16 @@ pub(crate) fn file_of<T: Float>() -> &'static str {
     }
 }
 
+/// The [`rows`] of the type `T`, parsed once per test process: a parse in every [`replay`]
+/// call made the sweeps of `tests/replay_guard.rs` too slow for their 5 s limit on an
+/// emulated target.
+pub(crate) fn cached_rows<T: Float>() -> &'static [Row] {
+    static F64: OnceLock<Vec<Row>> = OnceLock::new();
+    static F32: OnceLock<Vec<Row>> = OnceLock::new();
+    let cache = if T::MANTISSA_DIGITS == 53 { &F64 } else { &F32 };
+    cache.get_or_init(rows::<T>)
+}
+
 /// Reads every data row of the fixture file of the type `T` (the `#` lines are the header).
 pub(crate) fn rows<T: Float>() -> Vec<Row> {
     let name = file_of::<T>();
@@ -142,8 +153,14 @@ impl Case {
     }
 }
 
+/// Every case of `tests/fixtures/cases.tsv`, parsed once per test process.
+pub(crate) fn cases() -> &'static HashMap<usize, Case> {
+    static CASES: OnceLock<HashMap<usize, Case>> = OnceLock::new();
+    CASES.get_or_init(read_cases)
+}
+
 /// Reads every case of `tests/fixtures/cases.tsv`.
-pub(crate) fn cases() -> HashMap<usize, Case> {
+fn read_cases() -> HashMap<usize, Case> {
     let text = fixture_text("cases.tsv");
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
     assert_eq!(
@@ -223,24 +240,26 @@ where
     let all = cases();
     let mut report = Report::default();
     let mut failures = Vec::new();
-    for r in rows::<T>().into_iter().filter(|r| r.key == function) {
+    for r in cached_rows::<T>().iter().filter(|r| r.key == function) {
         report.rows += 1;
-        let at = format!(
-            "{file} {} case {} t {} x {:?} i {:?}",
-            r.key, r.case, r.t, r.x, r.i
-        );
+        let at = || {
+            format!(
+                "{file} {} case {} t {} x {:?} i {:?}",
+                r.key, r.case, r.t, r.x, r.i
+            )
+        };
         let c = all
             .get(&r.case)
-            .unwrap_or_else(|| panic!("{at}: no case {}", r.case));
-        assert_eq!(c.id(), r.case, "{at}: case id");
+            .unwrap_or_else(|| panic!("{}: no case {}", at(), r.case));
+        assert_eq!(c.id(), r.case, "{}: case id", at());
         if let (Some(&n), None) = (c.get::<usize>("n").first(), &r.error) {
-            assert_eq!(r.x.len(), n, "{at}: the composition needs n entries");
+            assert_eq!(r.x.len(), n, "{}: the composition needs n entries", at());
         }
         let got = f(c, T::from_f64(r.t), &conv::<T>(&r.x));
         if let Some(want) = &r.error {
             report.error_rows += 1;
             if !error_matches(want, &got) {
-                failures.push(format!("{at}: expected {want}, got {got:?}"));
+                failures.push(format!("{}: expected {want}, got {got:?}", at()));
             }
             continue;
         }
@@ -248,14 +267,19 @@ where
         let y = match got {
             Ok(v) => output(&v, i),
             Err(err) => {
-                failures.push(format!("{at}: expected {:e}, got the error {err:?}", r.o));
+                failures.push(format!(
+                    "{}: expected {:e}, got the error {err:?}",
+                    at(),
+                    r.o
+                ));
                 continue;
             }
         };
         let bound = r.k * eps * r.scale;
         if !within((y - r.o).abs(), bound) {
             failures.push(format!(
-                "{at}: route O: got {y:e}, oracle {:e}, error {:e}, bound {bound:e}",
+                "{}: route O: got {y:e}, oracle {:e}, error {:e}, bound {bound:e}",
+                at(),
                 r.o,
                 (y - r.o).abs()
             ));

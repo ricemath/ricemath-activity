@@ -43,14 +43,23 @@ def test_installed_wheel_uses_the_pyo3_module() -> None:
     assert "/wheel-venv/" in Path(location).as_posix()
     assert isinstance(spec.loader, importlib.machinery.ExtensionFileLoader)
     assert Path(location).name.startswith("_native_pyo3.abi3.")
-    bound = 0
+    native = 0
     for name, _ in _functions.ALL_FUNCTIONS:
         for suffix in ("", "_f32"):
             function = getattr(activity, name + suffix)
-            expected = getattr(pyo3, name + suffix, None) or getattr(_functions, name + suffix)
-            assert function is expected, f"{name}{suffix} is not bound to its expected layer"
-            bound += hasattr(pyo3, name + suffix)
-    assert bound >= 28, f"only {bound} public functions come from the pyo3 module"
+            assert function is getattr(pyo3, name + suffix), f"{name}{suffix} is not from pyo3"
+            native += function is not getattr(_functions, name + suffix)
+    assert native >= 28, f"only {native} public functions are compiled into the pyo3 module"
+
+
+def test_pyo3_module_exports_every_public_name_of_the_ctypes_layer() -> None:
+    """Given the head, when the public names are listed, then the pyo3 module has each one."""
+    pyo3 = importlib.import_module("pyrmathactivity._native_pyo3")
+    functions = {n + s for n, _ in _functions.ALL_FUNCTIONS for s in ("", "_f32")}
+    public = set(activity.__all__)
+    assert functions | {"Groups", "Interaction", "LibraryNotFoundError", "__version__"} <= public
+    missing = sorted(name for name in public if not hasattr(pyo3, name))
+    assert not missing, f"the pyo3 module lacks {missing}"
 
 
 def test_pyo3_errors_are_the_ctypes_error_classes() -> None:
