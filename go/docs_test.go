@@ -208,14 +208,15 @@ func TestDocsChangelogVersion(t *testing.T) {
 // Given the files of go/, none names a replace line for this module.
 func TestDocsNoReplaceLine(t *testing.T) {
 	bad := []string{"replace " + "ricemath.com/activity", "github.com/ricemath/ricemath-activity-rust" + "/go"}
-	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
+	root := os.DirFS(".")
+	err := fs.WalkDir(root, ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || path == "docs_test.go" {
 			return err
 		}
 		if !strings.HasSuffix(path, ".md") && !strings.HasSuffix(path, ".go") && !strings.HasSuffix(path, ".mod") {
 			return nil
 		}
-		data, readErr := os.ReadFile(filepath.Clean(path))
+		data, readErr := fs.ReadFile(root, path)
 		if readErr != nil {
 			return readErr
 		}
