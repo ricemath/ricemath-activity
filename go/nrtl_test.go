@@ -59,7 +59,7 @@ func replayModels[T Float](t *testing.T) {
 		col, file := "i", fileOf[T]()
 		if name != "values" {
 			col = map[string]string{"nrtl_dn": "change", "regular_dn": "bad"}[name]
-			file = "../data/" + name + strings.TrimPrefix(file, "values")
+			file = "tests/data/" + name + strings.TrimPrefix(file, "values")
 		}
 		report := replayReport{}
 		for _, r := range table(t, file, "function\tcase\tt\tx\t"+col+"\terror\to\tscale\tk").Rows {

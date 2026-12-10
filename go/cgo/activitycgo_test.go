@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package activitycgo
 
@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ricemath/ricemath-activity-rust/go/internal/fixture"
+	"ricemath.com/activity/internal/fixture"
 
-	activity "github.com/ricemath/ricemath-activity-rust/go"
+	activity "ricemath.com/activity"
 )
 
 // Given an invalid binary composition, when called through C, then its Go error type and name agree.
@@ -57,7 +57,7 @@ func num(t testing.TB, field string) float64 {
 }
 
 func readTable(t testing.TB, file string) *fixture.Table {
-	v, err := fixture.Read("../../tests/fixtures/" + file)
+	v, err := fixture.Read("../testdata/fixtures/" + file)
 	require(t, err == nil, err)
 	return v
 }

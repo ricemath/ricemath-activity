@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-activity-rust/go
+module ricemath.com/activity
 
 go 1.24

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-activity-rust/go/internal/fixture"
+	"ricemath.com/activity/internal/fixture"
 )
 
 func checkParameterError(t *testing.T, err error, name string) {
@@ -75,7 +75,7 @@ func TestInteractionReplay(t *testing.T) {
 
 func parameterCases[T Float](t *testing.T) map[string]map[string][]T {
 	t.Helper()
-	table, err := fixture.Read("../tests/fixtures/cases.tsv")
+	table, err := fixture.Read("testdata/fixtures/cases.tsv")
 	checkParameterError(t, err, "")
 	cases := make(map[string]map[string][]T)
 	for _, row := range table.Rows {
@@ -100,7 +100,7 @@ func replayParameters[T Float](t *testing.T, groups bool) {
 	if is32[T]() {
 		file = "values_f32.tsv"
 	}
-	refs, err := fixture.Read("../tests/fixtures/" + file)
+	refs, err := fixture.Read("testdata/fixtures/" + file)
 	checkParameterError(t, err, "")
 	seen := make(map[string]bool)
 	good, bad := 0, 0
