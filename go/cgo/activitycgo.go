@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package activitycgo
 
@@ -73,7 +73,7 @@ import (
 	"strings"
 	"unsafe"
 
-	activity "github.com/ricemath/ricemath-activity-rust/go"
+	activity "ricemath.com/activity"
 )
 
 // pointer supplies a nonnull, aligned numeric address even for an empty slice.

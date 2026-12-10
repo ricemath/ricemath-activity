@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	activity "github.com/ricemath/ricemath-activity-rust/go"
+	activity "ricemath.com/activity"
 )
 
 func ExampleMargulesLnGamma() {

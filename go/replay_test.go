@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-activity-rust/go/internal/fixture"
+	"ricemath.com/activity/internal/fixture"
 )
 
 type (
@@ -33,7 +33,7 @@ func fileOf[T Float]() string {
 }
 
 func table(t *testing.T, file, columns string) *fixture.Table {
-	v, e := fixture.Read("../tests/fixtures/" + file)
+	v, e := fixture.Read("testdata/fixtures/" + file)
 	binaryCheck(t, e == nil, e)
 	if strings.Join(v.Columns, "\t") != columns {
 		t.Fatalf("%s: column line", file)
