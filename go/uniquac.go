@@ -13,7 +13,7 @@ func uniquacChecked[T Float](r, q []T, n int, t T, x []T) (uniquacTerms, error) 
 	var terms uniquacTerms
 	for i, values := range [][]T{r, q} {
 		name := []string{"r", "q"}[i]
-		if err = modelLength(name, len(values), n, true); err != nil {
+		if err := modelLength(name, len(values), n, true); err != nil {
 			return terms, err
 		}
 		if err := positiveSlice(name, values); err != nil {
