@@ -18,15 +18,15 @@ The pure Go package `activity` ports every public Rust function using only the s
 
 ## Use
 
-Use Go 1.24 or newer. The module `github.com/ricemath/ricemath-activity-rust/go` (package `activity`) is not published.
+Use Go 1.24 or newer. The module `ricemath.com/activity` (package `activity`) is not published.
 Use a clone with this `go.mod` entry, replacing the path with your clone’s `go/` directory:
 
 ```gomod
-require github.com/ricemath/ricemath-activity-rust/go v0.0.0
-replace github.com/ricemath/ricemath-activity-rust/go => /path/to/ricemath-activity-rust/go
+require ricemath.com/activity v0.0.0
+replace ricemath.com/activity => /path/to/ricemath-activity-rust/go
 ```
 
-Import with `import activity "github.com/ricemath/ricemath-activity-rust/go"`.
+Import with `import activity "ricemath.com/activity"`.
 
 ## API
 
@@ -188,7 +188,7 @@ reason: result is not finite
 
 ## cgo package
 
-Import `activitycgo "github.com/ricemath/ricemath-activity-rust/go/cgo"` to obtain
+Import `activitycgo "ricemath.com/activity/cgo"` to obtain
 Rust model results through the C library. First build the static library from the
 repository root:
 

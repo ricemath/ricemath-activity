@@ -24,7 +24,7 @@ func replayBinary[T Float](t *testing.T) {
 		counts := map[string][2]int{"margules_ln_gamma": {93, 5}, "margules_gibbs_excess": {49, 5}, "van_laar_ln_gamma": {88, 8}, "van_laar_gibbs_excess": {48, 8}, "margules_ln_gamma_dx": {45, 7}, "margules_stability": {45, 7}, "van_laar_ln_gamma_dx": {45, 10}, "van_laar_stability": {45, 10}}
 		count := counts[key]
 		if count[0] == 45 {
-			file = "../data/binary_dx" + file[len("values"):]
+			file = "tests/data/binary_dx" + file[len("values"):]
 		}
 		r := replay[T](t, file, key, func(c replayCase, _ T, x []T) ([]T, error) { return call(T(c["a12"][0]), T(c["a21"][0]), x[0]) })
 		t.Logf("%s %s: %+v", file, key, r)
