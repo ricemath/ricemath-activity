@@ -166,7 +166,7 @@ The PyPI package is `pyrmathactivity` (platform wheels with the C library inside
 ### Go
 
 The repository of this crate also contains a complete port for Go (package `activity`, standard library only).
-Install: `go get ricemath.com/activity@latest`. Documentation: https://pkg.go.dev/ricemath.com/activity and [docs/go.md](docs/go.md).
+Status: complete, not yet published. After the first tag `go/v0.1.1`, install with `go get ricemath.com/activity@latest`. Documentation: https://pkg.go.dev/ricemath.com/activity and [docs/go.md](docs/go.md).
 
 ### Perl
 
