@@ -14,7 +14,7 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	for i, values := range fields {
 		name := names[i]
 		need := map[string]int{"v": max(n, 1), "delta": n, "x": n, "alpha": n * n, "t": 1}[name]
-		if e := modelLength(name, len(values), need, name != "v"); e != nil {
+		if e = modelLength(name, len(values), need, name != "v"); e != nil {
 			return 0, e
 		}
 		if name == "v" || name == "t" {
@@ -69,10 +69,10 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 	if dn {
 		size *= n
 	}
-	if e := modelLength("work", len(work), 2*n, false); e != nil {
+	if e = modelLength("work", len(work), 2*n, false); e != nil {
 		return e
 	}
-	if e := modelLength("out", len(out), size, true); e != nil {
+	if e = modelLength("out", len(out), size, true); e != nil {
 		return e
 	}
 	temp, lt := float64(t), math.Log(float64(t))

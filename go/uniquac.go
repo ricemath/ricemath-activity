@@ -13,7 +13,7 @@ func uniquacChecked[T Float](r, q []T, n int, t T, x []T) (uniquacTerms, error) 
 	var terms uniquacTerms
 	for i, values := range [][]T{r, q} {
 		name := []string{"r", "q"}[i]
-		if err := modelLength(name, len(values), n, true); err != nil {
+		if err = modelLength(name, len(values), n, true); err != nil {
 			return terms, err
 		}
 		if err := positiveSlice(name, values); err != nil {
@@ -94,14 +94,14 @@ func uniquacGamma[T Float](r, q []T, tau *Interaction[T], t T, x []T, work []flo
 	if err != nil {
 		return err
 	}
-	if err := modelLength("work", len(work), n, false); err != nil {
+	if err = modelLength("work", len(work), n, false); err != nil {
 		return err
 	}
 	size := n
 	if dn {
 		size *= n
 	}
-	if err := modelLength("out", len(out), size, true); err != nil {
+	if err = modelLength("out", len(out), size, true); err != nil {
 		return err
 	}
 	for i := range x {
