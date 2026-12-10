@@ -69,10 +69,10 @@ func nrtlGamma[T Float](tau *Interaction[T], alpha []T, t T, x []T, work []float
 	if dn {
 		size *= n
 	}
-	if e := modelLength("work", len(work), 2*n, false); e != nil {
+	if e = modelLength("work", len(work), 2*n, false); e != nil {
 		return e
 	}
-	if e := modelLength("out", len(out), size, true); e != nil {
+	if e = modelLength("out", len(out), size, true); e != nil {
 		return e
 	}
 	temp, lt := float64(t), math.Log(float64(t))

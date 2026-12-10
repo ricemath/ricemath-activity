@@ -155,11 +155,20 @@ func reflectCall[T activity.Float](fn any, args []any, out []T) ([]T, error) {
 	if len(got) == 2 {
 		v := got[0]
 		if v.Kind() != reflect.Array {
-			return []T{v.Interface().(T)}, nil
+			return []T{assertValue[T](v)}, nil
 		}
-		return []T{v.Index(0).Interface().(T), v.Index(1).Interface().(T)}, nil
+		return []T{assertValue[T](v.Index(0)), assertValue[T](v.Index(1))}, nil
 	}
 	return out, nil
+}
+
+// assertValue converts a reflected value to T and panics with a clear message on a type mismatch.
+func assertValue[T any](v reflect.Value) T {
+	r, ok := v.Interface().(T)
+	if !ok {
+		panic("unexpected result type")
+	}
+	return r
 }
 
 func matches(want string, err error) bool {

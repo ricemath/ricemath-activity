@@ -118,7 +118,7 @@ func uniquacTernaryCase() replayCase {
 	}
 }
 
-func uniquacTernary(t *testing.T, x []float64) ([]float64, float64) {
+func uniquacTernary(t *testing.T, x []float64) (lnGamma []float64, excess float64) {
 	c := uniquacTernaryCase()
 	lg, e := uniquacCall(c, 330.0, x, "uniquac_ln_gamma")
 	g, f := uniquacCall(c, 330.0, x, "uniquac_gibbs_excess")
