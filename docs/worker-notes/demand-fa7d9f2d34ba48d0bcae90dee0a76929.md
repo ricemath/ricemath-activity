@@ -1,3 +1,4 @@
 - Task: write exactly the supplied factory-progress block into docs/factory-progress.md (create with heading if absent, replace between markers if present).
 - Also remove any old factory-progress block (markers + blank line after) from README.md; touch no other file.
 - Check git state, then edit, then verify markers and README, then commit.
+- Committed docs/factory-progress.md (created; block between markers; README had no block). Gate run was not permitted in this session; not re-tried. Stopping.
