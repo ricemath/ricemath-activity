@@ -18,13 +18,13 @@ The pure Go package `activity` ports every public Rust function using only the s
 
 ## Use
 
-Use Go 1.24 or newer. The module `ricemath.com/activity` (package `activity`) is not published.
-Use a clone with this `go.mod` entry, replacing the path with your clone’s `go/` directory:
+Use Go 1.24 or newer. Install the module `ricemath.com/activity` (package `activity`) from the module proxy:
 
-```gomod
-require ricemath.com/activity v0.0.0
-replace ricemath.com/activity => /path/to/ricemath-activity-rust/go
+```sh
+go get ricemath.com/activity@latest
 ```
+
+See [go/README.md](../go/README.md) for the package guide.
 
 Import with `import activity "ricemath.com/activity"`.
 
