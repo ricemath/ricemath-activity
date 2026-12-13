@@ -1,9 +1,0 @@
-ACTIVITY-REFACTORY-10: clear gocritic sloppyReassign and weakCond sites in go/
-
-Fixed: 13 sloppyReassign sites (vle, nrtl, uniquac, wilson, regular, unifac),
-weakCond in docs_test.go (len(top) < 2), misspell in licence_test.go comment.
-Left: docs_test.go:107 "## Licence" misspell. The heading must equal the
-heading in go/README.md, which is outside the scope of this row.
-tools/lint/baseline.txt holds no go/ entry, so no count changes.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
