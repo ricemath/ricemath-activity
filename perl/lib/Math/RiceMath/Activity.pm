@@ -5,7 +5,7 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION = '0.1.1';
+our $VERSION = 'v0.1.1';
 our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
 my @functions = (
@@ -129,8 +129,19 @@ C returns. Callbacks may call model bindings and must not retain native pointers
 
 Nonzero C status throws a L<Math::RiceMath::Activity::Error> subclass with the
 C detail fields. Numeric fields absent from the set mask are undef. Every call
-owns its detail record. Missing libraries throw C<Error::LibraryNotFound> with
-both search locations. Set C<RICEMATH_ACTIVITY_LIB> to override the release library.
+owns its detail record. Missing libraries throw C<Error::LibraryNotFound>.
+Set C<RICEMATH_ACTIVITY_LIB> to the native library file. A missing explicit
+file fails immediately. An empty value uses normal discovery.
+
+Discovery checks optional C<Alien::RiceMath>, installed
+C<auto/share/dist/Math-RiceMath-Activity> directories under C<@INC>, optional
+C<FFI::CheckLib>, library search paths and standard library directories.
+The repository C<target/release> directory is the final fallback.
+Linux uses C<libricemath_activity_capi.so>. macOS uses
+C<libricemath_activity_capi.dylib>. Windows uses C<ricemath_activity_capi.dll>
+or C<libricemath_activity_capi.dll>.
+Get prebuilt archives from
+L<https://github.com/ricemath/ricemath-activity/releases>.
 
 =head1 LICENSE
 

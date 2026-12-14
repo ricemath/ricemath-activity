@@ -32,30 +32,83 @@ sub records {
     return;
 }
 
-use Carp           qw(croak);
+use Carp qw(croak);
+use Config;
 use File::Basename qw(dirname);
 use File::Spec;
 use Math::RiceMath::Activity::Error;
 my $ffi;
 my @classes = qw(UnknownError InvalidInput NoValue NotConverged NullPointer Panic UnknownError);
 
-sub library {
-    return $ffi if $ffi;
-    my $suffix   = $^O eq 'darwin' ? 'dylib' : 'so';
-    my $fallback = File::Spec->rel2abs(
-        File::Spec->catfile(
-            dirname(__FILE__), qw(.. .. .. .. .. target release),
-            "libricemath_activity_capi.$suffix"
+sub library_names {
+    my ($os) = @_;
+    $os //= $^O;
+    return qw(ricemath_activity_capi.dll libricemath_activity_capi.dll) if $os eq 'MSWin32';
+    return ('libricemath_activity_capi.dylib')                          if $os eq 'darwin';
+    return ('libricemath_activity_capi.so');
+}
+
+sub not_found {
+    my ($detail) = @_;
+    my @names = library_names();
+    Math::RiceMath::Activity::Error::LibraryNotFound->throw( message =>
+              "Library not found: set RICEMATH_ACTIVITY_LIB to the path of $names[0]; $detail; "
+            . 'prebuilt archives: https://github.com/ricemath/ricemath-activity/releases' );
+    return;
+}
+
+sub first_file {
+    my (@dirs) = @_;
+    for my $dir ( grep { defined && length } @dirs ) {
+        for my $name ( library_names() ) {
+            my $file = File::Spec->catfile( $dir, $name );
+            return $file if -f $file;
+        }
+    }
+    return;
+}
+
+sub find_library {
+    my $override = $ENV{RICEMATH_ACTIVITY_LIB};
+    if ( defined $override && length $override ) {
+        return $override if -f $override;
+        not_found("RICEMATH_ACTIVITY_LIB names a missing file: $override");
+    }
+    my $alien = eval {
+        require Alien::RiceMath;
+        [ Alien::RiceMath->dynamic_libs ];
+    };
+    if ( ref $alien eq 'ARRAY' ) {
+        my ($hit) = grep {-f} @{$alien};
+        return $hit if $hit;
+    }
+    my $found
+        = first_file( map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Activity) ) }
+            @INC );
+    return $found if $found;
+    my $checked = eval {
+        require FFI::CheckLib;
+        FFI::CheckLib::find_lib( lib => 'ricemath_activity_capi' );
+    };
+    return $checked if defined $checked && -f $checked;
+    my @search = map { split /\Q$Config::Config{path_sep}\E/xms, $ENV{$_} // q{} }
+        qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH);
+    push @search, split /;/xms, $ENV{PATH} // q{} if $^O eq 'MSWin32';
+    push @search, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
+    $found = first_file(@search);
+    return $found if $found;
+    $found = first_file(
+        File::Spec->rel2abs(
+            File::Spec->catdir( dirname(__FILE__), qw(.. .. .. .. .. target release) )
         )
     );
-    my $override = $ENV{RICEMATH_ACTIVITY_LIB};
-    my $path     = defined $override ? $override : $fallback;
-    if ( !-f $path ) {
-        Math::RiceMath::Activity::Error::LibraryNotFound->throw(
-                  message => 'Library not found: RICEMATH_ACTIVITY_LIB='
-                . ( defined $override ? $override : '(unset)' )
-                . "; fallback=$fallback" );
-    }
+    return $found if $found;
+    return not_found('no library in the search path');
+}
+
+sub library {
+    return $ffi if $ffi;
+    my $path = find_library();
     require FFI::Platypus;
     require FFI::Platypus::Buffer;
     records();
