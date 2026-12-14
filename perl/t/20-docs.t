@@ -44,7 +44,11 @@ for my $i ( 0 .. $count - 1 ) {
 }
 
 # Given each perl block that a text block follows, when it runs, then its output equals the text block.
-my @pairs = $doc =~ m{^```perl\n(.*?)^```\n\n(?:<!--[^\n]*-->\n\n)?```text\n(.*?)^```\n}xmsg;
+my $perl_open = qr{^```perl\n}xms;
+my $fence_end = qr{^```\n\n}xms;
+my $comment   = qr{(?:<!--[^\n]*-->\n\n)?}xms;
+my $text_open = qr{```text\n}xms;
+my @pairs     = $doc =~ m{$perl_open(.*?)$fence_end$comment$text_open(.*?)^```\n}xmsg;
 ok( @pairs >= 60, 'the document has at least 30 example pairs' );
 my $tmp = File::Temp->new( SUFFIX => '.pl' );
 while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
