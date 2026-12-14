@@ -486,7 +486,7 @@ pub const fn unifac_work_len(n: usize, g: usize) -> usize
 - **Example:**
 
 ```rust
-use ricemath_activity::{unifac_work_len};
+use ricemath_activity::unifac_work_len;
 
 let len = unifac_work_len(2, 3); // 2 components, 3 subgroups
 println!("scratch entries = {len}");
@@ -782,7 +782,7 @@ pub fn regular_ln_gamma<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{regular_ln_gamma};
+use ricemath_activity::regular_ln_gamma;
 
 let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
 let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
@@ -834,7 +834,7 @@ pub fn regular_gibbs_excess<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{regular_gibbs_excess};
+use ricemath_activity::regular_gibbs_excess;
 
 let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
 let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
@@ -887,7 +887,7 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{regular_flory_huggins_ln_gamma};
+use ricemath_activity::regular_flory_huggins_ln_gamma;
 
 let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
 let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
@@ -939,7 +939,7 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{regular_flory_huggins_gibbs_excess};
+use ricemath_activity::regular_flory_huggins_gibbs_excess;
 
 let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
 let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
@@ -984,7 +984,7 @@ pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 - **Example:**
 
 ```rust
-use ricemath_activity::{margules_ln_gamma};
+use ricemath_activity::margules_ln_gamma;
 
 let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
 let out = margules_ln_gamma(a12, a21, x1)?;
@@ -1027,7 +1027,7 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 - **Example:**
 
 ```rust
-use ricemath_activity::{margules_gibbs_excess};
+use ricemath_activity::margules_gibbs_excess;
 
 let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
 let g = margules_gibbs_excess(a12, a21, x1)?;
@@ -1070,7 +1070,7 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 - **Example:**
 
 ```rust
-use ricemath_activity::{van_laar_ln_gamma};
+use ricemath_activity::van_laar_ln_gamma;
 
 let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
 let out = van_laar_ln_gamma(a12, a21, x1)?;
@@ -1113,7 +1113,7 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 - **Example:**
 
 ```rust
-use ricemath_activity::{van_laar_gibbs_excess};
+use ricemath_activity::van_laar_gibbs_excess;
 
 let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
 let g = van_laar_gibbs_excess(a12, a21, x1)?;
