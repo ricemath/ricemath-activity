@@ -3,6 +3,7 @@ package main;
 use strict;
 use warnings;
 use Carp       qw(croak);
+use File::Temp ();
 use IPC::Open3 qw(open3);
 use Test2::V0;
 
@@ -40,6 +41,27 @@ my $count          = @got_lines > @expected_lines ? scalar @got_lines : scalar @
 
 for my $i ( 0 .. $count - 1 ) {
     is( $got_lines[$i], $expected_lines[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
+}
+
+# Given each perl block that a text block follows, when it runs, then its output equals the text block.
+my $perl_open = qr{^```perl\n}xms;
+my $fence_end = qr{^```\n\n}xms;
+my $comment   = qr{(?:<!--[^\n]*-->\n\n)?}xms;
+my $text_open = qr{```text\n}xms;
+my @pairs     = $doc =~ m{$perl_open(.*?)$fence_end$comment$text_open(.*?)^```\n}xmsg;
+ok( @pairs >= 60, 'the document has at least 30 example pairs' );
+my $tmp = File::Temp->new( SUFFIX => '.pl' );
+
+while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
+    seek $tmp, 0, 0;
+    truncate $tmp, 0;
+    print {$tmp} $code or croak "write: $!";
+    $tmp->flush;
+    open my $fh, '-|', $^X, "-I$lib", $tmp->filename or croak "run: $!";
+    my $have = do { local $/ = undef; <$fh> };
+    close $fh;    # an example may end with an uncaught error
+    is( $have // q{}, $want,
+        'example output equals the document: ' . ( split /\n/xms, $code )[-2] );
 }
 
 # Given the export list, when the document is read, then it names every function.
