@@ -18,6 +18,7 @@ package body Activity_Tests is
    procedure Equal_Float is new Equal (Float);
    procedure Equal_Long is new Equal (Long_Float);
    procedure Equal_Natural is new Equal (Natural);
+   procedure Equal_Boolean is new Equal (Boolean);
 
    --  Given Cargo.toml, when Version is read, then both versions agree.
    procedure Check_Version (T : in out Test) is
@@ -82,24 +83,25 @@ package body Activity_Tests is
       Equal_Natural (Nrtl_Dn_Work, 2, "NRTL derivative work");
       Equal_Natural (Uniquac_Dn_Work, 1, "UNIQUAC derivative work");
       Equal_Natural (Dew_Steps, 200, "dew iteration limit");
-      Assert
-        (not F32.Scalar_Result'
-                 (Ok            => False,
-                  Kind          => No_Value,
-                  Name_Length   => 0,
-                  Reason_Length => 0,
-                  Fault         => (No_Value, 0, 0, ""))
-               .Ok,
+      Equal_Boolean
+        (F32.Scalar_Result'
+             (Ok            => False,
+              Kind          => No_Value,
+              Name_Length   => 0,
+              Reason_Length => 0,
+              Fault         => (No_Value, 0, 0, ""))
+           .Ok,
+         False,
          "f32 error result");
-      Assert
+      Equal_Long
         (F64.Scalar_Result'
              (Ok            => True,
               Kind          => Success,
               Name_Length   => 0,
               Reason_Length => 0,
               Value         => 1.0)
-           .Value
-         = 1.0,
+           .Value,
+         1.0,
          "f64 value result");
    end Check_Constants;
 end Activity_Tests;

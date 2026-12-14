@@ -16,9 +16,9 @@ is
 
    --  The caller owns all text. No error state or heap storage is used.
    type Status
-     (Kind          : Status_Kind ;
-      Name_Length   : Natural ;
-      Reason_Length : Natural )
+     (Kind          : Status_Kind;
+      Name_Length   : Natural;
+      Reason_Length : Natural)
    is record
       case Kind is
          when Invalid_Input =>

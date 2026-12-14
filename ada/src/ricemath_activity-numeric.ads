@@ -24,10 +24,10 @@ is
 
    --  Each result contains either a value or a complete error value.
    type Scalar_Result
-     (Ok            : Boolean ;
-      Kind          : Status_Kind ;
-      Name_Length   : Natural ;
-      Reason_Length : Natural )
+     (Ok            : Boolean;
+      Kind          : Status_Kind;
+      Name_Length   : Natural;
+      Reason_Length : Natural)
    is record
       case Ok is
          when True =>
