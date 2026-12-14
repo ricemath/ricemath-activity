@@ -23,14 +23,39 @@ fn first_line_is_crate_name() {
 // Given the README, when read, then a description paragraph follows the title.
 #[test]
 fn description_follows_title() {
-    let paragraph = README.lines().skip(1).find(|line| !line.trim().is_empty());
+    let paragraph = README
+        .lines()
+        .skip(1)
+        .filter(|line| !line.trim().is_empty())
+        .nth(1);
     assert!(paragraph.is_some_and(|line| line.contains("activity coefficients")));
 }
 
-// Given the README, when read, then Install, Example and Citations come in this order.
+// Given the README, when read, then the Languages line and the description come before Install.
+#[test]
+fn languages_and_description_come_before_install() {
+    let languages = README.find("\n**Languages:** ");
+    let description = README.find("activity coefficients");
+    assert!(languages.is_some() && description.is_some());
+    assert!(languages < description);
+    assert!(description < heading("## Install"));
+}
+
+// Given the README, when read, then the main headings come in the planned order.
 #[test]
 fn main_headings_are_in_order() {
-    let positions = ["## Install", "## Example", "## Citations and licence"].map(heading);
+    let positions = [
+        "## Install",
+        "## Quick start",
+        "## Functions",
+        "## Errors",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
+    ]
+    .map(heading);
     assert!(
         positions.iter().all(Option::is_some),
         "missing heading: {positions:?}"
@@ -38,12 +63,30 @@ fn main_headings_are_in_order() {
     assert!(positions.windows(2).all(|pair| pair[0] < pair[1]));
 }
 
-// Given the README, when read, then the install command comes before the example.
+// Given the README, when read, then the install command comes before the quick start.
 #[test]
-fn install_command_comes_before_example() {
+fn install_command_comes_before_quick_start() {
     let command = README.find("cargo add ricemath-activity");
     assert!(command.is_some());
-    assert!(heading("## Install") < command && command < heading("## Example"));
+    assert!(heading("## Install") < command && command < heading("## Quick start"));
+}
+
+// Given the README, when searched, then it has release notes with dates and the footer.
+#[test]
+fn has_release_dates_and_footer() {
+    assert!(README.contains("**0.1.1** (2026-12-08)"));
+    assert!(README.contains("**0.1.0** (2026-12-07)"));
+    assert!(README.contains("[justanyone.com](https://justanyone.com)"));
+    assert!(README.contains("Copyright (c) 2026 Kevin J. Rice"));
+    assert!(README.contains("MIT licence") && README.contains("Apache Licence 2.0"));
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
+}
+
+// Given the README, when searched, then the old status text and the old section are gone.
+#[test]
+fn no_old_status_or_other_languages_section() {
+    assert!(heading("## Other languages").is_none());
+    assert!(!README.contains("not yet published"));
 }
 
 // Given the README, when searched, then no repository-process text remains.
@@ -55,48 +98,17 @@ fn no_repository_process_text() {
         "dev-0",
         "Commits main..",
         "owner",
+        "PLAN.md",
+        "fixture",
+        "mutants",
+        "lint standard",
+        "route O",
+        "route X",
         "Nothing is published",
         "publish = false",
         "path/to/",
         "ready for the",
     ] {
         assert!(!README.contains(banned), "README contains {banned:?}");
-    }
-}
-
-// Given the README, when Other languages exists, then it follows Example and lists each language.
-#[test]
-fn other_languages_follow_example() {
-    let Some(other) = heading("## Other languages") else {
-        return;
-    };
-    assert!(heading("## Example").is_some_and(|example| example < other));
-    let mut previous = other;
-    for (language, document) in [
-        ("### Python", "docs/python.md"),
-        ("### C", "docs/c-api.md"),
-        ("### WebAssembly and JavaScript", "docs/wasm.md"),
-        ("### Go", "docs/go.md"),
-        ("### Perl", "docs/perl.md"),
-        ("### Excel (Office add-in)", "docs/excel.md"),
-        ("### Excel (XLL add-in)", "docs/excel-xll.md"),
-        ("### MATLAB and Octave", "docs/matlab.md"),
-    ] {
-        let position = heading(language);
-        assert!(
-            position.is_some_and(|position| position > previous),
-            "missing or out of order: {language}"
-        );
-        if let Some(position) = position {
-            previous = position;
-            let section = README[position..].split("\n\n").nth(1).unwrap_or("");
-            let link = format!("]({document})");
-            assert!(section.contains(&link), "no link to {document}");
-            assert!(
-                section.contains("Status: complete, not yet published.")
-                    || section.contains("Status: partial."),
-                "no status for {language}"
-            );
-        }
     }
 }
