@@ -3,7 +3,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use version ();
+use version                  ();
 use Math::RiceMath::Activity qw(margules_ln_gamma margules_gibbs_excess margules_stability);
 use Math::RiceMath::Activity::FFI;
 
@@ -27,8 +27,11 @@ is( [ Math::RiceMath::Activity::FFI::library_names('linux') ],
     my $error = dies { Math::RiceMath::Activity::FFI::find_library() };
     isa_ok( $error, ['Math::RiceMath::Activity::Error::LibraryNotFound'], 'error class' );
     like( "$error", qr{RICEMATH_ACTIVITY_LIB}xms, 'message names the variable' );
-    like( "$error", qr{https://github[.]com/ricemath/ricemath-activity/releases}xms,
-        'message names the releases URL' );
+    like(
+        "$error",
+        qr{https://github[.]com/ricemath/ricemath-activity/releases}xms,
+        'message names the releases URL'
+    );
 }
 
 # Given the strict version, when it is checked, then it is accepted.
