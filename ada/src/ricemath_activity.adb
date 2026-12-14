@@ -1,15 +1,12 @@
 package body Ricemath_Activity
   with SPARK_Mode => On
 is
-   function Decimal (Value : Step_Count) return String
-   with Post => Decimal'Result'Length <= 10;
-   function Count_Text (Value : Natural) return String
-   with Post => Count_Text'Result'Length <= Natural'Width - 1;
-
-   function Decimal (Value : Step_Count) return String is
-      use type Step_Count;
-      Text      : String (1 .. 10);
-      Remaining : Step_Count := Value;
+   function Decimal (Value : Interfaces.Unsigned_64) return String
+   with Post => Decimal'Result'Length <= 20;
+   function Decimal (Value : Interfaces.Unsigned_64) return String is
+      use type Interfaces.Unsigned_64;
+      Text      : String (1 .. 20);
+      Remaining : Interfaces.Unsigned_64 := Value;
       First     : Positive := Text'First;
    begin
       for Index in reverse Text'Range loop
@@ -25,24 +22,6 @@ is
       return Text (First .. Text'Last);
    end Decimal;
 
-   function Count_Text (Value : Natural) return String is
-      Text      : String (1 .. Natural'Width - 1);
-      Remaining : Natural := Value;
-      First     : Positive := Text'First;
-   begin
-      for Index in reverse Text'Range loop
-         Text (Index) :=
-           Character'Val (Character'Pos ('0') + Remaining mod 10);
-         Remaining := Remaining / 10;
-      end loop;
-      while First < Text'Last and then Text (First) = '0' loop
-         pragma Loop_Invariant (First in Text'Range);
-         pragma Loop_Variant (Decreases => Text'Last - First);
-         First := First + 1;
-      end loop;
-      return Text (First .. Text'Last);
-   end Count_Text;
-
    function Message (Fault : Status) return String is
    begin
       case Fault.Kind is
@@ -56,7 +35,10 @@ is
             return "no value: " & Fault.Reason;
 
          when Not_Converged =>
-            return "not converged after " & Decimal (Fault.Steps) & " steps";
+            return
+              "not converged after "
+              & Decimal (Interfaces.Unsigned_64 (Fault.Steps))
+              & " steps";
       end case;
    end Message;
 
@@ -65,8 +47,8 @@ is
       return
         Fault.Name
         & " length: expected "
-        & Count_Text (Fault.Expected)
+        & Decimal (Interfaces.Unsigned_64 (Fault.Expected))
         & ", got "
-        & Count_Text (Fault.Actual);
+        & Decimal (Interfaces.Unsigned_64 (Fault.Actual));
    end Message;
 end Ricemath_Activity;

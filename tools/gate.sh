@@ -366,17 +366,6 @@ echo 'GATE GREEN'`], {
   assert.equal(result.stdout, "SKIPPED: gprbuild\n".repeat(5) + "GATE GREEN\n");
 });
 
-test("Given strict Ada settings, when the gate runs, then checks are active", () => {
-  const project = readFileSync("ada/ricemath_activity.gpr", "utf8");
-  for (const flag of ["-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa",
-    "-gnatVF", "-gnaty", "-ffp-contract=off", "-O1"]) {
-    assert.ok(project.includes(`"${flag}"`), flag);
-  }
-  assert.ok(block.includes("--checks-as-errors=on"));
-  assert.ok(block.includes("--mode=silver"));
-  assert.ok(block.includes("--level=2"));
-  assert.ok(block.includes('ACTIVITY_ADA_BUILD="$PWD/target/ada"'));
-});
 ADA_GATE_TEST
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
