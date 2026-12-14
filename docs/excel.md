@@ -76,6 +76,7 @@ Not in this language: bubble_pressure, dew_pressure
 ### `margules_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.MARGULES_GIBBS_EXCESS(a12,a21,x1)`
 - **Inputs:**
 
@@ -105,6 +106,7 @@ Cell values:
 ### `margules_ln_gamma`
 
 - **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
 - **Call:** `=ACTIVITY.MARGULES_LN_GAMMA(a12,a21,x1)`
 - **Inputs:**
 
@@ -134,6 +136,7 @@ Cell values:
 ### `margules_ln_gamma_dx`
 
 - **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Margules equation. You need it when you need the slope of the curve.
+
 - **Call:** `=ACTIVITY.MARGULES_LN_GAMMA_DX(a12,a21,x1)`
 - **Inputs:**
 
@@ -163,6 +166,7 @@ Cell values:
 ### `margules_stability`
 
 - **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Margules equation. You need it to find out if the liquid can split into two layers.
+
 - **Call:** `=ACTIVITY.MARGULES_STABILITY(a12,a21,x1)`
 - **Inputs:**
 
@@ -192,6 +196,7 @@ Cell values:
 ### `nrtl_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.NRTL_GIBBS_EXCESS(tau,alpha,t,x)`
 - **Inputs:**
 
@@ -222,6 +227,7 @@ Cell values:
 ### `nrtl_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
 - **Call:** `=ACTIVITY.NRTL_LN_GAMMA(tau,alpha,t,x,work,out)`
 - **Inputs:**
 
@@ -252,6 +258,7 @@ Cell values:
 ### `nrtl_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the NRTL model. You need it to study how stable a mixture is.
+
 - **Call:** `=ACTIVITY.NRTL_LN_GAMMA_DN(tau,alpha,t,x,work,out)`
 - **Inputs:**
 
@@ -282,6 +289,7 @@ Cell values:
 ### `regular_flory_huggins_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_GIBBS_EXCESS(v,delta,t,x)`
 - **Inputs:**
 
@@ -312,6 +320,7 @@ Cell values:
 ### `regular_flory_huggins_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
 - **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA(v,delta,t,x,out)`
 - **Inputs:**
 
@@ -342,6 +351,7 @@ Cell values:
 ### `regular_flory_huggins_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model and the Flory-Huggins term. You need it to study how stable a mixture is.
+
 - **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA_DN(v,delta,t,x,out)`
 - **Inputs:**
 
@@ -372,6 +382,7 @@ Cell values:
 ### `regular_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,t,x)`
 - **Inputs:**
 
@@ -402,6 +413,7 @@ Cell values:
 ### `regular_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
 - **Call:** `=ACTIVITY.REGULAR_LN_GAMMA(v,delta,t,x,out)`
 - **Inputs:**
 
@@ -432,6 +444,7 @@ Cell values:
 ### `regular_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model. You need it to study how stable a mixture is.
+
 - **Call:** `=ACTIVITY.REGULAR_LN_GAMMA_DN(v,delta,t,x,out)`
 - **Inputs:**
 
@@ -462,6 +475,7 @@ Cell values:
 ### `unifac_dortmund_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.UNIFAC_DORTMUND_GIBBS_EXCESS(groups,psi,t,x,work)`
 - **Inputs:**
 
@@ -492,6 +506,7 @@ Cell values:
 ### `unifac_dortmund_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
 - **Call:** `=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA(groups,psi,t,x,work,out)`
 - **Inputs:**
 
@@ -522,6 +537,7 @@ Cell values:
 ### `unifac_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.UNIFAC_GIBBS_EXCESS(groups,psi,t,x,work)`
 - **Inputs:**
 
@@ -552,6 +568,7 @@ Cell values:
 ### `unifac_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
 - **Call:** `=ACTIVITY.UNIFAC_LN_GAMMA(groups,psi,t,x,work,out)`
 - **Inputs:**
 
@@ -582,6 +599,7 @@ Cell values:
 ### `unifac_work_len`
 
 - **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
 - **Call:** `=ACTIVITY.UNIFAC_WORK_LEN(n,g)`
 - **Inputs:**
 
@@ -610,6 +628,7 @@ Cell values:
 ### `uniquac_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.UNIQUAC_GIBBS_EXCESS(r,q,tau,t,x)`
 - **Inputs:**
 
@@ -641,6 +660,7 @@ Cell values:
 ### `uniquac_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
 - **Call:** `=ACTIVITY.UNIQUAC_LN_GAMMA(r,q,tau,t,x,work,out)`
 - **Inputs:**
 
@@ -672,6 +692,7 @@ Cell values:
 ### `uniquac_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the UNIQUAC model. You need it to study how stable a mixture is.
+
 - **Call:** `=ACTIVITY.UNIQUAC_LN_GAMMA_DN(r,q,tau,t,x,work,out)`
 - **Inputs:**
 
@@ -703,6 +724,7 @@ Cell values:
 ### `van_laar_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.VAN_LAAR_GIBBS_EXCESS(a12,a21,x1)`
 - **Inputs:**
 
@@ -732,6 +754,7 @@ Cell values:
 ### `van_laar_ln_gamma`
 
 - **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
 - **Call:** `=ACTIVITY.VAN_LAAR_LN_GAMMA(a12,a21,x1)`
 - **Inputs:**
 
@@ -761,6 +784,7 @@ Cell values:
 ### `van_laar_ln_gamma_dx`
 
 - **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Van Laar equation. You need it when you need the slope of the curve.
+
 - **Call:** `=ACTIVITY.VAN_LAAR_LN_GAMMA_DX(a12,a21,x1)`
 - **Inputs:**
 
@@ -790,6 +814,7 @@ Cell values:
 ### `van_laar_stability`
 
 - **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Van Laar equation. You need it to find out if the liquid can split into two layers.
+
 - **Call:** `=ACTIVITY.VAN_LAAR_STABILITY(a12,a21,x1)`
 - **Inputs:**
 
@@ -819,6 +844,7 @@ Cell values:
 ### `wilson_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
 - **Call:** `=ACTIVITY.WILSON_GIBBS_EXCESS(lambda,t,x)`
 - **Inputs:**
 
@@ -848,6 +874,7 @@ Cell values:
 ### `wilson_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
 - **Call:** `=ACTIVITY.WILSON_LN_GAMMA(lambda,t,x,work,out)`
 - **Inputs:**
 

@@ -105,6 +105,7 @@ The last line shows an error: the temperature `t` is 0, so the call returns an e
 ### `bubble_pressure`
 
 - **In plain words:** Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. You need it to design a still or to check a boiling point.
+
 - **Call:** `[p, f] = ricemath.activity.bubble_pressure(psat, ln_gamma, x, y)`; with an error output: `[p, f, err] = ...`
 - **Inputs:**
 
@@ -136,6 +137,7 @@ Printed result:
 ### `dew_pressure`
 
 - **In plain words:** Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. You need it when you know the vapour and want the liquid.
+
 - **Call:** `[p, f] = ricemath.activity.dew_pressure(psat, ln_gamma, y, x)`; with an error output: `[p, f, err] = ...`
 - **Inputs:**
 
@@ -167,6 +169,7 @@ Printed result:
 ### `margules_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.margules_gibbs_excess(a12, a21, x1)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -197,6 +200,7 @@ Printed result:
 ### `margules_ln_gamma`
 
 - **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
 - **Call:** `[g1, g2] = ricemath.activity.margules_ln_gamma(a12, a21, x1)`; with an error output: `[g1, g2, err] = ...`
 - **Inputs:**
 
@@ -227,6 +231,7 @@ Printed result:
 ### `margules_ln_gamma_dx`
 
 - **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Margules equation. You need it when you need the slope of the curve.
+
 - **Call:** `[d1, d2] = ricemath.activity.margules_ln_gamma_dx(a12, a21, x1)`; with an error output: `[d1, d2, err] = ...`
 - **Inputs:**
 
@@ -257,6 +262,7 @@ Printed result:
 ### `margules_stability`
 
 - **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Margules equation. You need it to find out if the liquid can split into two layers.
+
 - **Call:** `v = ricemath.activity.margules_stability(a12, a21, x1)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -287,6 +293,7 @@ Printed result:
 ### `nrtl_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.nrtl_gibbs_excess(tau, alpha, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -320,6 +327,7 @@ Printed result:
 ### `nrtl_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
 - **Call:** `v = ricemath.activity.nrtl_ln_gamma(tau, alpha, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -353,6 +361,7 @@ Printed result:
 ### `nrtl_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the NRTL model. You need it to study how stable a mixture is.
+
 - **Call:** `v = ricemath.activity.nrtl_ln_gamma_dn(tau, alpha, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -386,6 +395,7 @@ Printed result:
 ### `regular_flory_huggins_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.regular_flory_huggins_gibbs_excess(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -418,6 +428,7 @@ Printed result:
 ### `regular_flory_huggins_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
 - **Call:** `v = ricemath.activity.regular_flory_huggins_ln_gamma(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -450,6 +461,7 @@ Printed result:
 ### `regular_flory_huggins_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model and the Flory-Huggins term. You need it to study how stable a mixture is.
+
 - **Call:** `v = ricemath.activity.regular_flory_huggins_ln_gamma_dn(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -482,6 +494,7 @@ Printed result:
 ### `regular_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.regular_gibbs_excess(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -514,6 +527,7 @@ Printed result:
 ### `regular_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
 - **Call:** `v = ricemath.activity.regular_ln_gamma(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -546,6 +560,7 @@ Printed result:
 ### `regular_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model. You need it to study how stable a mixture is.
+
 - **Call:** `v = ricemath.activity.regular_ln_gamma_dn(v, delta, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -578,6 +593,7 @@ Printed result:
 ### `unifac_dortmund_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.unifac_dortmund_gibbs_excess(groups, psi, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -612,6 +628,7 @@ Printed result:
 ### `unifac_dortmund_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
 - **Call:** `v = ricemath.activity.unifac_dortmund_ln_gamma(groups, psi, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -646,6 +663,7 @@ Printed result:
 ### `unifac_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.unifac_gibbs_excess(groups, psi, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -680,6 +698,7 @@ Printed result:
 ### `unifac_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
 - **Call:** `v = ricemath.activity.unifac_ln_gamma(groups, psi, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -714,6 +733,7 @@ Printed result:
 ### `unifac_work_len`
 
 - **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
 - **Call:** `v = ricemath.activity.unifac_work_len(n, g)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -743,6 +763,7 @@ Printed result:
 ### `uniquac_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.uniquac_gibbs_excess(r, q, tau, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -777,6 +798,7 @@ Printed result:
 ### `uniquac_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
 - **Call:** `v = ricemath.activity.uniquac_ln_gamma(r, q, tau, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -811,6 +833,7 @@ Printed result:
 ### `uniquac_ln_gamma_dn`
 
 - **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the UNIQUAC model. You need it to study how stable a mixture is.
+
 - **Call:** `v = ricemath.activity.uniquac_ln_gamma_dn(r, q, tau, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -845,6 +868,7 @@ Printed result:
 ### `van_laar_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.van_laar_gibbs_excess(a12, a21, x1)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -875,6 +899,7 @@ Printed result:
 ### `van_laar_ln_gamma`
 
 - **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
 - **Call:** `[g1, g2] = ricemath.activity.van_laar_ln_gamma(a12, a21, x1)`; with an error output: `[g1, g2, err] = ...`
 - **Inputs:**
 
@@ -905,6 +930,7 @@ Printed result:
 ### `van_laar_ln_gamma_dx`
 
 - **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Van Laar equation. You need it when you need the slope of the curve.
+
 - **Call:** `[d1, d2] = ricemath.activity.van_laar_ln_gamma_dx(a12, a21, x1)`; with an error output: `[d1, d2, err] = ...`
 - **Inputs:**
 
@@ -935,6 +961,7 @@ Printed result:
 ### `van_laar_stability`
 
 - **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Van Laar equation. You need it to find out if the liquid can split into two layers.
+
 - **Call:** `v = ricemath.activity.van_laar_stability(a12, a21, x1)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -965,6 +992,7 @@ Printed result:
 ### `wilson_gibbs_excess`
 
 - **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
 - **Call:** `v = ricemath.activity.wilson_gibbs_excess(lambda, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -996,6 +1024,7 @@ Printed result:
 ### `wilson_ln_gamma`
 
 - **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
 - **Call:** `v = ricemath.activity.wilson_ln_gamma(lambda, t, x)`; with an error output: `[v, err] = ...`
 - **Inputs:**
 
@@ -1026,6 +1055,7 @@ Printed result:
 ### `version`
 
 - **In plain words:** Gives the version text of the library.
+
 - **Call:** `v = ricemath.activity.version()`
 - **Inputs:** none.
 - **Result:** a character vector with the version of the library.
