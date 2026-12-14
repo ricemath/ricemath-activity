@@ -1,7 +1,8 @@
 package main;
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp    qw(croak);
+use FindBin qw($Bin);
 use Test2::V0;
 
 BEGIN {
@@ -13,14 +14,21 @@ BEGIN {
 }
 use Math::RiceMath::Activity;
 BEGIN { shift @INC; }
+plan( skip_all => 'repository replay data required' )
+    if !$ENV{RICEMATH_ACTIVITY_RESULTS} && !-e "$Bin/../../.git";
+
 ok( !exists $INC{'FFI/Platypus.pm'}, 'import leaves native dependencies unloaded' );
 
-# Given an unavailable override, when loading, then both locations are reported.
+# Given an unavailable override, when loading, then the explicit path is reported.
 {
     local $ENV{RICEMATH_ACTIVITY_LIB} = '/nonexistent/ricemath-test-library';
     my $error = dies { Math::RiceMath::Activity::FFI::library() };
     isa_ok( $error, ['Math::RiceMath::Activity::Error::LibraryNotFound'] );
-    like( "$error", qr/RICEMATH_ACTIVITY_LIB=.*fallback=.*target/xms, 'search locations' );
+    like(
+        "$error",
+        qr/RICEMATH_ACTIVITY_LIB.*missing[ ]file:.*ricemath-test-library/xms,
+        'missing override'
+    );
 }
 my @names = qw(margules_ln_gamma margules_gibbs_excess van_laar_ln_gamma
     van_laar_gibbs_excess wilson_ln_gamma wilson_gibbs_excess nrtl_ln_gamma
