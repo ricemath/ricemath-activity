@@ -26,18 +26,9 @@ FOOTER = (
     f" or the [Apache Licence 2.0]({B}LICENSE-APACHE), at your option.\n\n<!-- user-page -->"
 )
 MARK = "<!-- user-page -->"
-BANNED = (
-    "factory-progress",
-    "dev-0",
-    "PLAN.md",
-    "mutants",
-    "lint standard",
-    "fixture",
-    "route O",
-    "route X",
-    "not yet published",
-    "names no overlap",
-)
+BAD = "factory-progress|dev-0|PLAN.md|mutants|lint standard|fixture|route O|route X"
+BAD += "|not yet published|names no overlap"
+BANNED = BAD.split("|")
 PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**")
 SKIP = ("functions.md", "under-construction.md")
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
@@ -52,7 +43,7 @@ def root_functions(lib: str) -> set[str]:
     """Return the snake_case names in the `pub use` lines of the crate root."""
     names = set()
     for block in re.findall(r"pub use [^;]*;", lib):
-        for word in re.findall(r"[A-Za-z_]\w*", block):
+        for word in re.findall(r"[A-Za-z_]\w*", re.sub(r"\w+::", "", block)):
             if re.fullmatch(r"[a-z][a-z0-9]*(_[a-z0-9]+)+", word):
                 names.add(word)
     return names - {"no_std"}
@@ -168,47 +159,29 @@ def self_test() -> list[str]:
     tech = ok.replace(f"x\n\n{FOOTER}", f"x\n\n## Technical notes\n\nSee PLAN.md\n\n{FOOTER}")
     lib = "pub use a::{NRTL_WORK, Foo, nrtl_ln_gamma, bubble_pressure};\npub use b::wilson_gibbs;"
     missing = ok.replace("### rafter_length\n", "### other\n")
+
+    def faults(text: str, base: str = "x.md") -> bool:
+        return bool(check_page(text, base, names, words))
+
     cases = [
-        ("good functions page", check_functions(fn, names) == []),
+        ("good functions page", not check_functions(fn, names)),
         ("missing section fails", bool(check_functions("# T\n", names))),
         (
             "no plain words fails",
             bool(check_functions(fn.replace("**In plain words:** x", ""), names)),
         ),
-        ("good page", check_page(ok, "go.md", names, words) == []),
-        (
-            "New prefix",
-            check_page(ok.replace("rafter_length", "NewRafterLength"), "go.md", names, words) == [],
-        ),
-        (
-            "case",
-            check_page(ok.replace("rafter_length", "RafterLength"), "x.md", names, words) == [],
-        ),
-        ("missing function", bool(check_page(missing, "x.md", names, words))),
-        (
-            "excused",
-            check_page(missing + "\nNot in this language: rafterLength\n", "x.md", names, words)
-            == [],
-        ),
-        (
-            "changed words",
-            bool(check_page(ok.replace("words:** x", "words:** y"), "x.md", names, words)),
-        ),
-        ("footer", bool(check_page(ok.replace("---\n**[just", "**[just"), "x.md", names, words))),
-        (
-            "languages",
-            bool(check_page(ok.replace("**Languages:**", "Languages:"), "x.md", names, words)),
-        ),
-        (
-            "release notes",
-            bool(check_page(ok.replace("## Release notes", "## Other"), "x.md", names, words)),
-        ),
-        (
-            "banned text",
-            bool(check_page(ok.replace("# T", "# T\n\nSee PLAN.md"), "x.md", names, words)),
-        ),
-        ("banned in technical notes", check_page(tech, "x.md", names, words) == []),
-        ("functions.md needs no notes", check_page(ok, "functions.md", set(), {}) == []),
+        ("good page", not faults(ok)),
+        ("New prefix", not faults(ok.replace("rafter_length", "NewRafterLength"))),
+        ("case", not faults(ok.replace("rafter_length", "RafterLength"))),
+        ("missing function", faults(missing)),
+        ("excused", not faults(missing + "\nNot in this language: rafterLength\n")),
+        ("changed words", faults(ok.replace("words:** x", "words:** y"))),
+        ("footer", faults(ok.replace("---\n**[just", "**[just"))),
+        ("languages", faults(ok.replace("**Languages:**", "Languages:"))),
+        ("release notes", faults(ok.replace("## Release notes", "## Other"))),
+        ("banned text", faults(ok.replace("# T", "# T\n\nSee PLAN.md"))),
+        ("banned in technical notes", not faults(tech)),
+        ("functions.md needs no notes", not faults(ok, "functions.md")),
         (
             "root functions",
             root_functions(lib) == {"nrtl_ln_gamma", "wilson_gibbs", "bubble_pressure"},
@@ -220,9 +193,6 @@ def self_test() -> list[str]:
 if __name__ == "__main__":
     if "--self-test" in sys.argv:
         failed = self_test()
-        for case in failed:
-            print(f"check_pages self-test failed: {case}")
-        if not failed:
-            print("check_pages self-test: ok")
+        print(f"check_pages self-test failed: {failed}" if failed else "check_pages self-test: ok")
         sys.exit(1 if failed else 0)
     sys.exit(run(pathlib.Path(__file__).resolve().parent.parent))
