@@ -1,0 +1,81 @@
+# CPAN release of Math::RiceMath::Activity. The test job builds the C library, builds the CPAN tarball
+# from perl/, unpacks it outside the repository and tests it against the library. The publish job
+# uploads the tarball to PAUSE only on a `v*` or `perl-v*` tag push. Manual runs (workflow_dispatch)
+# test only and never upload. The upload uses the GitHub environment `cpan` and the secrets
+# PAUSE_USER and PAUSE_PASSWORD.
+name: cpan
+on:
+  push:
+    tags: ['v*', 'perl-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-activity-capi
+      - name: Install Perl modules
+        run: sudo cpanm --notest FFI::Platypus Test2::V0
+      - name: Build the CPAN tarball
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Unpack the tarball outside the repository and test it
+        env:
+          RICEMATH_ACTIVITY_LIB: ${{ github.workspace }}/target/release/libricemath_activity_capi.so
+        run: |
+          unpack_dir="$(mktemp -d)"
+          tar -xzf perl/Math-RiceMath-Activity-*.tar.gz -C "$unpack_dir"
+          cd "$unpack_dir"/Math-RiceMath-Activity-*/
+          perl Makefile.PL
+          make test
+      - name: Upload the tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Activity-*.tar.gz
+          if-no-files-found: error
+  publish:
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: cpan-tarball
+          path: dist
+      - name: Check the tag version against the tarball version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag_ver="${TAG#perl-}"
+          tag_ver="${tag_ver#v}"
+          tarball="$(ls dist/Math-RiceMath-Activity-*.tar.gz)"
+          file_ver="$(basename "$tarball" .tar.gz)"
+          file_ver="${file_ver#Math-RiceMath-Activity-}"
+          if [ "$tag_ver" != "$file_ver" ]; then
+            echo "tag version $tag_ver does not match tarball version $file_ver" >&2
+            exit 1
+          fi
+          echo "VERSION=$file_ver" >> "$GITHUB_ENV"
+      - name: Check MetaCPAN for this release
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Activity-${VERSION}")"
+          if [ "$code" = "200" ]; then
+            echo "Math-RiceMath-Activity-${VERSION} is already on MetaCPAN. Nothing to upload."
+            exit 0
+          fi
+          echo "MetaCPAN answered HTTP $code. Upload needed."
+          echo "UPLOAD=yes" >> "$GITHUB_ENV"
+      - name: Install CPAN::Uploader
+        if: env.UPLOAD == 'yes'
+        run: sudo cpanm --notest CPAN::Uploader
+      - name: Upload to PAUSE
+        if: env.UPLOAD == 'yes'
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Activity-*.tar.gz
