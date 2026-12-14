@@ -1,3 +1,0 @@
-Fix two failing Go doc tests: README title heading and banned replace text
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
