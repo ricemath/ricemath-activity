@@ -1,0 +1,7 @@
+name = "ricemath_activity"
+version = "0.1.1"
+description = "Liquid activity coefficients with caller-supplied parameters"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_activity.gpr"]
+
+# AUnit is needed only by tests/tests.gpr. The library has no dependency.
