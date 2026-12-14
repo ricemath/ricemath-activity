@@ -339,6 +339,14 @@ function checkSetup(content = setup) {
   for (const tool of tools) assert.ok(image.has(tool) || tool in providers || tool in pinned || ['cargo', 'rustup', 'node', 'go'].includes(tool), `unmapped gate tool ${tool}`);
   const required = gate.match(/for tool in ([\s\S]*?); do\n  require_tool/)[1].replaceAll('\\', '').split(/\s+/).filter(Boolean);
   for (const tool of required) assert.ok(tools.includes(tool), `unmapped gate tool ${tool}`);
+  for (const match of gate.matchAll(/python3 -m ([a-z_]+)/g)) {
+    assert.ok(match[1] in pinned || match[1] === 'venv', `unmapped Python module ${match[1]}`);
+  }
+  for (const match of gate.matchAll(/perl -M([^ ]+)/g)) {
+    assert.ok(['FFI::Platypus', 'Test2::V0'].includes(match[1]), `unmapped Perl module ${match[1]}`);
+  }
+  const requiredTargets = gate.match(/for target in ([^;]+); do/)[1].split(/\s+/);
+  for (const target of requiredTargets) assert.ok(targets.includes(target), `unmapped Rust target ${target}`);
   const locks = spawnSync('git', ['-C', root, 'ls-files', '--', 'Cargo.lock', '*/Cargo.lock'], { encoding: 'utf8' });
   assert.equal(locks.status, 0, locks.stderr);
   for (const lock of locks.stdout.trim().split('\n')) {
@@ -372,4 +380,10 @@ test('Given another locked package with spaces, when setup runs, then its manife
   const result = setupCommands(setup, false, 'examples/locked package/Cargo.lock');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /cargo fetch --locked --manifest-path examples\/locked package\/Cargo.toml/);
+});
+
+test('Given a failed lockfile listing, when setup runs, then setup fails before a fetch', () => {
+  const result = setupCommands(setup.replace(/git ls-files[^|]+/, 'false '));
+  assert.equal(result.status, 1, result.stderr);
+  assert.doesNotMatch(result.stdout, /cargo fetch/);
 });
