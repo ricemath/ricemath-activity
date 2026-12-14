@@ -3,6 +3,7 @@ package main;
 use strict;
 use warnings;
 use Carp       qw(croak);
+use File::Temp ();
 use IPC::Open3 qw(open3);
 use Test2::V0;
 
@@ -40,6 +41,21 @@ my $count          = @got_lines > @expected_lines ? scalar @got_lines : scalar @
 
 for my $i ( 0 .. $count - 1 ) {
     is( $got_lines[$i], $expected_lines[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
+}
+
+# Given each perl block that a text block follows, when it runs, then its output equals the text block.
+my @pairs = $doc =~ m{^```perl\n(.*?)^```\n\n(?:<!--[^\n]*-->\n\n)?```text\n(.*?)^```\n}xmsg;
+ok( @pairs >= 60, 'the document has at least 30 example pairs' );
+my $tmp = File::Temp->new( SUFFIX => '.pl' );
+while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
+    seek $tmp, 0, 0;
+    truncate $tmp, 0;
+    print {$tmp} $code or croak "write: $!";
+    $tmp->flush;
+    my $run = open3( '<&STDIN', my $fh, undef, $^X, "-I$lib", $tmp->filename );
+    my $have = do { local $/ = undef; <$fh> };
+    waitpid $run, 0;
+    is( $have // q{}, $want, 'example output equals the document: ' . ( split /\n/xms, $code )[-2] );
 }
 
 # Given the export list, when the document is read, then it names every function.
