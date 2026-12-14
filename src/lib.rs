@@ -75,6 +75,7 @@ mod float;
 mod groups;
 mod interaction;
 
+pub mod batch;
 pub mod binary;
 pub mod nrtl;
 pub mod regular;
@@ -90,6 +91,7 @@ pub use groups::Groups;
 pub use interaction::Interaction;
 
 // Root-level re-exports of the functions and the work constants.
+pub use batch::*;
 pub use binary::{
     margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
 };
