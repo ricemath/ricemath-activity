@@ -520,7 +520,7 @@ my $groups = {
 my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
 my $x = [ 0.3, 0.7 ];
 my $out = [ (0) x 2 ];
-unifac_ln_gamma( $groups, $psi, 330, $x, [ (0) x 8 ], $out );
+unifac_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out );
 print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 ```
 
@@ -566,7 +566,7 @@ my $groups = {
 };
 my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
 my $x = [ 0.3, 0.7 ];
-printf "%.6f\n", unifac_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 8 ] );
+printf "%.6f\n", unifac_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
 ```
 
 ```text
@@ -613,7 +613,7 @@ my $groups = {
 my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
 my $x = [ 0.3, 0.7 ];
 my $out = [ (0) x 2 ];
-unifac_dortmund_ln_gamma( $groups, $psi, 330, $x, [ (0) x 8 ], $out );
+unifac_dortmund_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out );
 print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 ```
 
@@ -659,7 +659,7 @@ my $groups = {
 };
 my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
 my $x = [ 0.3, 0.7 ];
-printf "%.6f\n", unifac_dortmund_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 8 ] );
+printf "%.6f\n", unifac_dortmund_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
 ```
 
 ```text
