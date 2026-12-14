@@ -407,6 +407,16 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball test outside the repository"
+perl_src="$PWD/perl"
+perl_lib="$PWD/target/release/libricemath_activity_capi.so"
+perl_work=$(mktemp -d)
+perl_unpack=$(mktemp -d)
+cp -R "$perl_src/." "$perl_work/"
+(cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$perl_work/Math-RiceMath-Activity-v0.1.1.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-Activity-v0.1.1" && perl Makefile.PL && RICEMATH_ACTIVITY_LIB="$perl_lib" make test)
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 

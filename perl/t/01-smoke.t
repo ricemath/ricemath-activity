@@ -3,6 +3,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use version ();
 use Math::RiceMath::Activity qw(margules_ln_gamma margules_gibbs_excess margules_stability);
 use Math::RiceMath::Activity::FFI;
 
