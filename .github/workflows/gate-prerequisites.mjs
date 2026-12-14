@@ -287,7 +287,7 @@ function setupCommands(content = setup, fetchFails = false) {
     }
     const locks = spawnSync('git', ['-C', root, 'ls-files', '-z', '--', 'Cargo.lock', '*/Cargo.lock'], { encoding: 'utf8' });
     assert.equal(locks.status, 0, locks.stderr);
-    // Shell source cannot contain NUL bytes. Emit the tracked paths with printf instead.
+    // Emit the tracked paths as NUL-delimited records.
     writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${locks.stdout.split('\0').filter(Boolean).map((path) => `'${path.replaceAll("'", "'\\''")}'`).join(' ')}\n`);
     chmodSync(join(bin, 'git'), 0o755);
     return spawnSync('/bin/bash', ['.github/workflows/gate-setup.sh'], {
@@ -314,7 +314,7 @@ function checkSetup(content = setup) {
   };
   const pinned = {
     ruff: 'ruff==0.17.6', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44', mh_style: 'miss_hit==0.9.44',
-    maturin: 'maturin==1.9.6', pytest: 'pytest==9.2.0',
+    maturin: 'maturin==1.16.0', pytest: 'pytest==9.2.0',
     tsc: 'typescript@5.9.3', eslint: 'eslint@9.39.1', prettier: 'prettier@3.6.2',
     'typescript-eslint': 'typescript-eslint@8.46.2', '@types/node': '@types/node@22.15.30',
     gofumpt: 'mvdan.cc/gofumpt@v0.8.0', goimports: 'golang.org/x/tools/cmd/goimports@v0.31.0',
@@ -332,6 +332,7 @@ function checkSetup(content = setup) {
   for (const target of targets) requireInstall(target, new RegExp(`rustup target add [^\\n]*\\b${target}\\b`));
   const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
   assert.match(ci, /node-version: '22\.22\.1'/);
+  assert.match(ci, /RUSTUP_TOOLCHAIN: 1\.100\.1/);
   assert.match(ci, /go-version: '1\.26\.11'/);
   assert.match(ci, /rustup toolchain install 1\.100\.1 --profile minimal --component clippy,rustfmt/);
   for (const tool of tools) assert.ok(image.has(tool) || tool in providers || tool in pinned || ['cargo', 'rustup', 'node', 'go'].includes(tool), `unmapped gate tool ${tool}`);
@@ -355,4 +356,13 @@ for (const name of ['maturin', 'ruff', 'typescript', 'miss_hit', 'gofumpt', 'lib
 }
 test('Given a failed locked fetch, when setup runs, then setup fails', () => {
   assert.equal(setupCommands(setup, true).status, 9);
+});
+
+for (const [name, pattern] of [
+  ['locked fetch', /cargo fetch --locked[^\n]*/g],
+  ['wasm32-unknown-unknown', /wasm32-unknown-unknown/g],
+  ['typescript-eslint', /typescript-eslint@[^\s]+/g],
+  ['@types/node', /@types\/node@[^\s]+/g],
+]) test(`Given removed ${name}, when setup is checked, then it fails and names the dependency`, () => {
+  assert.throws(() => checkSetup(setup.replace(pattern, 'true')), new RegExp(name === 'locked fetch' ? 'Cargo.lock' : name));
 });
