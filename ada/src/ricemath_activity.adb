@@ -1,12 +1,12 @@
 package body Ricemath_Activity
   with SPARK_Mode => On
 is
-   function Decimal (Value : Interfaces.Unsigned_64) return String
+   subtype Counter is Long_Long_Integer range 0 .. Long_Long_Integer'Last;
+   function Decimal (Value : Counter) return String
    with Post => Decimal'Result'Length <= 20;
-   function Decimal (Value : Interfaces.Unsigned_64) return String is
-      use type Interfaces.Unsigned_64;
+   function Decimal (Value : Counter) return String is
       Text      : String (1 .. 20);
-      Remaining : Interfaces.Unsigned_64 := Value;
+      Remaining : Counter := Value;
       First     : Positive := Text'First;
    begin
       for Index in reverse Text'Range loop
@@ -37,7 +37,7 @@ is
          when Not_Converged =>
             return
               "not converged after "
-              & Decimal (Interfaces.Unsigned_64 (Fault.Steps))
+              & Decimal (Counter (Fault.Steps))
               & " steps";
       end case;
    end Message;
@@ -47,8 +47,8 @@ is
       return
         Fault.Name
         & " length: expected "
-        & Decimal (Interfaces.Unsigned_64 (Fault.Expected))
+        & Decimal (Counter (Fault.Expected))
         & ", got "
-        & Decimal (Interfaces.Unsigned_64 (Fault.Actual));
+        & Decimal (Counter (Fault.Actual));
    end Message;
 end Ricemath_Activity;
