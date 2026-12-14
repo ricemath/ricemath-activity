@@ -51,6 +51,7 @@ my $text_open = qr{```text\n}xms;
 my @pairs     = $doc =~ m{$perl_open(.*?)$fence_end$comment$text_open(.*?)^```\n}xmsg;
 ok( @pairs >= 60, 'the document has at least 30 example pairs' );
 my $tmp = File::Temp->new( SUFFIX => '.pl' );
+
 while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
     seek $tmp, 0, 0;
     truncate $tmp, 0;
@@ -59,7 +60,8 @@ while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
     open my $fh, '-|', $^X, "-I$lib", $tmp->filename or croak "run: $!";
     my $have = do { local $/ = undef; <$fh> };
     close $fh;    # an example may end with an uncaught error
-    is( $have // q{}, $want, 'example output equals the document: ' . ( split /\n/xms, $code )[-2] );
+    is( $have // q{}, $want,
+        'example output equals the document: ' . ( split /\n/xms, $code )[-2] );
 }
 
 # Given the export list, when the document is read, then it names every function.
