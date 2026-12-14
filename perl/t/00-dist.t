@@ -17,8 +17,10 @@ find(
         wanted   => sub {
             return if !-f $_;
             ( my $p = $_ ) =~ s{\A(?:\./)?(?:perl/)?}{}xms;
-            return
-                if $p =~ m{\A(?:META\.(?:yml|json)|MYMETA\.[^/]+|Makefile(?:\.old)?|pm_to_blib|blib/.*)\z}xms;
+            return if $p =~ m{\AMETA\.(?:yml|json)\z}xms;
+            return if $p =~ m{\AMYMETA\.[^/]+\z}xms;
+            return if $p =~ m{\AMakefile(?:\.old)?\z}xms;
+            return if $p =~ m{\A(?:pm_to_blib|blib/.*)\z}xms;
             $on_disk{$p} = 1;
             return;
         },
