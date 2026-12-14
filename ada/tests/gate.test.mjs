@@ -13,7 +13,9 @@ const block = gate.slice(start, end);
 
 test("Given no gprbuild, when Ada steps run, then all five skip", () => {
   const path = mkdtempSync(join(tmpdir(), "activity-ada-gate-"));
-  symlinkSync("/bin/mkdir", join(path, "mkdir"));
+  for (const tool of ["mkdir", "find", "sort"]) {
+    symlinkSync(`/usr/bin/${tool}`, join(path, tool));
+  }
   const result = spawnSync("/bin/bash", ["-c",
     `set -eu; step() { :; }; ${block}
 echo 'GATE GREEN'`], {

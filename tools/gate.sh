@@ -306,6 +306,7 @@ step "Ada: gate regression tests"
 node --test ada/tests/gate.test.mjs
 
 # All Ada products, including proof data, stay outside the source tree.
+ADA_TREE_BEFORE=$(find ada -type f -print | sort)
 export ACTIVITY_ADA_BUILD="$PWD/target/ada"
 mkdir -p "$ACTIVITY_ADA_BUILD"
 ada_tool() {
@@ -337,6 +338,7 @@ else
   nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
   timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
 fi
+[ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
