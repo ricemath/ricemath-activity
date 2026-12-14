@@ -8,10 +8,21 @@ package body Activity_Tests is
    use AUnit.Assertions;
    use Ricemath_Activity;
 
+   generic
+      type Item is private;
+   procedure Equal (Actual, Expected : Item; Label : String);
+   procedure Equal (Actual, Expected : Item; Label : String) is
+   begin
+      Assert (Actual = Expected, Label);
+   end Equal;
+   procedure Equal_Float is new Equal (Float);
+   procedure Equal_Long is new Equal (Long_Float);
+   procedure Equal_Natural is new Equal (Natural);
+
    --  Given Cargo.toml, when Version is read, then both versions agree.
    procedure Check_Version (T : in out Test) is
       pragma Unreferenced (T);
-      File : Ada.Text_IO.File_Type;
+      File  : Ada.Text_IO.File_Type;
       Found : Boolean := False;
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
@@ -31,23 +42,29 @@ package body Activity_Tests is
    --  Given every Rust error, when formatted, then its Display text agrees.
    procedure Check_Errors (T : in out Test) is
       pragma Unreferenced (T);
-      Invalid : constant Status :=
-        (Invalid_Input, 1, 1, "x", "r");
+      Invalid : constant Status := (Invalid_Input, 1, 1, "x", "r");
       Missing : constant Status := (No_Value, 0, 1, "r");
-      Empty : constant Status := (Invalid_Input, 0, 0, "", "");
+      Empty   : constant Status := (Invalid_Input, 0, 0, "", "");
    begin
       Assert (Message (Invalid) = "invalid input x: r", "invalid input");
       Assert (Message (Missing) = "no value: r", "no value");
       Assert (Message (Empty) = "invalid input : ", "empty error fields");
-      Assert (Message ((Success, 0, 0)) = "", "success");
-      Assert (Message ((Not_Converged, 0, 0, 200)) =
-                "not converged after 200 steps", "iteration count");
-      Assert (Message ((Not_Converged, 0, 0, 0)) =
-                "not converged after 0 steps", "zero steps");
-      Assert (Message ((Not_Converged, 0, 0, Step_Count'Last)) =
-                "not converged after 4294967295 steps", "maximum steps");
-      Assert (Message ((1, "x", 3, 2)) =
-                "x length: expected 3, got 2", "batch error");
+      Assert (Message (Status'(Success, 0, 0)) = "", "success");
+      Assert
+        (Message (Status'(Not_Converged, 0, 0, 200))
+         = "not converged after 200 steps",
+         "iteration count");
+      Assert
+        (Message (Status'(Not_Converged, 0, 0, 0))
+         = "not converged after 0 steps",
+         "zero steps");
+      Assert
+        (Message (Status'(Not_Converged, 0, 0, Step_Count'Last))
+         = "not converged after 4294967295 steps",
+         "maximum steps");
+      Assert
+        (Message (Batch_Error'(1, "x", 3, 2)) = "x length: expected 3, got 2",
+         "batch error");
    end Check_Errors;
 
    --  Given both float instances, when constants are read, then Rust agrees.
@@ -57,17 +74,32 @@ package body Activity_Tests is
       package F64 renames Ricemath_Activity.Float_64;
       C64 : constant Long_Float := 8.314_462_618_153_24;
    begin
-      Assert (F32.Gas_Constant = Float (C64), "f32 gas constant");
-      Assert (F64.Gas_Constant = C64, "f64 gas constant");
-      Assert (Wilson_Work = 1 and Nrtl_Work = 2 and Uniquac_Work = 1,
-              "work sizes");
-      Assert (Nrtl_Dn_Work = 2 and Uniquac_Dn_Work = 1, "derivative work");
-      Assert (Dew_Steps = 200, "dew iteration limit");
-      Assert (not F32.Scalar_Result'(Ok => False, Kind => No_Value,
-                Name_Length => 0, Reason_Length => 0,
-                Fault => (No_Value, 0, 0, "")).Ok, "f32 error result");
-      Assert (F64.Scalar_Result'(Ok => True, Kind => Success,
-                Name_Length => 0, Reason_Length => 0, Value => 1.0).Value = 1.0,
-              "f64 value result");
+      Equal_Float (F32.Gas_Constant, Float (C64), "f32 gas constant");
+      Equal_Long (F64.Gas_Constant, C64, "f64 gas constant");
+      Equal_Natural (Wilson_Work, 1, "Wilson work");
+      Equal_Natural (Nrtl_Work, 2, "NRTL work");
+      Equal_Natural (Uniquac_Work, 1, "UNIQUAC work");
+      Equal_Natural (Nrtl_Dn_Work, 2, "NRTL derivative work");
+      Equal_Natural (Uniquac_Dn_Work, 1, "UNIQUAC derivative work");
+      Equal_Natural (Dew_Steps, 200, "dew iteration limit");
+      Assert
+        (not F32.Scalar_Result'
+                 (Ok            => False,
+                  Kind          => No_Value,
+                  Name_Length   => 0,
+                  Reason_Length => 0,
+                  Fault         => (No_Value, 0, 0, ""))
+               .Ok,
+         "f32 error result");
+      Assert
+        (F64.Scalar_Result'
+             (Ok            => True,
+              Kind          => Success,
+              Name_Length   => 0,
+              Reason_Length => 0,
+              Value         => 1.0)
+           .Value
+         = 1.0,
+         "f64 value result");
    end Check_Constants;
 end Activity_Tests;

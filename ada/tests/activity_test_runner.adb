@@ -25,6 +25,7 @@ procedure Activity_Test_Runner is
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 begin
    Ada.Command_Line.Set_Exit_Status
-     (if Run (Reporter) = AUnit.Success then Ada.Command_Line.Success
+     (if Run (Reporter) = AUnit.Success
+      then Ada.Command_Line.Success
       else Ada.Command_Line.Failure);
 end Activity_Test_Runner;

@@ -1,6 +1,9 @@
 package body Ricemath_Activity
   with SPARK_Mode => On
 is
+   function Decimal (Value : Step_Count) return String;
+   function Count_Text (Value : Natural) return String;
+
    function Decimal (Value : Step_Count) return String is
       Text : constant String := Value'Image;
    begin
@@ -16,12 +19,15 @@ is
    function Message (Fault : Status) return String is
    begin
       case Fault.Kind is
-         when Success =>
+         when Success       =>
             return "";
+
          when Invalid_Input =>
             return "invalid input " & Fault.Name & ": " & Fault.Input_Reason;
-         when No_Value =>
+
+         when No_Value      =>
             return "no value: " & Fault.Reason;
+
          when Not_Converged =>
             return "not converged after " & Decimal (Fault.Steps) & " steps";
       end case;
@@ -29,7 +35,11 @@ is
 
    function Message (Fault : Batch_Error) return String is
    begin
-      return Fault.Name & " length: expected " & Count_Text (Fault.Expected)
-        & ", got " & Count_Text (Fault.Actual);
+      return
+        Fault.Name
+        & " length: expected "
+        & Count_Text (Fault.Expected)
+        & ", got "
+        & Count_Text (Fault.Actual);
    end Message;
 end Ricemath_Activity;
