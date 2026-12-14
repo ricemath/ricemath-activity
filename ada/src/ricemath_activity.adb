@@ -1,8 +1,10 @@
 package body Ricemath_Activity
   with SPARK_Mode => On
 is
-   function Decimal (Value : Step_Count) return String;
-   function Count_Text (Value : Natural) return String;
+   function Decimal (Value : Step_Count) return String
+   with Post => Decimal'Result'Length <= 10;
+   function Count_Text (Value : Natural) return String
+   with Post => Count_Text'Result'Length <= Natural'Width - 1;
 
    function Decimal (Value : Step_Count) return String is
       Text : constant String := Value'Image;

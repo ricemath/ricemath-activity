@@ -94,6 +94,13 @@
 
 11. The XLL `excel-xll/` is C over the static library of `capi/` with its own Excel C API declarations (`excel-xll/src/xll_abi.h`); never add, read or copy a Microsoft SDK file; XLL rows edit only `excel-xll/` (the document row also `docs/excel-xll.md` and `README.md`), add at most 6 new files, keep the XLL steps of `tools/gate.sh` green, and write a lint exception only as `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
+12. Ada rows edit only `ada/`. The crate row also edits `tools/gate.sh` and this item;
+    the document row may edit `docs/ada.md` and `README.md`. Keep all build output in
+    `target/ada`. Use Ada 2022 and no library dependency. AUnit is for tests only.
+    A lint exception uses `pragma Annotate (Gnatcheck, Exempt_On, "rule", "reason");`
+    and a matching `Exempt_Off`. Give a specific reason. Keep each subprogram at most
+    80 lines. Float units use `SPARK_Mode => Off` with a one-line reason; others use `On`.
+
 ## 7. Where things are
 
 | Path | Content |

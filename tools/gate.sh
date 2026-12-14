@@ -302,6 +302,42 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
 )
 rm -rf "$tmp"
 
+step "Ada: gate regression tests"
+node --test ada/tests/gate.test.mjs
+
+# All Ada products, including proof data, stay outside the source tree.
+export ACTIVITY_ADA_BUILD="$PWD/target/ada"
+mkdir -p "$ACTIVITY_ADA_BUILD"
+ada_tool() {
+  local tool="$1"
+  shift
+  if ! command -v gprbuild >/dev/null 2>&1; then
+    echo "SKIPPED: gprbuild"
+  elif ! command -v "$tool" >/dev/null 2>&1; then
+    echo "SKIPPED: $tool"
+  else
+    nice -n 10 "$tool" "$@"
+  fi
+}
+step "Ada: build with warnings as errors"
+ada_tool gprbuild -p -j2 -P ada/ricemath_activity.gpr
+step "Ada: gnatformat --check"
+ada_tool gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+step "Ada: gnatcheck"
+ada_tool gnatcheck -P ada/ricemath_activity.gpr -rules -from=ada/gnatcheck.rules
+step "Ada: SPARK silver proof, level 2"
+ada_tool gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
+  --checks-as-errors=on --warnings=error
+step "Ada: AUnit tests for Float and Long_Float"
+if ! command -v gprbuild >/dev/null 2>&1; then
+  echo "SKIPPED: gprbuild"
+elif ! gprls -P ada/tests/tests.gpr >/dev/null 2>&1; then
+  echo "SKIPPED: AUnit"
+else
+  nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
+  timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
+fi
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
 mkdir -p target/wasm
