@@ -52,9 +52,9 @@ while ( my ( $code, $want ) = splice @pairs, 0, 2 ) {
     truncate $tmp, 0;
     print {$tmp} $code or croak "write: $!";
     $tmp->flush;
-    my $run = open3( '<&STDIN', my $fh, undef, $^X, "-I$lib", $tmp->filename );
+    open my $fh, '-|', $^X, "-I$lib", $tmp->filename or croak "run: $!";
     my $have = do { local $/ = undef; <$fh> };
-    waitpid $run, 0;
+    close $fh;    # an example may end with an uncaught error
     is( $have // q{}, $want, 'example output equals the document: ' . ( split /\n/xms, $code )[-2] );
 }
 
