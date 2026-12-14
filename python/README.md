@@ -146,7 +146,9 @@ Output:
 ```python
 import pyrmathactivity as activity
 
-groups = activity.Groups(n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1])
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
 print(groups.n, groups.m)
 ```
 
@@ -520,7 +522,9 @@ Output:
 ```python
 import pyrmathactivity as activity
 
-groups = activity.Groups(n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1])
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
 psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
 x = [0.4, 0.6]
 work = [0.0] * activity.unifac_work_len(2, 3)
@@ -560,7 +564,9 @@ Output:
 ```python
 import pyrmathactivity as activity
 
-groups = activity.Groups(n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1])
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
 psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
 x = [0.4, 0.6]
 work = [0.0] * activity.unifac_work_len(2, 3)
@@ -599,7 +605,9 @@ Output:
 ```python
 import pyrmathactivity as activity
 
-groups = activity.Groups(n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1])
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
 psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
 x = [0.4, 0.6]
 work = [0.0] * activity.unifac_work_len(2, 3)
@@ -639,7 +647,9 @@ Output:
 ```python
 import pyrmathactivity as activity
 
-groups = activity.Groups(n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1])
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
 psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
 x = [0.4, 0.6]
 work = [0.0] * activity.unifac_work_len(2, 3)
