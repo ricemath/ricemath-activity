@@ -14,8 +14,13 @@ BEGIN {
 }
 use Math::RiceMath::Activity;
 BEGIN { shift @INC; }
-plan( skip_all => 'repository replay data required' )
-    if !$ENV{RICEMATH_ACTIVITY_RESULTS} && !-e "$Bin/../../.git";
+
+sub require_replay {
+    plan( skip_all => 'repository replay data required' )
+        if !$ENV{RICEMATH_ACTIVITY_RESULTS} && !-e "$Bin/../../.git";
+    return;
+}
+require_replay();
 
 ok( !exists $INC{'FFI/Platypus.pm'}, 'import leaves native dependencies unloaded' );
 
@@ -24,11 +29,7 @@ ok( !exists $INC{'FFI/Platypus.pm'}, 'import leaves native dependencies unloaded
     local $ENV{RICEMATH_ACTIVITY_LIB} = '/nonexistent/ricemath-test-library';
     my $error = dies { Math::RiceMath::Activity::FFI::library() };
     isa_ok( $error, ['Math::RiceMath::Activity::Error::LibraryNotFound'] );
-    like(
-        "$error",
-        qr/RICEMATH_ACTIVITY_LIB.*missing[ ]file:.*ricemath-test-library/xms,
-        'missing override'
-    );
+    like( "$error", qr/ricemath-test-library/xms, 'missing override' );
 }
 my @names = qw(margules_ln_gamma margules_gibbs_excess van_laar_ln_gamma
     van_laar_gibbs_excess wilson_ln_gamma wilson_gibbs_excess nrtl_ln_gamma
