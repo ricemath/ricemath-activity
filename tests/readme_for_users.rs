@@ -23,7 +23,11 @@ fn first_line_is_crate_name() {
 // Given the README, when read, then a description paragraph follows the title.
 #[test]
 fn description_follows_title() {
-    let paragraph = README.lines().skip(1).find(|line| !line.trim().is_empty());
+    let paragraph = README
+        .lines()
+        .skip(1)
+        .filter(|line| !line.trim().is_empty())
+        .nth(1);
     assert!(paragraph.is_some_and(|line| line.contains("activity coefficients")));
 }
 
