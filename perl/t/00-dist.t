@@ -66,7 +66,7 @@ if ( -f "$root/.github/workflows/cpan.yml" ) {
 
     # Given cpan.yml, when read, then cpan-upload runs in environment cpan, on tag pushes only.
     ok( $yml =~ m{environment:\s*cpan}xms, 'cpan.yml uses environment cpan' );
-    my ($publish) = $yml =~ m{^  publish:\n(.*?)(?=^  \S|\z)}xms;
+    my ($publish) = $yml =~ m{^[ ]{2}publish:\n(.*?)(?=^[ ]{2}\S|\z)}xms;
     ok( defined $publish && $publish =~ m{github\.event_name\s*==\s*'push'}xms, 'publish runs only on push events' );
     ok( defined $publish && $publish =~ m{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms, 'publish runs only on v tags or perl-v tags' );
     ok( defined $publish && $publish =~ m{cpan-upload\s}xms, 'cpan-upload runs in the publish job' );
