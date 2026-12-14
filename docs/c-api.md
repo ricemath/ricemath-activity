@@ -1654,6 +1654,28 @@ The Rust results were compared with a 60-digit reference. The unit of the error 
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
 
+## Prebuilt archives
+
+Prebuilt archives are on the releases page: <https://github.com/ricemath/ricemath-activity/releases>.
+A tag that starts with `v` or `c-v` makes a release.
+
+The archive name is `ricemath-activity-capi-<version>-<target>.tar.gz`.
+On Windows the archive name ends in `.zip`.
+
+The targets are:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive has `include/ricemath_activity.h`, the shared and static libraries in `lib/`, and the license files.
+
+Each release has a file `SHA256SUMS.txt`.
+Download it with the archives.
+Then run `sha256sum -c SHA256SUMS.txt` in the same folder.
+
 ## Help
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
