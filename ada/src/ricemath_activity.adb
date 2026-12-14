@@ -19,6 +19,7 @@ is
       end loop;
       while First < Text'Last and then Text (First) = '0' loop
          pragma Loop_Invariant (First in Text'Range);
+         pragma Loop_Variant (Decreases => Text'Last - First);
          First := First + 1;
       end loop;
       return Text (First .. Text'Last);
@@ -36,6 +37,7 @@ is
       end loop;
       while First < Text'Last and then Text (First) = '0' loop
          pragma Loop_Invariant (First in Text'Range);
+         pragma Loop_Variant (Decreases => Text'Last - First);
          First := First + 1;
       end loop;
       return Text (First .. Text'Last);
