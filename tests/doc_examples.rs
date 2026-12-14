@@ -60,7 +60,7 @@ fn tested_source(id: &str) -> String {
         Some(first) => {
             let use_lines = lines[first..begin]
                 .iter()
-                .map(|line| line.get(indent.saturating_sub(4)..).unwrap_or(""))
+                .map(|line| line.get(indent..).unwrap_or(""))
                 .collect::<Vec<_>>()
                 .join("\n");
             format!("{use_lines}\n\n{text}")
