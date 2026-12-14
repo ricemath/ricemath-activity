@@ -4,7 +4,7 @@
 
 `pyrmathactivity` is a Python package for the thermodynamics of liquid mixtures.
 
-Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This package gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills and to check boiling points.
+Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
 The package also gives the excess Gibbs energy of a mixture, and the bubble and dew pressures by the modified Raoult law.
 The models are Wilson, NRTL, UNIQUAC, original and Dortmund UNIFAC, regular solution, Margules and Van Laar.
@@ -81,16 +81,16 @@ Each function also has an `_f32` form, for example `wilson_ln_gamma_f32`. It has
 
 Input classes: [`Interaction`](#interaction), [`Groups`](#groups).
 
-- Wilson: [`wilson_ln_gamma`](#wilsonlngamma), [`wilson_gibbs_excess`](#wilsongibbsexcess)
-- NRTL: [`nrtl_ln_gamma`](#nrtllngamma), [`nrtl_gibbs_excess`](#nrtlgibbsexcess), [`nrtl_ln_gamma_dn`](#nrtllngammadn)
-- UNIQUAC: [`uniquac_ln_gamma`](#uniquaclngamma), [`uniquac_gibbs_excess`](#uniquacgibbsexcess), [`uniquac_ln_gamma_dn`](#uniquaclngammadn)
-- Original UNIFAC: [`unifac_work_len`](#unifacworklen), [`unifac_ln_gamma`](#unifaclngamma), [`unifac_gibbs_excess`](#unifacgibbsexcess)
-- Dortmund UNIFAC: [`unifac_dortmund_ln_gamma`](#unifacdortmundlngamma), [`unifac_dortmund_gibbs_excess`](#unifacdortmundgibbsexcess)
-- Regular solution: [`regular_ln_gamma`](#regularlngamma), [`regular_gibbs_excess`](#regulargibbsexcess), [`regular_ln_gamma_dn`](#regularlngammadn)
-- Regular solution with Flory-Huggins term: [`regular_flory_huggins_ln_gamma`](#regularfloryhugginslngamma), [`regular_flory_huggins_gibbs_excess`](#regularfloryhugginsgibbsexcess), [`regular_flory_huggins_ln_gamma_dn`](#regularfloryhugginslngammadn)
-- Binary Margules: [`margules_ln_gamma`](#marguleslngamma), [`margules_gibbs_excess`](#margulesgibbsexcess), [`margules_ln_gamma_dx`](#marguleslngammadx), [`margules_stability`](#margulesstability)
-- Binary Van Laar: [`van_laar_ln_gamma`](#vanlaarlngamma), [`van_laar_gibbs_excess`](#vanlaargibbsexcess), [`van_laar_ln_gamma_dx`](#vanlaarlngammadx), [`van_laar_stability`](#vanlaarstability)
-- Bubble and dew pressure: [`bubble_pressure`](#bubblepressure), [`dew_pressure`](#dewpressure)
+- Wilson: [`wilson_ln_gamma`](#wilson_ln_gamma), [`wilson_gibbs_excess`](#wilson_gibbs_excess)
+- NRTL: [`nrtl_ln_gamma`](#nrtl_ln_gamma), [`nrtl_gibbs_excess`](#nrtl_gibbs_excess), [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn)
+- UNIQUAC: [`uniquac_ln_gamma`](#uniquac_ln_gamma), [`uniquac_gibbs_excess`](#uniquac_gibbs_excess), [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn)
+- Original UNIFAC: [`unifac_work_len`](#unifac_work_len), [`unifac_ln_gamma`](#unifac_ln_gamma), [`unifac_gibbs_excess`](#unifac_gibbs_excess)
+- Dortmund UNIFAC: [`unifac_dortmund_ln_gamma`](#unifac_dortmund_ln_gamma), [`unifac_dortmund_gibbs_excess`](#unifac_dortmund_gibbs_excess)
+- Regular solution: [`regular_ln_gamma`](#regular_ln_gamma), [`regular_gibbs_excess`](#regular_gibbs_excess), [`regular_ln_gamma_dn`](#regular_ln_gamma_dn)
+- Regular solution with Flory-Huggins term: [`regular_flory_huggins_ln_gamma`](#regular_flory_huggins_ln_gamma), [`regular_flory_huggins_gibbs_excess`](#regular_flory_huggins_gibbs_excess), [`regular_flory_huggins_ln_gamma_dn`](#regular_flory_huggins_ln_gamma_dn)
+- Binary Margules: [`margules_ln_gamma`](#margules_ln_gamma), [`margules_gibbs_excess`](#margules_gibbs_excess), [`margules_ln_gamma_dx`](#margules_ln_gamma_dx), [`margules_stability`](#margules_stability)
+- Binary Van Laar: [`van_laar_ln_gamma`](#van_laar_ln_gamma), [`van_laar_gibbs_excess`](#van_laar_gibbs_excess), [`van_laar_ln_gamma_dx`](#van_laar_ln_gamma_dx), [`van_laar_stability`](#van_laar_stability)
+- Bubble and dew pressure: [`bubble_pressure`](#bubble_pressure), [`dew_pressure`](#dew_pressure)
 
 ### Interaction
 
