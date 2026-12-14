@@ -53,11 +53,19 @@ fn tested_source(id: &str) -> String {
         .map(|line| line.get(indent..).unwrap_or(""))
         .collect::<Vec<_>>()
         .join("\n");
-    match lines.get(begin.wrapping_sub(1)) {
-        Some(line) if line.trim().starts_with("use ricemath_activity::") => {
-            format!("{}\n\n{text}", line.trim())
+    let first = lines[..begin]
+        .iter()
+        .rposition(|line| line.trim().starts_with("use ricemath_activity::"));
+    match first {
+        Some(first) => {
+            let use_lines = lines[first..begin]
+                .iter()
+                .map(|line| line.get(indent.saturating_sub(4)..).unwrap_or(""))
+                .collect::<Vec<_>>()
+                .join("\n");
+            format!("{use_lines}\n\n{text}")
         }
-        _ => text,
+        None => text,
     }
 }
 

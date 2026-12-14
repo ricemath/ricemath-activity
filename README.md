@@ -725,7 +725,9 @@ pub fn unifac_dortmund_gibbs_excess<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Groups, Interaction, unifac_dortmund_gibbs_excess, unifac_work_len};
+use ricemath_activity::{
+    Groups, Interaction, unifac_dortmund_gibbs_excess, unifac_work_len,
+};
 
 let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
 let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -1169,7 +1171,8 @@ let lambda = Interaction::new(2, &a, &[], &[], &[])?;
 let t = 350.0; // K
 let psat = [20.0, 80.0]; // one common pressure unit
 let mut model_work = [0.0; WILSON_WORK * 2];
-let activity = |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+let activity =
+    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
 let liquid = [0.25, 0.75]; // mole amounts
 let mut vapor = [0.0; 2];
 let p = bubble_pressure(&psat, &liquid, activity, &mut vapor)?;
@@ -1227,7 +1230,8 @@ let lambda = Interaction::new(2, &a, &[], &[], &[])?;
 let t = 350.0; // K
 let psat = [20.0, 80.0]; // one common pressure unit
 let mut model_work = [0.0; WILSON_WORK * 2];
-let activity = |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+let activity =
+    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
 let vapor = [0.5, 0.5]; // mole amounts
 let (mut work, mut liquid) = ([0.0; 2], [0.0; 2]);
 let p = dew_pressure(&psat, &vapor, activity, &mut work, &mut liquid)?;
