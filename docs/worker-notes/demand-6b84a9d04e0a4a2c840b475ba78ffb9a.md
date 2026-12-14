@@ -1,4 +1,0 @@
-- Plan: add .github/workflows/cpan.yml, Install section in docs/perl.md, cpanm line in README.md, workflow test in perl/t/00-dist.t.
-- Keep gate green; commit after each file.
-- cpan.yml written; next: 00-dist.t test, docs
-- 00-dist.t, docs/perl.md, README.md edited; running prove + perlcritic/perltidy and gate
