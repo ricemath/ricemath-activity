@@ -1,82 +1,27 @@
-# Perl binding
+# Math::RiceMath::Activity, for Perl
 
-## Status
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
 
-The `Math::RiceMath::Activity` dist in `perl/` is not on CPAN and is not published.
-Build it from this repository.
+Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
-## Why this route
+This page is for the Perl module `Math::RiceMath::Activity`. It calls the C library of this repository, so each number has the bits of the Rust result. The module is in this repository and in no package registry (not on CPAN).
 
-The dist uses FFI::Platypus to call the C library of `capi/`, so every number has the bits of the Rust core.
-It has no XS code and no second implementation; see [c-api.md](c-api.md).
+## Install
 
-## Setup
+Build it from a checkout of the repository:
 
-1. Build the C library: `cargo build --release -p ricemath-activity-capi`.
-2. Install FFI::Platypus 2.00 or later, and Test2::V0 for the tests.
-3. Set `RICEMATH_ACTIVITY_LIB` to the path of `libricemath_activity_capi.so`, or leave it unset to use `target/release/` of this repository.
-4. Run `perl -Iperl/lib script.pl`.
+1. Get the code: `git clone https://github.com/ricemath/ricemath-activity.git`
+2. Build the C library: `cargo build --release -p ricemath-activity-capi`
+3. Install FFI::Platypus 2.00 or later. Install Test2::V0 if you want to run the tests.
+4. Set `RICEMATH_ACTIVITY_LIB` to the path of `libricemath_activity_capi.so`. If you do not set it, the module looks in `target/release/` of the checkout.
+5. Run your script with `perl -Iperl/lib script.pl`.
 
-## API
+- Perl 5 with FFI::Platypus is needed. The C library builds on Linux and on other platforms that Rust supports.
+- Import line: `use Math::RiceMath::Activity qw(margules_ln_gamma);`
 
-Import the names you need: `use Math::RiceMath::Activity qw(margules_ln_gamma);`.
-Every function also has an `_f32` form (for example `margules_ln_gamma_f32`) that rounds inputs and outputs to native float; scratch arrays stay double.
-The `_f32` names are: `unifac_work_len_f32`, `unifac_ln_gamma_f32`, `unifac_gibbs_excess_f32`, `unifac_dortmund_ln_gamma_f32`, `unifac_dortmund_gibbs_excess_f32`, `uniquac_ln_gamma_f32`, `uniquac_ln_gamma_dn_f32`, `uniquac_gibbs_excess_f32`, `bubble_pressure_f32`, `dew_pressure_f32`, `wilson_ln_gamma_f32`, `wilson_gibbs_excess_f32`, `margules_ln_gamma_f32`, `margules_gibbs_excess_f32`, `margules_ln_gamma_dx_f32`, `margules_stability_f32`, `van_laar_ln_gamma_f32`, `van_laar_gibbs_excess_f32`, `van_laar_ln_gamma_dx_f32`, `van_laar_stability_f32`, `nrtl_ln_gamma_f32`, `nrtl_ln_gamma_dn_f32`, `nrtl_gibbs_excess_f32`, `regular_ln_gamma_f32`, `regular_ln_gamma_dn_f32`, `regular_gibbs_excess_f32`, `regular_flory_huggins_ln_gamma_f32`, `regular_flory_huggins_ln_gamma_dn_f32`, `regular_flory_huggins_gibbs_excess_f32`.
-Arrays are array references. `tau`, `psi` and `lambda` are hashes with `n` and array references `a`, `b`, `e`, `f`.
-`groups` is a hash with `n`, `m`, `r`, `q`, `main` and `nu`. `work` holds at least `2*n` doubles; `out` holds `n` entries, or `n*n` for derivatives.
+## Quick start
 
-| Function | Arguments | Result |
-| --- | --- | --- |
-| `unifac_work_len` | `n g` | integer scratch length |
-| `unifac_ln_gamma` | `groups psi t x work out` | `out` |
-| `unifac_gibbs_excess` | `groups psi t x work` | number |
-| `unifac_dortmund_ln_gamma` | `groups psi t x work out` | `out` |
-| `unifac_dortmund_gibbs_excess` | `groups psi t x work` | number |
-| `uniquac_ln_gamma` | `r q tau t x work out` | `out` |
-| `uniquac_ln_gamma_dn` | `r q tau t x work out` | `out` (matrix) |
-| `uniquac_gibbs_excess` | `r q tau t x` | number |
-| `bubble_pressure` | `psat x ln_gamma y` | pressure; `y` is written |
-| `dew_pressure` | `psat y ln_gamma work x` | pressure; `x` is written |
-| `wilson_ln_gamma` | `lambda t x work out` | `out` |
-| `wilson_gibbs_excess` | `lambda t x` | number |
-| `margules_ln_gamma` | `a12 a21 x1` | two-element array reference |
-| `margules_gibbs_excess` | `a12 a21 x1` | number |
-| `margules_ln_gamma_dx` | `a12 a21 x1` | two-element array reference |
-| `margules_stability` | `a12 a21 x1` | number |
-| `van_laar_ln_gamma` | `a12 a21 x1` | two-element array reference |
-| `van_laar_gibbs_excess` | `a12 a21 x1` | number |
-| `van_laar_ln_gamma_dx` | `a12 a21 x1` | two-element array reference |
-| `van_laar_stability` | `a12 a21 x1` | number |
-| `nrtl_ln_gamma` | `tau alpha t x work out` | `out` |
-| `nrtl_ln_gamma_dn` | `tau alpha t x work out` | `out` (matrix) |
-| `nrtl_gibbs_excess` | `tau alpha t x` | number |
-| `regular_ln_gamma` | `v delta t x out` | `out` |
-| `regular_ln_gamma_dn` | `v delta t x out` | `out` (matrix) |
-| `regular_gibbs_excess` | `v delta t x` | number |
-| `regular_flory_huggins_ln_gamma` | `v delta t x out` | `out` |
-| `regular_flory_huggins_ln_gamma_dn` | `v delta t x out` | `out` (matrix) |
-| `regular_flory_huggins_gibbs_excess` | `v delta t x` | number |
-
-The `ln_gamma` argument of the pressure functions is a code reference that fills the output array from the composition array.
-
-## Errors
-
-A nonzero C status throws an object of a subclass of `Math::RiceMath::Activity::Error`:
-`InvalidInput`, `NoValue`, `NotConverged`, `NullPointer`, `Panic`, `UnknownError` or `LibraryNotFound`.
-Test it with `->isa`. The accessors are `status`, `kind`, `kind_name`, `field`, `reason`, `position`, `expected`, `found`, `index`, `expected_value` and `found_value`; an absent field is `undef`.
-
-## Lint and tests
-
-The gate runs these Perl steps: `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc`, and `prove -I perl/lib -r perl/t`.
-A `## no critic` comment must name one policy and give a reason:
-
-```text
-## no critic (Policy::Name) -- reason
-```
-
-`perl/t/20-docs.t` runs the example below and compares its output with this document. `perl/t/21-dist.t` builds the dist in a temporary copy.
-
-## Example
+This program gets results, and it ends with a caught error:
 
 ```perl
 package main;
@@ -122,3 +67,1255 @@ nrtl ln gamma: 0.274051 0.115242
 margules stability: 0.472000
 caught error: invalid_input
 ```
+
+This program shows an error:
+
+```perl
+package main;
+
+use strict;
+use warnings;
+use Math::RiceMath::Activity qw(margules_ln_gamma);
+
+# x1 = 2.0 is outside 0 to 1.
+my $result = eval { margules_ln_gamma( 1.0, 1.5, 2.0 ) };
+my $error  = $@;
+if ( ref $error && $error->isa('Math::RiceMath::Activity::Error') ) {
+    print 'kind: ', $error->kind_name, "\n";
+}
+
+1;
+```
+
+```text
+kind: invalid_input
+```
+
+## Functions
+
+Import the names that you need. Each function also has a form with the ending `_f32`. The index lists each function. Each name links to its section.
+
+Arrays are array references. Some inputs are hashes:
+
+- An interaction table (`lambda`, `tau`, `psi`) is a hash with `n` and the array references `a`, `b`, `e`, `f`. Each array has `n * n` numbers, row by row. An array can be missing.
+- `groups` is a hash with `n`, `m`, `r`, `q`, `main` and `nu`.
+- `work` is an array of at least the length that the function names. `out` has `n` entries, or `n * n` for derivatives.
+- The `ln_gamma` input of the pressure functions is a code reference. It gets the composition array and an output array, and it fills the output array.
+
+| Function | Use |
+|---|---|
+| [`wilson_ln_gamma`](#wilson_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model |
+| [`wilson_gibbs_excess`](#wilson_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model |
+| [`nrtl_ln_gamma`](#nrtl_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model |
+| [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component, with the NRTL model |
+| [`nrtl_gibbs_excess`](#nrtl_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model |
+| [`uniquac_ln_gamma`](#uniquac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape |
+| [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component, with the UNIQUAC model |
+| [`uniquac_gibbs_excess`](#uniquac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC |
+| [`unifac_work_len`](#unifac_work_len) | Tells you how long the work slice must be for the original UNIFAC functions |
+| [`unifac_ln_gamma`](#unifac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model |
+| [`unifac_gibbs_excess`](#unifac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model |
+| [`unifac_dortmund_ln_gamma`](#unifac_dortmund_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model |
+| [`unifac_dortmund_gibbs_excess`](#unifac_dortmund_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model |
+| [`regular_ln_gamma`](#regular_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model |
+| [`regular_ln_gamma_dn`](#regular_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component, with the regular solution model |
+| [`regular_gibbs_excess`](#regular_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model |
+| [`regular_flory_huggins_ln_gamma`](#regular_flory_huggins_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term |
+| [`regular_flory_huggins_ln_gamma_dn`](#regular_flory_huggins_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component, with the regular solution model and the Flory-Huggins term |
+| [`regular_flory_huggins_gibbs_excess`](#regular_flory_huggins_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term |
+| [`margules_ln_gamma`](#margules_ln_gamma) | Tells you how far each of two liquids is from ideal behaviour, with the Margules equation |
+| [`margules_ln_gamma_dx`](#margules_ln_gamma_dx) | Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation |
+| [`margules_gibbs_excess`](#margules_gibbs_excess) | Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation |
+| [`margules_stability`](#margules_stability) | Tells you if a two-component mixture is stable, with the Margules equation |
+| [`van_laar_ln_gamma`](#van_laar_ln_gamma) | Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation |
+| [`van_laar_ln_gamma_dx`](#van_laar_ln_gamma_dx) | Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation |
+| [`van_laar_gibbs_excess`](#van_laar_gibbs_excess) | Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation |
+| [`van_laar_stability`](#van_laar_stability) | Tells you if a two-component mixture is stable, with the Van Laar equation |
+| [`bubble_pressure`](#bubble_pressure) | Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds |
+| [`dew_pressure`](#dew_pressure) | Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds |
+
+### `wilson_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
+- **Call:** `wilson_ln_gamma($lambda, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | hash ref | none | The interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `n` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(wilson_ln_gamma);
+my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+wilson_ln_gamma( $lambda, 330, $x, [ (0) x 2 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-0.125095 -0.017268
+```
+
+- **Method:** It sums the interaction terms of each component and takes the logarithm.
+
+- **Single precision:** `wilson_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `wilson_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
+- **Call:** `wilson_gibbs_excess($lambda, $t, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | hash ref | none | The interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `t`, `x`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(wilson_gibbs_excess);
+my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", wilson_gibbs_excess( $lambda, 330, $x );
+```
+
+```text
+-0.049616
+```
+
+- **Method:** It sums the logarithms of these terms, weighted by the mole fractions.
+
+- **Single precision:** `wilson_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `nrtl_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
+- **Call:** `nrtl_ln_gamma($tau, $alpha, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | hash ref | none | The interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | array ref | none | The non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `2 * n` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `alpha`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(nrtl_ln_gamma);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $alpha = [ 0, 0.3, 0.3, 0 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+nrtl_ln_gamma( $tau, $alpha, 330, $x, [ (0) x 4 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-1.024794 -0.175343
+```
+
+- **Method:** It applies the NRTL equations, with `G = exp(-alpha tau)`.
+
+- **Single precision:** `nrtl_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `nrtl_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers change when you add more of one component, with the NRTL model. You need it to test if a mixture is stable.
+
+- **Call:** `nrtl_ln_gamma_dn($tau, $alpha, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | hash ref | none | The interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | array ref | none | The non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `2 * n` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly `n * n` entries. |
+
+- **Result:** It returns the `out` array reference. `n * n` numbers in `out`, row by row. Entry `i * n + k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`. They have no unit.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `alpha`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(nrtl_ln_gamma_dn);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $alpha = [ 0, 0.3, 0.3, 0 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 4 ];
+nrtl_ln_gamma_dn( $tau, $alpha, 330, $x, [ (0) x 4 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+1.919653 -0.822708 -0.822708 0.352589
+```
+
+- **Method:** It differentiates the closed form of the model at fixed temperature.
+
+- **Single precision:** `nrtl_ln_gamma_dn_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `nrtl_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
+- **Call:** `nrtl_gibbs_excess($tau, $alpha, $t, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | hash ref | none | The interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | array ref | none | The non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `alpha`, `t`, `x`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(nrtl_gibbs_excess);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $alpha = [ 0, 0.3, 0.3, 0 ];
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", nrtl_gibbs_excess( $tau, $alpha, 330, $x );
+```
+
+```text
+-0.430179
+```
+
+- **Method:** It sums the NRTL logarithms, weighted by the mole fractions.
+
+- **Single precision:** `nrtl_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `uniquac_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
+- **Call:** `uniquac_ln_gamma($r, $q, $tau, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | array ref | none | The size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | array ref | none | The surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | hash ref | none | The interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `n` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `r`, `q`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(uniquac_ln_gamma);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $r = [ 1.2, 0.9 ];
+my $q = [ 1.1, 0.8 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+uniquac_ln_gamma( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+0.568116 0.171242
+```
+
+- **Method:** It adds a part for the size of the molecules and a part for how the molecules touch.
+
+- **Single precision:** `uniquac_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `uniquac_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers change when you add more of one component, with the UNIQUAC model. You need it to test if a mixture is stable.
+
+- **Call:** `uniquac_ln_gamma_dn($r, $q, $tau, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | array ref | none | The size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | array ref | none | The surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | hash ref | none | The interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `n` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly `n * n` entries. |
+
+- **Result:** It returns the `out` array reference. `n * n` numbers in `out`, row by row. Entry `i * n + k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`. They have no unit.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `r`, `q`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(uniquac_ln_gamma_dn);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $r = [ 1.2, 0.9 ];
+my $q = [ 1.1, 0.8 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 4 ];
+uniquac_ln_gamma_dn( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-1.477095 0.633041 0.633041 -0.271303
+```
+
+- **Method:** It differentiates the closed form of the model at fixed temperature.
+
+- **Single precision:** `uniquac_ln_gamma_dn_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `uniquac_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
+- **Call:** `uniquac_gibbs_excess($r, $q, $tau, $t, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | array ref | none | The size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | array ref | none | The surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | hash ref | none | The interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `r`, `q`, `t`, `x`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(uniquac_gibbs_excess);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $r = [ 1.2, 0.9 ];
+my $q = [ 1.1, 0.8 ];
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", uniquac_gibbs_excess( $r, $q, $tau, 330, $x );
+```
+
+```text
+0.290304
+```
+
+- **Method:** It sums these parts, weighted by the mole fractions.
+
+- **Single precision:** `uniquac_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `unifac_work_len`
+
+- **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
+- **Call:** `unifac_work_len($n, $g)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | integer | none | The number of components. | none |
+| `g` | integer | none | The number of subgroups. | none |
+
+- **Result:** It returns a number. The length `3 * g + n`, a whole number of double entries.
+
+- **Errors:** It does not fail.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(unifac_work_len);
+print unifac_work_len( 2, 3 ), "\n";
+```
+
+```text
+11
+```
+
+- **Method:** It computes `3 * g + n`.
+
+- **Single precision:** `unifac_work_len_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `unifac_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `unifac_ln_gamma($groups, $psi, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | hash ref | none | The groups of the mixture, from a hash with `n`, `m`, `r`, `q`, `main`, `nu`. | none |
+| `psi` | hash ref | none | The interaction table over the main groups. | Its size must equal ``m` of the groups hash`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `unifac_work_len(n, `g`)` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(unifac_ln_gamma);
+my $groups = {
+    n    => 2,
+    m    => 2,
+    r    => [ 1.0, 0.8, 0.6 ],
+    q    => [ 1.1, 0.9, 0.7 ],
+    main => [ 0, 0, 1 ],
+    nu   => [ 1, 1, 0, 0, 1, 2 ],
+};
+my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+unifac_ln_gamma( $groups, $psi, 330, $x, [ (0) x 8 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-0.059258 -0.008168
+```
+
+- **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
+
+- **Single precision:** `unifac_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `unifac_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
+- **Call:** `unifac_gibbs_excess($groups, $psi, $t, $x, $work)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | hash ref | none | The groups of the mixture, from a hash with `n`, `m`, `r`, `q`, `main`, `nu`. | none |
+| `psi` | hash ref | none | The interaction table over the main groups. | Its size must equal ``m` of the groups hash`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `unifac_work_len(n, `g`)` entries. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(unifac_gibbs_excess);
+my $groups = {
+    n    => 2,
+    m    => 2,
+    r    => [ 1.0, 0.8, 0.6 ],
+    q    => [ 1.1, 0.9, 0.7 ],
+    main => [ 0, 0, 1 ],
+    nu   => [ 1, 1, 0, 0, 1, 2 ],
+};
+my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", unifac_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 8 ] );
+```
+
+```text
+-0.023495
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+- **Single precision:** `unifac_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `unifac_dortmund_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `unifac_dortmund_ln_gamma($groups, $psi, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | hash ref | none | The groups of the mixture, from a hash with `n`, `m`, `r`, `q`, `main`, `nu`. | none |
+| `psi` | hash ref | none | The interaction table over the main groups. | Its size must equal ``m` of the groups hash`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `unifac_work_len(n, `g`)` entries. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma);
+my $groups = {
+    n    => 2,
+    m    => 2,
+    r    => [ 1.0, 0.8, 0.6 ],
+    q    => [ 1.1, 0.9, 0.7 ],
+    main => [ 0, 0, 1 ],
+    nu   => [ 1, 1, 0, 0, 1, 2 ],
+};
+my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+unifac_dortmund_ln_gamma( $groups, $psi, 330, $x, [ (0) x 8 ], $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-0.058059 -0.007967
+```
+
+- **Method:** It adds the Dortmund part for the size of the molecules and a part for the groups.
+
+- **Single precision:** `unifac_dortmund_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `unifac_dortmund_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
+- **Call:** `unifac_dortmund_gibbs_excess($groups, $psi, $t, $x, $work)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | hash ref | none | The groups of the mixture, from a hash with `n`, `m`, `r`, `q`, `main`, `nu`. | none |
+| `psi` | hash ref | none | The interaction table over the main groups. | Its size must equal ``m` of the groups hash`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | It needs at least `unifac_work_len(n, `g`)` entries. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(unifac_dortmund_gibbs_excess);
+my $groups = {
+    n    => 2,
+    m    => 2,
+    r    => [ 1.0, 0.8, 0.6 ],
+    q    => [ 1.1, 0.9, 0.7 ],
+    main => [ 0, 0, 1 ],
+    nu   => [ 1, 1, 0, 0, 1, 2 ],
+};
+my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] };
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", unifac_dortmund_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 8 ] );
+```
+
+```text
+-0.022995
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+- **Single precision:** `unifac_dortmund_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `regular_ln_gamma($v, $delta, $t, $x, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_ln_gamma);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+regular_ln_gamma( $v, $delta, 300, $x, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+0.262513 0.155365
+```
+
+- **Method:** It uses the energy term alone.
+
+- **Single precision:** `regular_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers change when you add more of one component, with the regular solution model. You need it to test if a mixture is stable.
+
+- **Call:** `regular_ln_gamma_dn($v, $delta, $t, $x, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `out` | array ref | none | The place for the answers. | It must have exactly `n * n` entries. |
+
+- **Result:** It returns the `out` array reference. `n * n` numbers in `out`, row by row. Entry `i * n + k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`. They have no unit.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_ln_gamma_dn);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 4 ];
+regular_ln_gamma_dn( $v, $delta, 300, $x, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-1.015051 0.435022 0.435022 -0.186438
+```
+
+- **Method:** It differentiates the closed form of the model at fixed temperature.
+
+- **Single precision:** `regular_ln_gamma_dn_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
+- **Call:** `regular_gibbs_excess($v, $delta, $t, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_gibbs_excess);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", regular_gibbs_excess( $v, $delta, 300, $x );
+```
+
+```text
+0.187509
+```
+
+- **Method:** It uses the energy term alone.
+
+- **Single precision:** `regular_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_flory_huggins_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `regular_flory_huggins_ln_gamma($v, $delta, $t, $x, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `out` | array ref | none | The place for the answers. | It must have exactly one entry for each component. |
+
+- **Result:** It returns the `out` array reference. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 2 ];
+regular_flory_huggins_ln_gamma( $v, $delta, 300, $x, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-0.011575 0.044539
+```
+
+- **Method:** It uses the energy term and the size term.
+
+- **Single precision:** `regular_flory_huggins_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_flory_huggins_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers change when you add more of one component, with the regular solution model and the Flory-Huggins term. You need it to test if a mixture is stable.
+
+- **Call:** `regular_flory_huggins_ln_gamma_dn($v, $delta, $t, $x, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+| `out` | array ref | none | The place for the answers. | It must have exactly `n * n` entries. |
+
+- **Result:** It returns the `out` array reference. `n * n` numbers in `out`, row by row. Entry `i * n + k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`. They have no unit.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma_dn);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+my $out = [ (0) x 4 ];
+regular_flory_huggins_ln_gamma_dn( $v, $delta, 300, $x, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+```
+
+```text
+-0.143940 0.061689 0.061689 -0.026438
+```
+
+- **Method:** It differentiates the closed form of the model at fixed temperature.
+
+- **Single precision:** `regular_flory_huggins_ln_gamma_dn_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `regular_flory_huggins_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
+- **Call:** `regular_flory_huggins_gibbs_excess($v, $delta, $t, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | array ref | m^3/mol | The molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | array ref | Pa^(1/2) | The solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** An input check fails (`InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(regular_flory_huggins_gibbs_excess);
+my $v = [ 5.8e-5, 1.8e-5 ];
+my $delta = [ 1.5e4, 2.3e4 ];
+my $x = [ 0.3, 0.7 ];
+printf "%.6f\n", regular_flory_huggins_gibbs_excess( $v, $delta, 300, $x );
+```
+
+```text
+0.027705
+```
+
+- **Method:** It uses the energy term and the size term.
+
+- **Single precision:** `regular_flory_huggins_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `margules_ln_gamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `margules_ln_gamma($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(margules_ln_gamma);
+my $r = margules_ln_gamma( 1.0, 1.5, 0.4 );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+```
+
+```text
+0.504000 0.144000
+```
+
+- **Method:** It evaluates the closed Margules equations for the two components.
+
+- **Single precision:** `margules_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `margules_ln_gamma_dx`
+
+- **In plain words:** Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation. You need it to find where a mixture splits in two liquids.
+
+- **Call:** `margules_ln_gamma_dx($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns an array reference with two numbers. Two numbers: the change of `ln gamma` of component 1 and of component 2 when the share of component 1 changes. They have no unit.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(margules_ln_gamma_dx);
+my $r = margules_ln_gamma_dx( 1.0, 1.5, 0.4 );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+```
+
+```text
+-1.320000 0.880000
+```
+
+- **Method:** It differentiates the closed equations along the line where share 2 is 1 minus share 1.
+
+- **Single precision:** `margules_ln_gamma_dx_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `margules_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
+- **Call:** `margules_gibbs_excess($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(margules_gibbs_excess);
+printf "%.6f\n", margules_gibbs_excess( 1.0, 1.5, 0.4 );
+```
+
+```text
+0.288000
+```
+
+- **Method:** It evaluates the closed Margules formula for the mixture.
+
+- **Single precision:** `margules_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `margules_stability`
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Margules equation. You need it to find where a mixture splits in two liquids.
+
+- **Call:** `margules_stability($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns a number. One number `D`, with no unit. `D = 1 + x1 * d(ln gamma 1)/d(x1)`. A value below 0 means that the mixture is not stable (it is inside the spinodal).
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(margules_stability);
+printf "%.6f\n", margules_stability( 1.0, 1.5, 0.4 );
+```
+
+```text
+0.472000
+```
+
+- **Method:** It adds 1 to the share of component 1 times the change of `ln gamma 1`.
+
+- **Single precision:** `margules_stability_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `van_laar_ln_gamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `van_laar_ln_gamma($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(van_laar_ln_gamma);
+my $r = van_laar_ln_gamma( 1.0, 1.5, 0.4 );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+```
+
+```text
+0.479290 0.142012
+```
+
+- **Method:** It evaluates the closed Van Laar equations for the two components.
+
+- **Single precision:** `van_laar_ln_gamma_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `van_laar_ln_gamma_dx`
+
+- **In plain words:** Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation. You need it to find where a mixture splits in two liquids.
+
+- **Call:** `van_laar_ln_gamma_dx($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns an array reference with two numbers. Two numbers: the change of `ln gamma` of component 1 and of component 2 when the share of component 1 changes. They have no unit.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(van_laar_ln_gamma_dx);
+my $r = van_laar_ln_gamma_dx( 1.0, 1.5, 0.4 );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+```
+
+```text
+-1.228949 0.819299
+```
+
+- **Method:** It differentiates the closed equations along the line where share 2 is 1 minus share 1.
+
+- **Single precision:** `van_laar_ln_gamma_dx_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `van_laar_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
+- **Call:** `van_laar_gibbs_excess($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(van_laar_gibbs_excess);
+printf "%.6f\n", van_laar_gibbs_excess( 1.0, 1.5, 0.4 );
+```
+
+```text
+0.276923
+```
+
+- **Method:** It evaluates the closed Van Laar formula for the mixture.
+
+- **Single precision:** `van_laar_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `van_laar_stability`
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Van Laar equation. You need it to find where a mixture splits in two liquids.
+
+- **Call:** `van_laar_stability($a12, $a21, $x1)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | The first parameter. | It must be finite. |
+| `a21` | number | none | The second parameter. | It must be finite. |
+| `x1` | number | mole fraction | The mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** It returns a number. One number `D`, with no unit. `D = 1 + x1 * d(ln gamma 1)/d(x1)`. A value below 0 means that the mixture is not stable (it is inside the spinodal).
+
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`InvalidInput`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(van_laar_stability);
+printf "%.6f\n", van_laar_stability( 1.0, 1.5, 0.4 );
+```
+
+```text
+0.508421
+```
+
+- **Method:** It adds 1 to the share of component 1 times the change of `ln gamma 1`.
+
+- **Single precision:** `van_laar_stability_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `bubble_pressure`
+
+- **In plain words:** Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. You need it to design a still or to check a boiling point.
+
+- **Call:** `bubble_pressure($psat, $x, $ln_gamma, $y)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | array ref | one pressure unit (for example Pa) | The saturation pressure of each pure component at the temperature of the model. | At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. |
+| `ln_gamma` | code ref | as the model | A function of yours. | It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component in the liquid. | The same length as `psat`. Each must be finite and at least 0. The sum must be above 0. |
+| `y` | array ref | one amount unit | The place for the vapour fractions. | It must have exactly one entry for each component. |
+
+- **Result:** It returns a number. The bubble pressure, in the unit of `psat`. It also writes the vapour fractions into `y`.
+
+- **Errors:** `psat` is empty or has an entry that is not above 0, or `x` has the wrong length or a bad number, or `y` has the wrong length (`InvalidInput`, checked in this order). Or your function `ln_gamma` returns an error, and the function passes it on. Or the pressure or a fraction is not finite (`NoValue`); this happens with `f32` when the pressure is too big.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(bubble_pressure margules_ln_gamma);
+my $psat = [ 8.0e4, 3.0e4 ];
+my $y    = [ 0, 0 ];
+my $ln_gamma = sub {
+    my ( $x, $out ) = @_;
+    @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) };
+    return;
+};
+my $p = bubble_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, $y );
+printf "%.2f ", $p;
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$y} ), "\n";
+```
+
+```text
+67946.96 0.667862 0.332138
+```
+
+- **Method:** It sums mole fraction times activity coefficient times saturation pressure over the components.
+
+- **Single precision:** `bubble_pressure_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `dew_pressure`
+
+- **In plain words:** Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. You need it when you know the vapour and want the liquid.
+
+- **Call:** `dew_pressure($psat, $y, $ln_gamma, $work, $x)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | array ref | one pressure unit (for example Pa) | The saturation pressure of each pure component at the temperature of the model. | At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. |
+| `ln_gamma` | code ref | as the model | A function of yours. | It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. |
+| `y` | array ref | one amount unit | The amount of each component in the vapour. | The same length as `psat`. Each must be finite and at least 0. The sum must be above 0. |
+| `work` | array ref | count of double entries | Spare memory of the number type. | It must be at least as long as `psat`. |
+| `x` | array ref | one amount unit (for example mol) | The place for the liquid fractions. | It must have exactly one entry for each component. |
+
+- **Result:** It returns a number. The dew pressure, in the unit of `psat`. It also writes the liquid fractions into `x`.
+
+- **Errors:** `psat` is empty or has an entry that is not above 0, or `y` has the wrong length or a bad number, or `work` is too short, or `x` has the wrong length (`InvalidInput`, checked in this order). Or your function `ln_gamma` returns an error. Or the pressure or a fraction is not finite (`NoValue`). Or the search does not settle within `the limit of 200 steps` (200) steps (`NotConverged`).
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(dew_pressure margules_ln_gamma);
+my $psat = [ 8.0e4, 3.0e4 ];
+my $x    = [ 0, 0 ];
+my $ln_gamma = sub {
+    my ( $x, $out ) = @_;
+    @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) };
+    return;
+};
+my $p = dew_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x );
+printf "%.2f ", $p;
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
+```
+
+```text
+40393.98 0.059328 0.940672
+```
+
+- **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
+- **Single precision:** `dew_pressure_f32` takes and gives native float values. Scratch arrays stay double.
+
+## Errors
+
+A call that fails throws an object. Its class is a subclass of `Math::RiceMath::Activity::Error`: `InvalidInput`, `NoValue`, `NotConverged`, `NullPointer`, `Panic`, `UnknownError` or `LibraryNotFound`. The `InvalidInput` class means that an input is wrong. `NoValue` means that the result is not finite. `NotConverged` means that the dew pressure search did not settle. The other classes mean a fault in the C library or in the set-up.
+
+Catch it with `eval`, and test it with `->isa`:
+
+| Accessor | Meaning |
+|---|---|
+| `status` | the number of the C status |
+| `kind` | the number of the error kind |
+| `kind_name` | the name, for example `invalid_input` |
+| `field` | the name of the input that is wrong |
+| `reason` | why it is wrong |
+| `position` | the place of the input in the call |
+| `expected`, `found` | the expected and the found value, when they are numbers |
+| `index` | the index of a wrong array entry |
+| `expected_value`, `found_value` | the expected and the found number |
+
+An accessor that has no value gives `undef`. The object gives its message when you print it. The second program in Quick start shows this.
+
+## Number types
+
+Numbers are Perl numbers. The module passes them to the C library as double numbers. A function with the ending `_f32` rounds its inputs and outputs to native float (single precision). The scratch arrays stay double. The `_f32` names are the names above with `_f32` at the end, for example `margules_ln_gamma_f32`.
+
+## Accuracy
+
+The Rust code was compared with a reference calculation with 60 digits (mpmath) on many test cases, for both float types. The largest error was 168 times `eps * scale` for `f64` and 182 times `eps * scale` for `f32`. `eps` is the size of the last digit of the float type. `scale` is the larger of the reference value and 1 for `ln gamma` and excess energy, and the reference value for pressures. These numbers come from the test cases. They are not a bound for all inputs. The Perl module calls the same Rust code through the C library, so its results have the same bits as the Rust results.
+
+## Release notes
+
+- **Not released:** the Perl module is in this repository and in no package registry. It holds all the functions on this page.
+- **0.1.1:** the Rust crate was released on crates.io on 2026-12-08. The C library of this repository has the same functions.
+
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
+
+## Technical notes
+
+- The module uses FFI::Platypus to call the C library of `capi/` ([c-api.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md)). It has no XS code and no second implementation.
+- The gate runs `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc`, and `prove -I perl/lib -r perl/t`.
+- A `## no critic` comment must name one policy and give a reason: `## no critic (Policy::Name) -- reason`.
+- `perl/t/20-docs.t` runs the examples of this page and compares their output with the page. `perl/t/21-dist.t` builds the dist in a temporary copy.
+- The outputs of the function examples were made with the Go port, which uses the same inputs, because FFI::Platypus was not installed where the page was written. `perl/t/20-docs.t` checks them against the real module.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
