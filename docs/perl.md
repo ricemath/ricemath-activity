@@ -8,6 +8,17 @@ This page is for the Perl module `Math::RiceMath::Activity`. It calls the C libr
 
 ## Install
 
+Install the module from CPAN:
+
+1. Get the C library. Download a prebuilt `libricemath_activity_capi.so` from the releases page: `https://github.com/ricemath/ricemath-activity/releases`. Or install it in a system library path.
+2. If you do not install it in a system path, set `RICEMATH_ACTIVITY_LIB` to the path of `libricemath_activity_capi.so`.
+3. Install the module: `cpanm Math::RiceMath::Activity`
+4. Read the module documentation on MetaCPAN: `https://metacpan.org/pod/Math::RiceMath::Activity`
+
+The module needs FFI::Platypus 2.00 or later. `cpanm` installs it for you.
+
+To build from source, use the steps below.
+
 Build it from a checkout of the repository:
 
 1. Get the code: `git clone https://github.com/ricemath/ricemath-activity.git`
