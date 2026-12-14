@@ -6,4 +6,3 @@ package Activity_Tests is
    procedure Check_Errors (T : in out Test);
    procedure Check_Constants (T : in out Test);
 end Activity_Tests;
-

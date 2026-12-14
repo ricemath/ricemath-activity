@@ -103,4 +103,3 @@ package body Activity_Tests is
          "f64 value result");
    end Check_Constants;
 end Activity_Tests;
-
