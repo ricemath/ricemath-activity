@@ -1,23 +1,146 @@
 //! README examples and documentation acceptance checks through the public API.
 
-// Given the README quick start, when it runs, then Wilson returns finite activity logarithms.
-#[test]
-fn readme_block_1() -> Result<(), ricemath_activity::Error> {
-    use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
-    // Example parameters; replace them with parameters fitted for your mixture.
-    let a = [0.0_f64, -0.3, 0.2, 0.0];
-    let lambda = Interaction::new(2, &a, &[], &[], &[])?;
-    let x = [0.4, 0.6];
-    let mut work = [0.0; WILSON_WORK * 2];
-    let mut ln_gamma = [0.0; 2];
-    wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut ln_gamma)?;
-    assert!(ln_gamma.iter().all(|value| value.is_finite()));
-    Ok::<(), ricemath_activity::Error>(())
+use std::cell::RefCell;
+
+thread_local! {
+    static PRINTED: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-// Given root re-exports, when reading the index, then every function has an output and inputs.
+/// The README examples call `println!`. In this file the macro keeps the text, so a test can compare it.
+macro_rules! println {
+    ($($arg:tt)*) => {{
+        use std::fmt::Write as _;
+        PRINTED.with(|printed| {
+            let mut printed = printed.borrow_mut();
+            let _ = writeln!(printed, $($arg)*);
+        });
+    }};
+}
+
+/// Runs one example and returns the text that it printed.
+fn printed_by(run: fn() -> Result<(), ricemath_activity::Error>) -> String {
+    PRINTED.with(|printed| printed.borrow_mut().clear());
+    assert!(run().is_ok());
+    PRINTED.with(|printed| printed.borrow().clone())
+}
+
+/// The tested source of one README example: the lines between the README markers of its module.
+fn tested_source(id: &str) -> String {
+    let source = include_str!("doc_examples.rs");
+    let start = format!("mod ex_{id} {{\n");
+    let module = source
+        .split_once(start.as_str())
+        .and_then(|(_, rest)| rest.split_once("\n}\n"))
+        .map_or("", |(module, _)| module);
+    let lines: Vec<&str> = module.lines().collect();
+    let begin = lines.iter().position(|line| line.trim() == "// README START");
+    let end = lines.iter().position(|line| line.trim() == "// README END");
+    let (Some(begin), Some(end)) = (begin, end) else {
+        return String::new();
+    };
+    let body = &lines[begin + 1..end];
+    let indent = body
+        .iter()
+        .filter(|line| !line.is_empty())
+        .map(|line| line.len() - line.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    let text = body
+        .iter()
+        .map(|line| line.get(indent..).unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n");
+    match lines.get(begin.wrapping_sub(1)) {
+        Some(line) if line.trim().starts_with("use ricemath_activity::") => {
+            format!("{}\n\n{text}", line.trim())
+        }
+        _ => text,
+    }
+}
+
+/// The `rust` code blocks of the README, each with the text block that follows it.
+fn readme_examples() -> Vec<(String, String)> {
+    let readme = include_str!("../README.md");
+    let mut pairs = Vec::new();
+    let mut rest = readme;
+    while let Some((_, after)) = rest.split_once("\n```rust\n") {
+        let Some((code, after)) = after.split_once("\n```\n") else {
+            break;
+        };
+        let printed = after
+            .strip_prefix("\nIt prints:\n\n```text\n")
+            .and_then(|text| text.split_once("\n```\n"))
+            .map_or("", |(text, _)| text);
+        pairs.push((code.to_string(), format!("{printed}\n")));
+        rest = after;
+    }
+    pairs
+}
+
+type Run = fn() -> Result<(), ricemath_activity::Error>;
+
+fn entry(id: &'static str, run: Run) -> (&'static str, Run) {
+    (id, run)
+}
+
+macro_rules! example_runs {
+    ($($id:ident),* $(,)?) => {
+        [$(entry(stringify!($id), ex_runner::$id)),*]
+    };
+}
+
+mod ex_runner {
+    pub use super::ex_quick_start::run as quick_start;
+    pub use super::ex_quick_start_error::run as quick_start_error;
+    pub use super::ex_wilson_ln_gamma::run as wilson_ln_gamma;
+    pub use super::ex_wilson_gibbs_excess::run as wilson_gibbs_excess;
+    pub use super::ex_nrtl_ln_gamma::run as nrtl_ln_gamma;
+    pub use super::ex_nrtl_gibbs_excess::run as nrtl_gibbs_excess;
+    pub use super::ex_uniquac_ln_gamma::run as uniquac_ln_gamma;
+    pub use super::ex_uniquac_gibbs_excess::run as uniquac_gibbs_excess;
+    pub use super::ex_unifac_work_len::run as unifac_work_len;
+    pub use super::ex_unifac_ln_gamma::run as unifac_ln_gamma;
+    pub use super::ex_unifac_gibbs_excess::run as unifac_gibbs_excess;
+    pub use super::ex_unifac_dortmund_ln_gamma::run as unifac_dortmund_ln_gamma;
+    pub use super::ex_unifac_dortmund_gibbs_excess::run as unifac_dortmund_gibbs_excess;
+    pub use super::ex_regular_ln_gamma::run as regular_ln_gamma;
+    pub use super::ex_regular_gibbs_excess::run as regular_gibbs_excess;
+    pub use super::ex_regular_flory_huggins_ln_gamma::run as regular_flory_huggins_ln_gamma;
+    pub use super::ex_regular_flory_huggins_gibbs_excess::run as regular_flory_huggins_gibbs_excess;
+    pub use super::ex_margules_ln_gamma::run as margules_ln_gamma;
+    pub use super::ex_margules_gibbs_excess::run as margules_gibbs_excess;
+    pub use super::ex_van_laar_ln_gamma::run as van_laar_ln_gamma;
+    pub use super::ex_van_laar_gibbs_excess::run as van_laar_gibbs_excess;
+    pub use super::ex_bubble_pressure::run as bubble_pressure;
+    pub use super::ex_dew_pressure::run as dew_pressure;
+}
+
+// Given the README examples, when the tests run, then each example block is the tested source,
+// and its printed result is the text block after it.
 #[test]
-fn readme_indexes_every_root_function() {
+fn readme_examples_run_and_print_the_text_after_them() {
+    let runs = example_runs![quick_start, quick_start_error, wilson_ln_gamma, wilson_gibbs_excess, nrtl_ln_gamma, nrtl_gibbs_excess, uniquac_ln_gamma, uniquac_gibbs_excess, unifac_work_len, unifac_ln_gamma, unifac_gibbs_excess, unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess, regular_ln_gamma, regular_gibbs_excess, regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess, margules_ln_gamma, margules_gibbs_excess, van_laar_ln_gamma, van_laar_gibbs_excess, bubble_pressure, dew_pressure];
+    let pairs = readme_examples();
+    assert_eq!(pairs.len(), runs.len(), "README example count");
+    let mut actual_text = String::new();
+    let mut faults = Vec::new();
+    for ((id, run), (code, printed)) in runs.iter().zip(&pairs) {
+        let tested = tested_source(id);
+        if tested.is_empty() || &tested != code {
+            faults.push(format!("{id}: the README block is not the tested source"));
+        }
+        let actual = printed_by(*run);
+        actual_text.push_str(&format!("ACTUAL {id} {actual:?}\n"));
+        if &actual != printed {
+            faults.push(format!("{id}: the printed text differs"));
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}\n{actual_text}");
+}
+
+// Given root re-exports, when reading the README, then every function has its own section.
+#[test]
+fn readme_has_a_section_for_every_root_function() {
     let readme = include_str!("../README.md");
     let root = include_str!("../src/lib.rs");
     for export in root.split("pub use ").skip(1) {
@@ -29,62 +152,423 @@ fn readme_indexes_every_root_function() {
         };
         for name in names.split([',', '}']).map(str::trim) {
             if !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
-                let prefix = format!("| `{name}` |");
-                let row = readme.lines().find(|line| line.starts_with(&prefix));
-                assert!(row.is_some(), "missing function: {name}");
-                if let Some(row) = row {
-                    assert_eq!(row.split('|').count(), 6, "index columns: {name}");
-                    assert!(
-                        row.split('|')
-                            .skip(1)
-                            .take(4)
-                            .all(|cell| !cell.trim().is_empty())
-                    );
+                let heading = format!("\n### `{name}`\n");
+                let (_, section) = readme
+                    .split_once(heading.as_str())
+                    .unwrap_or_else(|| panic!("missing section: {name}"));
+                let section = section.split("\n### ").next().unwrap_or("");
+                let section = section.split("\n## ").next().unwrap_or("");
+                for part in [
+                    "- **In plain words:** ",
+                    "- **Call:**",
+                    "- **Inputs:**",
+                    "| Name | Type | Unit | Meaning | Limits |",
+                    "- **Result:** ",
+                    "- **Errors:**",
+                    "- **Example:**",
+                    "It prints:",
+                    "- **Method:** ",
+                ] {
+                    assert!(section.contains(part), "{name}: missing {part}");
                 }
+                assert!(readme.contains(&format!("](#{name})")), "no index link: {name}");
             }
         }
     }
 }
 
-// Given a README landing page, when read in order, then its sections and tested example exist.
+// Given a README landing page, when read in order, then its sections come in the planned order.
 #[test]
-fn readme_sections_and_example_match() {
-    let readme = include_str!("../README.md");
-    let mut remainder = readme;
+fn readme_sections_are_in_order() {
+    let readme = format!("\n{}", include_str!("../README.md"));
+    let mut remainder = readme.as_str();
     for heading in [
-        "# ricemath-activity",
-        "## Install",
-        "## Example",
-        "## What you can calculate",
-        "## Function index",
-        "## Errors and valid inputs",
-        "## Accuracy and validation",
-        "## Other languages",
-        "## Citations and licence",
+        "\n# ricemath-activity\n",
+        "\n**Languages:** ",
+        "\n## Install\n",
+        "\n## Quick start\n",
+        "\n## Functions\n",
+        "\n## Errors\n",
+        "\n## Number types\n",
+        "\n## Accuracy\n",
+        "\n## Sources\n",
+        "\n## Release notes\n",
+        "\n## Help\n",
+        "\n<!-- user-page -->",
     ] {
         let found = remainder.split_once(heading);
-        assert!(
-            found.is_some(),
-            "missing or out-of-order heading: {heading}"
-        );
+        assert!(found.is_some(), "missing or out-of-order heading: {heading:?}");
         if let Some((_, rest)) = found {
             remainder = rest;
         }
     }
-    let source = include_str!("doc_examples.rs");
-    let body = source
-        .split_once("fn readme_block_1() -> Result<(), ricemath_activity::Error> {\n")
-        .and_then(|(_, rest)| rest.split_once("\n}"));
-    assert!(body.is_some());
-    if let Some((body, _)) = body {
-        let example = body
-            .lines()
-            .map(|line| line.strip_prefix("    ").unwrap_or(line))
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(readme.contains(&format!("```rust\n{example}\n```")));
+    assert!(!readme.contains("\n## Other languages"));
+}
+
+mod ex_quick_start {
+    // README START
+    use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
+
+    fn main() -> Result<(), Error> {
+        // Example parameters; replace them with parameters fitted for your mixture.
+        let a = [0.0_f64, -0.3, 0.2, 0.0];
+        let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+        let x = [0.4, 0.6]; // mole amounts
+        let mut work = [0.0; WILSON_WORK * 2];
+        let mut ln_gamma = [0.0; 2];
+        wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut ln_gamma)?; // 350 K
+        println!("ln gamma = {ln_gamma:?}");
+        Ok(())
     }
-    assert_eq!(readme.matches("```rust\n").count(), 1);
+    // README END
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        main()
+    }
+}
+
+mod ex_quick_start_error {
+    // README START
+    use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
+
+    fn main() -> Result<(), Error> {
+        let lambda = Interaction::new(2, &[], &[], &[], &[])?;
+        let mut work = [0.0; WILSON_WORK * 2];
+        let mut ln_gamma = [0.0; 2];
+        // The temperature must be more than 0 K, so this call gives an error.
+        let result = wilson_ln_gamma(&lambda, 0.0, &[0.4, 0.6], &mut work, &mut ln_gamma);
+        match result {
+            Ok(()) => println!("ln gamma = {ln_gamma:?}"),
+            Err(error) => println!("error: {error}"),
+        }
+        Ok(())
+    }
+    // README END
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        main()
+    }
+}
+
+mod ex_wilson_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let mut work = [0.0; WILSON_WORK * 2];
+        let mut out = [0.0; 2];
+        wilson_ln_gamma(&lambda, t, &x, &mut work, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_wilson_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, wilson_gibbs_excess};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let g = wilson_gibbs_excess(&lambda, t, &x)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_nrtl_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, NRTL_WORK, nrtl_ln_gamma};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let tau = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let alpha = [0.0, 0.3, 0.3, 0.0]; // dimensionless, row by row
+        let mut work = [0.0; NRTL_WORK * 2];
+        let mut out = [0.0; 2];
+        nrtl_ln_gamma(&tau, &alpha, t, &x, &mut work, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_nrtl_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, nrtl_gibbs_excess};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let tau = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let alpha = [0.0, 0.3, 0.3, 0.0]; // dimensionless, row by row
+        let g = nrtl_gibbs_excess(&tau, &alpha, t, &x)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_uniquac_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, UNIQUAC_WORK, uniquac_ln_gamma};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let tau = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
+        let mut work = [0.0; UNIQUAC_WORK * 2];
+        let mut out = [0.0; 2];
+        uniquac_ln_gamma(&r, &q, &tau, t, &x, &mut work, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_uniquac_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, uniquac_gibbs_excess};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let tau = Interaction::new(2, &a, &[], &[], &[])?;
+        let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
+        let (r, q) = ([2.1, 0.92], [1.97, 1.4]); // dimensionless
+        let g = uniquac_gibbs_excess(&r, &q, &tau, t, &x)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_unifac_work_len {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{unifac_work_len};
+        // README START
+        let len = unifac_work_len(2, 3); // 2 components, 3 subgroups
+        println!("scratch entries = {len}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_unifac_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Groups, Interaction, unifac_ln_gamma, unifac_work_len};
+        // README START
+        let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
+        let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
+        let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0]; // component-major counts
+        let groups = Groups::new(2, 2, &r, &q, &[0, 0, 1], &nu)?;
+        let psi = Interaction::new(2, &[], &[], &[], &[])?; // ln psi = 0
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut work = [0.0; unifac_work_len(2, 3)];
+        let mut out = [0.0; 2];
+        unifac_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_unifac_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Groups, Interaction, unifac_gibbs_excess, unifac_work_len};
+        // README START
+        let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
+        let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
+        let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0]; // component-major counts
+        let groups = Groups::new(2, 2, &r, &q, &[0, 0, 1], &nu)?;
+        let psi = Interaction::new(2, &[], &[], &[], &[])?; // ln psi = 0
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut work = [0.0; unifac_work_len(2, 3)];
+        let g = unifac_gibbs_excess(&groups, &psi, t, &x, &mut work)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_unifac_dortmund_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len};
+        // README START
+        let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
+        let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
+        let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0]; // component-major counts
+        let groups = Groups::new(2, 2, &r, &q, &[0, 0, 1], &nu)?;
+        let psi = Interaction::new(2, &[], &[], &[], &[])?; // ln psi = 0
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut work = [0.0; unifac_work_len(2, 3)];
+        let mut out = [0.0; 2];
+        unifac_dortmund_ln_gamma(&groups, &psi, t, &x, &mut work, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_unifac_dortmund_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Groups, Interaction, unifac_dortmund_gibbs_excess, unifac_work_len};
+        // README START
+        let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
+        let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
+        let nu = [2.0, 4.0, 0.0, 1.0, 1.0, 1.0]; // component-major counts
+        let groups = Groups::new(2, 2, &r, &q, &[0, 0, 1], &nu)?;
+        let psi = Interaction::new(2, &[], &[], &[], &[])?; // ln psi = 0
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut work = [0.0; unifac_work_len(2, 3)];
+        let g = unifac_dortmund_gibbs_excess(&groups, &psi, t, &x, &mut work)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_regular_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{regular_ln_gamma};
+        // README START
+        let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+        let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut out = [0.0; 2];
+        regular_ln_gamma(&v, &delta, t, &x, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_regular_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{regular_gibbs_excess};
+        // README START
+        let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+        let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let g = regular_gibbs_excess(&v, &delta, t, &x)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_regular_flory_huggins_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{regular_flory_huggins_ln_gamma};
+        // README START
+        let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+        let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let mut out = [0.0; 2];
+        regular_flory_huggins_ln_gamma(&v, &delta, t, &x, &mut out)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_regular_flory_huggins_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{regular_flory_huggins_gibbs_excess};
+        // README START
+        let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+        let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+        let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+        let g = regular_flory_huggins_gibbs_excess(&v, &delta, t, &x)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_margules_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{margules_ln_gamma};
+        // README START
+        let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
+        let out = margules_ln_gamma(a12, a21, x1)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_margules_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{margules_gibbs_excess};
+        // README START
+        let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
+        let g = margules_gibbs_excess(a12, a21, x1)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_van_laar_ln_gamma {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{van_laar_ln_gamma};
+        // README START
+        let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
+        let out = van_laar_ln_gamma(a12, a21, x1)?;
+        println!("ln gamma = {out:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_van_laar_gibbs_excess {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{van_laar_gibbs_excess};
+        // README START
+        let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
+        let g = van_laar_gibbs_excess(a12, a21, x1)?;
+        println!("gE/(R T) = {g}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_bubble_pressure {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+        let t = 350.0; // K
+        let psat = [20.0, 80.0]; // one common pressure unit
+        let mut model_work = [0.0; WILSON_WORK * 2];
+        let activity = |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+        let liquid = [0.25, 0.75]; // mole amounts
+        let mut vapor = [0.0; 2];
+        let p = bubble_pressure(&psat, &liquid, activity, &mut vapor)?;
+        println!("bubble pressure = {p}; vapor fractions = {vapor:?}");
+        // README END
+        Ok(())
+    }
+}
+
+mod ex_dew_pressure {
+    pub fn run() -> Result<(), ricemath_activity::Error> {
+        use ricemath_activity::{Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma};
+        // README START
+        let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
+        let lambda = Interaction::new(2, &a, &[], &[], &[])?;
+        let t = 350.0; // K
+        let psat = [20.0, 80.0]; // one common pressure unit
+        let mut model_work = [0.0; WILSON_WORK * 2];
+        let activity = |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+        let vapor = [0.5, 0.5]; // mole amounts
+        let (mut work, mut liquid) = ([0.0; 2], [0.0; 2]);
+        let p = dew_pressure(&psat, &vapor, activity, &mut work, &mut liquid)?;
+        println!("dew pressure = {p}; liquid fractions = {liquid:?}");
+        // README END
+        Ok(())
+    }
 }
 
 fn quoted_values(line: &str) -> Vec<&str> {
@@ -292,7 +776,9 @@ fn guide_index_covers_readme_tasks() {
     let index = std::fs::read_to_string(root.join("docs/guide/index.md")).unwrap();
     assert!(index.contains("## Which function do I need?"));
     let readme = include_str!("../README.md");
+    let base = "https://github.com/ricemath/ricemath-activity/blob/main/";
     for target in markdown_links(readme)
+        .filter_map(|target| target.strip_prefix(base))
         .filter(|target| target.starts_with("docs/guide/") && *target != "docs/guide/index.md")
     {
         let filename = target.strip_prefix("docs/guide/").unwrap();
@@ -334,6 +820,17 @@ fn readme_and_guide_links_resolve() {
     for page in pages {
         let document = std::fs::read_to_string(&page).unwrap();
         for link in markdown_links(&document) {
+            let base = "https://github.com/ricemath/ricemath-activity/blob/main/";
+            let link = if page.ends_with("README.md") { link.strip_prefix(base).unwrap_or(link) } else { link };
+            if page.ends_with("README.md") && link.contains("://") {
+                assert!(
+                    ["https://docs.rs/", "https://justanyone.com", "https://github.com/ricemath/ricemath-activity/issues"]
+                        .iter()
+                        .any(|allowed| link.starts_with(allowed)),
+                    "external link: {link}"
+                );
+                continue;
+            }
             assert!(!link.contains("://"), "external link: {link}");
             let (target, _) = link.split_once('#').unwrap_or((link, ""));
             let target = if target.is_empty() {
