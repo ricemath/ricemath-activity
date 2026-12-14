@@ -329,10 +329,10 @@ ada_tool gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
 step "Ada: AUnit tests for Float and Long_Float"
 if ! command -v gprbuild >/dev/null 2>&1; then
   echo "SKIPPED: gprbuild"
-elif ! gprls -P ada/tests/tests.gpr >/dev/null 2>&1; then
+elif ! gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1; then
   echo "SKIPPED: AUnit"
 else
-  nice -n 10 gprbuild -p -j2 -P ada/tests/tests.gpr
+  nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
   timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
 fi
 [ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
