@@ -28,7 +28,7 @@ const blocks = () => {
     if (!open) continue;
     const close = lines.findIndex((l, k) => k > i && l.startsWith('```'));
     assert.ok(close > i, `block at line ${i + 1} is closed`);
-    out.push({ lang: open[1], body: lines.slice(i + 1, close).join('\n'), before: lines[i - 2] ?? '', line: i + 1 });
+    out.push({ lang: open[1], body: lines.slice(i + 1, close).join('\n'), before: lines[i - 1] ?? '', line: i + 1 });
     i = close;
   }
   return out;
