@@ -50,6 +50,7 @@ find(
 my $start = getcwd();
 chdir $copy or croak "chdir: $!";
 is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
+is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
 is( system( $make, 'distmeta' ),    0, 'make distmeta works' );
 my $meta = CPAN::Meta->load_file('Math-RiceMath-Activity-v0.1.1/META.json');
 my $data = $meta->as_struct;
