@@ -306,67 +306,24 @@ rm -rf "$tmp"
 ADA_TREE_BEFORE=$(find ada -type f -print | sort)
 export ACTIVITY_ADA_BUILD="$PWD/target/ada"
 mkdir -p "$ACTIVITY_ADA_BUILD"
-ada_tool() {
-  local tool="$1"
-  shift
-  if ! command -v gprbuild >/dev/null 2>&1; then
-    echo "SKIPPED: gprbuild"
-  elif ! command -v "$tool" >/dev/null 2>&1; then
-    echo "SKIPPED: $tool"
-  else
-    nice -n 10 "$tool" "$@"
-  fi
-}
+for tool in gnatcheck gnatformat gnatprove gprbuild gprls; do
+  require_tool "$tool"
+done
 step "Ada: build with warnings as errors"
-ada_tool gprbuild -p -j2 -P ada/ricemath_activity.gpr
+nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
 step "Ada: gnatformat --check"
-ada_tool gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+gnatformat --check ada/src/*.ad? ada/tests/*.ad?
 step "Ada: gnatcheck"
-ada_tool gnatcheck -P ada/ricemath_activity.gpr -rules -from=ada/gnatcheck.rules
+gnatcheck -P ada/ricemath_activity.gpr -rules -from=ada/gnatcheck.rules
 step "Ada: SPARK silver proof, level 2"
-ada_tool gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
+nice -n 10 gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
   --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
-if ! command -v gprbuild >/dev/null 2>&1; then
-  echo "SKIPPED: gprbuild"
-elif ! gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1; then
-  echo "SKIPPED: AUnit"
-else
-  nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
-  timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
-fi
+gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1 ||
+  fail "required Ada library AUnit is not installed"
+nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
+timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
 [ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
-
-step "Ada: gate regression tests"
-node --input-type=module <<'ADA_GATE_TEST'
-import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { spawnSync } from "node:child_process";
-import test from "node:test";
-
-const gate = readFileSync("tools/gate.sh", "utf8");
-const start = gate.search(/^# All Ada products/m);
-const end = gate.indexOf('step "Ada: gate regression tests"', start);
-assert.ok(start >= 0 && end > start);
-const block = gate.slice(start, end);
-
-test("Given no gprbuild, when Ada steps run, then all five skip", () => {
-  const path = mkdtempSync(join(tmpdir(), "activity-ada-gate-"));
-  for (const tool of ["mkdir", "find", "sort"]) {
-    symlinkSync(`/usr/bin/${tool}`, join(path, tool));
-  }
-  const result = spawnSync("/bin/bash", ["-c",
-    `set -eu; step() { :; }; ${block}
-echo 'GATE GREEN'`], {
-    env: { ...process.env, PATH: path }, encoding: "utf8", timeout: 10000,
-  });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "SKIPPED: gprbuild\n".repeat(5) + "GATE GREEN\n");
-});
-
-ADA_GATE_TEST
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
