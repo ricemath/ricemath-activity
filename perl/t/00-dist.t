@@ -4,7 +4,8 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use File::Find;
-use version ();
+use ExtUtils::Manifest qw(maniread);
+use version            ();
 use Test2::V0;
 
 my $in_perl = -d 'perl';
@@ -28,11 +29,9 @@ find(
     $dir,
 );
 
-open my $mh, '<', "$dir/MANIFEST" or croak "MANIFEST: $!";
-my @lines = grep {/\S/xms} <$mh>;
-close $mh or croak "close: $!";
-chomp @lines;
-my %listed = map { $_ => 1 } @lines;
+my %listed = map { $_ => 1 }
+    grep { !m{\A(?:META\.(?:yml|json)|MYMETA\.[^/]+)\z}xms }
+    keys %{ maniread("$dir/MANIFEST") };
 
 my @unlisted = grep { !$listed{$_} } sort keys %on_disk;
 my @missing  = grep { !$on_disk{$_} } sort keys %listed;
