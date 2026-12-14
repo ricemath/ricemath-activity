@@ -275,7 +275,7 @@ test("Given CI workflow, when inspected, then push and pull requests run setup, 
 const setup = readFileSync(join(root, '.github/workflows/gate-setup.sh'), 'utf8');
 
 // Execute setup with inert installers. No network or installed package is needed.
-function setupCommands(content = setup, fetchFails = false) {
+function setupCommands(content = setup, fetchFails = false, extraLock = null) {
   return sandbox((dir) => {
     const bin = join(dir, 'bin');
     mkdirSync(bin);
@@ -287,6 +287,7 @@ function setupCommands(content = setup, fetchFails = false) {
     }
     const locks = spawnSync('git', ['-C', root, 'ls-files', '-z', '--', 'Cargo.lock', '*/Cargo.lock'], { encoding: 'utf8' });
     assert.equal(locks.status, 0, locks.stderr);
+    if (extraLock) locks.stdout += `${extraLock}\0`;
     // Emit the tracked paths as NUL-delimited records.
     writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${locks.stdout.split('\0').filter(Boolean).map((path) => `'${path.replaceAll("'", "'\\''")}'`).join(' ')}\n`);
     chmodSync(join(bin, 'git'), 0o755);
@@ -365,4 +366,10 @@ for (const [name, pattern] of [
   ['@types/node', /@types\/node@[^\s]+/g],
 ]) test(`Given removed ${name}, when setup is checked, then it fails and names the dependency`, () => {
   assert.throws(() => checkSetup(setup.replace(pattern, 'true')), new RegExp(name === 'locked fetch' ? 'Cargo.lock' : name));
+});
+
+test('Given another locked package with spaces, when setup runs, then its manifest is fetched', () => {
+  const result = setupCommands(setup, false, 'examples/locked package/Cargo.lock');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /cargo fetch --locked --manifest-path examples\/locked package\/Cargo.toml/);
 });

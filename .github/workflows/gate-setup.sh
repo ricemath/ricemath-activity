@@ -21,6 +21,6 @@ js_tools="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 npm install --prefix "$js_tools" --no-audit --no-fund \
   eslint@9.39.1 prettier@3.6.2 typescript@5.9.3 typescript-eslint@8.46.2 @types/node@22.15.30
 # Fetch each independent dependency graph, including packages outside the workspace.
-while IFS= read -r -d '' lockfile; do
+git ls-files -z -- Cargo.lock '*/Cargo.lock' | while IFS= read -r -d '' lockfile; do
   cargo fetch --locked --manifest-path "${lockfile%Cargo.lock}Cargo.toml"
-done < <(git ls-files -z -- Cargo.lock '*/Cargo.lock')
+done
