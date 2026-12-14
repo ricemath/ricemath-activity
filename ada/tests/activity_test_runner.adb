@@ -9,7 +9,6 @@ with AUnit.Test_Fixtures;
 with Ricemath_Activity;
 
 procedure Activity_Test_Runner is
-
    use type AUnit.Status;
    use AUnit.Assertions;
    use Ricemath_Activity;
@@ -32,7 +31,6 @@ procedure Activity_Test_Runner is
    end Activity_Tests;
 
    package body Activity_Tests is
-
       --  Given Cargo.toml, when Version is read, then both versions agree.
       procedure Check_Version (T : in out Test) is
          pragma Unreferenced (T);
