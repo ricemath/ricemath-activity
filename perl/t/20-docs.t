@@ -13,6 +13,8 @@ my $lib     = $in_perl ? 'perl/lib' : 'lib';
 my $script  = "$root/perl/examples/example.pl";
 my $marker  = '<!-- expected output of perl/examples/example.pl -->';
 
+plan( skip_all => 'repository checkout required' ) if !-e "$root/.git";
+
 sub slurp {
     my ($path) = @_;
     open my $fh, '<', $path or croak "$path: $!";

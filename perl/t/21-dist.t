@@ -26,6 +26,7 @@ my $make = run_capture( 'make', '--version' ) ? 'make' : undef;
 skip_all('make is not installed') if !$make;
 
 my $in_perl = -d 'perl';
+plan( skip_all => 'repository checkout required' ) if !-e ( $in_perl ? '.git' : '../.git' );
 my $source  = File::Spec->rel2abs( $in_perl ? 'perl' : q{.} );
 my $temp    = tempdir( CLEANUP => 1 );
 my $copy    = "$temp/perl";
@@ -50,7 +51,7 @@ is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
 is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
 is( system( $make, 'dist' ),        0, 'make dist works' );
 my @tarballs = glob '*.tar.gz';
-is( scalar @tarballs, 1, 'make dist wrote one tarball' );
+is( \@tarballs, ['Math-RiceMath-Activity-v0.1.1.tar.gz'], 'make dist wrote the v0.1.1 tarball' );
 chdir $start or croak "chdir: $!";
 
 done_testing;
