@@ -70,7 +70,7 @@ is( [ Math::RiceMath::Activity::FFI::library_names('linux') ],
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[3], 'CheckLib wins over env' );
     $checked = "$temp/missing";
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'core env scan finds library' );
-    $ENV{LD_LIBRARY_PATH} = q{};
+    local $ENV{LD_LIBRARY_PATH}   = q{};
     local $ENV{DYLD_LIBRARY_PATH} = "$temp/env";
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'DYLD path finds library' );
     local $ENV{RICEMATH_ACTIVITY_LIB} = "$temp/missing";

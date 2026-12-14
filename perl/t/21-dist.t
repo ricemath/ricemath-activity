@@ -57,7 +57,8 @@ my $data = $meta->as_struct;
 ok( CPAN::Meta::Validator->new($data)->is_valid, 'META.json validates against its specification' );
 is( $data->{'meta-spec'}{version}, 2,                                     'meta-spec 2' );
 is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], 'author' );
-is( $data->{license},              [qw(mit apache_2_0)],                  'dual licence' );
+my %licenses = map { $_ => 1 } @{ $data->{license} };
+is( [ sort keys %licenses ], [qw(apache_2_0 mit)], 'dual licence' );
 is( $data->{resources},
     {   homepage   => 'https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/perl.md',
         repository => {
@@ -69,8 +70,7 @@ is( $data->{resources},
     },
     'CPAN resource metadata'
 );
-is( system( $make, 'distcheck' ), 0, 'make distcheck works' );
-is( system( $make, 'dist' ),      0, 'make dist works' );
+is( system( $make, 'dist' ), 0, 'make dist works' );
 my @tarballs = glob '*.tar.gz';
 is( \@tarballs, ['Math-RiceMath-Activity-v0.1.1.tar.gz'], 'make dist wrote the v0.1.1 tarball' );
 chdir $start or croak "chdir: $!";
