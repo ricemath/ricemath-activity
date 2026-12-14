@@ -54,6 +54,7 @@ is( [ Math::RiceMath::Activity::FFI::library_names('linux') ],
     local $INC{'FFI/CheckLib.pm'}   = __FILE__;
     my @alien   = ( "$temp/missing", $paths[1] );
     my $checked = $paths[3];
+    sub Alien::RiceMath::dynamic_libs;
     local *Alien::RiceMath::dynamic_libs = sub { return @alien };
     local *FFI::CheckLib::find_lib       = sub { return $checked };
     local @INC                           = ($temp);
@@ -61,16 +62,16 @@ is( [ Math::RiceMath::Activity::FFI::library_names('linux') ],
     local $ENV{LD_LIBRARY_PATH}          = "$temp/env";
     local $ENV{DYLD_LIBRARY_PATH}        = q{};
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[0], 'override wins' );
-    $ENV{RICEMATH_ACTIVITY_LIB} = q{};
+    local $ENV{RICEMATH_ACTIVITY_LIB} = q{};
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[1], 'Alien wins over share' );
     @alien = ("$temp/missing");
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[2], 'share wins over system' );
-    @INC = ();
+    local @INC = ();
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[3], 'CheckLib wins over env' );
     $checked = "$temp/missing";
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'core env scan finds library' );
-    $ENV{LD_LIBRARY_PATH}   = q{};
-    $ENV{DYLD_LIBRARY_PATH} = "$temp/env";
+    $ENV{LD_LIBRARY_PATH} = q{};
+    local $ENV{DYLD_LIBRARY_PATH} = "$temp/env";
     is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'DYLD path finds library' );
     local $ENV{RICEMATH_ACTIVITY_LIB} = "$temp/missing";
     isa_ok(

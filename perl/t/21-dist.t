@@ -12,6 +12,7 @@ use Cwd        qw(getcwd);
 use IPC::Open3 qw(open3);
 use Test2::V0;
 use CPAN::Meta;
+use CPAN::Meta::Validator;
 
 sub run_capture {
     my (@cmd) = @_;
@@ -50,9 +51,9 @@ my $start = getcwd();
 chdir $copy or croak "chdir: $!";
 is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
 is( system( $make, 'distmeta' ),    0, 'make distmeta works' );
-my $meta = CPAN::Meta->load_file('META.json');
-ok( $meta->is_valid, 'META.json validates against its specification' );
+my $meta = CPAN::Meta->load_file('Math-RiceMath-Activity-v0.1.1/META.json');
 my $data = $meta->as_struct;
+ok( CPAN::Meta::Validator->new($data)->is_valid, 'META.json validates against its specification' );
 is( $data->{'meta-spec'}{version}, 2,                                     'meta-spec 2' );
 is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], 'author' );
 is( $data->{license},              [qw(mit apache_2_0)],                  'dual licence' );
