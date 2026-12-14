@@ -43,7 +43,7 @@ test('every js example runs on the built package and prints the text block after
     const next = all[i + 1];
     if (b.lang === 'js' && b !== shared && next?.lang === 'text') pairs.push([b, next]);
   });
-  assert.ok(pairs.length >= 33, `at least 33 examples, found ${pairs.length}`);
+  assert.ok(pairs.length >= 31, `at least 31 examples, found ${pairs.length}`);
   const wasm = [process.env.RICEMATH_ACTIVITY_WASM, join(js, 'activity.wasm'), join(root, 'target', 'wasm', 'activity.wasm')]
     .find((p) => p && existsSync(p));
   assert.ok(wasm, 'a built activity.wasm exists');

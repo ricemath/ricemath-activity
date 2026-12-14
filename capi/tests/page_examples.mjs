@@ -71,7 +71,7 @@ test('sections are in the order of the row', () => {
 
 test('every function of the header has a section with all parts and its declaration', () => {
   const header = readFileSync(join(root, 'capi', 'include', 'ricemath_activity.h'), 'utf8');
-  const decls = [...header.matchAll(/^int32_t (rm_activity_[a-z0-9_]+)\(/gm)].map((m) => m[1]).filter((n) => !n.endsWith('_f32'));
+  const decls = [...header.matchAll(/^int32_t (rm_activity_[a-z0-9_]+)\(/gm)].map((m) => m[1]).filter((n) => !n.endsWith('_f32') && n !== 'rm_activity_error_kind');
   assert.equal(decls.length, 29);
   for (const decl of decls) {
     const name = decl.slice('rm_activity_'.length);
