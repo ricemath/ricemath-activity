@@ -1,6 +1,7 @@
 //! README examples and documentation acceptance checks through the public API.
 
-use std::cell::RefCell;
+use core::cell::RefCell;
+use core::fmt::Write as _;
 
 thread_local! {
     static PRINTED: RefCell<String> = const { RefCell::new(String::new()) };
@@ -9,7 +10,7 @@ thread_local! {
 /// The README examples call `println!`. In this file the macro keeps the text, so a test can compare it.
 macro_rules! println {
     ($($arg:tt)*) => {{
-        use std::fmt::Write as _;
+        use core::fmt::Write as _;
         $crate::PRINTED.with(|printed| {
             let mut printed = printed.borrow_mut();
             let _ = writeln!(printed, $($arg)*);
@@ -98,7 +99,10 @@ fn readme_examples_run_and_print_the_text_after_them() {
         entry("nrtl_gibbs_excess", ex_nrtl_gibbs_excess::run),
         entry("uniquac_ln_gamma", ex_uniquac_ln_gamma::run),
         entry("uniquac_gibbs_excess", ex_uniquac_gibbs_excess::run),
-        entry("unifac_work_len", ex_unifac_work_len::run),
+        entry("unifac_work_len", || {
+            ex_unifac_work_len::run();
+            Ok(())
+        }),
         entry("unifac_ln_gamma", ex_unifac_ln_gamma::run),
         entry("unifac_gibbs_excess", ex_unifac_gibbs_excess::run),
         entry("unifac_dortmund_ln_gamma", ex_unifac_dortmund_ln_gamma::run),
@@ -133,7 +137,7 @@ fn readme_examples_run_and_print_the_text_after_them() {
             faults.push(format!("{id}: the README block is not the tested source"));
         }
         let actual = printed_by(*run);
-        actual_text.push_str(&format!("ACTUAL {id} {actual:?}\n"));
+        let _ = writeln!(actual_text, "ACTUAL {id} {actual:?}");
         if &actual != printed {
             faults.push(format!("{id}: the printed text differs"));
         }
@@ -352,13 +356,12 @@ mod ex_uniquac_gibbs_excess {
 }
 
 mod ex_unifac_work_len {
-    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() {
         use ricemath_activity::unifac_work_len;
         // README START
         let len = unifac_work_len(2, 3); // 2 components, 3 subgroups
         println!("scratch entries = {len}");
         // README END
-        Ok(())
     }
 }
 
