@@ -48,7 +48,7 @@ if ( -f "$root/Cargo.toml" ) {
     close $ch or croak "close: $!";
 }
 
-ok( lives { require Math::RiceMath::Activity }, 'the module loads' );
+ok( lives { require Math::RiceMath::Activity },             'the module loads' );
 ok( version::is_strict($Math::RiceMath::Activity::VERSION), 'VERSION is a strict CPAN version' );
 if ( defined $cargo_version ) {
     ( my $bare = $Math::RiceMath::Activity::VERSION ) =~ s{\Av}{}xms;
