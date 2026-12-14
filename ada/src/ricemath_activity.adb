@@ -7,15 +7,38 @@ is
    with Post => Count_Text'Result'Length <= Natural'Width - 1;
 
    function Decimal (Value : Step_Count) return String is
-      Text : constant String := Value'Image;
+      use type Step_Count;
+      Text      : String (1 .. 10);
+      Remaining : Step_Count := Value;
+      First     : Positive := Text'First;
    begin
-      return Text (Text'First + 1 .. Text'Last);
+      for Index in reverse Text'Range loop
+         Text (Index) :=
+           Character'Val (Character'Pos ('0') + Natural (Remaining mod 10));
+         Remaining := Remaining / 10;
+      end loop;
+      while First < Text'Last and then Text (First) = '0' loop
+         pragma Loop_Invariant (First in Text'Range);
+         First := First + 1;
+      end loop;
+      return Text (First .. Text'Last);
    end Decimal;
 
    function Count_Text (Value : Natural) return String is
-      Text : constant String := Value'Image;
+      Text      : String (1 .. Natural'Width - 1);
+      Remaining : Natural := Value;
+      First     : Positive := Text'First;
    begin
-      return Text (Text'First + 1 .. Text'Last);
+      for Index in reverse Text'Range loop
+         Text (Index) :=
+           Character'Val (Character'Pos ('0') + Remaining mod 10);
+         Remaining := Remaining / 10;
+      end loop;
+      while First < Text'Last and then Text (First) = '0' loop
+         pragma Loop_Invariant (First in Text'Range);
+         First := First + 1;
+      end loop;
+      return Text (First .. Text'Last);
    end Count_Text;
 
    function Message (Fault : Status) return String is
