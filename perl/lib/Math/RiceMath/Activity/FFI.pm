@@ -32,7 +32,7 @@ sub records {
     return;
 }
 
-use Carp           qw(croak);
+use Carp qw(croak);
 use Config;
 use File::Basename qw(dirname);
 use File::Spec;
@@ -52,7 +52,7 @@ sub not_found {
     my ($detail) = @_;
     my @names = library_names();
     Math::RiceMath::Activity::Error::LibraryNotFound->throw( message =>
-            "Library not found: set RICEMATH_ACTIVITY_LIB to the path of $names[0]; $detail; "
+              "Library not found: set RICEMATH_ACTIVITY_LIB to the path of $names[0]; $detail; "
             . 'prebuilt archives: https://github.com/ricemath/ricemath-activity/releases' );
     return;
 }
@@ -79,11 +79,12 @@ sub find_library {
         [ Alien::RiceMath->dynamic_libs ];
     };
     if ( ref $alien eq 'ARRAY' ) {
-        my ($hit) = grep { -f } @{$alien};
+        my ($hit) = grep {-f} @{$alien};
         return $hit if $hit;
     }
-    my $found = first_file(
-        map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Activity) ) } @INC );
+    my $found
+        = first_file( map { File::Spec->catdir( $_, qw(auto share dist Math-RiceMath-Activity) ) }
+            @INC );
     return $found if $found;
     my $checked = eval {
         require FFI::CheckLib;
@@ -96,8 +97,11 @@ sub find_library {
     push @search, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
     $found = first_file(@search);
     return $found if $found;
-    $found = first_file( File::Spec->rel2abs(
-        File::Spec->catdir( dirname(__FILE__), qw(.. .. .. .. .. target release) ) ) );
+    $found = first_file(
+        File::Spec->rel2abs(
+            File::Spec->catdir( dirname(__FILE__), qw(.. .. .. .. .. target release) )
+        )
+    );
     return $found if $found;
     return not_found('no library in the search path');
 }
