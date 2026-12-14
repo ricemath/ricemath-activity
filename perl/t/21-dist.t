@@ -17,18 +17,19 @@ use CPAN::Meta::Validator;
 sub run_capture {
     my (@cmd) = @_;
     my $out;
-    my $pid = eval { open3( '<&STDIN', $out, undef, @cmd ) } or return q{};
+    my $pid = eval { open3( undef, $out, undef, @cmd ) } or return q{};
     local $/ = undef;
     my $text = <$out>;
     waitpid $pid, 0;
     return $text // q{};
 }
 
+my $in_perl = -d 'perl';
+plan( skip_all => 'repository checkout required' ) if !-e ( $in_perl ? '.git' : '../.git' );
+
 my $make = run_capture( 'make', '--version' ) ? 'make' : undef;
 skip_all('make is not installed') if !$make;
 
-my $in_perl = -d 'perl';
-plan( skip_all => 'repository checkout required' ) if !-e ( $in_perl ? '.git' : '../.git' );
 my $source = File::Spec->rel2abs( $in_perl ? 'perl' : q{.} );
 my $temp   = tempdir( CLEANUP => 1 );
 my $copy   = "$temp/perl";
