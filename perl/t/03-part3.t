@@ -2,9 +2,17 @@ package main;
 use strict;
 use warnings;
 use Carp         qw(croak);
+use FindBin      qw($Bin);
 use Scalar::Util qw(refaddr);
 use Test2::V0;
 use Math::RiceMath::Activity;
+
+sub require_replay {
+    plan( skip_all => 'repository replay data required' )
+        if !$ENV{RICEMATH_ACTIVITY_RESULTS} && !-e "$Bin/../../.git";
+    return;
+}
+require_replay();
 
 my @names = qw(wilson_ln_gamma wilson_gibbs_excess uniquac_ln_gamma
     uniquac_gibbs_excess unifac_ln_gamma unifac_gibbs_excess
