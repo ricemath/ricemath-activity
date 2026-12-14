@@ -40,7 +40,7 @@ SKIP: {
     skip 'no native ricemath library is installed', 3 if !defined $found;
     my $gamma = margules_ln_gamma( 1.0, 1.5, 0.4 );
     is( scalar @{$gamma}, 2, 'margules_ln_gamma returns two values' );
-    ok( margules_gibbs_excess( 1.0, 1.5, 0.4 ) > 0, 'margules_gibbs_excess is positive' );
+    ok( margules_gibbs_excess( 1.0, 1.5, 0.4 ) > 0,  'margules_gibbs_excess is positive' );
     ok( defined margules_stability( 1.0, 1.5, 0.4 ), 'margules_stability returns a value' );
 }
 diag('no native ricemath library found; live FFI calls skipped') if !defined $found;
