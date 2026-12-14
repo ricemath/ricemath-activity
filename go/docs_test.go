@@ -104,7 +104,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	}
 }
 
-var docsHeadings = []string{"# activity", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes"}
+var docsHeadings = []string{"# activity, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes"}
 
 // Given go/README.md, its sections must occur in the planned order.
 func TestDocsReadmeSections(t *testing.T) {

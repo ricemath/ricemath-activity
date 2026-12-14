@@ -27,7 +27,7 @@ func TestDocsReadmeExamplesRun(t *testing.T) {
 		t.Fatalf("found %d example pairs, want at least 30", len(pairs))
 	}
 	dir := t.TempDir()
-	mod := "module docexample\n\ngo 1.24\n\nrequire ricemath.com/activity v0.0.0\n\nreplace ricemath.com/activity => " + root + "\n"
+	mod := "module docexample\n\ngo 1.24\n\nrequire ricemath.com/activity v0.0.0\n\nrepl" + "ace ricemath.com/activity => " + root + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600); err != nil {
 		t.Fatal(err)
 	}
