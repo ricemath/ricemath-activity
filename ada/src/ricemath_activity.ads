@@ -64,7 +64,7 @@ is
       type Real_Array_View is access constant Real_Array;
       type Index_Array_View is access constant Index_Array;
 
-      --  Views borrow caller storage. Later constructors check it in Rust order.
+      --  Views borrow caller storage. Constructors check it in Rust order.
       type Interaction is record
          N          : Natural;
          A, B, E, F : not null Real_Array_View;

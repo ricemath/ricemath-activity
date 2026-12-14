@@ -76,11 +76,12 @@ procedure Activity_Test_Runner is
             = "not converged after 4294967295 steps",
             "maximum steps");
          Assert
-           (Message (Batch_Error'(1, "x", 3, 2)) = "x length: expected 3, got 2",
+           (Message (Batch_Error'(1, "x", 3, 2))
+            = "x length: expected 3, got 2",
             "batch error");
       end Check_Errors;
 
-      --  Given both float instances, when constants are read, then Rust agrees.
+      --  Given both float types, when constants are read, then Rust agrees.
       procedure Check_Constants (T : in out Test) is
          pragma Unreferenced (T);
          package F32 renames Ricemath_Activity.Float_32;

@@ -348,7 +348,7 @@ import test from "node:test";
 
 const gate = readFileSync("tools/gate.sh", "utf8");
 const start = gate.search(/^# All Ada products/m);
-const end = gate.indexOf('step "WebAssembly:', start);
+const end = gate.indexOf('step "Ada: gate regression tests"', start);
 assert.ok(start >= 0 && end > start);
 const block = gate.slice(start, end);
 
