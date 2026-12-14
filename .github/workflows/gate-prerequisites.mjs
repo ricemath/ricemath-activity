@@ -287,7 +287,6 @@ function setupCommands(content = setup, fetchFails = false) {
     }
     const locks = spawnSync('git', ['-C', root, 'ls-files', '-z', '--', 'Cargo.lock', '*/Cargo.lock'], { encoding: 'utf8' });
     assert.equal(locks.status, 0, locks.stderr);
-    writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s' '${locks.stdout}'\n`);
     // Shell source cannot contain NUL bytes. Emit the tracked paths with printf instead.
     writeFileSync(join(bin, 'git'), `#!/bin/bash\nprintf '%s\\0' ${locks.stdout.split('\0').filter(Boolean).map((path) => `'${path.replaceAll("'", "'\\''")}'`).join(' ')}\n`);
     chmodSync(join(bin, 'git'), 0o755);
