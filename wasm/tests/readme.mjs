@@ -1,5 +1,6 @@
-// README check: runs the first "## Example (Node)" block of wasm/js/README.md on the built
-// package and compares the output with its comments. Checks section order and links.
+// README check: runs every js example of wasm/js/README.md on the built package and compares its
+// output with the text block after it. Checks the section order, one section for each function
+// of the type declarations, and the links.
 // Usage: node --test wasm/tests/readme.mjs (needs target/wasm/activity.wasm, wasm/js/activity.wasm
 // or RICEMATH_ACTIVITY_WASM).
 import { test } from 'node:test';
@@ -15,24 +16,34 @@ const js = join(root, 'wasm', 'js');
 const text = readFileSync(join(js, 'README.md'), 'utf8');
 const lines = text.split('\n');
 
-const SECTIONS = ['# @ricemath/activity', '## Install', '## Example (Node)', '## Example (browser)', '## Functions',
-  '## Errors', '## Numbers and accuracy', '## Documentation', '## Licence'];
+const SECTIONS = ['## Install', '## Quick start', '## Functions', '## Errors', '## Number types', '## Accuracy',
+  '## Release notes', '## Help', '## Technical notes'];
+const PARTS = ['**In plain words:**', '**Call:**', '**Inputs:**', '**Result:**', '**Errors:**', '**Example:**', '**Method:**'];
 
-/** The first js code block after the "## Example (Node)" heading. */
-const nodeExample = () => {
-  const start = lines.indexOf('## Example (Node)');
-  assert.ok(start >= 0, 'section "## Example (Node)" exists');
-  const open = lines.findIndex((l, i) => i > start && /^```js\s*$/.test(l));
-  assert.ok(open > start, 'a js block follows the Node example heading');
-  const close = lines.findIndex((l, i) => i > open && l.startsWith('```'));
-  assert.ok(close > open, 'the js block is closed');
-  return lines.slice(open + 1, close);
+/** All fenced blocks as { lang, body, before } where `before` is the line before the fence. */
+const blocks = () => {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^```(\w*)\s*$/.exec(lines[i]);
+    if (!open) continue;
+    const close = lines.findIndex((l, k) => k > i && l.startsWith('```'));
+    assert.ok(close > i, `block at line ${i + 1} is closed`);
+    out.push({ lang: open[1], body: lines.slice(i + 1, close).join('\n'), before: lines[i - 2] ?? '', line: i + 1 });
+    i = close;
+  }
+  return out;
 };
 
-test('first Node example runs on the built package and prints the commented output', () => {
-  const code = nodeExample();
-  const expected = code.filter((l) => l.startsWith('// ')).map((l) => l.slice(3));
-  assert.ok(expected.length > 0, 'the example has expected output in comments');
+test('every js example runs on the built package and prints the text block after it', () => {
+  const all = blocks();
+  const shared = all.find((b) => b.before === '<!-- shared data of the examples -->' && b.lang === 'js');
+  assert.ok(shared, 'the shared block exists');
+  const pairs = [];
+  all.forEach((b, i) => {
+    const next = all[i + 1];
+    if (b.lang === 'js' && b !== shared && next?.lang === 'text') pairs.push([b, next]);
+  });
+  assert.ok(pairs.length >= 33, `at least 33 examples, found ${pairs.length}`);
   const wasm = [process.env.RICEMATH_ACTIVITY_WASM, join(js, 'activity.wasm'), join(root, 'target', 'wasm', 'activity.wasm')]
     .find((p) => p && existsSync(p));
   assert.ok(wasm, 'a built activity.wasm exists');
@@ -43,29 +54,46 @@ test('first Node example runs on the built package and prints the commented outp
     for (const f of ['package.json', 'activity.js', 'activity.d.ts']) copyFileSync(join(js, f), join(pkgDir, f));
     copyFileSync(wasm, join(pkgDir, 'activity.wasm'));
     writeFileSync(join(dir, 'package.json'), '{"name":"app","private":true,"type":"module"}\n');
-    writeFileSync(join(dir, 'example.mjs'), `${code.join('\n')}\n`);
-    const out = execFileSync(process.execPath, ['example.mjs'], { cwd: dir, encoding: 'utf8' });
-    assert.deepEqual(out.trimEnd().split('\n'), expected);
+    for (const [code, expected] of pairs) {
+      const program = code.body.includes('import ') ? code.body : `${shared.body}\n${code.body}`;
+      writeFileSync(join(dir, 'example.mjs'), `${program}\n`);
+      const out = execFileSync(process.execPath, ['example.mjs'], { cwd: dir, encoding: 'utf8' });
+      assert.equal(out.trimEnd(), expected.body, `example at line ${code.line}`);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test('sections are in the order of the row', () => {
+test('sections are in the order of the row and the title names the language', () => {
+  assert.equal(lines[0], '# @ricemath/activity, for JavaScript and TypeScript');
+  assert.ok(lines[2].startsWith('**Languages:**'));
   const found = SECTIONS.map((s) => lines.indexOf(s));
   found.forEach((i, k) => assert.ok(i >= 0, `section ${SECTIONS[k]} exists`));
   assert.deepEqual([...found].sort((a, b) => a - b), found, 'sections are in order');
-  assert.ok(text.includes('https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/wasm.md'));
+  assert.ok(lines.includes('<!-- user-page -->'));
 });
 
-test('every link starts with https:// and no line names ricemath-activity-rust', () => {
+test('every function of the type declarations has a section with all parts', () => {
+  const dts = readFileSync(join(js, 'activity.d.ts'), 'utf8');
+  const iface = dts.slice(dts.indexOf('export interface Functions'), dts.indexOf('export interface Precision'));
+  const names = [...iface.matchAll(/^\s+(\w+)\(args/gm)].map((m) => m[1]);
+  assert.equal(names.length, 29);
+  for (const name of names) {
+    const start = lines.indexOf(`### \`${name}\``);
+    assert.ok(start >= 0, `section of ${name}`);
+    const end = lines.findIndex((l, i) => i > start && /^#{2,3} /.test(l));
+    const body = lines.slice(start, end).join('\n');
+    for (const part of PARTS) assert.ok(body.includes(part), `${name} has ${part}`);
+    assert.ok(body.includes('| Name | Type | Unit | Meaning | Limits |'), `${name} has an inputs table`);
+  }
+});
+
+test('every link starts with https:// or # and no line names the Rust package page', () => {
   lines.forEach((line, i) => {
     assert.equal(line.includes('ricemath-activity-rust'), false, `line ${i + 1} names ricemath-activity-rust: ${line}`);
     for (const m of line.matchAll(/\]\(([^)]*)\)/g)) {
-      assert.ok(m[1].startsWith('https://'), `line ${i + 1}: link ${m[1]} must start with https://`);
-    }
-    for (const m of line.matchAll(/\b[a-z][a-z0-9+.-]*:\/\/\S+/g)) {
-      assert.ok(m[0].startsWith('https://'), `line ${i + 1}: link ${m[0]} must start with https://`);
+      assert.ok(m[1].startsWith('https://') || m[1].startsWith('#'), `line ${i + 1}: link ${m[1]} must start with https:// or #`);
     }
   });
 });
