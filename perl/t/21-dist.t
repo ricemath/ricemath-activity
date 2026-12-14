@@ -11,6 +11,7 @@ use File::Temp qw(tempdir);
 use Cwd        qw(getcwd);
 use IPC::Open3 qw(open3);
 use Test2::V0;
+use CPAN::Meta;
 
 sub run_capture {
     my (@cmd) = @_;
@@ -48,8 +49,26 @@ find(
 my $start = getcwd();
 chdir $copy or croak "chdir: $!";
 is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
-is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
-is( system( $make, 'dist' ),        0, 'make dist works' );
+is( system( $make, 'distmeta' ),    0, 'make distmeta works' );
+my $meta = CPAN::Meta->load_file('META.json');
+ok( $meta->is_valid, 'META.json validates against its specification' );
+my $data = $meta->as_struct;
+is( $data->{'meta-spec'}{version}, 2,                                     'meta-spec 2' );
+is( $data->{author},               ['Kevin J. Rice <info@ricemath.com>'], 'author' );
+is( $data->{license},              [qw(mit apache_2_0)],                  'dual licence' );
+is( $data->{resources},
+    {   homepage   => 'https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/perl.md',
+        repository => {
+            type => 'git',
+            url  => 'https://github.com/ricemath/ricemath-activity.git',
+            web  => 'https://github.com/ricemath/ricemath-activity'
+        },
+        bugtracker => { web => 'https://github.com/ricemath/ricemath-activity/issues' },
+    },
+    'CPAN resource metadata'
+);
+is( system( $make, 'distcheck' ), 0, 'make distcheck works' );
+is( system( $make, 'dist' ),      0, 'make dist works' );
 my @tarballs = glob '*.tar.gz';
 is( \@tarballs, ['Math-RiceMath-Activity-v0.1.1.tar.gz'], 'make dist wrote the v0.1.1 tarball' );
 chdir $start or croak "chdir: $!";

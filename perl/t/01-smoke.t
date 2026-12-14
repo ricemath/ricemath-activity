@@ -3,6 +3,10 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use Carp       qw(croak);
+use File::Path qw(make_path);
+use File::Spec;
+use File::Temp               qw(tempdir);
 use version                  ();
 use Math::RiceMath::Activity qw(margules_ln_gamma margules_gibbs_excess margules_stability);
 use Math::RiceMath::Activity::FFI;
@@ -31,6 +35,48 @@ is( [ Math::RiceMath::Activity::FFI::library_names('linux') ],
         "$error",
         qr{https://github[.]com/ricemath/ricemath-activity/releases}xms,
         'message names the releases URL'
+    );
+}
+
+# Given several installed libraries, when searched, then each earlier route wins.
+{
+    my $temp = tempdir( CLEANUP => 1 );
+    my @paths;
+    for my $dir ( 'override', 'alien', 'auto/share/dist/Math-RiceMath-Activity', 'system', 'env' ) {
+        make_path("$temp/$dir");
+        my $path = File::Spec->catfile( $temp, $dir,
+            ( Math::RiceMath::Activity::FFI::library_names() )[0] );
+        open my $fh, '>', $path or croak "create library placeholder: $!";
+        close $fh or croak "close library placeholder: $!";
+        push @paths, $path;
+    }
+    local $INC{'Alien/RiceMath.pm'} = __FILE__;
+    local $INC{'FFI/CheckLib.pm'}   = __FILE__;
+    my @alien   = ( "$temp/missing", $paths[1] );
+    my $checked = $paths[3];
+    local *Alien::RiceMath::dynamic_libs = sub { return @alien };
+    local *FFI::CheckLib::find_lib       = sub { return $checked };
+    local @INC                           = ($temp);
+    local $ENV{RICEMATH_ACTIVITY_LIB}    = $paths[0];
+    local $ENV{LD_LIBRARY_PATH}          = "$temp/env";
+    local $ENV{DYLD_LIBRARY_PATH}        = q{};
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[0], 'override wins' );
+    $ENV{RICEMATH_ACTIVITY_LIB} = q{};
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[1], 'Alien wins over share' );
+    @alien = ("$temp/missing");
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[2], 'share wins over system' );
+    @INC = ();
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[3], 'CheckLib wins over env' );
+    $checked = "$temp/missing";
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'core env scan finds library' );
+    $ENV{LD_LIBRARY_PATH}   = q{};
+    $ENV{DYLD_LIBRARY_PATH} = "$temp/env";
+    is( Math::RiceMath::Activity::FFI::find_library(), $paths[4], 'DYLD path finds library' );
+    local $ENV{RICEMATH_ACTIVITY_LIB} = "$temp/missing";
+    isa_ok(
+        dies { Math::RiceMath::Activity::FFI::find_library() },
+        ['Math::RiceMath::Activity::Error::LibraryNotFound'],
+        'override never falls through'
     );
 }
 
