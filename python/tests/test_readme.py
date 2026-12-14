@@ -11,7 +11,9 @@ import pytest
 
 PYTHON = Path(__file__).resolve().parents[1]
 README = (PYTHON / "README.md").read_text(encoding="utf-8")
-BLOCK = re.compile(r"```python\n(.*?)```\n(?:\s*Output:\s*```text\n(.*?)```)?", re.DOTALL)
+BLOCK = re.compile(
+    r"```python\n(.*?)```\n(?:\s*Output:\s*```text\n(.*?)```)?", re.DOTALL
+)
 SECTIONS = [
     "Install",
     "Quick start",
@@ -23,7 +25,9 @@ SECTIONS = [
     "Help",
 ]
 FORM = ["In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"]
-EXAMPLES = [pytest.param(c, o, id=str(n)) for n, (c, o) in enumerate(BLOCK.findall(README))]
+EXAMPLES = [
+    pytest.param(c, o, id=str(n)) for n, (c, o) in enumerate(BLOCK.findall(README))
+]
 
 
 async def run(code: str) -> str:
@@ -70,10 +74,16 @@ def test_readme_sections_are_in_order() -> None:
 def test_each_public_function_has_a_full_section() -> None:
     """Given the type stubs, when compared with the README, then each function has its section."""
     stub = (PYTHON / "pyrmathactivity" / "__init__.pyi").read_text(encoding="utf-8")
-    names = [n for n in re.findall(r"^def (\w+)", stub, re.MULTILINE) if not n.endswith("_f32")]
+    names = [
+        n
+        for n in re.findall(r"^def (\w+)", stub, re.MULTILINE)
+        if not n.endswith("_f32")
+    ]
     assert len(names) > 20
     for name in names:
-        match = re.search(rf"^### `{name}`\n(.*?)(?=^### |^## )", README, re.MULTILINE | re.DOTALL)
+        match = re.search(
+            rf"^### `{name}`\n(.*?)(?=^### |^## )", README, re.MULTILINE | re.DOTALL
+        )
         assert match, name
         body = match.group(1)
         positions = [body.find(f"- **{label}:**") for label in FORM]
@@ -84,7 +94,9 @@ def test_each_public_function_has_a_full_section() -> None:
 
 def test_readme_links_are_absolute_and_text_is_for_users() -> None:
     """Given the README, when read, then each link is https or in-page and no work text occurs."""
-    links = re.findall(r"\]\(([^)]*)\)|^\[[^\]]+\]:\s*(\S+)|<([a-z]+:[^>]*)>", README, re.MULTILINE)
+    links = re.findall(
+        r"\]\(([^)]*)\)|^\[[^\]]+\]:\s*(\S+)|<([a-z]+:[^>]*)>", README, re.MULTILINE
+    )
     assert links
     for groups in links:
         assert "".join(groups).startswith(("https://", "#")), groups
@@ -101,8 +113,15 @@ def test_pyproject_names_the_readme_and_urls() -> None:
     project = tomllib.loads(text)["project"]
     assert project["readme"] == "README.md"
     assert len(project["description"]) <= 120
-    assert {"Homepage", "Documentation", "Repository", "Issues", "Changelog"} <= set(project["urls"])
+    assert {"Homepage", "Documentation", "Repository", "Issues", "Changelog"} <= set(
+        project["urls"]
+    )
     assert project["keywords"]
-    assert any(c.startswith("Programming Language :: Python :: 3.") for c in project["classifiers"])
+    assert any(
+        c.startswith("Programming Language :: Python :: 3.")
+        for c in project["classifiers"]
+    )
     assert not any(c.startswith("License ::") for c in project["classifiers"])
-    assert project["urls"]["Repository"] == "https://github.com/ricemath/ricemath-activity"
+    assert (
+        project["urls"]["Repository"] == "https://github.com/ricemath/ricemath-activity"
+    )
