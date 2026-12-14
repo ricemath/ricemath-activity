@@ -10,7 +10,7 @@ thread_local! {
 macro_rules! println {
     ($($arg:tt)*) => {{
         use std::fmt::Write as _;
-        PRINTED.with(|printed| {
+        $crate::PRINTED.with(|printed| {
             let mut printed = printed.borrow_mut();
             let _ = writeln!(printed, $($arg)*);
         });
@@ -83,43 +83,11 @@ fn entry(id: &'static str, run: Run) -> (&'static str, Run) {
     (id, run)
 }
 
-macro_rules! example_runs {
-    ($($id:ident),* $(,)?) => {
-        [$(entry(stringify!($id), ex_runner::$id)),*]
-    };
-}
-
-mod ex_runner {
-    pub use super::ex_quick_start::run as quick_start;
-    pub use super::ex_quick_start_error::run as quick_start_error;
-    pub use super::ex_wilson_ln_gamma::run as wilson_ln_gamma;
-    pub use super::ex_wilson_gibbs_excess::run as wilson_gibbs_excess;
-    pub use super::ex_nrtl_ln_gamma::run as nrtl_ln_gamma;
-    pub use super::ex_nrtl_gibbs_excess::run as nrtl_gibbs_excess;
-    pub use super::ex_uniquac_ln_gamma::run as uniquac_ln_gamma;
-    pub use super::ex_uniquac_gibbs_excess::run as uniquac_gibbs_excess;
-    pub use super::ex_unifac_work_len::run as unifac_work_len;
-    pub use super::ex_unifac_ln_gamma::run as unifac_ln_gamma;
-    pub use super::ex_unifac_gibbs_excess::run as unifac_gibbs_excess;
-    pub use super::ex_unifac_dortmund_ln_gamma::run as unifac_dortmund_ln_gamma;
-    pub use super::ex_unifac_dortmund_gibbs_excess::run as unifac_dortmund_gibbs_excess;
-    pub use super::ex_regular_ln_gamma::run as regular_ln_gamma;
-    pub use super::ex_regular_gibbs_excess::run as regular_gibbs_excess;
-    pub use super::ex_regular_flory_huggins_ln_gamma::run as regular_flory_huggins_ln_gamma;
-    pub use super::ex_regular_flory_huggins_gibbs_excess::run as regular_flory_huggins_gibbs_excess;
-    pub use super::ex_margules_ln_gamma::run as margules_ln_gamma;
-    pub use super::ex_margules_gibbs_excess::run as margules_gibbs_excess;
-    pub use super::ex_van_laar_ln_gamma::run as van_laar_ln_gamma;
-    pub use super::ex_van_laar_gibbs_excess::run as van_laar_gibbs_excess;
-    pub use super::ex_bubble_pressure::run as bubble_pressure;
-    pub use super::ex_dew_pressure::run as dew_pressure;
-}
-
 // Given the README examples, when the tests run, then each example block is the tested source,
 // and its printed result is the text block after it.
 #[test]
 fn readme_examples_run_and_print_the_text_after_them() {
-    let runs = example_runs![quick_start, quick_start_error, wilson_ln_gamma, wilson_gibbs_excess, nrtl_ln_gamma, nrtl_gibbs_excess, uniquac_ln_gamma, uniquac_gibbs_excess, unifac_work_len, unifac_ln_gamma, unifac_gibbs_excess, unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess, regular_ln_gamma, regular_gibbs_excess, regular_flory_huggins_ln_gamma, regular_flory_huggins_gibbs_excess, margules_ln_gamma, margules_gibbs_excess, van_laar_ln_gamma, van_laar_gibbs_excess, bubble_pressure, dew_pressure];
+    let runs = [entry("quick_start", ex_quick_start::run), entry("quick_start_error", ex_quick_start_error::run), entry("wilson_ln_gamma", ex_wilson_ln_gamma::run), entry("wilson_gibbs_excess", ex_wilson_gibbs_excess::run), entry("nrtl_ln_gamma", ex_nrtl_ln_gamma::run), entry("nrtl_gibbs_excess", ex_nrtl_gibbs_excess::run), entry("uniquac_ln_gamma", ex_uniquac_ln_gamma::run), entry("uniquac_gibbs_excess", ex_uniquac_gibbs_excess::run), entry("unifac_work_len", ex_unifac_work_len::run), entry("unifac_ln_gamma", ex_unifac_ln_gamma::run), entry("unifac_gibbs_excess", ex_unifac_gibbs_excess::run), entry("unifac_dortmund_ln_gamma", ex_unifac_dortmund_ln_gamma::run), entry("unifac_dortmund_gibbs_excess", ex_unifac_dortmund_gibbs_excess::run), entry("regular_ln_gamma", ex_regular_ln_gamma::run), entry("regular_gibbs_excess", ex_regular_gibbs_excess::run), entry("regular_flory_huggins_ln_gamma", ex_regular_flory_huggins_ln_gamma::run), entry("regular_flory_huggins_gibbs_excess", ex_regular_flory_huggins_gibbs_excess::run), entry("margules_ln_gamma", ex_margules_ln_gamma::run), entry("margules_gibbs_excess", ex_margules_gibbs_excess::run), entry("van_laar_ln_gamma", ex_van_laar_ln_gamma::run), entry("van_laar_gibbs_excess", ex_van_laar_gibbs_excess::run), entry("bubble_pressure", ex_bubble_pressure::run), entry("dew_pressure", ex_dew_pressure::run)];
     let pairs = readme_examples();
     assert_eq!(pairs.len(), runs.len(), "README example count");
     let mut actual_text = String::new();
@@ -221,7 +189,7 @@ mod ex_quick_start {
         Ok(())
     }
     // README END
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), Error> {
         main()
     }
 }
@@ -243,13 +211,13 @@ mod ex_quick_start_error {
         Ok(())
     }
     // README END
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), Error> {
         main()
     }
 }
 
 mod ex_wilson_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -265,7 +233,7 @@ mod ex_wilson_ln_gamma {
 }
 
 mod ex_wilson_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, wilson_gibbs_excess};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -279,7 +247,7 @@ mod ex_wilson_gibbs_excess {
 }
 
 mod ex_nrtl_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, NRTL_WORK, nrtl_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -296,7 +264,7 @@ mod ex_nrtl_ln_gamma {
 }
 
 mod ex_nrtl_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, nrtl_gibbs_excess};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -311,7 +279,7 @@ mod ex_nrtl_gibbs_excess {
 }
 
 mod ex_uniquac_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, UNIQUAC_WORK, uniquac_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -328,7 +296,7 @@ mod ex_uniquac_ln_gamma {
 }
 
 mod ex_uniquac_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, uniquac_gibbs_excess};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -343,7 +311,7 @@ mod ex_uniquac_gibbs_excess {
 }
 
 mod ex_unifac_work_len {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{unifac_work_len};
         // README START
         let len = unifac_work_len(2, 3); // 2 components, 3 subgroups
@@ -354,7 +322,7 @@ mod ex_unifac_work_len {
 }
 
 mod ex_unifac_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Groups, Interaction, unifac_ln_gamma, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
@@ -373,7 +341,7 @@ mod ex_unifac_ln_gamma {
 }
 
 mod ex_unifac_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Groups, Interaction, unifac_gibbs_excess, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
@@ -391,7 +359,7 @@ mod ex_unifac_gibbs_excess {
 }
 
 mod ex_unifac_dortmund_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
@@ -410,7 +378,7 @@ mod ex_unifac_dortmund_ln_gamma {
 }
 
 mod ex_unifac_dortmund_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Groups, Interaction, unifac_dortmund_gibbs_excess, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
@@ -428,7 +396,7 @@ mod ex_unifac_dortmund_gibbs_excess {
 }
 
 mod ex_regular_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{regular_ln_gamma};
         // README START
         let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
@@ -443,7 +411,7 @@ mod ex_regular_ln_gamma {
 }
 
 mod ex_regular_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{regular_gibbs_excess};
         // README START
         let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
@@ -457,7 +425,7 @@ mod ex_regular_gibbs_excess {
 }
 
 mod ex_regular_flory_huggins_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{regular_flory_huggins_ln_gamma};
         // README START
         let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
@@ -472,7 +440,7 @@ mod ex_regular_flory_huggins_ln_gamma {
 }
 
 mod ex_regular_flory_huggins_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{regular_flory_huggins_gibbs_excess};
         // README START
         let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
@@ -486,7 +454,7 @@ mod ex_regular_flory_huggins_gibbs_excess {
 }
 
 mod ex_margules_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{margules_ln_gamma};
         // README START
         let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
@@ -498,7 +466,7 @@ mod ex_margules_ln_gamma {
 }
 
 mod ex_margules_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{margules_gibbs_excess};
         // README START
         let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
@@ -510,7 +478,7 @@ mod ex_margules_gibbs_excess {
 }
 
 mod ex_van_laar_ln_gamma {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{van_laar_ln_gamma};
         // README START
         let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
@@ -522,7 +490,7 @@ mod ex_van_laar_ln_gamma {
 }
 
 mod ex_van_laar_gibbs_excess {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{van_laar_gibbs_excess};
         // README START
         let (a12, a21, x1) = (0.5_f64, 0.8, 0.4); // dimensionless
@@ -534,7 +502,7 @@ mod ex_van_laar_gibbs_excess {
 }
 
 mod ex_bubble_pressure {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
@@ -553,7 +521,7 @@ mod ex_bubble_pressure {
 }
 
 mod ex_dew_pressure {
-    pub fn run() -> Result<(), ricemath_activity::Error> {
+    pub(super) fn run() -> Result<(), ricemath_activity::Error> {
         use ricemath_activity::{Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless

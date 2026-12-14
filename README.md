@@ -55,7 +55,7 @@ fn main() -> Result<(), Error> {
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.022142640808548997, 0.013062357401335323]
 ```
 
 `ln_gamma` holds natural logarithms of the activity coefficients. Use `exp` to get the coefficients. A value of 0 means ideal behaviour.
@@ -82,7 +82,7 @@ fn main() -> Result<(), Error> {
 It prints:
 
 ```text
-PENDING
+error: invalid input t: must be finite and greater than 0
 ```
 
 ## Functions
@@ -177,7 +177,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.022142640808548997, 0.013062357401335323]
 ```
 
 - **Method:** Wilson model: it sums the interaction terms of each component and takes the logarithm.
@@ -231,7 +231,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.016694470764220842
 ```
 
 - **Method:** Wilson model: it sums the logarithms of these terms, weighted by the mole fractions.
@@ -289,7 +289,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [-0.0411806912955678, -0.021011612047245942]
 ```
 
 - **Method:** Nrtl model (renon and prausnitz): it applies the NRTL equations, with `G = exp(-alpha tau)`.
@@ -341,7 +341,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = -0.029079243746574668
 ```
 
 - **Method:** Nrtl model (renon and prausnitz): it sums the NRTL logarithms, weighted by the mole fractions.
@@ -401,7 +401,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.20077667745269523, 0.16641623948928275]
 ```
 
 - **Method:** Uniquac model (abrams and prausnitz): it adds a part for the size of the molecules and a part for how the molecules touch.
@@ -455,7 +455,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.18016041467464783
 ```
 
 - **Method:** Uniquac model (abrams and prausnitz): it sums these parts, weighted by the mole fractions.
@@ -495,7 +495,7 @@ println!("scratch entries = {len}");
 It prints:
 
 ```text
-PENDING
+scratch entries = 11
 ```
 
 - **Method:** Original unifac model (fredenslund, jones and prausnitz): it computes `3 * g + n`.
@@ -555,7 +555,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.008197591031707537, 0.010415051201020896]
 ```
 
 - **Method:** Original unifac model (fredenslund, jones and prausnitz): it adds a part for the size and surface of the molecules and a part for the groups.
@@ -624,7 +624,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.009528067133295553
 ```
 
 - **Method:** Original unifac model (fredenslund, jones and prausnitz): it sums the logarithms, weighted by the mole fractions.
@@ -684,7 +684,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.028190840030191962, 0.024913238709876294]
 ```
 
 - **Method:** Dortmund unifac model (weidlich and gmehling): it adds the Dortmund part for the size of the molecules and a part for the groups.
@@ -741,7 +741,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.026224279238002562
 ```
 
 - **Method:** Dortmund unifac model (weidlich and gmehling): it sums the logarithms, weighted by the mole fractions.
@@ -795,7 +795,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.5637766642627783, 0.1252837031695063]
 ```
 
 - **Method:** Regular solution model (scatchard and hildebrand): it uses the energy term alone.
@@ -846,7 +846,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.3006808876068151
 ```
 
 - **Method:** Regular solution model (scatchard and hildebrand): it uses the energy term alone.
@@ -900,7 +900,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.4687730350170427, 0.098427254483716]
 ```
 
 - **Method:** Regular solution model with the flory-huggins term: it uses the energy term and the size term.
@@ -951,7 +951,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.2465655666970467
 ```
 
 - **Method:** Regular solution model with the flory-huggins term: it uses the energy term and the size term.
@@ -994,7 +994,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.26639999999999997, 0.07040000000000002]
 ```
 
 - **Method:** Two-parameter margules model: it evaluates the closed Margules equations for the two components.
@@ -1037,7 +1037,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.14880000000000002
 ```
 
 - **Method:** Two-parameter margules model: it evaluates the closed Margules formula for the mixture.
@@ -1080,7 +1080,7 @@ println!("ln gamma = {out:?}");
 It prints:
 
 ```text
-PENDING
+ln gamma = [0.24913494809688586, 0.06920415224913498]
 ```
 
 - **Method:** Two-parameter van laar model: it evaluates the closed Van Laar equations for the two components.
@@ -1123,7 +1123,7 @@ println!("gE/(R T) = {g}");
 It prints:
 
 ```text
-PENDING
+gE/(R T) = 0.14117647058823532
 ```
 
 - **Method:** Two-parameter van laar model: it evaluates the closed Van Laar formula for the mixture.
@@ -1179,7 +1179,7 @@ println!("bubble pressure = {p}; vapor fractions = {vapor:?}");
 It prints:
 
 ```text
-PENDING
+bubble pressure = 65.52786754109472; vapor fractions = [0.0792445741441843, 0.9207554258558156]
 ```
 
 - **Method:** Modified raoult law: it sums mole fraction times activity coefficient times saturation pressure over the components.
@@ -1237,7 +1237,7 @@ println!("dew pressure = {p}; liquid fractions = {liquid:?}");
 It prints:
 
 ```text
-PENDING
+dew pressure = 32.31640006498813; liquid fractions = [0.8064267075340943, 0.1935732924659058]
 ```
 
 - **Method:** Modified raoult law: it starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
