@@ -19,15 +19,15 @@ package body Unifac_Support_Tests is
       is (new Real_Array'(A));
       function M (A : Values.Index_Array) return Values.Index_Array_View
       is (new Values.Index_Array'(A));
-      Empty : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
-      R     : constant Values.Real_Array_View := V ([1.0, 2.0]);
-      Main  : constant Values.Index_Array_View := M ([0, 1]);
-      Nu    : constant Values.Real_Array_View := V ([1.0, 0.0, 0.0, 1.0]);
-      G     : constant Groups_Result := New_Groups (2, 2, R, R, Main, Nu);
-      P     : constant Interaction_Result :=
+      Empty      : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
+      R          : constant Values.Real_Array_View := V ([1.0, 2.0]);
+      Main       : constant Values.Index_Array_View := M ([0, 1]);
+      Nu         : constant Values.Real_Array_View := V ([1.0, 0.0, 0.0, 1.0]);
+      G          : constant Groups_Result := New_Groups (2, 2, R, R, Main, Nu);
+      P          : constant Interaction_Result :=
         New_Interaction (2, V ([0.0, -0.5, 0.25, 0.0]), Empty, Empty, Empty);
-      X     : constant Real_Array := [3.0, 7.0];
-      Work  : Work_Array (5 .. 14) := [others => 99.0];
+      X          : constant Real_Array := [3.0, 7.0];
+      Work       : Work_Array (5 .. 14) := [others => 99.0];
       --  Given bad inputs, when constructed, then Rust text and order agree.
       procedure Bad
         (N, Count     : Natural;
@@ -50,7 +50,6 @@ package body Unifac_Support_Tests is
            (Message (Got.Fault) = "invalid input " & Name & ": " & Reason,
             "group error text: " & Name);
       end Bad;
-      --  Independent closed-form group excess energy for identity counts.
       function Energy (A, B : Long_Float) return Long_Float;
       function Energy (A, B : Long_Float) return Long_Float is
          D  : constant Long_Float := A + 2.0 * B;
@@ -66,6 +65,7 @@ package body Unifac_Support_Tests is
       begin
          Bad (2, 2, R, R, Main, V (A), "nu", Reason);
       end Bad_Count;
+      Main_Error : constant String := "each main group index must be below m";
       procedure Inputs;
       procedure Inputs is
       begin
@@ -110,15 +110,7 @@ package body Unifac_Support_Tests is
          Bad (2, 2, R, Empty, Main, Nu, "q", "has the wrong length");
          Bad
            (2, 2, R, R, M ([1 .. 0 => 0]), Nu, "main", "has the wrong length");
-         Bad
-           (2,
-            2,
-            R,
-            R,
-            M ([0, 2]),
-            Nu,
-            "main",
-            "each main group index must be below m");
+         Bad (2, 2, R, R, M ([0, 2]), Nu, "main", Main_Error);
          Bad (2, 2, R, R, Main, Empty, "nu", "has the wrong length");
          Bad_Count ([1.0, -1.0, 1.0, 0.0], "must be finite and at least 0");
          Bad_Count ([1.0, 0.5, 1.0, 0.0], "each count must be a whole number");
