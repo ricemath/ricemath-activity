@@ -12,3 +12,4 @@ The no_std tests, documentation build, microcontroller build, generated C header
 The first full gate stopped at Go staticcheck because its default cache is on a read-only filesystem. I will rerun the unchanged gate with XDG_CACHE_HOME under target/ so tool caches are writable.
 The rerun with a writable cache has passed the release regressions, Rust workspace/no_std/doc checks and C checks again, and reached Go static analysis without the previous read-only cache error.
 Go static analysis reports zero issues; Go race tests and benchmark smoke runs passed. Cross-platform builds and the remaining bindings are next in the unchanged gate.
+The second run passed Go analysis, race tests and cross builds, then the launcher Git wrapper produced an invalid archive for the standalone Go check. The identical read-only archive command succeeds with /usr/bin/git. I will rerun using system Git only for archive operations and retaining the writable cache environment.
