@@ -14,11 +14,9 @@ is
 
    --  Checks t, then x. The fault is in U.Fault when Ok is False.
    function Checked
-     (Tau : Table_Type; T : Real; X : Real_Array; U : out Terms)
-      return Status;
+     (Tau : Table_Type; T : Real; X : Real_Array; U : out Terms) return Status;
    function Checked
-     (Tau : Table_Type; T : Real; X : Real_Array; U : out Terms)
-      return Status
+     (Tau : Table_Type; T : Real; X : Real_Array; U : out Terms) return Status
    is
       Tr : constant Wide_Result := Support.Positive ("t", T);
       Sr : constant Wide_Result :=
@@ -94,8 +92,7 @@ is
    end Wilson_Ln_Gamma;
 
    function Wilson_Gibbs_Excess
-     (Tau : Values.Interaction; T : Real; X : Real_Array)
-      return Scalar_Result
+     (Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result
    is
       U   : Terms;
       F   : constant Status := Checked (Tau, T, X, U);

@@ -159,7 +159,7 @@ package body Model_Tests is
               View (Table_Of (Id, "f")));
          Uniq  : constant Boolean := Fn (Fn'First) = 'u';
          Wils  : constant Boolean := Fn (Fn'First) = 'w';
-         Vol  : constant Real_Array := Table_Of (Id, "r");
+         Vol   : constant Real_Array := Table_Of (Id, "r");
          Area  : constant Real_Array := Table_Of (Id, "q");
          Alpha : constant Real_Array := Mutate (Table_Of (Id, "alpha"), Mut);
          Wlen  : constant Natural :=
@@ -167,8 +167,8 @@ package body Model_Tests is
              (Id,
               "work",
               (if Mut = "work"
-                then 0
-                else (if Uniq or Wils then N else 2 * N)));
+               then 0
+               else (if Uniq or Wils then N else 2 * N)));
          Olen  : constant Natural :=
            Override
              (Id,
@@ -186,14 +186,13 @@ package body Model_Tests is
          elsif Fn = "nrtl_gibbs_excess" then
             return Scalar_Out (Nrtl_Gibbs_Excess (Made.Value, Alpha, T, X));
          elsif Fn = "wilson_gibbs_excess" then
-            return Scalar_Out
-                (Wilson_Model.Wilson_Gibbs_Excess (Made.Value, T, X));
+            return
+              Scalar_Out (Wilson_Model.Wilson_Gibbs_Excess (Made.Value, T, X));
          end if;
          declare
             S : constant Status :=
               (if Wils
-               then
-                 Wilson_Model.Wilson_Ln_Gamma (Made.Value, T, X, Work, Data)
+               then Wilson_Model.Wilson_Ln_Gamma (Made.Value, T, X, Work, Data)
                elsif Uniq
                then
                  (if Dn
@@ -390,7 +389,7 @@ package body Model_Tests is
                      elsif Fn (Fn'First) in 'b' | 'd'
                      then Run_Vle (Fn, Id, T, Xs)
                      else Run_Regular (Fn, Id, T, Xs, Mut));
-                  Want  : constant String := F (6);
+                  Want   : constant String := F (6);
                   Prefix : constant String := "InvalidInput:";
                begin
                   Seen := Seen + 1;
