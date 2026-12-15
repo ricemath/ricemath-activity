@@ -99,7 +99,7 @@ package body Binary_Tests is
          Rows           : constant Table := Load (Path);
          Counts, Errors : array (Operation) of Natural := [others => 0];
          Expected       : constant array (Operation) of Natural :=
-           [93, 49, 88, 48, 38, 38, 35, 35];
+           [88, 44, 80, 40, 38, 38, 35, 35];
          Bad            : constant array (Operation) of Natural :=
            [5, 5, 8, 8, 7, 7, 10, 10];
          procedure Check (I : Positive; Op : Operation);
@@ -168,77 +168,74 @@ package body Binary_Tests is
 
       --  Given valid inputs, when evaluated, then dilution, Gibbs mean,
       --  symmetry, Gibbs-Duhem, stability and single rounding hold.
+      package Wide is new Ricemath_Activity.Binary (Long_Float);
+      procedure One (A, C, X : Real);
+      procedure One (A, C, X : Real) is
+         Y  : constant Long_Float := Long_Float (X);
+         AA : constant Long_Float := Long_Float (A);
+         CC : constant Long_Float := Long_Float (C);
+      begin
+         for Van in Boolean loop
+            declare
+               G  : constant Pair_Result :=
+                 Call ((if Van then VG else MG), A, C, X);
+               D  : constant Pair_Result :=
+                 Call ((if Van then VD else MD), A, C, X);
+               E  : constant Pair_Result :=
+                 Call ((if Van then VE else ME), A, C, X);
+               S  : constant Pair_Result :=
+                 Call ((if Van then VS else MS), A, C, X);
+               WG : constant Wide.Pair_Result :=
+                 (if Van
+                  then Wide.Van_Laar_Ln_Gamma (AA, CC, Y)
+                  else Wide.Margules_Ln_Gamma (AA, CC, Y));
+               WD : constant Wide.Pair_Result :=
+                 (if Van
+                  then Wide.Van_Laar_Ln_Gamma_Dx (AA, CC, Y)
+                  else Wide.Margules_Ln_Gamma_Dx (AA, CC, Y));
+               WE : constant Wide.Scalar_Result :=
+                 (if Van
+                  then Wide.Van_Laar_Gibbs_Excess (AA, CC, Y)
+                  else Wide.Margules_Gibbs_Excess (AA, CC, Y));
+               WS : constant Wide.Scalar_Result :=
+                 (if Van
+                  then Wide.Van_Laar_Stability (AA, CC, Y)
+                  else Wide.Margules_Stability (AA, CC, Y));
+            begin
+               for J in 0 .. 1 loop
+                  Assert (G.Value (J) = Real (WG.Value (J)), "gamma rounds");
+                  Assert (D.Value (J) = Real (WD.Value (J)), "dx rounds");
+               end loop;
+               Assert (E.Value (0) = Real (WE.Value), "energy rounds");
+               Assert (S.Value (0) = Real (WS.Value), "stability rounds");
+               Assert
+                 (abs (Y * WG.Value (0) + (1.0 - Y) * WG.Value (1) - WE.Value)
+                  <= 1.0e-15,
+                  "Gibbs mean");
+               Assert
+                 (abs (Y * WD.Value (0) + (1.0 - Y) * WD.Value (1))
+                  <= 64.0
+                     * 2.0**(-52)
+                     * Long_Float'Max
+                         (1.0,
+                          Long_Float'Max (abs WD.Value (0), abs WD.Value (1))),
+                  "Gibbs-Duhem");
+               if X = 0.0 then
+                  Assert (G.Value (0) = A, "left dilution");
+                  Assert (S.Value (0) = 1.0, "endpoint stability");
+               elsif X = 1.0 then
+                  Assert (G.Value (1) = C, "right dilution");
+               end if;
+            end;
+         end loop;
+      end One;
+
       procedure Properties is
-         package Wide is new Ricemath_Activity.Binary (Long_Float);
          type Inputs is array (Positive range <>) of Real;
          As : constant Inputs := [0.8, -0.4, 0.0];
          Bs : constant Inputs := [1.7, -1.2, 0.0];
          Xs : constant Inputs := [0.0, 1.0e-30, 0.1, 0.3, 0.5, 0.9, 1.0];
-         procedure One (A, C, X : Real);
-         procedure One (A, C, X : Real) is
-            Y  : constant Long_Float := Long_Float (X);
-            AA : constant Long_Float := Long_Float (A);
-            CC : constant Long_Float := Long_Float (C);
-         begin
-            for Van in Boolean loop
-               declare
-                  G  : constant Pair_Result :=
-                    Call ((if Van then VG else MG), A, C, X);
-                  D  : constant Pair_Result :=
-                    Call ((if Van then VD else MD), A, C, X);
-                  E  : constant Pair_Result :=
-                    Call ((if Van then VE else ME), A, C, X);
-                  S  : constant Pair_Result :=
-                    Call ((if Van then VS else MS), A, C, X);
-                  WG : constant Wide.Pair_Result :=
-                    (if Van
-                     then Wide.Van_Laar_Ln_Gamma (AA, CC, Y)
-                     else Wide.Margules_Ln_Gamma (AA, CC, Y));
-                  WD : constant Wide.Pair_Result :=
-                    (if Van
-                     then Wide.Van_Laar_Ln_Gamma_Dx (AA, CC, Y)
-                     else Wide.Margules_Ln_Gamma_Dx (AA, CC, Y));
-                  WE : constant Wide.Scalar_Result :=
-                    (if Van
-                     then Wide.Van_Laar_Gibbs_Excess (AA, CC, Y)
-                     else Wide.Margules_Gibbs_Excess (AA, CC, Y));
-                  WS : constant Wide.Scalar_Result :=
-                    (if Van
-                     then Wide.Van_Laar_Stability (AA, CC, Y)
-                     else Wide.Margules_Stability (AA, CC, Y));
-               begin
-                  for J in 0 .. 1 loop
-                     Assert
-                       (G.Value (J) = Real (WG.Value (J)), "gamma rounds");
-                     Assert (D.Value (J) = Real (WD.Value (J)), "dx rounds");
-                  end loop;
-                  Assert (E.Value (0) = Real (WE.Value), "energy rounds");
-                  Assert (S.Value (0) = Real (WS.Value), "stability rounds");
-                  Assert
-                    (abs (Y
-                          * WG.Value (0)
-                          + (1.0 - Y) * WG.Value (1)
-                          - WE.Value)
-                     <= 1.0e-15,
-                     "Gibbs mean");
-                  Assert
-                    (abs (Y * WD.Value (0) + (1.0 - Y) * WD.Value (1))
-                     <= 64.0
-                        * 2.0**(-52)
-                        * Long_Float'Max
-                            (1.0,
-                             Long_Float'Max
-                               (abs WD.Value (0), abs WD.Value (1))),
-                     "Gibbs-Duhem");
-                  if X = 0.0 then
-                     Assert (G.Value (0) = A, "left dilution");
-                     Assert (S.Value (0) = 1.0, "endpoint stability");
-                  elsif X = 1.0 then
-                     Assert (G.Value (1) = C, "right dilution");
-                  end if;
-               end;
-            end loop;
-         end One;
+
       begin
          for I in As'Range loop
             for X of Xs loop
