@@ -9,3 +9,4 @@ All focused regression tests remain green. The full gate is compiling the Rust t
 The full Rust workspace tests and doc tests passed, and the generated validation report matches. The gate is now checking no_std mode and the binding builds.
 The gate continues compiling the no_std Rust test target without reporting any failure; I am waiting for this required check rather than changing unrelated files.
 The no_std tests, documentation build, microcontroller build, generated C header checks and C smoke test passed (229 checks, zero failures). Remaining binding and packaging checks are still running.
+The first full gate stopped at Go staticcheck because its default cache is on a read-only filesystem. I will rerun the unchanged gate with XDG_CACHE_HOME under target/ so tool caches are writable.
