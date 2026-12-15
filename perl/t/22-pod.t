@@ -53,8 +53,7 @@ like( $pod, qr{https://justanyone[.]com}xms, 'copyright holder home page' );
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
     my ($body) = $pod =~ /^=head2[ ]\Q$name\E\n(.*?)(?=^=head[12]|^=cut|\z)/xms;
     ok( defined $body && $body =~ /\S/xms, "$name has a non-empty head2 section" );
-    like( $body // q{}, qr/^ [ ]{4} .* \b\Q$name\E [ ]* \(/xms,
-        "$name has a usage example" );
+    like( $body // q{}, qr/^ [ ]{4} .* \b\Q$name\E [ ]* \(/xms, "$name has a usage example" );
 }
 my $changes = "$dist/Changes";
 ok( -f $changes, 'Changes is included' );
