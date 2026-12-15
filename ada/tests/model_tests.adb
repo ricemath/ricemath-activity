@@ -1,4 +1,5 @@
 with AUnit.Assertions;
+with Model_Properties;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Fixture_Reader;
@@ -316,5 +317,6 @@ package body Model_Tests is
    begin
       Small.Run;
       Wide.Run;
+      Model_Properties.Run;
    end Run;
 end Model_Tests;

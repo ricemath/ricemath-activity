@@ -35,7 +35,7 @@ is
    function Read_Inputs
      (V, Solub : Real_Array; T : Real; X : Real_Array) return Inputs
    is
-      Fault : Status := Length ("v", V'Length, 1, False);
+      Fault : constant Status := Length ("v", V'Length, 1, False);
    begin
       if Fault.Kind = Success then
          for E of V loop
@@ -47,11 +47,19 @@ is
                end if;
             end;
          end loop;
-         Fault := Length ("delta", Solub'Length, V'Length, True);
+
       end if;
       if Fault.Kind /= Success then
          return Failed (Fault);
       end if;
+      declare
+         Df : constant Status :=
+           Length ("delta", Solub'Length, V'Length, True);
+      begin
+         if Df.Kind /= Success then
+            return Failed (Df);
+         end if;
+      end;
       for E of Solub loop
          declare
             R : constant Wide_Result := Support.Non_Negative ("delta", E);
