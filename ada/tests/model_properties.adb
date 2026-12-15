@@ -26,22 +26,35 @@ package body Model_Properties is
          Lg : Real_Array (0 .. Last);
          G  : Real;
       end record;
+      function Rounded (A : Real_Array) return Real_Array;
       function Eval
-        (M     : Model;
-         X     : Real_Array;
-         Vol   : Real_Array := V;
-         Solub : Real_Array := D;
-         Ideal : Boolean := False) return Result;
-      function Dn (M : Model; X : Real_Array) return Real_Array;
+        (M         : Model;
+         X         : Real_Array;
+         Vol       : Real_Array := V;
+         Solub     : Real_Array := D;
+         Ideal     : Boolean := False;
+         Round_F32 : Boolean := False) return Result;
+      function Dn
+        (M : Model; X : Real_Array; Round_F32 : Boolean := False)
+         return Real_Array;
    end Evaluation;
 
    package body Evaluation is
+      function Rounded (A : Real_Array) return Real_Array is
+         B : Real_Array := A;
+      begin
+         for V of B loop
+            V := Real (Float (V));
+         end loop;
+         return B;
+      end Rounded;
       function Eval
-        (M     : Model;
-         X     : Real_Array;
-         Vol   : Real_Array := V;
-         Solub : Real_Array := D;
-         Ideal : Boolean := False) return Result
+        (M         : Model;
+         X         : Real_Array;
+         Vol       : Real_Array := V;
+         Solub     : Real_Array := D;
+         Ideal     : Boolean := False;
+         Round_F32 : Boolean := False) return Result
       is
          Work     : Work_Array (0 .. 5) := [others => 0.0];
          Out_Data : Real_Array (0 .. X'Length - 1) := [others => 0.0];
@@ -50,8 +63,12 @@ package body Model_Properties is
          Tau      : constant Interaction_Result :=
            New_Interaction
              (3,
-              (if Ideal then Empty else new Real_Array'(A)),
-              (if Ideal then Empty else new Real_Array'(B)),
+              (if Ideal
+               then Empty
+               else new Real_Array'(if Round_F32 then Rounded (A) else A)),
+              (if Ideal
+               then Empty
+               else new Real_Array'(if Round_F32 then Rounded (B) else B)),
               Empty,
               Empty);
       begin
@@ -60,45 +77,91 @@ package body Model_Properties is
               (case M is
                  when Nrtl_Form    =>
                    N.Nrtl_Ln_Gamma
-                     (Tau.Value, Alpha, 330.0, X, Work, Out_Data),
+                     (Tau.Value,
+                      (if Round_F32 then Rounded (Alpha) else Alpha),
+                      330.0,
+                      X,
+                      Work,
+                      Out_Data),
                  when Regular_Form =>
-                   R.Regular_Ln_Gamma (Vol, Solub, 330.0, X, Out_Data),
+                   R.Regular_Ln_Gamma
+                     ((if Round_F32 then Rounded (Vol) else Vol),
+                      (if Round_F32 then Rounded (Solub) else Solub),
+                      330.0,
+                      X,
+                      Out_Data),
                  when Flory_Form   =>
                    R.Regular_Flory_Huggins_Ln_Gamma
-                     (Vol, Solub, 330.0, X, Out_Data));
+                     ((if Round_F32 then Rounded (Vol) else Vol),
+                      (if Round_F32 then Rounded (Solub) else Solub),
+                      330.0,
+                      X,
+                      Out_Data));
             G     : constant Scalar_Result :=
               (case M is
                  when Nrtl_Form    =>
-                   N.Nrtl_Gibbs_Excess (Tau.Value, Alpha, 330.0, X),
+                   N.Nrtl_Gibbs_Excess
+                     (Tau.Value,
+                      (if Round_F32 then Rounded (Alpha) else Alpha),
+                      330.0,
+                      X),
                  when Regular_Form =>
-                   R.Regular_Gibbs_Excess (Vol, Solub, 330.0, X),
+                   R.Regular_Gibbs_Excess
+                     ((if Round_F32 then Rounded (Vol) else Vol),
+                      (if Round_F32 then Rounded (Solub) else Solub),
+                      330.0,
+                      X),
                  when Flory_Form   =>
                    R.Regular_Flory_Huggins_Gibbs_Excess
-                     (Vol, Solub, 330.0, X));
+                     ((if Round_F32 then Rounded (Vol) else Vol),
+                      (if Round_F32 then Rounded (Solub) else Solub),
+                      330.0,
+                      X));
          begin
             Assert (Fault.Kind = Success and then G.Ok, "property inputs");
             return (X'Length - 1, Out_Data, G.Value);
          end;
       end Eval;
 
-      function Dn (M : Model; X : Real_Array) return Real_Array is
+      function Dn
+        (M : Model; X : Real_Array; Round_F32 : Boolean := False)
+         return Real_Array
+      is
          Empty    : constant Values.Real_Array_View :=
            new Real_Array'(1 .. 0 => 0.0);
          Tau      : constant Interaction_Result :=
            New_Interaction
-             (3, new Real_Array'(A), new Real_Array'(B), Empty, Empty);
+             (3,
+              new Real_Array'(if Round_F32 then Rounded (A) else A),
+              new Real_Array'(if Round_F32 then Rounded (B) else B),
+              Empty,
+              Empty);
          Work     : Work_Array (0 .. 5) := [others => 0.0];
          Out_Data : Real_Array (0 .. 8) := [others => 0.0];
          Fault    : constant Status :=
            (case M is
               when Nrtl_Form    =>
                 N.Nrtl_Ln_Gamma_Dn
-                  (Tau.Value, Alpha, 330.0, X, Work, Out_Data),
+                  (Tau.Value,
+                   (if Round_F32 then Rounded (Alpha) else Alpha),
+                   330.0,
+                   X,
+                   Work,
+                   Out_Data),
               when Regular_Form =>
-                R.Regular_Ln_Gamma_Dn (V, D, 330.0, X, Out_Data),
+                R.Regular_Ln_Gamma_Dn
+                  ((if Round_F32 then Rounded (V) else V),
+                   (if Round_F32 then Rounded (D) else D),
+                   330.0,
+                   X,
+                   Out_Data),
               when Flory_Form   =>
                 R.Regular_Flory_Huggins_Ln_Gamma_Dn
-                  (V, D, 330.0, X, Out_Data));
+                  ((if Round_F32 then Rounded (V) else V),
+                   (if Round_F32 then Rounded (D) else D),
+                   330.0,
+                   X,
+                   Out_Data));
       begin
          Assert (Fault.Kind = Success, "derivative inputs");
          return Out_Data;
@@ -291,11 +354,37 @@ package body Model_Properties is
       end loop;
    end Derivatives;
 
+   --  Given f32 inputs, when evaluated in f64, then rounding gives f32 results.
+   procedure Rounding;
+   procedure Rounding is
+   begin
+      for M in Model loop
+         declare
+            A   : constant Small.Result := Small.Eval (M, [0.25, 0.25, 0.5]);
+            B   : constant Wide.Result :=
+              Wide.Eval (M, [0.25, 0.25, 0.5], Round_F32 => True);
+            D32 : constant Small.S.Real_Array :=
+              Small.Dn (M, [0.25, 0.25, 0.5]);
+            D64 : constant Real_Array :=
+              Wide.Dn (M, [0.25, 0.25, 0.5], Round_F32 => True);
+         begin
+            for I in A.Lg'Range loop
+               Assert (A.Lg (I) = Float (B.Lg (I)), "rounded activity");
+            end loop;
+            Assert (A.G = Float (B.G), "rounded energy");
+            for I in D32'Range loop
+               Assert (D32 (I) = Float (D64 (I)), "rounded derivative");
+            end loop;
+         end;
+      end loop;
+   end Rounding;
+
    procedure Run is
    begin
       Mean_And_Scale;
       Differences;
       Limits;
       Derivatives;
+      Rounding;
    end Run;
 end Model_Properties;
