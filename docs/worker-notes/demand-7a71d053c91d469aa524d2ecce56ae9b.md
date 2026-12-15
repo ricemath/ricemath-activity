@@ -10,3 +10,4 @@ The focused suite passes with the final support API. The full gate is compiling 
 The gate stopped at staticcheck because its default cache is read-only. I will rerun with XDG_CACHE_HOME in /tmp; no repository setting changes are needed.
 The cache override lets the gate advance through Rust and C checks; the remaining language and Ada checks are next.
 - 2026-12-15T08:46:44Z launcher: no commit for 60 s; 576 s elapsed. Files changed so far: ada/src/ricemath_activity-unifac_support.adb, ada/src/ricemath_activity-unifac_support.ads, ada/tests/activity_test_runner.adb, ada/tests/unifac_support_tests.adb, ada/tests/unifac_support_tests.ads, docs/worker-notes/demand-7a71d053c91d469aa524d2ecce56ae9b.md.
+Go tests and lint passed with the writable cache; the gate is now running cross builds before the remaining checks.
