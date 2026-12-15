@@ -307,7 +307,7 @@ package body Binary_Tests is
                         Bad (1),
                         "a21",
                         "parameters must both be zero or nonzero"
-                       & " with the same sign");
+                        & " with the same sign");
                   end;
                end loop;
             end if;
