@@ -142,7 +142,10 @@ mod simd {
     #[test]
     fn both_kernels_equal_bits() {
         let _guard = HOOK.lock().unwrap();
-        let fast = if std::is_x86_feature_detected!("avx2") {
+        #[cfg(target_arch = "aarch64")]
+        let fast = "neon";
+        #[cfg(not(target_arch = "aarch64"))]
+        let fast = if cfg!(target_arch = "x86_64") && std::is_x86_feature_detected!("avx2") {
             "avx2"
         } else {
             "scalar"
