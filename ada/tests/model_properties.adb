@@ -71,6 +71,18 @@ package body Model_Properties is
          Ideal     : Boolean := False;
          Round_F32 : Boolean := False) return Result
       is
+         Ru       : constant Real_Array :=
+           (if Ideal
+            then Real_Array'(0 .. 2 => 1.4)
+            elsif Round_F32
+            then Rounded (Ur)
+            else Ur);
+         Qu       : constant Real_Array :=
+           (if Ideal
+            then Real_Array'(0 .. 2 => 1.1)
+            elsif Round_F32
+            then Rounded (Uq)
+            else Uq);
          Work     : Work_Array (0 .. 5) := [others => 0.0];
          Out_Data : Real_Array (0 .. X'Length - 1) := [others => 0.0];
          Empty    : constant Values.Real_Array_View :=
@@ -92,21 +104,7 @@ package body Model_Properties is
               (case M is
                  when Uniquac_Form =>
                    U.Uniquac_Ln_Gamma
-                     ((if Ideal
-                       then Real_Array'(0 .. 2 => 1.4)
-                       elsif Round_F32
-                       then Rounded (Ur)
-                       else Ur),
-                      (if Ideal
-                       then Real_Array'(0 .. 2 => 1.1)
-                       elsif Round_F32
-                       then Rounded (Uq)
-                       else Uq),
-                      Tau.Value,
-                      330.0,
-                      X,
-                      Work,
-                      Out_Data),
+                     (Ru, Qu, Tau.Value, 330.0, X, Work, Out_Data),
                  when Nrtl_Form    =>
                    N.Nrtl_Ln_Gamma
                      (Tau.Value,
@@ -132,20 +130,7 @@ package body Model_Properties is
             G     : constant Scalar_Result :=
               (case M is
                  when Uniquac_Form =>
-                   U.Uniquac_Gibbs_Excess
-                     ((if Ideal
-                       then Real_Array'(0 .. 2 => 1.4)
-                       elsif Round_F32
-                       then Rounded (Ur)
-                       else Ur),
-                      (if Ideal
-                       then Real_Array'(0 .. 2 => 1.1)
-                       elsif Round_F32
-                       then Rounded (Uq)
-                       else Uq),
-                      Tau.Value,
-                      330.0,
-                      X),
+                   U.Uniquac_Gibbs_Excess (Ru, Qu, Tau.Value, 330.0, X),
                  when Nrtl_Form    =>
                    N.Nrtl_Gibbs_Excess
                      (Tau.Value,

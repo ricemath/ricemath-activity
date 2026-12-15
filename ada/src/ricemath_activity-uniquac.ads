@@ -13,8 +13,7 @@ is
    --  L=sum(xn*l), phi=r/rb, th=q/qb. All sums follow index order in f64.
    --  ln gamma=ln(phi)+5*q*ln(th/phi)+l-phi*L
    --           +q*(1-ln(S_i)-sum_j theta_j*tau_ij/S_j), dimensionless.
-   --  T is in K. R and Q have n finite positive entries; X has n finite
-   --  nonnegative amounts with a finite positive sum. Zero amounts are valid.
+   --  T is in K; r,q are finite positive; x is finite nonnegative, sum > 0.
    --  Invalid_Input checks r, q, t, x, work (at least n), out (exactly n).
    --  No_Value: nonfinite result, exp overflow, or output type overflow.
    function Uniquac_Ln_Gamma
@@ -31,9 +30,8 @@ is
      (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array)
       return Scalar_Result;
    --  Dimensionless out(i*n+k)=s*d(ln gamma_i)/dN_k at fixed T (K).
-   --  Chain rule on the formula above: dtheta_j=(delta_jk*q_j-theta_j*q_k)/qb,
-   --  dS_i=sum_j dtheta_j*tau_ji; dphi=-phi*(r_k-rb)/rb,
-   --  dth=-th*(q_k-qb)/qb, dL=l_k-L. All derivatives are scaled by s.
+   --  Chain rule above: dtheta_j=(delta_jk*q_j-theta_j*q_k)/qb,
+   --  dS_i=sum_j dtheta_j*tau_ji; all derivatives are scaled by s.
    --  Same errors and check order; work needs n entries, out exactly n*n.
    function Uniquac_Ln_Gamma_Dn
      (R, Q       : Real_Array;
