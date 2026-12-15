@@ -10,59 +10,45 @@ is
    is (5.0 * (R - Q) - (R - 1.0));
    function Size (Phi, Th, Q : Long_Float) return Long_Float
    is (Wide.Log (Phi) + (5.0 * Q) * Wide.Log (Th / Phi));
-   function Check_Positive
-     (Name : String; A : Real_Array; N : Natural) return Status;
-   function Check_Positive
-     (Name : String; A : Real_Array; N : Natural) return Status
-   is
-      F : constant Status := Length (Name, A'Length, N, True);
-   begin
-      if F.Kind /= Success then
-         return F;
-      end if;
-      for V of A loop
-         declare
-            C : constant Wide_Result := Support.Positive (Name, V);
-         begin
-            if not C.Ok then
-               return C.Fault;
-            end if;
-         end;
-      end loop;
-      return Good;
-   end Check_Positive;
    function Checked
      (R, Q : Real_Array; T : Real; X : Real_Array; N : Natural; U : out Terms)
       return Status;
    function Checked
      (R, Q : Real_Array; T : Real; X : Real_Array; N : Natural; U : out Terms)
-      return Status
-   is
-      Rf : constant Status := Check_Positive ("r", R, N);
+      return Status is
    begin
       U := (others => 0.0);
-      if Rf.Kind /= Success then
-         return Rf;
-      end if;
-      declare
-         Qf : constant Status := Check_Positive ("q", Q, N);
-         Tr : constant Wide_Result := Support.Positive ("t", T);
-      begin
-         if Qf.Kind /= Success then
-            return Qf;
-         elsif not Tr.Ok then
-            return Tr.Fault;
-         end if;
+      for P in 1 .. 2 loop
          declare
-            Sr : constant Wide_Result := Composition ("x", X, N);
+            Name : constant String := (if P = 1 then "r" else "q");
+            A    : constant Real_Array := (if P = 1 then R else Q);
+            F    : constant Status := Length (Name, A'Length, N, True);
          begin
-            if not Sr.Ok then
-               return Sr.Fault;
+            if F.Kind /= Success then
+               return F;
             end if;
-            U.T := Tr.Value;
-            U.Ln_T := Wide.Log (U.T);
-            U.S := Sr.Value;
+            for V of A loop
+               declare
+                  C : constant Wide_Result := Support.Positive (Name, V);
+               begin
+                  if not C.Ok then
+                     return C.Fault;
+                  end if;
+               end;
+            end loop;
          end;
+      end loop;
+      declare
+         Tr : constant Wide_Result := Support.Positive ("t", T);
+         Sr : constant Wide_Result :=
+           (if Tr.Ok then Composition ("x", X, N) else Tr);
+      begin
+         if not Sr.Ok then
+            return Sr.Fault;
+         end if;
+         U.T := Tr.Value;
+         U.Ln_T := Wide.Log (U.T);
+         U.S := Sr.Value;
       end;
       for J in 0 .. N - 1 loop
          declare

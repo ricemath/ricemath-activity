@@ -92,8 +92,16 @@ package body Model_Properties is
               (case M is
                  when Uniquac_Form =>
                    U.Uniquac_Ln_Gamma
-                     ((if Round_F32 then Rounded (Ur) else Ur),
-                      (if Round_F32 then Rounded (Uq) else Uq),
+                     ((if Ideal
+                       then Real_Array'(0 .. 2 => 1.4)
+                       elsif Round_F32
+                       then Rounded (Ur)
+                       else Ur),
+                      (if Ideal
+                       then Real_Array'(0 .. 2 => 1.1)
+                       elsif Round_F32
+                       then Rounded (Uq)
+                       else Uq),
                       Tau.Value,
                       330.0,
                       X,
@@ -125,8 +133,16 @@ package body Model_Properties is
               (case M is
                  when Uniquac_Form =>
                    U.Uniquac_Gibbs_Excess
-                     ((if Round_F32 then Rounded (Ur) else Ur),
-                      (if Round_F32 then Rounded (Uq) else Uq),
+                     ((if Ideal
+                       then Real_Array'(0 .. 2 => 1.4)
+                       elsif Round_F32
+                       then Rounded (Ur)
+                       else Ur),
+                      (if Ideal
+                       then Real_Array'(0 .. 2 => 1.1)
+                       elsif Round_F32
+                       then Rounded (Uq)
+                       else Uq),
                       Tau.Value,
                       330.0,
                       X),
@@ -363,6 +379,11 @@ package body Model_Properties is
 
       procedure Check_Flory_Inputs is
          Out_Data : Real_Array (0 .. 2) := [others => 0.0];
+         Empty    : constant Values.Real_Array_View :=
+           new Real_Array'(1 .. 0 => 0.0);
+         Tau      : constant Interaction_Result :=
+           New_Interaction (3, Empty, Empty, Empty, Empty);
+         W        : Work_Array (0 .. 2) := [others => 0.0];
       begin
          Expect
            (R.Regular_Flory_Huggins_Ln_Gamma
@@ -377,6 +398,17 @@ package body Model_Properties is
            (R.Regular_Flory_Huggins_Gibbs_Excess ([0.0], [1.0], 300.0, [1.0])
               .Fault,
             "v",
+            "must be finite and greater than 0");
+         Expect
+           (U.Uniquac_Ln_Gamma
+              ([1.0], [0.0], Tau.Value, 0.0, [-1.0], W, Out_Data),
+            "r",
+            "has the wrong length");
+         Expect
+           (U.Uniquac_Gibbs_Excess
+              (Ur, [0.0, 1.0, 1.0], Tau.Value, 0.0, [-1.0])
+              .Fault,
+            "q",
             "must be finite and greater than 0");
       end Check_Flory_Inputs;
    end Evaluation;
@@ -481,6 +513,8 @@ package body Model_Properties is
       Equal_V : constant Real_Array := [1.0E-4, 1.0E-4, 1.0E-4];
       Ideal   : constant Wide.Result :=
         Wide.Eval (Nrtl_Form, X, Ideal => True);
+      Uni     : constant Wide.Result :=
+        Wide.Eval (Uniquac_Form, X, Ideal => True);
       Reg     : constant Wide.Result :=
         Wide.Eval (Regular_Form, X, Solub => Equal_D);
       Fh      : constant Wide.Result :=
@@ -494,6 +528,7 @@ package body Model_Properties is
    begin
       for I in X'Range loop
          Vbar := Vbar + X (I) * Wide.V (I);
+         Assert (abs Uni.Lg (I) < 1.0E-15, "ideal UNIQUAC");
          Assert (abs Ideal.Lg (I) < 1.0E-15, "ideal NRTL");
          Assert (abs Reg.Lg (I) < 1.0E-14, "equal delta");
          Assert (abs (A.Lg (I) - B.Lg (I)) < 1.0E-12, "equal volumes");
@@ -509,6 +544,7 @@ package body Model_Properties is
             Extra := Extra + X (I) * Wide.S.Wide.Log (Ratio);
          end;
       end loop;
+      Assert (abs Uni.G < 1.0E-15, "ideal UNIQUAC energy");
       Assert (abs (Fh.G - Extra) < 1.0E-12, "Flory energy");
       Assert
         (abs Ideal.G < 1.0E-15 and then abs Reg.G < 1.0E-14, "ideal energies");
