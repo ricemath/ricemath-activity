@@ -1,4 +1,5 @@
 with Ricemath_Activity.Float_Ops;
+
 package body Ricemath_Activity.Binary
 --  Compute in Long_Float and convert only the final results.
   with SPARK_Mode => Off

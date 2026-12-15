@@ -4,6 +4,7 @@ with Fixture_Reader;
 with Replay_Support;
 with Ricemath_Activity.Binary;
 with Ricemath_Activity.Float_Ops;
+
 package body Binary_Tests is
    use AUnit.Assertions;
    use Fixture_Reader;
@@ -70,9 +71,12 @@ package body Binary_Tests is
       procedure Replay (Path : String; Dx : Boolean);
       procedure Replay (Path : String; Dx : Boolean) is
          Rows     : constant Table := Read (Path).Value;
-         Counts   : array (Operation) of Natural := [others => 0];
-         Expected : constant array (Operation) of Natural :=
-           [93, 49, 88, 48, 45, 45, 45, 45];
+         type Counters is array (Operation) of Natural;
+         Counts   : Counters := [others => 0];
+         Expected : constant Counters :=
+           (if Dx
+            then [0, 0, 0, 0, 45, 45, 45, 45]
+            else [93, 49, 88, 48, 0, 0, 0, 0]);
          procedure Row (I : Positive; Op : Operation);
          procedure Row (I : Positive; Op : Operation) is
             function F (J : Positive) return String
@@ -135,14 +139,9 @@ package body Binary_Tests is
                end if;
             end loop;
          end loop;
-         for Op in Operation loop
-            if (Op >= MD) = Dx then
-               Assert (Counts (Op) = Expected (Op), "success count");
-            end if;
-         end loop;
+         Assert (Counts = Expected, "fixture counts");
       end Replay;
-      --  Given valid inputs, when evaluated, then rounding, dilution, Gibbs
-      --  mean, symmetry, Gibbs-Duhem and stability limits hold.
+      --  Given valid inputs, when evaluated, then route P and rounding hold.
       procedure Properties (A, D, X : Real) is
          Y        : constant Long_Float := Long_Float (X);
          Midpoint : constant Boolean := A = D and X = 0.5;
@@ -193,14 +192,11 @@ package body Binary_Tests is
             "symmetry");
       end Properties;
       procedure Run is
+         Suffix : constant String :=
+           (if Real'Machine_Mantissa = 24 then "_f32" else "");
       begin
-         if Real'Machine_Mantissa = 24 then
-            Replay ("tests/fixtures/values_f32.tsv", False);
-            Replay ("tests/data/binary_dx_f32.tsv", True);
-         else
-            Replay ("tests/fixtures/values.tsv", False);
-            Replay ("tests/data/binary_dx.tsv", True);
-         end if;
+         Replay ("tests/fixtures/values" & Suffix & ".tsv", False);
+         Replay ("tests/data/binary_dx" & Suffix & ".tsv", True);
       end Run;
    end Checks;
    package Small is new Checks (Float);
