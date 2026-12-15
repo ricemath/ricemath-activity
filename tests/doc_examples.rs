@@ -289,9 +289,7 @@ mod ex_quick_start_error {
 
 mod ex_wilson_ln_gamma {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Interaction, WILSON_WORK, wilson_ln_gamma,
-        };
+        use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
         let lambda = Interaction::new(2, &a, &[], &[], &[])?;
@@ -353,9 +351,7 @@ mod ex_nrtl_gibbs_excess {
 
 mod ex_uniquac_ln_gamma {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Interaction, UNIQUAC_WORK, uniquac_ln_gamma,
-        };
+        use ricemath_activity::{Interaction, UNIQUAC_WORK, uniquac_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
         let tau = Interaction::new(2, &a, &[], &[], &[])?;
