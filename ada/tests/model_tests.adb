@@ -129,8 +129,7 @@ package body Model_Tests is
               View (Table_Of (Id, "b")),
               View (Table_Of (Id, "e")),
               View (Table_Of (Id, "f")));
-         Alpha : constant Real_Array :=
-           Mutate (Table_Of (Id, "alpha"), Mut);
+         Alpha : constant Real_Array := Mutate (Table_Of (Id, "alpha"), Mut);
          Wlen  : constant Natural :=
            Override (Id, "work", (if Mut = "work" then 0 else 2 * N));
          Olen  : constant Natural :=
@@ -164,8 +163,7 @@ package body Model_Tests is
          return Out_Row
       is
          Dn    : constant Boolean := Fn (Fn'Last - 1 .. Fn'Last) = "dn";
-         Flory : constant Boolean :=
-           Ada.Strings.Fixed.Index (Fn, "flory") > 0;
+         Flory : constant Boolean := Ada.Strings.Fixed.Index (Fn, "flory") > 0;
          Bad   : constant Real := Ops.From_F64 (Ops.NaN_64);
          V     : Real_Array := Table_Of (Id, "v");
          D     : Real_Array := Table_Of (Id, "delta");
@@ -287,8 +285,7 @@ package body Model_Tests is
          Replay (Path, "regular_ln_gamma", False, 152, 14);
          Replay (Path, "regular_gibbs_excess", False, 74, 13);
          Replay (Path, "regular_flory_huggins_ln_gamma", False, 152, 14);
-         Replay
-           (Path, "regular_flory_huggins_gibbs_excess", False, 74, 13);
+         Replay (Path, "regular_flory_huggins_gibbs_excess", False, 74, 13);
          Replay
            (Data & "nrtl_dn" & Suffix & ".tsv",
             "nrtl_ln_gamma_dn",

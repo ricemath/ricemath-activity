@@ -56,8 +56,8 @@ is
    --  Rust Interaction::new: n >= 1; each table is empty or n*n finite
    --  entries with a zero diagonal. Checked in the order n, a, b, e, f.
    function New_Interaction
-     (N          : Natural;
-      A, B, E, F : not null Values.Real_Array_View) return Interaction_Result;
+     (N : Natural; A, B, E, F : not null Values.Real_Array_View)
+      return Interaction_Result;
 
    --  tau_ij = ((a + b/t) + e*ln t) + f*t in f64; a missing entry is 0.
    function Eval
