@@ -47,19 +47,23 @@ is
    is
       N : constant Natural := Tau.N;
       U : Terms;
-      F : Status := Checked (Tau, T, X, U);
+      F : constant Status := Checked (Tau, T, X, U);
    begin
       if F.Kind /= Success then
          return F;
       end if;
-      F := Length ("work", Work'Length, Wilson_Work * N, False);
-      if F.Kind /= Success then
-         return F;
-      end if;
-      F := Length ("out", Out_Values'Length, N, True);
-      if F.Kind /= Success then
-         return F;
-      end if;
+      declare
+         Wf  : constant Status :=
+           Length ("work", Work'Length, Wilson_Work * N, False);
+         Ofs : constant Status :=
+           (if Wf.Kind = Success
+            then Length ("out", Out_Values'Length, N, True)
+            else Wf);
+      begin
+         if Ofs.Kind /= Success then
+            return Ofs;
+         end if;
+      end;
       for I in 0 .. N - 1 loop
          declare
             Acc : Long_Float := 0.0;
