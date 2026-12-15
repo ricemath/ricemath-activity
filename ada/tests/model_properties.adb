@@ -26,6 +26,8 @@ package body Model_Properties is
          Lg : Real_Array (0 .. Last);
          G  : Real;
       end record;
+      procedure Check_Nrtl_Inputs;
+      procedure Check_Regular_Inputs;
       function Rounded (A : Real_Array) return Real_Array;
       function Eval
         (M         : Model;
@@ -166,6 +168,174 @@ package body Model_Properties is
          Assert (Fault.Kind = Success, "derivative inputs");
          return Out_Data;
       end Dn;
+      procedure Expect (Fault : Status; Name, Reason : String);
+      procedure Expect (Fault : Status; Name, Reason : String) is
+      begin
+         Assert (Fault.Kind = Invalid_Input, "expected invalid input " & Name);
+         Assert
+           (Message (Fault) = "invalid input " & Name & ": " & Reason,
+            "error text and order: " & Name);
+      end Expect;
+
+      --  Given multiple bad arguments, when checked, then the first error
+      --  wins.
+      procedure Check_Nrtl_Inputs is
+         Empty     : constant Values.Real_Array_View :=
+           new Real_Array'(1 .. 0 => 0.0);
+         Tau       : constant Interaction_Result :=
+           New_Interaction
+             (3, new Real_Array'(A), new Real_Array'(B), Empty, Empty);
+         Work      : Work_Array (0 .. 5) := [others => 0.0];
+         Out_Data  : Real_Array (0 .. 2) := [others => 0.0];
+         Bad_Alpha : Real_Array := Alpha;
+         Bad       : constant Real := Ops.From_F64 (Ops.NaN_64);
+         function Call
+           (P : Real_Array;
+            T : Real;
+            X : Real_Array;
+            W : Natural := 6;
+            O : Natural := 3) return Status;
+         function Call
+           (P : Real_Array;
+            T : Real;
+            X : Real_Array;
+            W : Natural := 6;
+            O : Natural := 3) return Status is
+         begin
+            return
+              N.Nrtl_Ln_Gamma
+                (Tau.Value, P, T, X, Work (0 .. W - 1), Out_Data (0 .. O - 1));
+         end Call;
+      begin
+         Expect
+           (Call (Alpha (0 .. 7), 0.0, [-1.0], 0, 0),
+            "alpha",
+            "has the wrong length");
+         Bad_Alpha (1) := -0.1;
+         Expect
+           (Call (Bad_Alpha, 0.0, [-1.0, 1.0, 1.0], 0, 0),
+            "alpha",
+            "must be finite and at least 0");
+         Bad_Alpha (1) := Bad;
+         Expect
+           (Call (Bad_Alpha, 300.0, [1.0, 1.0, 1.0]),
+            "alpha",
+            "must be finite and at least 0");
+         Expect
+           (Call (Alpha, 0.0, [-1.0, 1.0, 1.0], 0, 0),
+            "t",
+            "must be finite and greater than 0");
+         Expect
+           (Call (Alpha, 300.0, [-1.0, 1.0, 1.0], 0, 0),
+            "x",
+            "must be finite and at least 0");
+         Expect
+           (Call (Alpha, 300.0, [1.0, 1.0, 1.0], 5, 0),
+            "work",
+            "is too short");
+         Expect
+           (Call (Alpha, 300.0, [1.0, 1.0, 1.0], 6, 2),
+            "out",
+            "has the wrong length");
+         Expect
+           (N.Nrtl_Gibbs_Excess (Tau.Value, Bad_Alpha, 0.0, [-1.0]).Fault,
+            "alpha",
+            "must be finite and at least 0");
+         Expect
+           (N.Nrtl_Gibbs_Excess (Tau.Value, Alpha, Bad, [1.0, 1.0, 1.0]).Fault,
+            "t",
+            "must be finite and greater than 0");
+      end Check_Nrtl_Inputs;
+
+      procedure Check_Regular_Inputs is
+         Out_Data : Real_Array (0 .. 2) := [others => 0.0];
+         Bad      : constant Real := Ops.From_F64 (Ops.NaN_64);
+         Inf      : constant Real := Ops.From_F64 (Ops.Infinity_64);
+         function Call
+           (Vol, Solub : Real_Array;
+            T          : Real;
+            X          : Real_Array;
+            O          : Natural := 3) return Status;
+         function Call
+           (Vol, Solub : Real_Array;
+            T          : Real;
+            X          : Real_Array;
+            O          : Natural := 3) return Status is
+         begin
+            return
+              R.Regular_Ln_Gamma (Vol, Solub, T, X, Out_Data (0 .. O - 1));
+         end Call;
+      begin
+         Expect
+           (Call ([1 .. 0 => 0.0], [1 .. 0 => 0.0], 0.0, [-1.0]),
+            "v",
+            "is too short");
+         Expect
+           (Call ([1.0E-4, 0.0], [1.0, -1.0], 0.0, [-1.0]),
+            "v",
+            "must be finite and greater than 0");
+         Expect
+           (Call (V, [10_000.0], 0.0, [-1.0]),
+            "delta",
+            "has the wrong length");
+         for E of Real_Array'[-1.0, Bad] loop
+            Expect
+              (Call (V, [10_000.0, E, 20_000.0], 0.0, [-1.0]),
+               "delta",
+               "must be finite and at least 0");
+         end loop;
+         for T of Real_Array'[0.0, Bad, Inf] loop
+            Expect
+              (Call (V, D, T, [-1.0], 0),
+               "t",
+               "must be finite and greater than 0");
+         end loop;
+         Expect
+           (Call (V, D, 300.0, [-1.0, 1.0, 1.0], 0),
+            "x",
+            "must be finite and at least 0");
+         Expect
+           (Call (V, D, 300.0, [0.0, 0.0, 0.0]),
+            "x",
+            "the sum must be finite and greater than 0");
+         Expect (Call (V, D, 300.0, [1.0]), "x", "has the wrong length");
+         Expect
+           (Call (V, D, 300.0, [1.0, Inf, 1.0]),
+            "x",
+            "must be finite and at least 0");
+         Expect
+           (Call (V, D, 300.0, [1.0, 1.0, 1.0], 2),
+            "out",
+            "has the wrong length");
+         Expect
+           (R.Regular_Gibbs_Excess ([1 .. 0 => 0.0], D, 300.0, [1.0]).Fault,
+            "v",
+            "is too short");
+         Expect
+           (R.Regular_Gibbs_Excess
+              (V, [-1.0, 1.0, 1.0], 300.0, [1.0, 1.0, 1.0])
+              .Fault,
+            "delta",
+            "must be finite and at least 0");
+         Expect
+           (R.Regular_Gibbs_Excess (V, D, Inf, [1.0, 1.0, 1.0]).Fault,
+            "t",
+            "must be finite and greater than 0");
+         Expect
+           (R.Regular_Flory_Huggins_Ln_Gamma
+              (V, D, -5.0, [1.0, 1.0, 1.0], Out_Data),
+            "t",
+            "must be finite and greater than 0");
+         Expect
+           (R.Regular_Flory_Huggins_Ln_Gamma (V, D, 300.0, [1.0], Out_Data),
+            "x",
+            "has the wrong length");
+         Expect
+           (R.Regular_Flory_Huggins_Gibbs_Excess ([0.0], [1.0], 300.0, [1.0])
+              .Fault,
+            "v",
+            "must be finite and greater than 0");
+      end Check_Regular_Inputs;
    end Evaluation;
 
    package Wide is new Evaluation (Long_Float);
@@ -387,5 +557,9 @@ package body Model_Properties is
       Limits;
       Derivatives;
       Rounding;
+      Small.Check_Nrtl_Inputs;
+      Wide.Check_Nrtl_Inputs;
+      Small.Check_Regular_Inputs;
+      Wide.Check_Regular_Inputs;
    end Run;
 end Model_Properties;
