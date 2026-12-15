@@ -14,14 +14,14 @@ package body Binary_Tests is
    type Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
    type Operation is (MG, ME, VG, VE, MD, MS, VD, VS);
    Names : constant array (Operation) of access constant String :=
-     (new String'("margules_ln_gamma"),
+     [new String'("margules_ln_gamma"),
       new String'("margules_gibbs_excess"),
       new String'("van_laar_ln_gamma"),
       new String'("van_laar_gibbs_excess"),
       new String'("margules_ln_gamma_dx"),
       new String'("margules_stability"),
       new String'("van_laar_ln_gamma_dx"),
-      new String'("van_laar_stability"));
+      new String'("van_laar_stability")];
 
    function Load (Path : String) return Table;
    function Load (Path : String) return Table is
@@ -63,7 +63,7 @@ package body Binary_Tests is
          function Pair (S : Scalar_Result) return Pair_Result is
          begin
             if S.Ok then
-               return (True, Success, 0, 0, (S.Value, 0.0));
+               return (True, Success, 0, 0, [S.Value, 0.0]);
             end if;
             return (False, S.Kind, S.Name_Length, S.Reason_Length, S.Fault);
          end Pair;
@@ -97,11 +97,11 @@ package body Binary_Tests is
 
       procedure Replay (Path : String; Derivatives : Boolean) is
          Rows           : constant Table := Load (Path);
-         Counts, Errors : array (Operation) of Natural := (others => 0);
+         Counts, Errors : array (Operation) of Natural := [others => 0];
          Expected       : constant array (Operation) of Natural :=
-           (93, 49, 88, 48, 38, 38, 35, 35);
+           [93, 49, 88, 48, 38, 38, 35, 35];
          Bad            : constant array (Operation) of Natural :=
-           (5, 5, 8, 8, 7, 7, 10, 10);
+           [5, 5, 8, 8, 7, 7, 10, 10];
          procedure Check (I : Positive; Op : Operation);
          procedure Check (I : Positive; Op : Operation) is
             A      : constant Real :=
@@ -171,9 +171,9 @@ package body Binary_Tests is
       procedure Properties is
          package Wide is new Ricemath_Activity.Binary (Long_Float);
          type Inputs is array (Positive range <>) of Real;
-         As : constant Inputs := (0.8, -0.4, 0.0);
-         Bs : constant Inputs := (1.7, -1.2, 0.0);
-         Xs : constant Inputs := (0.0, 1.0e-30, 0.1, 0.3, 0.5, 0.9, 1.0);
+         As : constant Inputs := [0.8, -0.4, 0.0];
+         Bs : constant Inputs := [1.7, -1.2, 0.0];
+         Xs : constant Inputs := [0.0, 1.0e-30, 0.1, 0.3, 0.5, 0.9, 1.0];
          procedure One (A, C, X : Real);
          procedure One (A, C, X : Real) is
             Y  : constant Long_Float := Long_Float (X);
@@ -271,9 +271,9 @@ package body Binary_Tests is
       procedure Errors is
          type Inputs is array (Positive range <>) of Real;
          Bad : constant Inputs :=
-           (Ops.From_F64 (Ops.NaN_64),
+           [Ops.From_F64 (Ops.NaN_64),
             Ops.From_F64 (Ops.Infinity_64),
-            Ops.From_F64 (-Ops.Infinity_64));
+            Ops.From_F64 (-Ops.Infinity_64)];
          procedure Check (Op : Operation; A, C, X : Real; Name, Why : String);
          procedure Check (Op : Operation; A, C, X : Real; Name, Why : String)
          is
@@ -290,15 +290,15 @@ package body Binary_Tests is
                Check (Op, 1.0, V, V, "a21", "must be finite");
                Check (Op, 1.0, 2.0, V, "x1", "must be finite");
             end loop;
-            for V of Inputs'(-0.1, 1.1) loop
+            for V of Inputs'[-0.1, 1.1] loop
                Check
                  (Op, 1.0, 2.0, V, "x1", "must be between 0 and 1 inclusive");
             end loop;
             if Op in VG | VE | VD | VS then
                for I in 1 .. 4 loop
                   declare
-                     A : constant Inputs := (0.0, 1.0, 1.0, -1.0);
-                     C : constant Inputs := (1.0, 0.0, -1.0, 1.0);
+                     A : constant Inputs := [0.0, 1.0, 1.0, -1.0];
+                     C : constant Inputs := [1.0, 0.0, -1.0, 1.0];
                   begin
                      Check
                        (Op,
@@ -306,7 +306,8 @@ package body Binary_Tests is
                         C (I),
                         Bad (1),
                         "a21",
-                        "parameters must both be zero or nonzero with the same sign");
+                        "parameters must both be zero or nonzero"
+                       & " with the same sign");
                   end;
                end loop;
             end if;

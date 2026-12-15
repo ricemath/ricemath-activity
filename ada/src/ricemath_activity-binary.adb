@@ -74,7 +74,7 @@ is
    begin
       if Van then
          if A = 0.0 and B = 0.0 then
-            return (True, Success, 0, 0, (0.0, 0.0));
+            return (True, Success, 0, 0, [0.0, 0.0]);
          end if;
          D := A * X + B * Y;
          U := (B * Y) / D;
@@ -83,20 +83,20 @@ is
             DD := A - B;
             DU := (-B - U * DD) / D;
             DW := (A - W * DD) / D;
-            V := ((2.0 * A) * (U * DU), (2.0 * B) * (W * DW));
+            V := [(2.0 * A) * (U * DU), (2.0 * B) * (W * DW)];
          else
-            V := (A * (U * U), B * (W * W));
+            V := [A * (U * U), B * (W * W)];
          end if;
       elsif Dx then
          P := 2.0 * (B - A);
          Q := 2.0 * (A - B);
          V :=
-           ((-2.0 * Y) * (A + P * X) + (Y * Y) * P,
-            (2.0 * X) * (B + Q * Y) - (X * X) * Q);
+           [(-2.0 * Y) * (A + P * X) + (Y * Y) * P,
+            (2.0 * X) * (B + Q * Y) - (X * X) * Q];
       else
          V :=
-           ((Y * Y) * (A + (2.0 * (B - A)) * X),
-            (X * X) * (B + (2.0 * (A - B)) * Y));
+           [(Y * Y) * (A + (2.0 * (B - A)) * X),
+            (X * X) * (B + (2.0 * (A - B)) * Y)];
       end if;
       if not Wide.Is_Finite (V (0)) or else not Wide.Is_Finite (V (1)) then
          return
@@ -135,7 +135,7 @@ is
             elsif not R.Ok then
                return (False, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
             end if;
-            return (True, Success, 0, 0, (L.Value, R.Value));
+            return (True, Success, 0, 0, [L.Value, R.Value]);
          end;
       end;
    end Pair_Value;
