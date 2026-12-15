@@ -75,7 +75,11 @@ is
             Acc : Long_Float := 0.0;
          begin
             for K in 0 .. N - 1 loop
-               Acc := Acc + Weight (Tau, U, X, K, I) / Work (Work'First + K);
+               Acc :=
+                 Acc
+                 + ((Amount (X, K) / U.S)
+                    * Wide.Exp (Eval (Tau, K, I, U.T, U.Ln_T)))
+                   / Work (Work'First + K);
             end loop;
             declare
                V : constant Scalar_Result :=
