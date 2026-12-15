@@ -2,7 +2,7 @@ package main;
 
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp    qw(croak);
 use FindBin qw($Bin);
 use File::Find;
 use File::Spec;
@@ -25,7 +25,7 @@ my $lib  = "$dist/lib";
 my @modules;
 find(
     {   no_chdir => 1,
-        wanted => sub { push @modules, $File::Find::name if -f && /[.]pm\z/xms; return; },
+        wanted   => sub { push @modules, $File::Find::name if -f && /[.]pm\z/xms; return; },
     },
     $lib,
 );
@@ -49,11 +49,13 @@ my ($pod) = $text =~ / ^__END__ \s* \n (.*) /xms;
 $pod //= q{};
 my @required = (
     qw(NAME VERSION SYNOPSIS DESCRIPTION INSTALLATION EXPORTS FUNCTIONS ERRORS),
-    'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT', 'AUTHOR', 'COPYRIGHT AND LICENSE'
+    'NUMBER TYPES AND ACCURACY',
+    'SEE ALSO', 'SUPPORT', 'AUTHOR', 'COPYRIGHT AND LICENSE'
 );
 my @headings = $pod =~ /^=head1[ ]([^\n]+)$/xmsg;
 is( \@headings, \@required, '13 CPAN sections in order' );
 like( $pod, qr{https://justanyone[.]com}xms, 'copyright holder home page' );
+
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
     my ($body) = $pod =~ /^=head2[ ]\Q$name\E\n(.*?)(?=^=head[12]|^=cut|\z)/xms;
     ok( defined $body && $body =~ /\S/xms, "$name has a non-empty head2 section" );
@@ -63,22 +65,31 @@ for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
 my $changes = "$dist/Changes";
 ok( -f $changes, 'Changes is included' );
 ( my $version = $Math::RiceMath::Activity::VERSION ) =~ s/\Av//xms;
-like( -f $changes ? read_text($changes) : q{},
-    qr{(?<![\d.])v?\Q$version\E(?![\d.])}xms, 'Changes names the current version' );
+like(
+    -f $changes ? read_text($changes) : q{},
+    qr{(?<![\d.])v?\Q$version\E(?![\d.])}xms,
+    'Changes names the current version'
+);
 
 # Given the SYNOPSIS, when executed with Perl, then it prints calculation results.
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1|\z)/xms;
-my $code = join "\n", map { s/^[ ]{4}//xmsr }
-    grep { /^[ ]{4}/xms } split /\n/xms, $synopsis // q{};
-like( $code, qr/use[ ]strict;/xms, 'SYNOPSIS enables strict' );
-like( $code, qr/use[ ]warnings;/xms, 'SYNOPSIS enables warnings' );
+my $code       = join "\n", map {s/^[ ]{4}//xmsr}
+    grep {/^[ ]{4}/xms} split /\n/xms, $synopsis // q{};
+like( $code, qr/use[ ]strict;/xms,                         'SYNOPSIS enables strict' );
+like( $code, qr/use[ ]warnings;/xms,                       'SYNOPSIS enables warnings' );
 like( $code, qr/use[ ]Math::RiceMath::Activity[ ]qw\(/xms, 'SYNOPSIS imports functions' );
-unlike( $code, qr/\$ (?:Math::RiceMath::Activity::)? VERSION\b/xms,
-    'SYNOPSIS does not just print VERSION' );
+unlike(
+    $code,
+    qr/\$ (?:Math::RiceMath::Activity::)? VERSION\b/xms,
+    'SYNOPSIS does not just print VERSION'
+);
 my $native = eval { Math::RiceMath::Activity::FFI::find_library() };
 my $error  = $@;
-my $bare = !defined $native && !length( $ENV{RICEMATH_ACTIVITY_LIB} // q{} )
-    && ref $error && $error->isa('Math::RiceMath::Activity::Error::LibraryNotFound');
+my $bare
+    = !defined $native
+    && !length( $ENV{RICEMATH_ACTIVITY_LIB} // q{} )
+    && ref $error
+    && $error->isa('Math::RiceMath::Activity::Error::LibraryNotFound');
 ok( defined $native || $bare, 'library discovered or absent on a bare machine' );
 SKIP: {
     skip 'no native library on this machine', 2 if $bare;

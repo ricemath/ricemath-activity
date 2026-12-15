@@ -641,3 +641,70 @@ Single precision form of L</dew_pressure>. Call: C<< dew_pressure_f32($psat, $y,
 
     use Math::RiceMath::Activity qw(dew_pressure_f32 margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $x    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = dew_pressure_f32( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
 
+=head1 ERRORS
+
+A failed C call throws an object from L<Math::RiceMath::Activity::Error>. Catch it with C<eval>. Save C<$@> immediately. Use C<< $error->isa('Math::RiceMath::Activity::Error') >> to identify it. The following classes inherit from that base class:
+
+=over 4
+
+=item C<Math::RiceMath::Activity::Error::InvalidInput>
+
+An input fails a domain or length check. C<field> names it. C<reason> explains the rule.
+
+=item C<Math::RiceMath::Activity::Error::NoValue>
+
+An intermediate value or result is not finite. A result can also exceed the output type's range.
+
+=item C<Math::RiceMath::Activity::Error::NotConverged>
+
+The dew pressure iteration did not converge within 200 steps. C<found> holds the step count.
+
+=item C<Math::RiceMath::Activity::Error::NullPointer>
+
+A required C pointer is null. C<position> identifies the C parameter. Normal Perl array calls supply their own buffers.
+
+=item C<Math::RiceMath::Activity::Error::Panic>
+
+The C library caught a Rust panic with the C<std> feature.
+
+=item C<Math::RiceMath::Activity::Error::UnknownError>
+
+The C library returned an unrecognized core error variant or status kind.
+
+=item C<Math::RiceMath::Activity::Error::LibraryNotFound>
+
+The native library cannot be found. The message names C<RICEMATH_ACTIVITY_LIB>, the platform library file and the prebuilt release URL. A missing explicit override fails without a fallback.
+
+=back
+
+All classes have the same accessors. C<status> is the complete C status. C<kind> is its error kind number. C<kind_name> is its name, such as C<invalid_input>. C<field> and C<reason> retain the core detail text. C<position> is the zero-based C parameter position, including lengths and outputs. It is C<undef> when no parameter applies.
+
+C<expected> and C<found> give counts or sizes. C<index> identifies a bad array entry. C<expected_value> and C<found_value> give numeric values. These five fields are C<undef> unless the C detail mask sets them. Each call owns its detail record. No error state is kept between calls. Library discovery errors have a message but no C detail fields. Missing fields return C<undef>.
+
+The object stringifies to its message. There is no separate C<message> accessor. The inherited C<throw> method accepts named fields and throws an object. Callback exceptions are rethrown unchanged after C returns. They need not belong to these classes.
+
+=head1 NUMBER TYPES AND ACCURACY
+
+Use Perl numbers for numeric inputs. Floating arguments and array entries are packed as native doubles. Numeric strings follow Perl's numeric conversion rules. This interface does not provide arbitrary precision or preserve decimal strings exactly. Counts C<n>, C<m>, C<g> and main-group indices use native unsigned size integers. Supply whole values in the platform's range. Subgroup counts C<nu> use floating entries but must be whole numbers.
+
+The C<_f32> forms round floating inputs and outputs to native float. The Rust core calculates in double precision for both types. Model scratch stays double. Dew scratch uses the result precision. C<unifac_work_len_f32> is an integer alias of C<unifac_work_len>. A floating result outside the output range throws C<NoValue>.
+
+The Rust code was compared with a 60-digit mpmath reference for both float types. The Perl guide reports largest fixture errors of 168 times C<eps * scale> for C<f64> and 182 for C<f32>. These are rounded measurements from test cases. They are not bounds for all inputs. C<eps> is machine epsilon. For logarithms and excess energy, C<scale> is the larger of the absolute reference value and 1. For pressures and phase fractions, it is the absolute reference value. Zero must be exact. The Perl bindings call the same Rust core through C and preserve its result bits.
+
+=head1 SEE ALSO
+
+L<Math::RiceMath::Activity::Error>, L<Math::RiceMath::Activity::FFI>, L<Math::RiceMath>, L<FFI::Platypus>, L<https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/perl.md>, L<https://ricemath.com/>.
+
+=head1 SUPPORT
+
+Report faults and ask questions at L<https://github.com/ricemath/ricemath-activity/issues>. Read the module documentation at L<https://metacpan.org/pod/Math::RiceMath::Activity>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under MIT OR Apache-2.0, at your option. See the distribution's LICENSE file. The author's home page is L<https://justanyone.com>.
+
+=cut
