@@ -4,8 +4,11 @@ is
    type Pair is array (0 .. 1) of Long_Float;
 
    --  The shared inputs after the checks: t (f64) and the sum s of x.
-   type Inputs (Ok : Boolean; Kind : Status_Kind; Name, Reason : Natural) is
-   record
+   type Inputs
+     (Ok           : Boolean;
+      Kind         : Status_Kind;
+      Name, Reason : Natural)
+   is record
       case Ok is
          when True =>
             T, S : Long_Float;
@@ -159,18 +162,18 @@ is
       Work       : in out Work_Array;
       Out_Values : in out Real_Array) return Status
    is
-      N  : constant Natural := Tau.N;
+      N     : constant Natural := Tau.N;
       In_Ok : constant Inputs := Checked (Tau, Alpha, T, X);
    begin
       if not In_Ok.Ok then
          return In_Ok.Fault;
       end if;
       declare
-         Wf : constant Status :=
+         Wf        : constant Status :=
            Length ("work", Work'Length, Nrtl_Work * N, False);
          Of_Status : constant Status :=
            Length ("out", Out_Values'Length, N, True);
-         Ln_T : constant Long_Float := Wide.Log (In_Ok.T);
+         Ln_T      : constant Long_Float := Wide.Log (In_Ok.T);
       begin
          if Wf.Kind /= Success then
             return Wf;
@@ -278,8 +281,7 @@ is
       Work  : Work_Array) return Long_Float
    is
       N   : constant Natural := Tau.N;
-      Acc : Long_Float :=
-        Derivative (Tau, Alpha, K, I, Ctx.T, Ln_T, Work) (1);
+      Acc : Long_Float := Derivative (Tau, Alpha, K, I, Ctx.T, Ln_T, Work) (1);
    begin
       for J in 0 .. X'Length - 1 loop
          declare
@@ -289,7 +291,7 @@ is
             Weight : constant Long_Float := (Xn * Eg (1)) / Den;
             D      : constant Pair :=
               Derivative (Tau, Alpha, K, J, Ctx.T, Ln_T, Work);
-            Kron  : constant Long_Float := (if J = K then 1.0 else 0.0);
+            Kron   : constant Long_Float := (if J = K then 1.0 else 0.0);
             Dw     : constant Long_Float :=
               ((Kron - Xn) * Eg (1) - Weight * D (0)) / Den;
          begin
@@ -333,7 +335,13 @@ is
                R : constant Scalar_Result :=
                  Value
                    (Entry_Dn
-                      (Tau, Alpha, Index / N, Index mod N, In_Ok, Ln_T, X,
+                      (Tau,
+                       Alpha,
+                       Index / N,
+                       Index mod N,
+                       In_Ok,
+                       Ln_T,
+                       X,
                        Work));
             begin
                if not R.Ok then

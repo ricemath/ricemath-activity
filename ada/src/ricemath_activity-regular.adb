@@ -2,8 +2,11 @@ package body Ricemath_Activity.Regular
   with SPARK_Mode => Off
 is
    --  The shared inputs after the checks: t (f64) and the sum s of x.
-   type Inputs (Ok : Boolean; Kind : Status_Kind; Name, Reason : Natural) is
-   record
+   type Inputs
+     (Ok           : Boolean;
+      Kind         : Status_Kind;
+      Name, Reason : Natural)
+   is record
       case Ok is
          when True =>
             T, S : Long_Float;
@@ -105,8 +108,7 @@ is
       Ratio : constant Long_Float := Vol / M.Vbar;
       Lg    : constant Long_Float := (Vol * (Dd * Dd)) / M.Rt;
    begin
-      return
-        (if Flory then Lg + ((Wide.Log (Ratio) + 1.0) - Ratio) else Lg);
+      return (if Flory then Lg + ((Wide.Log (Ratio) + 1.0) - Ratio) else Lg);
    end Ln_Gamma_Value;
 
    function Write_Ln_Gamma
@@ -180,7 +182,8 @@ is
             for I in 0 .. V'Length - 1 loop
                Extra :=
                  Extra
-                 + (At_Index (X, I) / C.S) * Wide.Log (At_Index (V, I) / M.Vbar);
+                 + (At_Index (X, I) / C.S)
+                   * Wide.Log (At_Index (V, I) / M.Vbar);
             end loop;
             return Value (Acc / M.Rt + Extra);
          end if;
@@ -228,7 +231,8 @@ is
       end if;
       declare
          N     : constant Natural := V'Length;
-         Fault : constant Status := Length ("out", Out_Data'Length, N * N, True);
+         Fault : constant Status :=
+           Length ("out", Out_Data'Length, N * N, True);
          M     : constant Means := Mean_Values (V, Solub, X, C);
          Den   : constant Wide_Result := Finite_Value (M.Rt * M.Vbar);
       begin

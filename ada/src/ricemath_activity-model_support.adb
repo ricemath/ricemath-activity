@@ -116,8 +116,8 @@ is
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
 
    function New_Interaction
-     (N          : Natural;
-      A, B, E, F : not null Values.Real_Array_View) return Interaction_Result
+     (N : Natural; A, B, E, F : not null Values.Real_Array_View)
+      return Interaction_Result
    is
       Names  : constant String := "abef";
       Tables : constant array (1 .. 4) of Values.Real_Array_View :=
@@ -128,8 +128,7 @@ is
       end if;
       for K in Tables'Range loop
          declare
-            Fault : constant Status :=
-              Table ([1 => Names (K)], Tables (K), N);
+            Fault : constant Status := Table ([1 => Names (K)], Tables (K), N);
          begin
             if Fault.Kind /= Success then
                return Failed (Fault);
