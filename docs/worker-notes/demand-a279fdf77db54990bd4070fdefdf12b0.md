@@ -26,3 +26,4 @@ The third gate passed through the XLL build and analysis, then Wine could not cr
 The fourth run has passed release, Rust and C checks again and reached Go checks. Writable cache/runtime directories and system Git for archive operations address the three observed environment failures without editing the gate.
 - 2026-12-15T01:47:00Z launcher: no commit for 61 s; 1248 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
 The fourth run passed Go standalone/cross/race checks, WebAssembly replay and Python ctypes tests again. It is continuing through pyo3 and the remaining binding checks with no new failure.
+The fourth run passed pyo3 tests and local wheel install/replay again. Perl checks are in progress; the requested workflow and checker changes remain complete and unchanged.
