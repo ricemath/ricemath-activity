@@ -39,16 +39,25 @@ use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
 This program calculates Wilson activity logarithms at 350 K. The parameters are example values. Replace them with parameters that you fitted for your mixture.
 
 ```rust
-use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
+use ricemath_activity::{
+    Error, Interaction, WILSON_WORK, wilson_ln_gamma,
+};
 
 fn main() -> Result<(), Error> {
-    // Example parameters; replace them with parameters fitted for your mixture.
+    // Example parameters; replace them with parameters fitted
+    // for your mixture.
     let a = [0.0_f64, -0.3, 0.2, 0.0];
     let lambda = Interaction::new(2, &a, &[], &[], &[])?;
     let x = [0.4, 0.6]; // mole amounts
     let mut work = [0.0; WILSON_WORK * 2];
     let mut ln_gamma = [0.0; 2];
-    wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut ln_gamma)?; // 350 K
+    wilson_ln_gamma(
+        &lambda,
+        350.0,
+        &x,
+        &mut work,
+        &mut ln_gamma,
+    )?; // 350 K
     println!("ln gamma = {ln_gamma:?}");
     Ok(())
 }
@@ -65,14 +74,23 @@ ln gamma = [0.022142640808548997, 0.013062357401335323]
 This program shows an error. The temperature is 0 K, and a temperature must be more than 0 K:
 
 ```rust
-use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
+use ricemath_activity::{
+    Error, Interaction, WILSON_WORK, wilson_ln_gamma,
+};
 
 fn main() -> Result<(), Error> {
     let lambda = Interaction::new(2, &[], &[], &[], &[])?;
     let mut work = [0.0; WILSON_WORK * 2];
     let mut ln_gamma = [0.0; 2];
-    // The temperature must be more than 0 K, so this call gives an error.
-    let result = wilson_ln_gamma(&lambda, 0.0, &[0.4, 0.6], &mut work, &mut ln_gamma);
+    // The temperature must be more than 0 K, so this call
+    // gives an error.
+    let result = wilson_ln_gamma(
+        &lambda,
+        0.0,
+        &[0.4, 0.6],
+        &mut work,
+        &mut ln_gamma,
+    );
     match result {
         Ok(()) => println!("ln gamma = {ln_gamma:?}"),
         Err(error) => println!("error: {error}"),
@@ -207,7 +225,11 @@ ln gamma = [0.022142640808548997, 0.013062357401335323]
 - **Call:**
 
 ```rust,ignore
-pub fn wilson_gibbs_excess<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
+pub fn wilson_gibbs_excess<T: Float>(
+    lambda: &Interaction<'_, T>,
+    t: T,
+    x: &[T],
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -533,7 +555,9 @@ pub fn unifac_ln_gamma<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Groups, Interaction, unifac_ln_gamma, unifac_work_len};
+use ricemath_activity::{
+    Groups, Interaction, unifac_ln_gamma, unifac_work_len,
+};
 
 let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
 let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -601,7 +625,9 @@ pub fn unifac_gibbs_excess<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Groups, Interaction, unifac_gibbs_excess, unifac_work_len};
+use ricemath_activity::{
+    Groups, Interaction, unifac_gibbs_excess, unifac_work_len,
+};
 
 let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
 let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -658,7 +684,9 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len};
+use ricemath_activity::{
+    Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len,
+};
 
 let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
 let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -946,7 +974,11 @@ gE/(R T) = 0.2465655666970467
 - **Call:**
 
 ```rust,ignore
-pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+pub fn margules_ln_gamma<T: Float>(
+    a12: T,
+    a21: T,
+    x1: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -987,7 +1019,11 @@ ln gamma = [0.26639999999999997, 0.07040000000000002]
 - **Call:**
 
 ```rust,ignore
-pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+pub fn margules_gibbs_excess<T: Float>(
+    a12: T,
+    a21: T,
+    x1: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1028,7 +1064,11 @@ gE/(R T) = 0.14880000000000002
 - **Call:**
 
 ```rust,ignore
-pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+pub fn van_laar_ln_gamma<T: Float>(
+    a12: T,
+    a21: T,
+    x1: T,
+) -> Result<[T; 2], Error>
 ```
 
 - **Inputs:**
@@ -1069,7 +1109,11 @@ ln gamma = [0.24913494809688586, 0.06920415224913498]
 - **Call:**
 
 ```rust,ignore
-pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+pub fn van_laar_gibbs_excess<T: Float>(
+    a12: T,
+    a21: T,
+    x1: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
@@ -1110,7 +1154,10 @@ gE/(R T) = 0.14117647058823532
 - **Call:**
 
 ```rust,ignore
-pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
+pub fn bubble_pressure<
+    T: Float,
+    F: FnMut(&[T], &mut [T]) -> Result<(), Error>,
+>(
     psat: &[T],
     x: &[T],
     ln_gamma: F,
@@ -1135,15 +1182,18 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma};
+use ricemath_activity::{
+    Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma,
+};
 
 let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
 let lambda = Interaction::new(2, &a, &[], &[], &[])?;
 let t = 350.0; // K
 let psat = [20.0, 80.0]; // one common pressure unit
 let mut model_work = [0.0; WILSON_WORK * 2];
-let activity =
-    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+let activity = |x: &[f64], out: &mut [f64]| {
+    wilson_ln_gamma(&lambda, t, x, &mut model_work, out)
+};
 let liquid = [0.25, 0.75]; // mole amounts
 let mut vapor = [0.0; 2];
 let p = bubble_pressure(&psat, &liquid, activity, &mut vapor)?;
@@ -1165,7 +1215,10 @@ bubble pressure = 65.52786754109472; vapor fractions = [0.0792445741441843, 0.92
 - **Call:**
 
 ```rust,ignore
-pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
+pub fn dew_pressure<
+    T: Float,
+    F: FnMut(&[T], &mut [T]) -> Result<(), Error>,
+>(
     psat: &[T],
     y: &[T],
     ln_gamma: F,
@@ -1192,15 +1245,18 @@ pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 - **Example:**
 
 ```rust
-use ricemath_activity::{Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma};
+use ricemath_activity::{
+    Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma,
+};
 
 let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
 let lambda = Interaction::new(2, &a, &[], &[], &[])?;
 let t = 350.0; // K
 let psat = [20.0, 80.0]; // one common pressure unit
 let mut model_work = [0.0; WILSON_WORK * 2];
-let activity =
-    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+let activity = |x: &[f64], out: &mut [f64]| {
+    wilson_ln_gamma(&lambda, t, x, &mut model_work, out)
+};
 let vapor = [0.5, 0.5]; // mole amounts
 let (mut work, mut liquid) = ([0.0; 2], [0.0; 2]);
 let p = dew_pressure(&psat, &vapor, activity, &mut work, &mut liquid)?;
