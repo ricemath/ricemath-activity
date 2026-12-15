@@ -24,14 +24,12 @@ is
       X          : Real_Array;
       Work       : in out Work_Array;
       Out_Values : in out Real_Array) return Status;
-
    --  Dimensionless gE/(R*t)=sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))
    --                         -sum_i (q_i*xn_i)*ln(S_i). T is in K.
    --  Invalid_Input checks r, q, t, x as above. No_Value as above.
    function Uniquac_Gibbs_Excess
      (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array)
       return Scalar_Result;
-
    --  Dimensionless out(i*n+k)=s*d(ln gamma_i)/dN_k at fixed T (K).
    --  Chain rule on the formula above: dtheta_j=(delta_jk*q_j-theta_j*q_k)/qb,
    --  dS_i=sum_j dtheta_j*tau_ji; dphi=-phi*(r_k-rb)/rb,

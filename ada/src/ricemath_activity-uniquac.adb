@@ -10,7 +10,6 @@ is
    is (5.0 * (R - Q) - (R - 1.0));
    function Size (Phi, Th, Q : Long_Float) return Long_Float
    is (Wide.Log (Phi) + (5.0 * Q) * Wide.Log (Th / Phi));
-
    function Check_Positive
      (Name : String; A : Real_Array; N : Natural) return Status;
    function Check_Positive
@@ -32,7 +31,6 @@ is
       end loop;
       return Good;
    end Check_Positive;
-
    function Checked
      (R, Q : Real_Array; T : Real; X : Real_Array; N : Natural; U : out Terms)
       return Status;
@@ -77,7 +75,6 @@ is
       end loop;
       return Good;
    end Checked;
-
    function Theta (Q, X : Real_Array; U : Terms; J : Natural) return Long_Float
    is (((Amount (X, J) / U.S) * Amount (Q, J)) / U.Qb);
    function Tau_Of
@@ -88,7 +85,6 @@ is
    is (((if J = K then Amount (Q, J) else 0.0)
         - Theta (Q, X, U, J) * Amount (Q, K))
        / U.Qb);
-
    function Segment
      (Q, X : Real_Array;
       Tau  : Values.Interaction;
@@ -112,7 +108,6 @@ is
       end loop;
       return Acc;
    end Segment;
-
    function Entry_Value
      (R, Q, X : Real_Array;
       Tau     : Values.Interaction;
@@ -176,23 +171,20 @@ is
          then Comb + Area * ((1.0 - Wide.Log (Stored (I))) - Acc)
          else Comb - Area * Acc);
    end Entry_Value;
-
    function Gamma
-     (R, Q       : Real_Array;
-      Tau        : Values.Interaction;
-      T          : Real;
-      X          : Real_Array;
-      Work       : in out Work_Array;
-      Out_Values : in out Real_Array;
-      Dn         : Boolean) return Status;
+     (R, Q, X : Real_Array;
+      Tau     : Values.Interaction;
+      T       : Real;
+      Work    : in out Work_Array;
+      O       : in out Real_Array;
+      Dn      : Boolean) return Status;
    function Gamma
-     (R, Q       : Real_Array;
-      Tau        : Values.Interaction;
-      T          : Real;
-      X          : Real_Array;
-      Work       : in out Work_Array;
-      Out_Values : in out Real_Array;
-      Dn         : Boolean) return Status
+     (R, Q, X : Real_Array;
+      Tau     : Values.Interaction;
+      T       : Real;
+      Work    : in out Work_Array;
+      O       : in out Real_Array;
+      Dn      : Boolean) return Status
    is
       U : Terms;
       F : constant Status := Checked (R, Q, T, X, Tau.N, U);
@@ -204,7 +196,7 @@ is
       declare
          Wf     : constant Status := Length ("work", Work'Length, N, False);
          Ofault : constant Status :=
-           Length ("out", Out_Values'Length, (if Dn then N * N else N), True);
+           Length ("out", O'Length, (if Dn then N * N else N), True);
       begin
          if Wf.Kind /= Success then
             return Wf;
@@ -215,29 +207,21 @@ is
       for I in 0 .. N - 1 loop
          Work (Work'First + I) := Segment (Q, X, Tau, U, I);
       end loop;
-      for P in 0 .. Out_Values'Length - 1 loop
+      for P in 0 .. O'Length - 1 loop
          declare
+            I : constant Natural := (if Dn then P / N else P);
+            K : constant Integer := (if Dn then P mod N else -1);
             V : constant Scalar_Result :=
-              Value
-                (Entry_Value
-                   (R,
-                    Q,
-                    X,
-                    Tau,
-                    U,
-                    Work,
-                    (if Dn then P / N else P),
-                    (if Dn then P mod N else -1)));
+              Value (Entry_Value (R, Q, X, Tau, U, Work, I, K));
          begin
             if not V.Ok then
                return V.Fault;
             end if;
-            Out_Values (Out_Values'First + P) := V.Value;
+            O (O'First + P) := V.Value;
          end;
       end loop;
       return Good;
    end Gamma;
-
    function Uniquac_Ln_Gamma
      (R, Q       : Real_Array;
       Tau        : Values.Interaction;
@@ -245,7 +229,7 @@ is
       X          : Real_Array;
       Work       : in out Work_Array;
       Out_Values : in out Real_Array) return Status
-   is (Gamma (R, Q, Tau, T, X, Work, Out_Values, False));
+   is (Gamma (R, Q, X, Tau, T, Work, Out_Values, False));
    function Uniquac_Ln_Gamma_Dn
      (R, Q       : Real_Array;
       Tau        : Values.Interaction;
@@ -253,8 +237,7 @@ is
       X          : Real_Array;
       Work       : in out Work_Array;
       Out_Values : in out Real_Array) return Status
-   is (Gamma (R, Q, Tau, T, X, Work, Out_Values, True));
-
+   is (Gamma (R, Q, X, Tau, T, Work, Out_Values, True));
    function Uniquac_Gibbs_Excess
      (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array)
       return Scalar_Result
