@@ -50,6 +50,7 @@ package body Binary_Tests is
       procedure Replay (Path : String; Derivatives : Boolean);
       procedure Properties;
       procedure Errors;
+      procedure Extremes;
    end Checks;
 
    package body Checks is
@@ -252,6 +253,18 @@ package body Binary_Tests is
                end;
             end loop;
          end loop;
+         for Id in 501 .. 505 loop
+            declare
+               Text : constant String :=
+                 Ada.Strings.Fixed.Trim (Integer'Image (Id), Ada.Strings.Both);
+               A    : constant Real := Ops.From_F64 (Parameter (Text, "a12"));
+               C    : constant Real := Ops.From_F64 (Parameter (Text, "a21"));
+            begin
+               for X of Xs loop
+                  One (A, C, X);
+               end loop;
+            end;
+         end loop;
          declare
             A : constant Real := Ops.From_F64 (Parameter ("504", "a12"));
             D : constant Scalar_Result := Margules_Stability (A, A, 0.5);
@@ -263,6 +276,34 @@ package body Binary_Tests is
                "spinodal");
          end;
       end Properties;
+
+      --  Given finite extreme inputs, when a result overflows, then it is
+      --  a No_Value error. Stability checks derivatives before rounding.
+      procedure Extremes is
+         procedure Missing (Got : Pair_Result);
+         procedure Missing (Got : Pair_Result) is
+         begin
+            Assert (not Got.Ok and then Got.Kind = No_Value, "overflow");
+            Assert
+              (Got.Fault.Reason
+               = "the result is not a finite value of the type",
+               "result reason");
+         end Missing;
+         Huge : constant Real := Real'Last;
+         S    : constant Scalar_Result := Margules_Stability (Huge, Huge, 0.0);
+      begin
+         Missing (Call (MG, Huge, -Huge, 0.5));
+         Missing (Call (MD, Huge, Huge, 0.0));
+         Missing (Call (VD, Huge, Huge, 0.0));
+         if Real'Machine_Mantissa = 24 then
+            Assert (S.Ok and then S.Value = 1.0, "wide stability derivative");
+         else
+            Assert
+              (not S.Ok and then S.Kind = No_Value,
+               "stability rejects nonfinite wide derivatives");
+            Missing (Call (VE, Huge, Huge, 0.5));
+         end if;
+      end Extremes;
 
       --  Given bad inputs, when called, then the first error and text agree.
       procedure Errors is
@@ -331,6 +372,8 @@ package body Binary_Tests is
       Wide.Properties;
       Small.Errors;
       Wide.Errors;
+      Small.Extremes;
+      Wide.Extremes;
    end Properties;
    package Caller is new AUnit.Test_Caller (Test);
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

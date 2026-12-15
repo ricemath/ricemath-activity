@@ -51,7 +51,8 @@ is
    function Value (V : Long_Float) return Scalar_Result;
    function Value (V : Long_Float) return Scalar_Result is
       Rounded : constant Real := Ops.From_F64 (V);
-      Reason  : constant String := "result is not finite";
+      Reason  : constant String :=
+        "the result is not a finite value of the type";
    begin
       if not Ops.Is_Finite (Rounded) then
          return
@@ -70,7 +71,8 @@ is
       Y                         : constant Long_Float := 1.0 - X;
       D, U, W, DD, DU, DW, P, Q : Long_Float;
       V                         : Wide_Pair;
-      Reason                    : constant String := "result is not finite";
+      Reason                    : constant String :=
+        "the result is not a finite value of the type";
    begin
       if Van then
          if A = 0.0 and B = 0.0 then
