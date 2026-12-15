@@ -8,6 +8,8 @@ with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
 with Ricemath_Activity.Uniquac;
 with Ricemath_Activity.Regular;
+with Ricemath_Activity.Vle;
+with Ricemath_Activity.Wilson;
 
 package body Model_Tests is
    use AUnit.Assertions;
@@ -46,6 +48,8 @@ package body Model_Tests is
       package U is new Uniquac (Real, Support);
       package Regular_Model is new Regular (Real, Support);
       package R is new Replay_Support (Real);
+      package Wilson_Model is new Wilson (Real, Support);
+      package Vle_Model is new Vle (Real, Support);
       use Support;
       use Nrtl_Model;
       use Regular_Model;
@@ -154,6 +158,7 @@ package body Model_Tests is
               View (Table_Of (Id, "e")),
               View (Table_Of (Id, "f")));
          Uniq  : constant Boolean := Fn (Fn'First) = 'u';
+         Wils  : constant Boolean := Fn (Fn'First) = 'w';
          Vol   : constant Real_Array := Table_Of (Id, "r");
          Area  : constant Real_Array := Table_Of (Id, "q");
          Alpha : constant Real_Array := Mutate (Table_Of (Id, "alpha"), Mut);
@@ -161,7 +166,9 @@ package body Model_Tests is
            Override
              (Id,
               "work",
-              (if Mut = "work" then 0 else (if Uniq then N else 2 * N)));
+              (if Mut = "work"
+               then 0
+               else (if Uniq or Wils then N else 2 * N)));
          Olen  : constant Natural :=
            Override
              (Id,
@@ -178,10 +185,15 @@ package body Model_Tests is
                 (U.Uniquac_Gibbs_Excess (Vol, Area, Made.Value, T, X));
          elsif Fn = "nrtl_gibbs_excess" then
             return Scalar_Out (Nrtl_Gibbs_Excess (Made.Value, Alpha, T, X));
+         elsif Fn = "wilson_gibbs_excess" then
+            return
+              Scalar_Out (Wilson_Model.Wilson_Gibbs_Excess (Made.Value, T, X));
          end if;
          declare
             S : constant Status :=
-              (if Uniq
+              (if Wils
+               then Wilson_Model.Wilson_Ln_Gamma (Made.Value, T, X, Work, Data)
+               elsif Uniq
                then
                  (if Dn
                   then
@@ -197,6 +209,49 @@ package body Model_Tests is
             return Out_Of (S, Data);
          end;
       end Run_Mixture;
+
+      --  Bubble and dew rows: the model is Wilson; the value is p, then
+      --  the vapor (bubble) or liquid (dew) fractions.
+      function Run_Vle
+        (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row;
+      function Run_Vle
+        (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row
+      is
+         N     : constant Natural := Override (Id, "n", 0);
+         Made  : constant Interaction_Result :=
+           New_Interaction
+             (N,
+              View (Table_Of (Id, "a")),
+              View (Table_Of (Id, "b")),
+              View (Table_Of (Id, "e")),
+              View (Table_Of (Id, "f")));
+         Psat  : constant Real_Array := Table_Of (Id, "psat");
+         Inner : Work_Array (0 .. N - 1) := [others => 0.0];
+         Data  : Real_Array (0 .. Override (Id, "out", N) - 1) :=
+           [others => 0.0];
+         Spare : Real_Array (0 .. Override (Id, "work", N) - 1) :=
+           [others => 0.0];
+         function Gamma (X : Real_Array; Lg : in out Real_Array) return Status
+         is (Wilson_Model.Wilson_Ln_Gamma (Made.Value, T, X, Inner, Lg));
+      begin
+         if not Made.Ok then
+            return Out_Of (Made.Fault, Data);
+         end if;
+         declare
+            P    : constant Scalar_Result :=
+              (if Fn (Fn'First) = 'd'
+               then Vle_Model.Dew_Pressure (Psat, Z, Gamma'Access, Spare, Data)
+               else Vle_Model.Bubble_Pressure (Psat, Z, Gamma'Access, Data));
+            Full : Real_Array (0 .. Data'Length) := [others => 0.0];
+         begin
+            if not P.Ok then
+               return Out_Of (P.Fault, Data);
+            end if;
+            Full (0) := P.Value;
+            Full (1 .. Data'Length) := Data;
+            return Out_Of (Good, Full);
+         end;
+      end Run_Vle;
 
       function Run_Regular
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
@@ -329,8 +384,10 @@ package body Model_Tests is
                   T      : constant Real :=
                     Ops.From_F64 (Parse_Float (F (3)).Value);
                   Got    : constant Out_Row :=
-                    (if Fn (Fn'First) in 'n' | 'u'
+                    (if Fn (Fn'First) in 'n' | 'u' | 'w'
                      then Run_Mixture (Fn, Id, T, Xs, Mut)
+                     elsif Fn (Fn'First) in 'b' | 'd'
+                     then Run_Vle (Fn, Id, T, Xs)
                      else Run_Regular (Fn, Id, T, Xs, Mut));
                   Want   : constant String := F (6);
                   Prefix : constant String := "InvalidInput:";
@@ -384,6 +441,20 @@ package body Model_Tests is
          Path   : constant String := "tests/fixtures/values" & Suffix & ".tsv";
          Data   : constant String := "tests/data/";
       begin
+         Replay (Path, "wilson_ln_gamma", False, 237, 19);
+         Replay (Path, "wilson_gibbs_excess", False, 111, 17);
+         Replay
+           (Path,
+            "bubble_pressure",
+            False,
+            (if Suffix = "" then 113 else 109),
+            (if Suffix = "" then 7 else 9));
+         Replay
+           (Path,
+            "dew_pressure",
+            False,
+            (if Suffix = "" then 114 else 110),
+            (if Suffix = "" then 8 else 10));
          Replay (Path, "uniquac_ln_gamma", False, 269, 23);
          Replay (Path, "uniquac_gibbs_excess", False, 129, 21);
          Replay
