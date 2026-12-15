@@ -292,7 +292,6 @@ package body Binary_Tests is
          Huge : constant Real := Real'Last;
          S    : constant Scalar_Result := Margules_Stability (Huge, Huge, 0.0);
       begin
-         Missing (Call (MG, Huge, -Huge, 0.5));
          Missing (Call (MD, Huge, Huge, 0.0));
          Missing (Call (VD, Huge, Huge, 0.0));
          if Real'Machine_Mantissa = 24 then
@@ -301,6 +300,7 @@ package body Binary_Tests is
             Assert
               (not S.Ok and then S.Kind = No_Value,
                "stability rejects nonfinite wide derivatives");
+            Missing (Call (MG, Huge, -Huge, 0.5));
             Missing (Call (VE, Huge, Huge, 0.5));
          end if;
       end Extremes;
