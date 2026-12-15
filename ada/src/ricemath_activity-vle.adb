@@ -102,19 +102,14 @@ is
       Acc  : Long_Float := 0.0;
       P    : Long_Float;
       Step : Natural := 0;
+      Sr   : constant Wide_Result := Composition ("y", Y, N);
    begin
       if F.Kind /= Success then
          return Fail (F);
+      elsif not Sr.Ok then
+         return Fail (Sr.Fault);
       end if;
-      declare
-         Check : constant Wide_Result := Composition ("y", Y, N);
-      begin
-         if not Check.Ok then
-            return Fail (Check.Fault);
-         end if;
-         return Iterate (Check.Value);
-      end;
-   end Dew_Pressure;
+      F := Length ("work", Work'Length, N, False);
       if F.Kind = Success then
          F := Length ("x", X'Length, N, True);
       end if;
