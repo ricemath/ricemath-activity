@@ -12,7 +12,7 @@ is
    function Fail (F : Status) return Scalar_Result
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
 
-   --  Checks t, then x. The fault is in U.Fault when Ok is False.
+   --  Checks t, then x. Returns the first error as a value.
    function Checked
      (Tau : Table_Type; T : Real; X : Real_Array; U : out Terms) return Status;
    function Checked

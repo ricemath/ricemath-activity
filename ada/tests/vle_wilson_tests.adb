@@ -3,7 +3,10 @@ with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Wilson;
 with Ricemath_Activity.Vle;
 
-package body Vle_Wilson_Tests is
+package body Vle_Wilson_Tests
+--  Tests use floating-point arithmetic outside SPARK proof.
+  with SPARK_Mode => Off
+is
    use AUnit.Assertions;
    use Ricemath_Activity;
    use type Step_Count;

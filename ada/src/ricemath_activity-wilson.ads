@@ -25,6 +25,5 @@ is
    --  Dimensionless gE/(R*t) = -(sum_i xn_i*ln S_i). T is in K.
    --  Same errors as above, except that no work or out slice is checked.
    function Wilson_Gibbs_Excess
-     (Tau : Values.Interaction; T : Real; X : Real_Array)
-      return Scalar_Result;
+     (Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result;
 end Ricemath_Activity.Wilson;
