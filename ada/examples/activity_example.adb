@@ -45,7 +45,8 @@ package body Activity_Example is
    function Error_Lines return String is
       Empty  : constant Values.Real_Array_View := View ([1 .. 0 => 0.0]);
       Table  : constant Interaction_Result :=
-        New_Interaction (2, View ([0.0, 800.0, 0.0, 0.0]), Empty, Empty, Empty);
+        New_Interaction
+          (2, View ([0.0, 800.0, 0.0, 0.0]), Empty, Empty, Empty);
       X      : constant Real_Array := [0.5, 0.5];
       Work   : Work_Array (0 .. 1) := [others => 0.0];
       Result : Real_Array (0 .. 1) := [others => 0.0];
