@@ -19,13 +19,13 @@ package body Unifac_Support_Tests is
       is (new Real_Array'(A));
       function M (A : Values.Index_Array) return Values.Index_Array_View
       is (new Values.Index_Array'(A));
-      Empty      : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
+      Nil        : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
       R          : constant Values.Real_Array_View := V ([1.0, 2.0]);
-      Main       : constant Values.Index_Array_View := M ([0, 1]);
+      Map        : constant Values.Index_Array_View := M ([0, 1]);
       Nu         : constant Values.Real_Array_View := V ([1.0, 0.0, 0.0, 1.0]);
-      G          : constant Groups_Result := New_Groups (2, 2, R, R, Main, Nu);
+      G          : constant Groups_Result := New_Groups (2, 2, R, R, Map, Nu);
       P          : constant Interaction_Result :=
-        New_Interaction (2, V ([0.0, -0.5, 0.25, 0.0]), Empty, Empty, Empty);
+        New_Interaction (2, V ([0.0, -0.5, 0.25, 0.0]), Nil, Nil, Nil);
       X          : constant Real_Array := [3.0, 7.0];
       Work       : Work_Array (5 .. 14) := [others => 99.0];
       --  Given bad inputs, when constructed, then Rust text and order agree.
@@ -63,7 +63,7 @@ package body Unifac_Support_Tests is
       procedure Bad_Count (A : Real_Array; Reason : String);
       procedure Bad_Count (A : Real_Array; Reason : String) is
       begin
-         Bad (2, 2, R, R, Main, V (A), "nu", Reason);
+         Bad (2, 2, R, R, Map, V (A), "nu", Reason);
       end Bad_Count;
       Main_Error : constant String := "each main group index must be below m";
       procedure Inputs;
@@ -71,11 +71,9 @@ package body Unifac_Support_Tests is
       begin
          Assert (G.Ok and then P.Ok, "valid groups and interaction");
          Assert (Unifac_Work_Len (2, 2) = 8, "scratch length");
-         Bad
-           (0, 0, Empty, Empty, Main, Nu, "n", "needs at least one component");
-         Bad (2, 0, R, Empty, Main, Nu, "m", "needs at least one main group");
-         Bad
-           (2, 2, Empty, Empty, Main, Nu, "r", "needs at least one subgroup");
+         Bad (0, 0, Nil, Nil, Map, Nu, "n", "needs at least one component");
+         Bad (2, 0, R, Nil, Map, Nu, "m", "needs at least one main group");
+         Bad (2, 2, Nil, Nil, Map, Nu, "r", "needs at least one subgroup");
          for Name of String'("rq") loop
             for Value of
               Real_Array'
@@ -92,18 +90,18 @@ package body Unifac_Support_Tests is
                      2,
                      (if Name = 'r' then Broken else R),
                      (if Name = 'q' then Broken else R),
-                     Main,
+                     Map,
                      Nu,
                      [1 => Name],
                      "must be finite and greater than 0");
                end;
             end loop;
          end loop;
-         Bad (2, 2, R, Empty, Main, Nu, "q", "has the wrong length");
+         Bad (2, 2, R, Nil, Map, Nu, "q", "has the wrong length");
          Bad
            (2, 2, R, R, M ([1 .. 0 => 0]), Nu, "main", "has the wrong length");
          Bad (2, 2, R, R, M ([0, 2]), Nu, "main", Main_Error);
-         Bad (2, 2, R, R, Main, Empty, "nu", "has the wrong length");
+         Bad (2, 2, R, R, Map, Nil, "nu", "has the wrong length");
          Bad_Count ([1.0, -1.0, 1.0, 0.0], "must be finite and at least 0");
          Bad_Count ([1.0, 0.5, 1.0, 0.0], "each count must be a whole number");
          Bad_Count
@@ -131,7 +129,7 @@ package body Unifac_Support_Tests is
             Single : constant Groups_Result :=
               New_Groups (2, 1, R, R, M ([0, 0]), Nu);
             Ideal  : constant Interaction_Result :=
-              New_Interaction (1, Empty, Empty, Empty, Empty);
+              New_Interaction (1, Nil, Nil, Nil, Nil);
          begin
             Residual (Single.Value, Ideal.Value, 300.0, X, 10.0, Work);
             Assert
