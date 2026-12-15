@@ -36,7 +36,7 @@ is
       Y        : in out Real_Array) return Scalar_Result
    is
       N : constant Natural := Psat'Length;
-      F : Status := Pressures (Psat);
+      F : constant Status := Pressures (Psat);
    begin
       if F.Kind /= Success then
          return Fail (F);
@@ -47,14 +47,15 @@ is
          if not Sr.Ok then
             return Fail (Sr.Fault);
          end if;
-         F := Length ("y", Y'Length, N, True);
-         if F.Kind /= Success then
-            return Fail (F);
-         end if;
-         F := Ln_Gamma (X, Y);
-         if F.Kind /= Success then
-            return Fail (F);
-         end if;
+         declare
+            Yf : constant Status := Length ("y", Y'Length, N, True);
+            Mf : constant Status :=
+              (if Yf.Kind = Success then Ln_Gamma (X, Y) else Yf);
+         begin
+            if Mf.Kind /= Success then
+               return Fail (Mf);
+            end if;
+         end;
          declare
             S : constant Long_Float := Sr.Value;
             P : Long_Float := 0.0;
@@ -163,7 +164,6 @@ is
       Tol   : constant Long_Float := 16.0 * 2.0**(1 - Real'Machine_Mantissa);
       Acc   : Long_Float := 0.0;
       P, Dx : Long_Float;
-      F     : Status := Good;
    begin
       for I in 0 .. Psat'Length - 1 loop
          Acc := Acc + (Amount (Y, I) / S) / Amount (Psat, I);
@@ -176,25 +176,35 @@ is
          end if;
          P := Pr.Value;
       end;
-      F := Fractions (Psat, Y, Work, S, P, True, X, Dx);
-      if F.Kind /= Success then
-         return Fail (F);
-      end if;
-      for Step in 1 .. Dew_Steps loop
-         F := Ln_Gamma (X, Work);
+      declare
+         F : constant Status := Fractions (Psat, Y, Work, S, P, True, X, Dx);
+      begin
          if F.Kind /= Success then
             return Fail (F);
          end if;
+      end;
+      for Step in 1 .. Dew_Steps loop
+         declare
+            F : constant Status := Ln_Gamma (X, Work);
+         begin
+            if F.Kind /= Success then
+               return Fail (F);
+            end if;
+         end;
          declare
             Pr : constant Wide_Result := Reciprocal (Psat, Y, Work, S);
          begin
             if not Pr.Ok then
                return Fail (Pr.Fault);
             end if;
-            F := Fractions (Psat, Y, Work, S, Pr.Value, False, X, Dx);
-            if F.Kind /= Success then
-               return Fail (F);
-            end if;
+            declare
+               F : constant Status :=
+                 Fractions (Psat, Y, Work, S, Pr.Value, False, X, Dx);
+            begin
+               if F.Kind /= Success then
+                  return Fail (F);
+               end if;
+            end;
             if abs (Pr.Value - P) <= Tol * Pr.Value and then Dx <= Tol then
                return Value (Pr.Value);
             end if;
@@ -214,7 +224,7 @@ is
       X        : in out Real_Array) return Scalar_Result
    is
       N : constant Natural := Psat'Length;
-      F : Status := Pressures (Psat);
+      F : constant Status := Pressures (Psat);
    begin
       if F.Kind /= Success then
          return Fail (F);
@@ -225,13 +235,17 @@ is
          if not Sr.Ok then
             return Fail (Sr.Fault);
          end if;
-         F := Length ("work", Work'Length, N, False);
-         if F.Kind = Success then
-            F := Length ("x", X'Length, N, True);
-         end if;
-         if F.Kind /= Success then
-            return Fail (F);
-         end if;
+         declare
+            Wf : constant Status := Length ("work", Work'Length, N, False);
+            Xf : constant Status :=
+              (if Wf.Kind = Success
+               then Length ("x", X'Length, N, True)
+               else Wf);
+         begin
+            if Xf.Kind /= Success then
+               return Fail (Xf);
+            end if;
+         end;
          return
            Iterate
              (Psat,
