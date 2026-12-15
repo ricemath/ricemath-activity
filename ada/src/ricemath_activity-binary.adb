@@ -1,5 +1,4 @@
 with Ricemath_Activity.Float_Ops;
-
 package body Ricemath_Activity.Binary
 --  Compute in Long_Float and convert only the final results.
   with SPARK_Mode => Off
@@ -45,7 +44,6 @@ is
             (X * X) * (B + (2.0 * (A - B)) * Y)];
       end if;
    end Gamma;
-
    function Run
      (A12, A21, X1 : Real; Van : Boolean; M : Mode) return Pair_Result;
    function Run

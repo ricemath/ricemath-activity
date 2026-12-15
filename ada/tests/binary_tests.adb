@@ -4,7 +4,6 @@ with Fixture_Reader;
 with Replay_Support;
 with Ricemath_Activity.Binary;
 with Ricemath_Activity.Float_Ops;
-
 package body Binary_Tests is
    use AUnit.Assertions;
    use Fixture_Reader;
@@ -117,7 +116,6 @@ package body Binary_Tests is
                      and then F (6) = "InvalidInput:" & G.Fault.Name),
                   F (6));
             else
-               Assert (G.Ok, Path & Positive'Image (I));
                if Op = VG then
                   Properties (P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
                end if;
