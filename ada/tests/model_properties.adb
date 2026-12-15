@@ -370,7 +370,7 @@ package body Model_Properties is
          Tau      : constant Interaction_Result :=
            New_Interaction (3, Empty, Empty, Empty, Empty);
          W        : Work_Array (0 .. 2) := [others => 0.0];
-         D        : Real_Array (0 .. 8) := [others => 1.0];
+         Matrix   : Real_Array (0 .. 8) := [others => 1.0];
          F        : constant Status :=
            U.Uniquac_Ln_Gamma_Dn
              ([1.0, 1.0, 1.0],
@@ -379,10 +379,10 @@ package body Model_Properties is
               300.0,
               [0.2, 0.3, 0.5],
               W,
-              D);
+              Matrix);
       begin
          Assert (F.Kind = Success, "ideal derivative inputs");
-         for V of D loop
+         for V of Matrix loop
             Assert (abs Long_Float (V) < 1.0E-15, "ideal derivative");
          end loop;
          Expect
