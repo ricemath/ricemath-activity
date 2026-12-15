@@ -30,9 +30,15 @@ procedure Activity_Test_Runner is
       procedure Check_Version (T : in out Test);
       procedure Check_Errors (T : in out Test);
       procedure Check_Constants (T : in out Test);
+      procedure Check_Binary (T : in out Test);
    end Activity_Tests;
 
    package body Activity_Tests is
+      procedure Check_Binary (T : in out Test) is
+         pragma Unreferenced (T);
+      begin
+         Binary_Tests.Run;
+      end Check_Binary;
       --  Given Cargo.toml, when Version is read, then both versions agree.
       procedure Check_Version (T : in out Test) is
          pragma Unreferenced (T);
@@ -121,7 +127,10 @@ procedure Activity_Test_Runner is
       Result.Add_Test
         (Caller.Create ("constants", Activity_Tests.Check_Constants'Access));
       Result.Add_Test (Fixture_Tests.Suite);
-      Result.Add_Test (Binary_Tests.Suite);
+      Result.Add_Test
+        (Caller.Create
+           ("binary replay and properties",
+            Activity_Tests.Check_Binary'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

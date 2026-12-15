@@ -1,6 +1,4 @@
 with AUnit.Assertions;
-with AUnit.Test_Caller;
-with AUnit.Test_Fixtures;
 with Ada.Strings.Fixed;
 with Fixture_Reader;
 with Replay_Support;
@@ -11,7 +9,6 @@ package body Binary_Tests is
    use AUnit.Assertions;
    use Fixture_Reader;
    use Ricemath_Activity;
-   type Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
    type Operation is (MG, ME, VG, VE, MD, MS, VD, VS);
    Names : constant array (Operation) of access constant String :=
      [new String'("margules_ln_gamma"),
@@ -217,20 +214,9 @@ package body Binary_Tests is
    end Checks;
    package Small is new Checks (Float);
    package Wide is new Checks (Long_Float);
-   procedure All_Checks (T : in out Test);
-   procedure All_Checks (T : in out Test) is
-      pragma Unreferenced (T);
+   procedure Run is
    begin
       Small.Run;
       Wide.Run;
-   end All_Checks;
-   package Caller is new AUnit.Test_Caller (Test);
-   function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
-        new AUnit.Test_Suites.Test_Suite;
-   begin
-      Result.Add_Test
-        (Caller.Create ("binary replay and properties", All_Checks'Access));
-      return Result;
-   end Suite;
+   end Run;
 end Binary_Tests;
