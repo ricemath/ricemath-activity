@@ -33,7 +33,6 @@ package Fixture_Reader is
    function Read_Text (Text : String) return Read_Result;
    function Row_Count (T : Table) return Natural;
    function Column_Index (T : Table; Name : String) return Natural;
-   --  The text of column Column (from 1) of row Row.
    function Field (T : Table; Row : Positive; Column : Positive) return String;
 
    type Float_Result (Ok : Boolean) is record
@@ -41,6 +40,5 @@ package Fixture_Reader is
       Value   : Long_Float := 0.0;
    end record;
 
-   --  A dash is absent; NaN, inf and 1e-30 forms are read like Rust.
    function Parse_Float (Field : String) return Float_Result;
 end Fixture_Reader;

@@ -8,9 +8,6 @@ package body Fixture_Reader is
 
    package Ops is new Ricemath_Activity.Float_Ops (Long_Float);
 
-   function Image (N : Natural) return String
-   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
-
    function Fields (Line : String) return Positive
    is (1 + Ada.Strings.Fixed.Count (Line, [1 => ASCII.HT]));
 
@@ -39,10 +36,7 @@ package body Fixture_Reader is
             elsif Fields (Line) /= Result.Columns then
                return
                  Failure
-                   (Number,
-                    "line " & Image (Number) & ": fixture row has "
-                    & Image (Fields (Line)) & " fields; want "
-                    & Image (Result.Columns));
+                   (Number, "line" & Natural'Image (Number) & ": wrong field count");
             else
                Result.Rows.Append (To_Unbounded_String (Line));
             end if;
@@ -115,13 +109,13 @@ package body Fixture_Reader is
    end Ada_Form;
 
    function Parse_Float (Field : String) return Float_Result is
-      Lower  : constant String := Ada.Characters.Handling.To_Lower (Field);
-      Neg    : constant Boolean := Lower'Length > 0 and then Lower (1) = '-';
-      Signed : constant Boolean :=
-        Lower'Length > 0 and then Lower (1) in '-' | '+';
-      Core   : constant String :=
-        (if Signed then Lower (2 .. Lower'Last) else Lower);
-      Sign   : constant Long_Float := (if Neg then -1.0 else 1.0);
+      Lower : constant String := Ada.Characters.Handling.To_Lower (Field);
+      Neg   : constant Boolean := Lower'Length > 0 and then Lower (1) = '-';
+      Core  : constant String :=
+        (if Lower'Length > 0 and then Lower (1) in '-' | '+'
+         then Lower (2 .. Lower'Last)
+         else Lower);
+      Sign  : constant Long_Float := (if Neg then -1.0 else 1.0);
    begin
       if Field = "-" then
          return (Ok => True, Present => False, Value => 0.0);
@@ -134,11 +128,11 @@ package body Fixture_Reader is
         or else Core (Core'Last) = 'e'
         or else Core (Core'First) not in '0' .. '9' | '.'
       then
-         return (Ok => False, Present => False, Value => 0.0);
+         return (Ok => False, others => <>);
       end if;
       return (True, True, Sign * Long_Float'Value (Ada_Form (Core)));
    exception
       when Constraint_Error =>
-         return (Ok => False, Present => False, Value => 0.0);
+         return (Ok => False, others => <>);
    end Parse_Float;
 end Fixture_Reader;

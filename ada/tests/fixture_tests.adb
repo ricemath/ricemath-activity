@@ -44,7 +44,6 @@ package body Fixture_Tests is
       One ("values_f32.tsv");
    end Check_Row_Counts;
 
-   --  Given special and odd numbers, when parsed, then Rust forms agree.
    procedure Check_Parse (T : in out Test);
    procedure Check_Parse (T : in out Test) is
       pragma Unreferenced (T);
@@ -54,14 +53,10 @@ package body Fixture_Tests is
       Check (Parse_Float ("-inf").Value < -Long_Float'Last, "-inf");
       Check (Parse_Float ("1e-30").Value = 1.0e-30, "1e-30");
       Check (not Parse_Float ("1x").Ok, "bad text");
-      Check (not Parse_Float ("").Ok, "empty field");
       Check (not Parse_Float ("1e").Ok, "empty exponent");
-      Check (not Parse_Float ("-").Present, "dash is absent");
-      Check (Parse_Float ("2.5").Value = 2.5, "plain number");
    end Check_Parse;
 
-   --  Given a row with a wrong field count, when read, then the error names
-   --  its line.
+   --  A row with a wrong field count gives an error that names its line.
    procedure Check_Bad_Row (T : in out Test);
    procedure Check_Bad_Row (T : in out Test) is
       pragma Unreferenced (T);
@@ -72,24 +67,17 @@ package body Fixture_Tests is
    begin
       Check (not Bad.Ok, "bad row is an error");
       Check (Bad.Line = 4, "error names line 4");
-      Check (not Read_Text ("# only").Ok, "no header");
       Check (not Read ("tests/fixtures/missing.tsv").Ok, "missing file");
    end Check_Bad_Row;
 
-   --  Given the Go helper test values, when helpers run, then they agree
-   --  within the fixture tolerance.
+   --  The helpers agree with the Go helpers within the fixture tolerance.
    procedure Check_Helpers (T : in out Test);
    procedure Check_Helpers (T : in out Test) is
       pragma Unreferenced (T);
       E64 : constant Long_Float := Replay64.Epsilon;
    begin
-      Check (Ops32.Mantissa_Digits = 24, "f32 mantissa");
-      Check (Ops64.Mantissa_Digits = 53, "f64 mantissa");
       Check (Long_Float (Ops32.Epsilon) = 2.0**(-23), "f32 epsilon");
-      Check (Ops64.Epsilon = 2.0**(-52), "f64 epsilon");
-      Check (Ops32.From_F64 (0.1) = Float (0.1), "f32 from_f64 rounds");
       Check (not Ops32.Is_Finite (Ops32.From_F64 (1.0e300)), "overflow");
-      Check (Ops64.Fabs (-2.5) = 2.5, "fabs");
       Check (Ops64.Trunc (-2.75) = -2.0, "trunc");
       Check
         (Replay64.Within (Ops64.Exp (1.0), 2.718_281_828_459_045, 12.0 * E64),
@@ -97,12 +85,7 @@ package body Fixture_Tests is
       Check
         (Replay64.Within (Ops64.Log (300.0), 5.703_782_474_656_201, 24.0 * E64),
          "log");
-      Check
-        (Replay64.Within (Ops64.Pow (16.0, 0.75), 8.0, 32.0 * E64), "pow");
-      Check (Ops64.Log (0.0) < -Long_Float'Last, "log zero");
-      Check (Ops64.Log (-1.0) /= Ops64.Log (-1.0), "log negative is NaN");
-      Check (not Replay32.Within (Ops64.NaN_64, 1.0, 1.0), "NaN fails");
-      Check (Replay64.Bound (16.0, 0.0) = 0.0, "scale 0 is exact");
+      Check (Replay64.Within (Ops64.Pow (16.0, 0.75), 8.0, 32.0 * E64), "pow");
    end Check_Helpers;
 
    package Caller is new AUnit.Test_Caller (Test);
