@@ -53,6 +53,8 @@ like( $pod, qr{https://justanyone[.]com}xms, 'copyright holder home page' );
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
     my ($body) = $pod =~ /^=head2[ ]\Q$name\E\n(.*?)(?=^=head[12]|^=cut|\z)/xms;
     ok( defined $body && $body =~ /\S/xms, "$name has a non-empty head2 section" );
+    like( $body // q{}, qr/^ [ ]{4} .* \b\Q$name\E [ ]* \(/xms,
+        "$name has a usage example" );
 }
 my $changes = "$dist/Changes";
 ok( -f $changes, 'Changes is included' );
@@ -75,7 +77,7 @@ my $bare
     && $error->isa('Math::RiceMath::Activity::Error::LibraryNotFound');
 ok( defined $native || $bare, 'library discovered or absent on a bare machine' );
 SKIP: {
-    skip 'no native library on this machine', 2 if $bare;
+    skip 'no native library on this machine', 3 if $bare;
     my ( $script, $path ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
     print {$script} $code, "\n" or croak "write SYNOPSIS: $!";
     close $script or croak "close SYNOPSIS: $!";
@@ -84,6 +86,8 @@ SKIP: {
     my $closed = close $child;
     ok( $closed, 'SYNOPSIS exits zero' );
     like( $output // q{}, qr/\d/xms, 'SYNOPSIS prints numeric results' );
+    my @printed = $synopsis =~ /C<([^>]*?:[ ][^>]+)>/xmsg;
+    is( $output, join( "\n", @printed ) . "\n", 'SYNOPSIS matches its documented results' );
 }
 done_testing;
 1;
