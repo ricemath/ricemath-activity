@@ -227,6 +227,63 @@ package body Model_Tests is
          end;
       end Run_Regular;
 
+      --  Given each successful derivative row, when amounts double,
+      --  then the matrix is unchanged and its weighted sums vanish.
+      procedure Derivative_Properties
+        (Fn, Id : String; T : Real; X : Real_Array; Got : Out_Row);
+      procedure Derivative_Properties
+        (Fn, Id : String; T : Real; X : Real_Array; Got : Out_Row)
+      is
+         Scaled : Real_Array := X;
+         N      : constant Natural := X'Length;
+         Sum    : Long_Float := 0.0;
+         Max    : Long_Float := 0.0;
+      begin
+         for V of Scaled loop
+            Sum := Sum + Long_Float (V);
+            V := 2.0 * V;
+         end loop;
+         for V of Got.Data.all loop
+            Max := Long_Float'Max (Max, abs Long_Float (V));
+         end loop;
+         declare
+            Other : constant Out_Row :=
+              (if Fn (Fn'First) = 'n'
+               then Run_Nrtl (Fn, Id, T, Scaled, "-")
+               else Run_Regular (Fn, Id, T, Scaled, "-"));
+            Bound : constant Long_Float :=
+              256.0 * Long_Float (Real'Model_Epsilon) * Max;
+         begin
+            Assert (Other.Kind = Success, "scaled derivative input");
+            for I in 0 .. N - 1 loop
+               declare
+                  Row, Col : Long_Float := 0.0;
+               begin
+                  for J in 0 .. N - 1 loop
+                     declare
+                        A  : constant Long_Float :=
+                          Long_Float (Got.Data (I * N + J));
+                        B  : constant Long_Float :=
+                          Long_Float (Got.Data (J * N + I));
+                        Xn : constant Long_Float :=
+                          Long_Float (X (X'First + J)) / Sum;
+                     begin
+                        Assert
+                          (Got.Data (I * N + J) = Other.Data (I * N + J),
+                           "derivative scale");
+                        Assert (abs (A - B) <= Bound, "derivative symmetry");
+                        Row := Row + Xn * A;
+                        Col := Col + Xn * B;
+                     end;
+                  end loop;
+                  Assert
+                    (abs Row <= Bound and then abs Col <= Bound,
+                     "derivative weighted sums");
+               end;
+            end loop;
+         end;
+      end Derivative_Properties;
+
       --  Replays the rows of one function; returns (rows, error rows).
       procedure Replay
         (Rows, Fn : String; Dn : Boolean; Want_Rows, Want_Errors : Natural);
@@ -269,6 +326,9 @@ package body Model_Tests is
                         Fn & " row" & Positive'Image (I) & ": " & Want);
                   else
                      Assert (Got.Kind = Success, Fn & " row" & I'Image);
+                     if Dn then
+                        Derivative_Properties (Fn, Id, T, Xs, Got);
+                     end if;
                      declare
                         Oracle : constant Float_64.Real_Array :=
                           Oracle_Array (F (7));
