@@ -6,6 +6,7 @@ with AUnit.Test_Suites;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Fixtures;
+with Fixture_Tests;
 with Ricemath_Activity;
 
 procedure Activity_Test_Runner is
@@ -118,6 +119,7 @@ procedure Activity_Test_Runner is
         (Caller.Create ("errors", Activity_Tests.Check_Errors'Access));
       Result.Add_Test
         (Caller.Create ("constants", Activity_Tests.Check_Constants'Access));
+      Result.Add_Test (Fixture_Tests.Suite);
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
