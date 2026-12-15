@@ -7,3 +7,4 @@ Confirmed the new release tests fail against the OIDC workflow, then applied the
 The offline gate has passed release validation, package checks, fixtures, specs, Rust formatting and clippy; it is progressing through the remaining language checks. The workflow diff contains only the requested comment, authentication and token changes.
 All focused regression tests remain green. The full gate is compiling the Rust test workspace after passing language lint checks; no gate failure has appeared.
 The full Rust workspace tests and doc tests passed, and the generated validation report matches. The gate is now checking no_std mode and the binding builds.
+The gate continues compiling the no_std Rust test target without reporting any failure; I am waiting for this required check rather than changing unrelated files.
