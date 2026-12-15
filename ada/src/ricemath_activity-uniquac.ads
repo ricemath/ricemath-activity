@@ -18,8 +18,12 @@ is
    --  Invalid_Input checks r, q, t, x, work (at least n), out (exactly n).
    --  No_Value: nonfinite result, exp overflow, or output type overflow.
    function Uniquac_Ln_Gamma
-     (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array;
-      Work : in out Work_Array; Out_Values : in out Real_Array) return Status;
+     (R, Q       : Real_Array;
+      Tau        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array) return Status;
 
    --  Dimensionless gE/(R*t)=sum_i xn_i*(ln(phi_i)+5*q_i*ln(th_i/phi_i))
    --                         -sum_i (q_i*xn_i)*ln(S_i). T is in K.
@@ -34,6 +38,10 @@ is
    --  dth=-th*(q_k-qb)/qb, dL=l_k-L. All derivatives are scaled by s.
    --  Same errors and check order; work needs n entries, out exactly n*n.
    function Uniquac_Ln_Gamma_Dn
-     (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array;
-      Work : in out Work_Array; Out_Values : in out Real_Array) return Status;
+     (R, Q       : Real_Array;
+      Tau        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array) return Status;
 end Ricemath_Activity.Uniquac;

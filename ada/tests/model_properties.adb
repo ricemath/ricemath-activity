@@ -3,6 +3,7 @@ with Ada.Unchecked_Conversion;
 with Interfaces;
 with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
+with Ricemath_Activity.Uniquac;
 with Ricemath_Activity.Regular;
 
 package body Model_Properties is
@@ -14,12 +15,13 @@ package body Model_Properties is
    function Bits64 is new
      Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
    use Ricemath_Activity;
-   type Model is (Nrtl_Form, Regular_Form, Flory_Form);
+   type Model is (Nrtl_Form, Regular_Form, Flory_Form, Uniquac_Form);
    generic
       type Real is digits <>;
    package Evaluation is
       package S is new Model_Support (Real);
       package N is new Nrtl (Real, S);
+      package U is new Uniquac (Real, S);
       package R is new Regular (Real, S);
       use S;
       A     : constant Real_Array :=
@@ -28,6 +30,8 @@ package body Model_Properties is
         [0.0, -200.0, 100.0, -50.0, 0.0, -300.0, 150.0, -80.0, 0.0];
       Alpha : constant Real_Array :=
         [0.0, 0.3, 0.2, 0.3, 0.0, 0.25, 0.2, 0.3, 0.0];
+      Ur    : constant Real_Array := [1.2, 1.5, 1.8];
+      Uq    : constant Real_Array := [1.1, 1.3, 1.6];
       V     : constant Real_Array := [8.0E-5, 1.1E-4, 5.0E-5];
       D     : constant Real_Array := [18_000.0, 15_000.0, 22_000.0];
       type Result (Last : Natural) is record
@@ -86,6 +90,15 @@ package body Model_Properties is
          declare
             Fault : constant Status :=
               (case M is
+                 when Uniquac_Form =>
+                   U.Uniquac_Ln_Gamma
+                     ((if Round_F32 then Rounded (Ur) else Ur),
+                      (if Round_F32 then Rounded (Uq) else Uq),
+                      Tau.Value,
+                      330.0,
+                      X,
+                      Work,
+                      Out_Data),
                  when Nrtl_Form    =>
                    N.Nrtl_Ln_Gamma
                      (Tau.Value,
@@ -110,6 +123,13 @@ package body Model_Properties is
                       Out_Data));
             G     : constant Scalar_Result :=
               (case M is
+                 when Uniquac_Form =>
+                   U.Uniquac_Gibbs_Excess
+                     ((if Round_F32 then Rounded (Ur) else Ur),
+                      (if Round_F32 then Rounded (Uq) else Uq),
+                      Tau.Value,
+                      330.0,
+                      X),
                  when Nrtl_Form    =>
                    N.Nrtl_Gibbs_Excess
                      (Tau.Value,
@@ -151,6 +171,15 @@ package body Model_Properties is
          Out_Data : Real_Array (0 .. 8) := [others => 0.0];
          Fault    : constant Status :=
            (case M is
+              when Uniquac_Form =>
+                U.Uniquac_Ln_Gamma_Dn
+                  ((if Round_F32 then Rounded (Ur) else Ur),
+                   (if Round_F32 then Rounded (Uq) else Uq),
+                   Tau.Value,
+                   330.0,
+                   X,
+                   Work,
+                   Out_Data),
               when Nrtl_Form    =>
                 N.Nrtl_Ln_Gamma_Dn
                   (Tau.Value,
@@ -415,7 +444,7 @@ package body Model_Properties is
                Assert (abs Sum < 1.0E-8, "ternary Gibbs-Duhem");
             end;
          end loop;
-         if M /= Nrtl_Form then
+         if M /= Nrtl_Form and then M /= Uniquac_Form then
             for X0 of Samples'[0.2, 0.5, 0.8] loop
                declare
                   U   : constant Wide.Result :=
