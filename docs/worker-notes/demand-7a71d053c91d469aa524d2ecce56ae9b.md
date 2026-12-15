@@ -17,3 +17,4 @@ Ada proof and all AUnit tests passed in the gate. WebAssembly and Python C-bindi
 The gate passed Python packaging and Perl tests and is now checking MATLAB; no further source changes are needed.
 - 2026-12-15T08:51:47Z launcher: no commit for 60 s; 878 s elapsed. Files changed so far: ada/src/ricemath_activity-unifac_support.adb, ada/src/ricemath_activity-unifac_support.ads, ada/tests/activity_test_runner.adb, ada/tests/unifac_support_tests.adb, ada/tests/unifac_support_tests.ads, docs/worker-notes/demand-7a71d053c91d469aa524d2ecce56ae9b.md.
 The final XLL harness hit a read-only Wine runtime directory. I will rerun the gate with XDG_RUNTIME_DIR and XDG_CACHE_HOME under /tmp; all earlier checks passed.
+The final rerun is progressing with writable cache and runtime directories. A shared main-index accessor keeps the implementation within the line limit; AUnit still passes.
