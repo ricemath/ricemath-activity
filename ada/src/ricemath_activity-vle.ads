@@ -11,7 +11,7 @@ is
    --  The activity model: it reads x and writes ln gamma (no unit) into Lg.
    --  An error status of the model stops the VLE function and is returned.
    --  A parameter of this kind takes the Access of a nested function.
-   --  Modified Raoult law. Psat uses one pressure unit; finite and > 0, n >= 1.
+   --  Modified Raoult law. Psat has one pressure unit; finite, > 0, n >= 1.
    --  p = sum_i ((xn_i*exp(lng_i))*psat_i), xn_i = x_i / sum(x).
    --  y_i = ((xn_i*exp(lng_i))*psat_i) / p. The value is p in the Psat unit.
    --  Invalid_Input in this order: psat (length, then entries), x (length n,
