@@ -134,9 +134,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 wilson_ln_gamma_f32
 
-Single precision form of L</wilson_ln_gamma>. Call: C<< wilson_ln_gamma_f32($lambda, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_ln_gamma>. Use the inputs from the example above.
-
-    wilson_ln_gamma_f32($lambda, $t, $x, $work, $out);
+Single precision form of L</wilson_ln_gamma>. Call: C<< wilson_ln_gamma_f32($lambda, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_ln_gamma>. Use the inputs from the example above. Example: C<< wilson_ln_gamma_f32($lambda, $t, $x, $work, $out); >>.
 
 =head2 wilson_gibbs_excess
 
@@ -153,9 +151,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 wilson_gibbs_excess_f32
 
-Single precision form of L</wilson_gibbs_excess>. Call: C<< wilson_gibbs_excess_f32($lambda, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_gibbs_excess>. Use the inputs from the example above.
-
-    wilson_gibbs_excess_f32($lambda, $t, $x);
+Single precision form of L</wilson_gibbs_excess>. Call: C<< wilson_gibbs_excess_f32($lambda, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_gibbs_excess>. Use the inputs from the example above. Example: C<< wilson_gibbs_excess_f32($lambda, $t, $x); >>.
 
 =head2 nrtl_ln_gamma
 
@@ -172,9 +168,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 nrtl_ln_gamma_f32
 
-Single precision form of L</nrtl_ln_gamma>. Call: C<< nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma>. Use the inputs from the example above.
-
-    nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out);
+Single precision form of L</nrtl_ln_gamma>. Call: C<< nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma>. Use the inputs from the example above. Example: C<< nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out); >>.
 
 =head2 nrtl_ln_gamma_dn
 
@@ -191,9 +185,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 nrtl_ln_gamma_dn_f32
 
-Single precision form of L</nrtl_ln_gamma_dn>. Call: C<< nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma_dn>. Use the inputs from the example above.
-
-    nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out);
+Single precision form of L</nrtl_ln_gamma_dn>. Call: C<< nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma_dn>. Use the inputs from the example above. Example: C<< nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out); >>.
 
 =head2 nrtl_gibbs_excess
 
@@ -210,9 +202,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 nrtl_gibbs_excess_f32
 
-Single precision form of L</nrtl_gibbs_excess>. Call: C<< nrtl_gibbs_excess_f32($tau, $alpha, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_gibbs_excess>. Use the inputs from the example above.
-
-    nrtl_gibbs_excess_f32($tau, $alpha, $t, $x);
+Single precision form of L</nrtl_gibbs_excess>. Call: C<< nrtl_gibbs_excess_f32($tau, $alpha, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_gibbs_excess>. Use the inputs from the example above. Example: C<< nrtl_gibbs_excess_f32($tau, $alpha, $t, $x); >>.
 
 =head2 uniquac_ln_gamma
 
@@ -229,9 +219,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 uniquac_ln_gamma_f32
 
-Single precision form of L</uniquac_ln_gamma>. Call: C<< uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma>. Use the inputs from the example above.
-
-    uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out);
+Single precision form of L</uniquac_ln_gamma>. Call: C<< uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma>. Use the inputs from the example above. Example: C<< uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out); >>.
 
 =head2 uniquac_ln_gamma_dn
 
@@ -248,9 +236,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 uniquac_ln_gamma_dn_f32
 
-Single precision form of L</uniquac_ln_gamma_dn>. Call: C<< uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma_dn>. Use the inputs from the example above.
-
-    uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out);
+Single precision form of L</uniquac_ln_gamma_dn>. Call: C<< uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma_dn>. Use the inputs from the example above. Example: C<< uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out); >>.
 
 =head2 uniquac_gibbs_excess
 
@@ -267,9 +253,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 uniquac_gibbs_excess_f32
 
-Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_gibbs_excess>. Use the inputs from the example above.
-
-    uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x);
+Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_gibbs_excess>. Use the inputs from the example above. Example: C<< uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x); >>.
 
 =head2 unifac_work_len
 
@@ -286,9 +270,7 @@ Result: It returns a number. The length C<< 3 * g + n >>, a whole number of doub
 
 =head2 unifac_work_len_f32
 
-Single precision form of L</unifac_work_len>. Call: C<< unifac_work_len_f32($n, $g) >>. It returns the same integer. It uses the same native function. Input domains, return structure and errors are as documented for L</unifac_work_len>. Use the inputs from the example above.
-
-    unifac_work_len_f32($n, $g);
+Single precision form of L</unifac_work_len>. Call: C<< unifac_work_len_f32($n, $g) >>. It returns the same integer. It uses the same native function. Input domains, return structure and errors are as documented for L</unifac_work_len>. Use the inputs from the example above. Example: C<< unifac_work_len_f32($n, $g); >>.
 
 =head2 unifac_ln_gamma
 
@@ -305,9 +287,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 unifac_ln_gamma_f32
 
-Single precision form of L</unifac_ln_gamma>. Call: C<< unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_ln_gamma>. Use the inputs from the example above.
-
-    unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out);
+Single precision form of L</unifac_ln_gamma>. Call: C<< unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_ln_gamma>. Use the inputs from the example above. Example: C<< unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out); >>.
 
 =head2 unifac_gibbs_excess
 
@@ -324,9 +304,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 unifac_gibbs_excess_f32
 
-Single precision form of L</unifac_gibbs_excess>. Call: C<< unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_gibbs_excess>. Use the inputs from the example above.
-
-    unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work);
+Single precision form of L</unifac_gibbs_excess>. Call: C<< unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_gibbs_excess>. Use the inputs from the example above. Example: C<< unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work); >>.
 
 =head2 unifac_dortmund_ln_gamma
 
@@ -343,9 +321,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 unifac_dortmund_ln_gamma_f32
 
-Single precision form of L</unifac_dortmund_ln_gamma>. Call: C<< unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_ln_gamma>. Use the inputs from the example above.
-
-    unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out);
+Single precision form of L</unifac_dortmund_ln_gamma>. Call: C<< unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_ln_gamma>. Use the inputs from the example above. Example: C<< unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out); >>.
 
 =head2 unifac_dortmund_gibbs_excess
 
@@ -362,9 +338,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 unifac_dortmund_gibbs_excess_f32
 
-Single precision form of L</unifac_dortmund_gibbs_excess>. Call: C<< unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_gibbs_excess>. Use the inputs from the example above.
-
-    unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work);
+Single precision form of L</unifac_dortmund_gibbs_excess>. Call: C<< unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_gibbs_excess>. Use the inputs from the example above. Example: C<< unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work); >>.
 
 =head2 regular_ln_gamma
 
@@ -381,9 +355,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 regular_ln_gamma_f32
 
-Single precision form of L</regular_ln_gamma>. Call: C<< regular_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma>. Use the inputs from the example above.
-
-    regular_ln_gamma_f32($v, $delta, $t, $x, $out);
+Single precision form of L</regular_ln_gamma>. Call: C<< regular_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma>. Use the inputs from the example above. Example: C<< regular_ln_gamma_f32($v, $delta, $t, $x, $out); >>.
 
 =head2 regular_ln_gamma_dn
 
@@ -400,9 +372,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 regular_ln_gamma_dn_f32
 
-Single precision form of L</regular_ln_gamma_dn>. Call: C<< regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma_dn>. Use the inputs from the example above.
-
-    regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out);
+Single precision form of L</regular_ln_gamma_dn>. Call: C<< regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma_dn>. Use the inputs from the example above. Example: C<< regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out); >>.
 
 =head2 regular_gibbs_excess
 
@@ -419,9 +389,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 regular_gibbs_excess_f32
 
-Single precision form of L</regular_gibbs_excess>. Call: C<< regular_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_gibbs_excess>. Use the inputs from the example above.
-
-    regular_gibbs_excess_f32($v, $delta, $t, $x);
+Single precision form of L</regular_gibbs_excess>. Call: C<< regular_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_gibbs_excess>. Use the inputs from the example above. Example: C<< regular_gibbs_excess_f32($v, $delta, $t, $x); >>.
 
 =head2 regular_flory_huggins_ln_gamma
 
@@ -438,9 +406,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 regular_flory_huggins_ln_gamma_f32
 
-Single precision form of L</regular_flory_huggins_ln_gamma>. Call: C<< regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma>. Use the inputs from the example above.
-
-    regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out);
+Single precision form of L</regular_flory_huggins_ln_gamma>. Call: C<< regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma>. Use the inputs from the example above. Example: C<< regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out); >>.
 
 =head2 regular_flory_huggins_ln_gamma_dn
 
@@ -457,9 +423,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 regular_flory_huggins_ln_gamma_dn_f32
 
-Single precision form of L</regular_flory_huggins_ln_gamma_dn>. Call: C<< regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma_dn>. Use the inputs from the example above.
-
-    regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out);
+Single precision form of L</regular_flory_huggins_ln_gamma_dn>. Call: C<< regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma_dn>. Use the inputs from the example above. Example: C<< regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out); >>.
 
 =head2 regular_flory_huggins_gibbs_excess
 
@@ -476,9 +440,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 regular_flory_huggins_gibbs_excess_f32
 
-Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_gibbs_excess>. Use the inputs from the example above.
-
-    regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x);
+Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_gibbs_excess>. Use the inputs from the example above. Example: C<< regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x); >>.
 
 =head2 margules_ln_gamma
 
@@ -495,9 +457,7 @@ Result: It returns an array reference with two numbers. An array of two numbers:
 
 =head2 margules_ln_gamma_f32
 
-Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma>. Use the inputs from the example above.
-
-    margules_ln_gamma_f32($a12, $a21, $x1);
+Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma>. Use the inputs from the example above. Example: C<< margules_ln_gamma_f32($a12, $a21, $x1); >>.
 
 =head2 margules_ln_gamma_dx
 
@@ -514,9 +474,7 @@ Result: It returns an array reference with two numbers. Two numbers: the change 
 
 =head2 margules_ln_gamma_dx_f32
 
-Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma_dx>. Use the inputs from the example above.
-
-    margules_ln_gamma_dx_f32($a12, $a21, $x1);
+Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma_dx>. Use the inputs from the example above. Example: C<< margules_ln_gamma_dx_f32($a12, $a21, $x1); >>.
 
 =head2 margules_gibbs_excess
 
@@ -533,9 +491,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 margules_gibbs_excess_f32
 
-Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_gibbs_excess>. Use the inputs from the example above.
-
-    margules_gibbs_excess_f32($a12, $a21, $x1);
+Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_gibbs_excess>. Use the inputs from the example above. Example: C<< margules_gibbs_excess_f32($a12, $a21, $x1); >>.
 
 =head2 margules_stability
 
@@ -552,9 +508,7 @@ Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 *
 
 =head2 margules_stability_f32
 
-Single precision form of L</margules_stability>. Call: C<< margules_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_stability>. Use the inputs from the example above.
-
-    margules_stability_f32($a12, $a21, $x1);
+Single precision form of L</margules_stability>. Call: C<< margules_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_stability>. Use the inputs from the example above. Example: C<< margules_stability_f32($a12, $a21, $x1); >>.
 
 =head2 van_laar_ln_gamma
 
@@ -571,9 +525,7 @@ Result: It returns an array reference with two numbers. An array of two numbers:
 
 =head2 van_laar_ln_gamma_f32
 
-Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma>. Use the inputs from the example above.
-
-    van_laar_ln_gamma_f32($a12, $a21, $x1);
+Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma>. Use the inputs from the example above. Example: C<< van_laar_ln_gamma_f32($a12, $a21, $x1); >>.
 
 =head2 van_laar_ln_gamma_dx
 
@@ -590,9 +542,7 @@ Result: It returns an array reference with two numbers. Two numbers: the change 
 
 =head2 van_laar_ln_gamma_dx_f32
 
-Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma_dx>. Use the inputs from the example above.
-
-    van_laar_ln_gamma_dx_f32($a12, $a21, $x1);
+Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma_dx>. Use the inputs from the example above. Example: C<< van_laar_ln_gamma_dx_f32($a12, $a21, $x1); >>.
 
 =head2 van_laar_gibbs_excess
 
@@ -609,9 +559,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 van_laar_gibbs_excess_f32
 
-Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_gibbs_excess>. Use the inputs from the example above.
-
-    van_laar_gibbs_excess_f32($a12, $a21, $x1);
+Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_gibbs_excess>. Use the inputs from the example above. Example: C<< van_laar_gibbs_excess_f32($a12, $a21, $x1); >>.
 
 =head2 van_laar_stability
 
@@ -628,9 +576,7 @@ Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 *
 
 =head2 van_laar_stability_f32
 
-Single precision form of L</van_laar_stability>. Call: C<< van_laar_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_stability>. Use the inputs from the example above.
-
-    van_laar_stability_f32($a12, $a21, $x1);
+Single precision form of L</van_laar_stability>. Call: C<< van_laar_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_stability>. Use the inputs from the example above. Example: C<< van_laar_stability_f32($a12, $a21, $x1); >>.
 
 =head2 bubble_pressure
 
@@ -647,9 +593,7 @@ Result: It returns a number. The bubble pressure, in the unit of C<< psat >>. It
 
 =head2 bubble_pressure_f32
 
-Single precision form of L</bubble_pressure>. Call: C<< bubble_pressure_f32($psat, $x, $ln_gamma, $y) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</bubble_pressure>. Use the inputs from the example above.
-
-    bubble_pressure_f32($psat, $x, $ln_gamma, $y);
+Single precision form of L</bubble_pressure>. Call: C<< bubble_pressure_f32($psat, $x, $ln_gamma, $y) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</bubble_pressure>. Use the inputs from the example above. Example: C<< bubble_pressure_f32($psat, $x, $ln_gamma, $y); >>.
 
 =head2 dew_pressure
 
@@ -666,9 +610,7 @@ Result: It returns a number. The dew pressure, in the unit of C<< psat >>. It al
 
 =head2 dew_pressure_f32
 
-Single precision form of L</dew_pressure>. Call: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</dew_pressure>. Use the inputs from the example above.
-
-    dew_pressure_f32($psat, $y, $ln_gamma, $work, $x);
+Single precision form of L</dew_pressure>. Call: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</dew_pressure>. Use the inputs from the example above. Example: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x); >>.
 
 =head1 ERRORS
 
