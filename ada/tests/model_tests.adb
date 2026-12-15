@@ -8,6 +8,8 @@ with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
 with Ricemath_Activity.Uniquac;
 with Ricemath_Activity.Regular;
+with Ricemath_Activity.Vle;
+with Ricemath_Activity.Wilson;
 
 package body Model_Tests is
    use AUnit.Assertions;
@@ -46,6 +48,8 @@ package body Model_Tests is
       package U is new Uniquac (Real, Support);
       package Regular_Model is new Regular (Real, Support);
       package R is new Replay_Support (Real);
+      package W is new Wilson (Real, Support);
+      package V is new Vle (Real, Support);
       use Support;
       use Nrtl_Model;
       use Regular_Model;

@@ -10,8 +10,7 @@ is
    use Support;
    --  The activity model: it reads x and writes ln gamma (no unit) into Lg.
    --  An error status of the model stops the VLE function and is returned.
-   type Ln_Gamma_Access is
-     access function (X : Real_Array; Lg : in out Real_Array) return Status;
+   --  A parameter of this kind takes the Access of a nested function.
    --  Modified Raoult law. Psat is in Pa, all entries finite and > 0, n >= 1.
    --  p = sum_i ((xn_i*exp(lng_i))*psat_i), xn_i = x_i / sum(x).
    --  y_i = ((xn_i*exp(lng_i))*psat_i) / p. The value is p in Pa.
@@ -21,7 +20,8 @@ is
    function Bubble_Pressure
      (Psat       : Real_Array;
       X          : Real_Array;
-      Ln_Gamma   : not null Ln_Gamma_Access;
+      Ln_Gamma   : not null access function
+        (X : Real_Array; Lg : in out Real_Array) return Status;
       Y          : in out Real_Array) return Scalar_Result;
    --  Dew pressure by successive substitution from x_i = yn_i*p/psat_i.
    --  1/p = sum_i yn_i / (exp(lng_i)*psat_i), x_i = (yn_i*p)/(exp(lng_i)*psat_i),
@@ -33,7 +33,8 @@ is
    function Dew_Pressure
      (Psat     : Real_Array;
       Y        : Real_Array;
-      Ln_Gamma : not null Ln_Gamma_Access;
+      Ln_Gamma : not null access function
+        (X : Real_Array; Lg : in out Real_Array) return Status;
       Work     : in out Real_Array;
       X        : in out Real_Array) return Scalar_Result;
 end Ricemath_Activity.Vle;
