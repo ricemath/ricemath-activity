@@ -22,6 +22,7 @@ package body Binary_Tests is
       new String'("margules_stability"),
       new String'("van_laar_ln_gamma_dx"),
       new String'("van_laar_stability")];
+   function Load (Path : String) return Table;
    function Load (Path : String) return Table is
       R : constant Read_Result := Read (Path);
    begin
@@ -80,7 +81,7 @@ package body Binary_Tests is
       function P (Id, Name : String) return Real
       is (Ops.From_F64 (Parameter (Id, Name)));
       type Inputs is array (Positive range <>) of Real;
-      Xs : constant Inputs := [0.0, 1.0e-30, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0];
+      procedure Properties (A, D, X : Real);
       procedure Replay (Path : String; Dx : Boolean);
       procedure Replay (Path : String; Dx : Boolean) is
          Rows           : constant Table := Load (Path);
@@ -108,7 +109,7 @@ package body Binary_Tests is
                      Parse_Float (Text).Value,
                      Parse_Float (F (9)).Value,
                      Parse_Float (F (8)).Value),
-                  Path & Positive'Image (I) & Names (Op).all);
+                  Names (Op).all & Positive'Image (I));
             end Value;
          begin
             if F (6) /= "-" then
@@ -124,6 +125,9 @@ package body Binary_Tests is
             else
                Counts (Op) := Counts (Op) + 1;
                Assert (G.Ok, Path & Positive'Image (I));
+               if Op = VG then
+                  Properties (P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
+               end if;
                if Dx and then Split > 0 then
                   Value (0, Oracle (Oracle'First .. Split - 1));
                   Value (1, Oracle (Split + 1 .. Oracle'Last));
@@ -149,7 +153,6 @@ package body Binary_Tests is
       end Replay;
       --  Given valid inputs, when evaluated, then rounding, dilution, Gibbs
       --  mean, symmetry, Gibbs-Duhem and stability limits hold.
-      procedure Properties (A, D, X : Real);
       procedure Properties (A, D, X : Real) is
          Y : constant Long_Float := Long_Float (X);
          type Results is array (Operation) of W.B.Pair;
@@ -190,6 +193,12 @@ package body Binary_Tests is
                end if;
             end;
          end loop;
+         if A = D then
+            Assert
+              (abs (V (MS) (0) - (1.0 - 2.0 * Long_Float (A) * Y * (1.0 - Y)))
+               <= 8.0 * R.Epsilon,
+               "symmetric stability");
+         end if;
          Assert
            (abs (Margules_Ln_Gamma (A, A, X).Value (0)
                  - Margules_Ln_Gamma (A, A, 1.0 - X).Value (1))
@@ -206,16 +215,11 @@ package body Binary_Tests is
             Assert (not G.Ok and then G.Kind = Invalid_Input, "invalid");
             Assert (G.Fault.Name = Name, "error text");
          end Invalid;
-         As : constant Inputs := [0.0, 1.0, 1.0, -1.0];
-         Bs : constant Inputs := [1.0, 0.0, -1.0, 1.0];
+         NaN : constant Real := Ops.From_F64 (Ops.NaN_64);
+         Inf : constant Real := Ops.From_F64 (Ops.Infinity_64);
       begin
          for Op in Operation loop
-            for V of
-              Inputs'
-                [Ops.From_F64 (Ops.NaN_64),
-                 Ops.From_F64 (Ops.Infinity_64),
-                 Ops.From_F64 (-Ops.Infinity_64)]
-            loop
+            for V of Inputs'[NaN, Inf, -Inf] loop
                Invalid (Op, V, V, V, "a12");
                Invalid (Op, 1.0, V, V, "a21");
                Invalid (Op, 1.0, 2.0, V, "x1");
@@ -224,10 +228,10 @@ package body Binary_Tests is
                Invalid (Op, 1.0, 2.0, V, "x1");
             end loop;
             if Op in VG | VE | VD | VS then
-               for I in As'Range loop
-                  Invalid
-                    (Op, As (I), Bs (I), Ops.From_F64 (Ops.NaN_64), "a21");
-               end loop;
+               Invalid (Op, 0.0, 1.0, NaN, "a21");
+               Invalid (Op, 1.0, 0.0, NaN, "a21");
+               Invalid (Op, 1.0, -1.0, NaN, "a21");
+               Invalid (Op, -1.0, 1.0, NaN, "a21");
             end if;
          end loop;
       end Errors;
@@ -240,25 +244,6 @@ package body Binary_Tests is
             Replay ("tests/fixtures/values.tsv", False);
             Replay ("tests/data/binary_dx.tsv", True);
          end if;
-         for Id in 501 .. 505 loop
-            for X of Xs loop
-               declare
-                  Text : constant String :=
-                    Ada.Strings.Fixed.Trim
-                      (Integer'Image (Id), Ada.Strings.Both);
-               begin
-                  Properties (P (Text, "a12"), P (Text, "a21"), X);
-               end;
-            end loop;
-         end loop;
-         declare
-            A : constant Real := P ("504", "a12");
-            S : constant Real := Margules_Stability (A, A, 0.5).Value;
-         begin
-            Assert
-              (S < 0.0 and abs (S - (1.0 - A / 2.0)) <= 8.0 * Real (R.Epsilon),
-               "spinodal");
-         end;
          Errors;
       end Run;
    end Checks;
