@@ -83,9 +83,7 @@ This prints C<margules ln gamma: 0.504000 0.144000>, C<van Laar gE/RT: 0.276923>
 
 =head1 DESCRIPTION
 
-This module calculates activity coefficients of liquid mixtures. It also calculates excess Gibbs energy, composition derivatives, stability and bubble and dew pressures. It supports Wilson, NRTL, UNIQUAC, original and Dortmund UNIFAC, regular solution, Flory-Huggins, Margules and van Laar models. Supply all model and group parameters. The library has no parameter database.
-
-The bindings call the verified Rust core through the C shared library C<ricemath-activity-capi> with L<FFI::Platypus>. There is no second model implementation in Perl. Get prebuilt binaries from L<https://github.com/ricemath/ricemath-activity/releases>. Set C<RICEMATH_ACTIVITY_LIB> to the shared library file when needed.
+This module calculates activity coefficients of liquid mixtures. It also calculates excess Gibbs energy, composition derivatives, stability and bubble and dew pressures. It supports Wilson, NRTL, UNIQUAC, original and Dortmund UNIFAC, regular solution, Flory-Huggins, Margules and van Laar models. Supply all model and group parameters. The library has no parameter database. The bindings call the verified Rust core through the C shared library C<ricemath-activity-capi> with L<FFI::Platypus>. There is no second model implementation in Perl. Get prebuilt binaries from L<https://github.com/ricemath/ricemath-activity/releases>. Set C<RICEMATH_ACTIVITY_LIB> to the shared library file when needed.
 
 =head1 INSTALLATION
 
@@ -99,13 +97,11 @@ A missing explicit library file fails immediately. An empty override uses normal
 
 =head1 EXPORTS
 
-Nothing is exported by default. Full package names also work. Request names from C<@Math::RiceMath::Activity::EXPORT_OK>:
-
-    use Math::RiceMath::Activity qw(margules_ln_gamma margules_ln_gamma_f32);
+Nothing is exported by default. Full package names also work. Request names from C<@Math::RiceMath::Activity::EXPORT_OK>, for example C<use Math::RiceMath::Activity qw(margules_ln_gamma margules_ln_gamma_f32);>.
 
 =head1 FUNCTIONS
 
-Arrays are array references. Supply the output and scratch arrays where shown. Output lengths are exact. Scratch lengths are minimum lengths. Model scratch entries are doubles. Dew pressure scratch entries use the result precision. Do not use the scratch contents as a result.
+Native calls can throw the errors in L</ERRORS>. Perl reference or packing errors can occur before native validation. Arrays are array references. Supply the output and scratch arrays where shown. Output lengths are exact. Scratch lengths are minimum lengths. Model scratch entries are doubles. Dew pressure scratch entries use the result precision. Do not use the scratch contents as a result.
 
 Temperature C<t> is in kelvin and must be finite and above zero. Composition arrays contain finite, nonnegative mole amounts. Their sum must be finite and above zero. Functions normalize the amounts. A zero component is allowed. Model compositions have C<n> entries.
 
@@ -114,8 +110,6 @@ Interaction hashes C<lambda>, C<tau> and C<psi> have a positive component count 
 A C<groups> hash has C<n> components and C<m> main groups. Both counts and the subgroup count C<g> must be positive. Arrays C<r> and C<q> contain positive finite subgroup size and surface values. Their common length is C<g>. C<main> has C<g> zero-based integer main-group indices below C<m>. C<nu> has C<n*g> finite, nonnegative whole counts in row order. Each component must have a group. C<psi-E<gt>{n}> equals C<m>.
 
 For pressure functions, C<ln_gamma> is a code reference. It receives composition and output array references. Fill the output with natural logarithms of activity coefficients. Negative infinity is allowed. Positive infinity and NaN are invalid. The callback runs synchronously. It may call model bindings. Do not retain native pointers. An exception from the callback is caught before C returns. It is then rethrown unchanged. Changing the callback output length throws a Perl exception.
-
-All native calls can throw the errors in L</ERRORS>. Supply the stated reference types. Perl reference or packing errors can occur before native validation.
 
 =head2 wilson_ln_gamma
 
@@ -425,11 +419,7 @@ C<Math::RiceMath::Activity::Error::UnknownError>: The C library returned an unre
 
 C<Math::RiceMath::Activity::Error::LibraryNotFound>: The native library cannot be found. The message names C<RICEMATH_ACTIVITY_LIB>, the platform library file and the prebuilt release URL. A missing explicit override fails without a fallback.
 
-All classes have the same accessors. C<status> is the complete C status. C<kind> is its error kind number. C<kind_name> is its name, such as C<invalid_input>. C<field> and C<reason> retain the core detail text. C<position> is the zero-based C parameter position, including lengths and outputs. It is C<undef> when no parameter applies.
-
-C<expected> and C<found> give counts or sizes. C<index> identifies a bad array entry. C<expected_value> and C<found_value> give numeric values. These five fields are C<undef> unless the C detail mask sets them. Each call owns its detail record. No error state is kept between calls. Library discovery errors have a message but no C detail fields. Missing fields return C<undef>.
-
-The object stringifies to its message. There is no separate C<message> accessor. The inherited C<throw> method accepts named fields and throws an object. Callback exceptions are rethrown unchanged after C returns. They need not belong to these classes.
+All classes have the same accessors. C<status> is the complete C status. C<kind> is its error kind number. C<kind_name> is its name, such as C<invalid_input>. C<field> and C<reason> retain the core detail text. C<position> is the zero-based C parameter position, including lengths and outputs. It is C<undef> when no parameter applies. C<expected> and C<found> give counts or sizes. C<index> identifies a bad array entry. C<expected_value> and C<found_value> give numeric values. These five fields are C<undef> unless the C detail mask sets them. Each call owns its detail record. No error state is kept between calls. Library discovery errors have a message but no C detail fields. Missing fields return C<undef>. The object stringifies to its message. There is no separate C<message> accessor. The inherited C<throw> method accepts named fields and throws an object. Callback exceptions are rethrown unchanged after C returns. They need not belong to these classes.
 
 =head1 NUMBER TYPES AND ACCURACY
 

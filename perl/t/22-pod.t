@@ -65,11 +65,7 @@ like(
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\n(.*?)(?=^=head1|\z)/xms;
 my $code       = join "\n", map {s/^[ ]{4}//xmsr}
     grep {/^[ ]{4}/xms} split /\n/xms, $synopsis // q{};
-unlike(
-    $code,
-    qr/\$ (?:Math::RiceMath::Activity::)? VERSION\b/xms,
-    'SYNOPSIS does not just print VERSION'
-);
+unlike( $code, qr/\bVERSION\b/xms, 'SYNOPSIS calculates results' );
 my $native = eval { Math::RiceMath::Activity::FFI::find_library() };
 my $error  = $@;
 my $bare
