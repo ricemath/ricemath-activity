@@ -431,8 +431,8 @@ package body Model_Tests is
            (Data & "uniquac_dn" & Suffix & ".tsv",
             "uniquac_ln_gamma_dn",
             True,
-            21,
-            8);
+            18,
+            7);
          Replay (Path, "nrtl_ln_gamma", False, 286, 22);
          Replay (Path, "nrtl_gibbs_excess", False, 136, 19);
          Replay (Path, "regular_ln_gamma", False, 152, 14);
