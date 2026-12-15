@@ -1,0 +1,209 @@
+with AUnit.Assertions;
+with Ada.Strings.Fixed;
+with Fixture_Reader;
+with Replay_Support;
+with Ricemath_Activity.Binary;
+with Ricemath_Activity.Float_Ops;
+
+package body Binary_Tests is
+   use AUnit.Assertions;
+   use Fixture_Reader;
+   use Ricemath_Activity;
+   type Operation is (MG, ME, VG, VE, MD, MS, VD, VS);
+   Names : constant array (Operation) of access constant String :=
+     [new String'("margules_ln_gamma"),
+      new String'("margules_gibbs_excess"),
+      new String'("van_laar_ln_gamma"),
+      new String'("van_laar_gibbs_excess"),
+      new String'("margules_ln_gamma_dx"),
+      new String'("margules_stability"),
+      new String'("van_laar_ln_gamma_dx"),
+      new String'("van_laar_stability")];
+   Cases : constant Table := Read ("tests/fixtures/cases.tsv").Value;
+   function Parameter (Id, Name : String) return Long_Float;
+   function Parameter (Id, Name : String) return Long_Float is
+   begin
+      for I in 1 .. Row_Count (Cases) loop
+         if Field (Cases, I, 1) = Id and then Field (Cases, I, 2) = Name then
+            return Parse_Float (Field (Cases, I, 3)).Value;
+         end if;
+      end loop;
+      raise Constraint_Error with "missing parameter " & Id & ":" & Name;
+   end Parameter;
+   generic
+      type Real is digits <>;
+   package Calls is
+      package B is new Ricemath_Activity.Binary (Real);
+      function Call (Op : Operation; A, C, X : Real) return B.Pair_Result;
+   end Calls;
+   package body Calls is
+      use B;
+      function Pair (S : Scalar_Result) return Pair_Result
+      is (if S.Ok
+          then (True, Success, 0, 0, [S.Value, 0.0])
+          else (False, S.Kind, S.Name_Length, S.Reason_Length, S.Fault));
+      function Call (Op : Operation; A, C, X : Real) return Pair_Result
+      is (case Op is
+            when MG => Margules_Ln_Gamma (A, C, X),
+            when ME => Pair (Margules_Gibbs_Excess (A, C, X)),
+            when VG => Van_Laar_Ln_Gamma (A, C, X),
+            when VE => Pair (Van_Laar_Gibbs_Excess (A, C, X)),
+            when MD => Margules_Ln_Gamma_Dx (A, C, X),
+            when MS => Pair (Margules_Stability (A, C, X)),
+            when VD => Van_Laar_Ln_Gamma_Dx (A, C, X),
+            when VS => Pair (Van_Laar_Stability (A, C, X)));
+   end Calls;
+   package W is new Calls (Long_Float);
+   generic
+      type Real is digits <>;
+   package Checks is
+      procedure Run;
+   end Checks;
+   package body Checks is
+      package C is new Calls (Real);
+      package Ops is new Ricemath_Activity.Float_Ops (Real);
+      package R is new Replay_Support (Real);
+      use C;
+      use B;
+      function P (Id, Name : String) return Real
+      is (Ops.From_F64 (Parameter (Id, Name)));
+      procedure Properties (A, D, X : Real);
+      procedure Replay (Path : String; Dx : Boolean);
+      procedure Replay (Path : String; Dx : Boolean) is
+         Rows     : constant Table := Read (Path).Value;
+         type Counters is array (Operation) of Natural;
+         Counts   : Counters := [others => 0];
+         Expected : constant Counters :=
+           (if Dx
+            then [0, 0, 0, 0, 45, 45, 45, 45]
+            else [93, 49, 88, 48, 0, 0, 0, 0]);
+         procedure Row (I : Positive; Op : Operation);
+         procedure Row (I : Positive; Op : Operation) is
+            function F (J : Positive) return String
+            is (Field (Rows, I, J));
+            function N (S : String) return Real
+            is (Ops.From_F64 (Parse_Float (S).Value));
+            G      : constant Pair_Result :=
+              Call (Op, P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
+            Oracle : constant String := F (7);
+            Split  : constant Natural := Ada.Strings.Fixed.Index (Oracle, ",");
+            K      : constant Long_Float := Parse_Float (F (9)).Value;
+            Scale  : constant Long_Float := Parse_Float (F (8)).Value;
+            procedure Value (J : Natural; Text : String);
+            procedure Value (J : Natural; Text : String) is
+            begin
+               Assert
+                 (R.Row_Passes
+                    (G.Value (J), Parse_Float (Text).Value, K, Scale),
+                  Names (Op).all & Positive'Image (I));
+            end Value;
+         begin
+            Counts (Op) := Counts (Op) + 1;
+            if F (6) /= "-" then
+               if G.Kind = Invalid_Input then
+                  Assert
+                    (Call
+                       (Op,
+                        P (F (2), "a12"),
+                        P (F (2), "a21"),
+                        Ops.From_F64 (Ops.NaN_64))
+                       .Fault
+                       .Name
+                     = G.Fault.Name,
+                     "signature order");
+               end if;
+               Assert
+                 ((if F (6) = "NoValue"
+                   then G.Kind = No_Value
+                   else
+                     G.Kind = Invalid_Input
+                     and then F (6) = "InvalidInput:" & G.Fault.Name),
+                  F (6));
+            else
+               if Op = VG then
+                  Properties (P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
+               end if;
+               if Dx and then Split > 0 then
+                  Value (0, Oracle (Oracle'First .. Split - 1));
+                  Value (1, Oracle (Split + 1 .. Oracle'Last));
+               else
+                  Value ((if Dx then 0 else Natural'Value (F (5))), Oracle);
+               end if;
+            end if;
+         end Row;
+      begin
+         for I in 1 .. Row_Count (Rows) loop
+            for Op in Operation loop
+               if Field (Rows, I, 1) = Names (Op).all then
+                  Row (I, Op);
+               end if;
+            end loop;
+         end loop;
+         Assert (Counts = Expected, "fixture counts");
+      end Replay;
+      --  Given valid inputs, when evaluated, then route P and rounding hold.
+      procedure Properties (A, D, X : Real) is
+         Y        : constant Long_Float := Long_Float (X);
+         Midpoint : constant Boolean := A = D and X = 0.5;
+         type Results is array (Operation) of W.B.Pair;
+         V        : Results;
+      begin
+         for Op in Operation loop
+            declare
+               G : constant Pair_Result := Call (Op, A, D, X);
+               H : constant W.B.Pair_Result :=
+                 W.Call (Op, Long_Float (A), Long_Float (D), Y);
+            begin
+               V (Op) := H.Value;
+               for J in 0 .. 1 loop
+                  Assert (G.Value (J) = Real (H.Value (J)), "round once");
+               end loop;
+            end;
+         end loop;
+         for Van in Boolean loop
+            declare
+               G     : W.B.Pair renames V ((if Van then VG else MG));
+               Z     : W.B.Pair renames V ((if Van then VD else MD));
+               E     : Long_Float renames V ((if Van then VE else ME)) (0);
+               S     : Long_Float renames V ((if Van then VS else MS)) (0);
+               Scale : constant Long_Float :=
+                 Long_Float'Max (1.0, Long_Float'Max (abs Z (0), abs Z (1)));
+            begin
+               Assert
+                 (abs (Y * G (0) + (1.0 - Y) * G (1) - E) <= 1.0e-15, "mean");
+               Assert
+                 (abs (Y * Z (0) + (1.0 - Y) * Z (1))
+                  <= 64.0 * 2.0**(-52) * Scale,
+                  "Duhem");
+               Assert
+                 (X /= 0.0 or else (Real (G (0)) = A and S = 1.0), "left");
+               Assert (X /= 1.0 or else Real (G (1)) = D, "right");
+            end;
+         end loop;
+         Assert
+           (not Midpoint
+            or else abs (V (MS) (0) - (1.0 - Long_Float (A) / 2.0))
+                    <= 8.0 * R.Epsilon,
+            "spinodal identity");
+         Assert
+           (abs (Margules_Ln_Gamma (A, A, X).Value (0)
+                 - Margules_Ln_Gamma (A, A, 1.0 - X).Value (1))
+            <= 8.0 * Real (R.Epsilon),
+            "symmetry");
+      end Properties;
+      procedure Run is
+         Suffix : constant String :=
+           (if Real'Machine_Mantissa = 24 then "_f32" else "");
+      begin
+         Replay ("tests/fixtures/values" & Suffix & ".tsv", False);
+         Replay ("tests/data/binary_dx" & Suffix & ".tsv", True);
+      end Run;
+   end Checks;
+   package Small is new Checks (Float);
+   package Wide is new Checks (Long_Float);
+   procedure Run is
+   begin
+      Small.Run;
+      Wide.Run;
+   end Run;
+end Binary_Tests;
