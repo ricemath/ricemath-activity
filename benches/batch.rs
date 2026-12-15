@@ -3,7 +3,10 @@
 //! Run: `RUSTFLAGS="-C target-cpu=native" cargo bench --features simd --bench batch`
 //! Output: one markdown table row per function and size, in ns per element.
 use core::hint::black_box;
-use ricemath_activity::batch::*;
+use ricemath_activity::batch::{
+    BatchError, batch_kernel, margules_gibbs_excess_batch, margules_ln_gamma_batch,
+    van_laar_gibbs_excess_batch, van_laar_ln_gamma_batch,
+};
 use ricemath_activity::{Error, binary};
 use std::io::Write;
 use std::time::Instant;
@@ -20,7 +23,8 @@ fn time(n: usize, mut f: impl FnMut()) -> f64 {
         for _ in 0..reps {
             f();
         }
-        *r = t.elapsed().as_secs_f64() * 1e9 / (reps * n) as f64;
+        *r = t.elapsed().as_secs_f64() * 1e9
+            / f64::from(u32::try_from(reps * n).unwrap_or(u32::MAX));
     }
     runs.sort_by(f64::total_cmp);
     runs.get(2).copied().unwrap_or(f64::NAN)
@@ -28,7 +32,7 @@ fn time(n: usize, mut f: impl FnMut()) -> f64 {
 
 fn set_scalar(on: bool) {
     #[cfg(feature = "simd")]
-    force_scalar_kernel(on);
+    ricemath_activity::batch::force_scalar_kernel(on);
     #[cfg(not(feature = "simd"))]
     let _ = on;
 }
@@ -42,9 +46,15 @@ fn row<R: Clone>(
     scalar: impl Fn(f64, f64, f64) -> R,
     batch: Batch<R>,
 ) {
-    let a: Vec<f64> = (0..n).map(|i| 0.5 + (i % 7) as f64 * 0.25).collect();
-    let b: Vec<f64> = (0..n).map(|i| 0.75 + (i % 5) as f64 * 0.25).collect();
-    let x: Vec<f64> = (0..n).map(|i| (i % 99 + 1) as f64 / 100.0).collect();
+    let a: Vec<f64> = (0..n)
+        .map(|i| 0.5 + f64::from(u32::try_from(i % 7).unwrap_or(0)) * 0.25)
+        .collect();
+    let b: Vec<f64> = (0..n)
+        .map(|i| 0.75 + f64::from(u32::try_from(i % 5).unwrap_or(0)) * 0.25)
+        .collect();
+    let x: Vec<f64> = (0..n)
+        .map(|i| f64::from(u32::try_from(i % 99 + 1).unwrap_or(1)) / 100.0)
+        .collect();
     let mut out = vec![zero; n];
     let loop_ns = time(n, || {
         for (((o, &p), &q), &r) in out.iter_mut().zip(&a).zip(&b).zip(&x) {
@@ -84,14 +94,14 @@ fn main() {
         row(
             "margules_ln_gamma",
             n,
-            p.clone(),
+            p,
             binary::margules_ln_gamma,
             margules_ln_gamma_batch,
         );
         row(
             "margules_gibbs_excess",
             n,
-            o.clone(),
+            o,
             binary::margules_gibbs_excess,
             margules_gibbs_excess_batch,
         );
