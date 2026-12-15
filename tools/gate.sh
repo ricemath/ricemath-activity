@@ -43,6 +43,10 @@ done
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+for tool in gnatcheck gnatformat gnatprove gprbuild gprls; do
+  require_tool "$tool"
+done
+
 step "workflow actions are pinned by full commit hash"
 node --input-type=module <<'JS'
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -307,9 +311,6 @@ rm -rf "$tmp"
 ADA_TREE_BEFORE=$(find ada -type f -print | sort)
 export ACTIVITY_ADA_BUILD="$PWD/target/ada"
 mkdir -p "$ACTIVITY_ADA_BUILD"
-for tool in gnatcheck gnatformat gnatprove gprbuild gprls; do
-  require_tool "$tool"
-done
 step "Ada: build with warnings as errors"
 nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
 step "Ada: gnatformat --check"
