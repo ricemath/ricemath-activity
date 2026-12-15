@@ -193,9 +193,7 @@ Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_exces
 
 =head2 unifac_work_len
 
-Tells you how long the work slice must be for the original UNIFAC functions. Call: C<< unifac_work_len($n, $g) >>. Inputs: C<< n >> (integer; none): The number of components. C<< g >> (integer; none): The number of subgroups. Result: It returns a number. The length C<< 3 * g + n >>, a whole number of double entries. Errors: It does not fail.
-
-    use Math::RiceMath::Activity qw(unifac_work_len); print unifac_work_len( 2, 3 ), "\n";
+Tells you how long the work slice must be for the original UNIFAC functions. Call: C<< unifac_work_len($n, $g) >>. Inputs: C<< n >> (integer; none): The number of components. C<< g >> (integer; none): The number of subgroups. Result: It returns a number. The length C<< 3 * g + n >>, a whole number of double entries. Errors: It does not fail. Example: C<< my $result = unifac_work_len(2, 3); >>.
 
 =head2 unifac_work_len_f32
 
@@ -303,9 +301,7 @@ Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regul
 
 =head2 margules_ln_gamma
 
-Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. Call: C<< margules_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_ln_gamma); my $r = margules_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. Call: C<< margules_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = margules_ln_gamma(1.0, 1.5, 0.4); >>.
 
 =head2 margules_ln_gamma_f32
 
@@ -313,9 +309,7 @@ Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32(
 
 =head2 margules_ln_gamma_dx
 
-Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation. Call: C<< margules_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_ln_gamma_dx); my $r = margules_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation. Call: C<< margules_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = margules_ln_gamma_dx(1.0, 1.5, 0.4); >>.
 
 =head2 margules_ln_gamma_dx_f32
 
@@ -323,9 +317,7 @@ Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_d
 
 =head2 margules_gibbs_excess
 
-Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. Call: C<< margules_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: Returns dimensionless excess Gibbs energy C<gE/(R*t)> as a Perl number. C<R> is the gas constant. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_gibbs_excess); printf "%.6f\n", margules_gibbs_excess( 1.0, 1.5, 0.4 );
+Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. Call: C<< margules_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: Returns dimensionless excess Gibbs energy C<gE/(R*t)> as a Perl number. C<R> is the gas constant. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = margules_gibbs_excess(1.0, 1.5, 0.4); >>.
 
 =head2 margules_gibbs_excess_f32
 
@@ -333,9 +325,7 @@ Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_exc
 
 =head2 margules_stability
 
-Tells you if a two-component mixture is stable, with the Margules equation. Call: C<< margules_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_stability); printf "%.6f\n", margules_stability( 1.0, 1.5, 0.4 );
+Tells you if a two-component mixture is stable, with the Margules equation. Call: C<< margules_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = margules_stability(1.0, 1.5, 0.4); >>.
 
 =head2 margules_stability_f32
 
@@ -343,9 +333,7 @@ Single precision form of L</margules_stability>. Call: C<< margules_stability_f3
 
 =head2 van_laar_ln_gamma
 
-Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. Call: C<< van_laar_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_ln_gamma); my $r = van_laar_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. Call: C<< van_laar_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = van_laar_ln_gamma(1.0, 1.5, 0.4); >>.
 
 =head2 van_laar_ln_gamma_f32
 
@@ -353,9 +341,7 @@ Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32(
 
 =head2 van_laar_ln_gamma_dx
 
-Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation. Call: C<< van_laar_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_ln_gamma_dx); my $r = van_laar_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation. Call: C<< van_laar_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = van_laar_ln_gamma_dx(1.0, 1.5, 0.4); >>.
 
 =head2 van_laar_ln_gamma_dx_f32
 
@@ -363,9 +349,7 @@ Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_d
 
 =head2 van_laar_gibbs_excess
 
-Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. Call: C<< van_laar_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: Returns dimensionless excess Gibbs energy C<gE/(R*t)> as a Perl number. C<R> is the gas constant. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_gibbs_excess); printf "%.6f\n", van_laar_gibbs_excess( 1.0, 1.5, 0.4 );
+Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. Call: C<< van_laar_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: Returns dimensionless excess Gibbs energy C<gE/(R*t)> as a Perl number. C<R> is the gas constant. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = van_laar_gibbs_excess(1.0, 1.5, 0.4); >>.
 
 =head2 van_laar_gibbs_excess_f32
 
@@ -373,9 +357,7 @@ Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_exc
 
 =head2 van_laar_stability
 
-Tells you if a two-component mixture is stable, with the Van Laar equation. Call: C<< van_laar_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_stability); printf "%.6f\n", van_laar_stability( 1.0, 1.5, 0.4 );
+Tells you if a two-component mixture is stable, with the Van Laar equation. Call: C<< van_laar_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type. Example: C<< my $result = van_laar_stability(1.0, 1.5, 0.4); >>.
 
 =head2 van_laar_stability_f32
 
