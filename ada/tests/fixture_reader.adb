@@ -32,7 +32,6 @@ package body Fixture_Reader is
                null;
             elsif Result.Columns = 0 then
                Result.Columns := Fields (Line);
-               Result.Header := To_Unbounded_String (Line);
             elsif Fields (Line) /= Result.Columns then
                return
                  Failure
@@ -87,16 +86,6 @@ package body Fixture_Reader is
 
    function Field (T : Table; Row : Positive; Column : Positive) return String
    is (Split (To_String (T.Rows (Row)), Column));
-
-   function Column_Index (T : Table; Name : String) return Natural is
-   begin
-      for I in 1 .. T.Columns loop
-         if Split (To_String (T.Header), I) = Name then
-            return I;
-         end if;
-      end loop;
-      return 0;
-   end Column_Index;
 
    --  Ada needs a point in the mantissa: 1e-30 is read as 1.0e-30.
    function Ada_Form (Text : String) return String;

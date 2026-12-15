@@ -14,7 +14,6 @@ package Fixture_Reader is
 
    type Table is record
       Columns : Natural := 0;
-      Header  : Ada.Strings.Unbounded.Unbounded_String;
       Rows    : Text_Vectors.Vector;
    end record;
 
@@ -32,7 +31,6 @@ package Fixture_Reader is
    function Read (Path : String) return Read_Result;
    function Read_Text (Text : String) return Read_Result;
    function Row_Count (T : Table) return Natural;
-   function Column_Index (T : Table; Name : String) return Natural;
    function Field (T : Table; Row : Positive; Column : Positive) return String;
 
    type Float_Result (Ok : Boolean) is record
