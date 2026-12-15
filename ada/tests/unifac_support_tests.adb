@@ -68,6 +68,8 @@ package body Unifac_Support_Tests is
       Main_Error : constant String := "each main group index must be below m";
       procedure Inputs;
       procedure Inputs is
+         Bad_Value : constant Real := Ops.From_F64 (Ops.NaN_64);
+         Infinite  : constant Real := Ops.From_F64 (Ops.Infinity_64);
       begin
          Assert (G.Ok and then P.Ok, "valid groups and interaction");
          Assert (Unifac_Work_Len (2, 2) = 8, "scratch length");
@@ -75,13 +77,7 @@ package body Unifac_Support_Tests is
          Bad (2, 0, R, Nil, Map, Nu, "m", "needs at least one main group");
          Bad (2, 2, Nil, Nil, Map, Nu, "r", "needs at least one subgroup");
          for Name of String'("rq") loop
-            for Value of
-              Real_Array'
-                ([0.0,
-                  -1.0,
-                  Ops.From_F64 (Ops.NaN_64),
-                  Ops.From_F64 (Ops.Infinity_64)])
-            loop
+            for Value of Real_Array'([0.0, -1.0, Bad_Value, Infinite]) loop
                declare
                   Broken : constant Values.Real_Array_View := V ([1.0, Value]);
                begin
