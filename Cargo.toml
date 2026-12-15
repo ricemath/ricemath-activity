@@ -22,6 +22,10 @@ publish = false
 [lib]
 name = "ricemath_activity"
 
+[[bench]]
+name = "batch"
+harness = false
+
 [features]
 default = ["std"]
 std = []
