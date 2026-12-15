@@ -24,8 +24,9 @@ is
         (X : Real_Array; Lg : in out Real_Array) return Status;
       Y          : in out Real_Array) return Scalar_Result;
    --  Dew pressure by successive substitution from x_i = yn_i*p/psat_i.
-   --  1/p = sum_i yn_i / (exp(lng_i)*psat_i), x_i = (yn_i*p)/(exp(lng_i)*psat_i),
-   --  yn_i = y_i / sum(y). At most Dew_Steps steps; stops when
+   --  1/p = sum_i yn_i / (exp(lng_i)*psat_i); yn_i = y_i / sum(y).
+   --  x_i = (yn_i*p) / (exp(lng_i)*psat_i).
+   --  At most Dew_Steps steps; stops when
    --  |p' - p| <= 16*eps*p' and max |dx| <= 16*eps (eps of Real).
    --  Invalid_Input in this order: psat, y (length n, entries, sum), work
    --  (at least n), x (exactly n). The value is p in Pa.
