@@ -93,15 +93,13 @@ is
       Tau     : Table;
       U       : Terms;
       W       : Work_Array;
-      I       : Natural;
-      K       : Integer := -1) return Long_Float;
+      I, K    : Integer) return Long_Float;
    function Entry_Value
      (R, Q, X : Real_Array;
       Tau     : Table;
       U       : Terms;
       W       : Work_Array;
-      I       : Natural;
-      K       : Integer := -1) return Long_Float
+      I, K    : Integer) return Long_Float
    is
       Phi  : constant Long_Float := Amount (R, I) / U.Rb;
       Th   : constant Long_Float := Amount (Q, I) / U.Qb;

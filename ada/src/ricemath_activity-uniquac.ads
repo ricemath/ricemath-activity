@@ -30,8 +30,6 @@ is
      (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array)
       return Scalar_Result;
    --  Dimensionless out(i*n+k)=s*d(ln gamma_i)/dN_k at fixed T (K).
-   --  Chain rule above: dtheta_j=(delta_jk*q_j-theta_j*q_k)/qb,
-   --  dS_i=sum_j dtheta_j*tau_ji; all derivatives are scaled by s.
    --  Same errors and check order; work needs n entries, out exactly n*n.
    function Uniquac_Ln_Gamma_Dn
      (R, Q       : Real_Array;
