@@ -16,3 +16,4 @@ The second run passed Go analysis, race tests and cross builds, then the launche
 The third gate run is green through the release regressions, Rust checks, C checks and Go analysis/race tests. It uses the same repository gate with environment-only cache and read-only Git archive adjustments.
 - 2026-12-15T01:39:00Z launcher: no commit for 60 s; 768 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
 The standalone Go archive check now passes. WebAssembly replay matched all 5700 rows, its documentation tests passed, and all 195 Python ctypes tests passed; the gate has reached the pyo3 binding.
+All 163 pyo3 tests passed. The unchanged gate is building the local Python wheel for its install/replay check; no publish command has been run.
