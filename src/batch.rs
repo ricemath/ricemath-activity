@@ -6,9 +6,11 @@
 //! Formulas and validation routes are those of `spec/binary.yaml`;
 //! `tests/batch.rs` replays O/S fixtures and checks scalar equivalence (P).
 
-mod kernel;
+pub(crate) mod kernel;
+use crate::error::value;
 use crate::{Error, Float, binary};
 use core::fmt;
+use kernel::Op;
 
 /// A slice length mismatch. No output is written on this error.
 ///
@@ -40,13 +42,47 @@ impl core::error::Error for BatchError {}
 /// Use this to identify the kernel used by the batch functions.
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_activity::batch::batch_kernel(), "scalar");
+/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2"));
 /// ```
 /// # See also
 /// [`margules_ln_gamma_batch`].
 #[must_use]
+#[cfg(not(feature = "simd"))]
 pub const fn batch_kernel() -> &'static str {
     "scalar"
+}
+
+/// Return the active batch kernel name: `"avx2"` or `"scalar"`.
+///
+/// # Usage
+/// Use this to identify the kernel used by the batch functions.
+/// # Examples
+/// ```
+/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2"));
+/// ```
+/// # See also
+/// [`margules_ln_gamma_batch`].
+#[must_use]
+#[cfg(feature = "simd")]
+pub fn batch_kernel() -> &'static str {
+    crate::simd::name()
+}
+
+/// Force the scalar kernel on (`true`) or release it (`false`). A test hook.
+///
+/// # Usage
+/// Call this to compare the scalar kernel with the SIMD kernel.
+/// # Examples
+/// ```
+/// ricemath_activity::batch::force_scalar_kernel(true);
+/// assert_eq!(ricemath_activity::batch::batch_kernel(), "scalar");
+/// ricemath_activity::batch::force_scalar_kernel(false);
+/// ```
+/// # See also
+/// [`batch_kernel`].
+#[cfg(feature = "simd")]
+pub fn force_scalar_kernel(on: bool) {
+    crate::simd::FORCE_SCALAR.store(on, core::sync::atomic::Ordering::Relaxed);
 }
 
 /// Evaluate [`binary::margules_ln_gamma`] for independent lanes.
@@ -73,7 +109,15 @@ pub fn margules_ln_gamma_batch<T: Float>(
     x1: &[T],
     out: &mut [Result<[T; 2], Error>],
 ) -> Result<(), BatchError> {
-    kernel::run(a12, a21, x1, out, binary::margules_ln_gamma)
+    kernel::run(
+        a12,
+        a21,
+        x1,
+        out,
+        binary::margules_ln_gamma,
+        Op::MargulesLn,
+        |[p, q]| Ok([value(p)?, value(q)?]),
+    )
 }
 
 /// Evaluate [`binary::margules_gibbs_excess`] for independent lanes.
@@ -100,7 +144,15 @@ pub fn margules_gibbs_excess_batch<T: Float>(
     x1: &[T],
     out: &mut [Result<T, Error>],
 ) -> Result<(), BatchError> {
-    kernel::run(a12, a21, x1, out, binary::margules_gibbs_excess)
+    kernel::run(
+        a12,
+        a21,
+        x1,
+        out,
+        binary::margules_gibbs_excess,
+        Op::MargulesGibbs,
+        |[p, _]| value(p),
+    )
 }
 
 /// Evaluate [`binary::van_laar_ln_gamma`] for independent lanes.
@@ -127,7 +179,15 @@ pub fn van_laar_ln_gamma_batch<T: Float>(
     x1: &[T],
     out: &mut [Result<[T; 2], Error>],
 ) -> Result<(), BatchError> {
-    kernel::run(a12, a21, x1, out, binary::van_laar_ln_gamma)
+    kernel::run(
+        a12,
+        a21,
+        x1,
+        out,
+        binary::van_laar_ln_gamma,
+        Op::VanLaarLn,
+        |[p, q]| Ok([value(p)?, value(q)?]),
+    )
 }
 
 /// Evaluate [`binary::van_laar_gibbs_excess`] for independent lanes.
@@ -154,5 +214,13 @@ pub fn van_laar_gibbs_excess_batch<T: Float>(
     x1: &[T],
     out: &mut [Result<T, Error>],
 ) -> Result<(), BatchError> {
-    kernel::run(a12, a21, x1, out, binary::van_laar_gibbs_excess)
+    kernel::run(
+        a12,
+        a21,
+        x1,
+        out,
+        binary::van_laar_gibbs_excess,
+        Op::VanLaarGibbs,
+        |[p, _]| value(p),
+    )
 }

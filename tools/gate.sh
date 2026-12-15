@@ -221,6 +221,10 @@ step "validation report equals docs/validation-report.json"
 cargo run --offline --locked $J --example validation_report -- target/validation-report.json
 cmp target/validation-report.json docs/validation-report.json
 
+step "cargo test --features simd (AVX2 kernels)"
+cargo test --offline --locked $J --features simd
+cargo clippy --offline --locked $J --features simd --all-targets -- -D warnings
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
