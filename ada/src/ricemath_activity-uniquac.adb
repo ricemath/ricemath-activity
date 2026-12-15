@@ -12,6 +12,8 @@ is
    is (Wide.Log (Phi) + (5.0 * Q) * Wide.Log (Th / Phi));
 
    function Check_Positive
+     (Name : String; A : Real_Array; N : Natural) return Status;
+   function Check_Positive
      (Name : String; A : Real_Array; N : Natural) return Status
    is
       F : constant Status := Length (Name, A'Length, N, True);
@@ -31,6 +33,9 @@ is
       return Good;
    end Check_Positive;
 
+   function Checked
+     (R, Q : Real_Array; T : Real; X : Real_Array; N : Natural; U : out Terms)
+      return Status;
    function Checked
      (R, Q : Real_Array; T : Real; X : Real_Array; N : Natural; U : out Terms)
       return Status
@@ -89,6 +94,12 @@ is
       Tau  : Values.Interaction;
       U    : Terms;
       I    : Natural;
+      K    : Integer := -1) return Long_Float;
+   function Segment
+     (Q, X : Real_Array;
+      Tau  : Values.Interaction;
+      U    : Terms;
+      I    : Natural;
       K    : Integer := -1) return Long_Float
    is
       Acc : Long_Float := 0.0;
@@ -102,6 +113,13 @@ is
       return Acc;
    end Segment;
 
+   function Entry_Value
+     (R, Q, X : Real_Array;
+      Tau     : Values.Interaction;
+      U       : Terms;
+      W       : Work_Array;
+      I       : Natural;
+      K       : Integer := -1) return Long_Float;
    function Entry_Value
      (R, Q, X : Real_Array;
       Tau     : Values.Interaction;
@@ -159,6 +177,14 @@ is
          else Comb - Area * Acc);
    end Entry_Value;
 
+   function Gamma
+     (R, Q       : Real_Array;
+      Tau        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array;
+      Dn         : Boolean) return Status;
    function Gamma
      (R, Q       : Real_Array;
       Tau        : Values.Interaction;

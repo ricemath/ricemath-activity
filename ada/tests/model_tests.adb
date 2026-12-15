@@ -137,14 +137,14 @@ package body Model_Tests is
          return Result;
       end Mutate;
 
-      function Run_Nrtl
+      function Run_Mixture
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
          return Out_Row;
-      function Run_Nrtl
+      function Run_Mixture
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
          return Out_Row
       is
-         Dn    : constant Boolean := Fn = "nrtl_ln_gamma_dn";
+         Dn    : constant Boolean := Fn (Fn'Last - 1 .. Fn'Last) = "dn";
          N     : constant Natural := Override (Id, "n", 0);
          Made  : constant Interaction_Result :=
            New_Interaction
@@ -153,9 +153,15 @@ package body Model_Tests is
               View (Table_Of (Id, "b")),
               View (Table_Of (Id, "e")),
               View (Table_Of (Id, "f")));
+         Uniq  : constant Boolean := Fn (Fn'First) = 'u';
+         Vol   : constant Real_Array := Table_Of (Id, "r");
+         Area  : constant Real_Array := Table_Of (Id, "q");
          Alpha : constant Real_Array := Mutate (Table_Of (Id, "alpha"), Mut);
          Wlen  : constant Natural :=
-           Override (Id, "work", (if Mut = "work" then 0 else 2 * N));
+           Override
+             (Id,
+              "work",
+              (if Mut = "work" then 0 else (if Uniq then N else 2 * N)));
          Olen  : constant Natural :=
            Override
              (Id,
@@ -166,74 +172,31 @@ package body Model_Tests is
       begin
          if not Made.Ok then
             return Out_Of (Made.Fault, Data);
+         elsif Fn = "uniquac_gibbs_excess" then
+            return
+              Scalar_Out
+                (U.Uniquac_Gibbs_Excess (Vol, Area, Made.Value, T, X));
          elsif Fn = "nrtl_gibbs_excess" then
             return Scalar_Out (Nrtl_Gibbs_Excess (Made.Value, Alpha, T, X));
          end if;
          declare
             S : constant Status :=
-              (if Dn
+              (if Uniq
+               then
+                 (if Dn
+                  then
+                    U.Uniquac_Ln_Gamma_Dn
+                      (Vol, Area, Made.Value, T, X, Work, Data)
+                  else
+                    U.Uniquac_Ln_Gamma
+                      (Vol, Area, Made.Value, T, X, Work, Data))
+               elsif Dn
                then Nrtl_Ln_Gamma_Dn (Made.Value, Alpha, T, X, Work, Data)
                else Nrtl_Ln_Gamma (Made.Value, Alpha, T, X, Work, Data));
          begin
             return Out_Of (S, Data);
          end;
-      end Run_Nrtl;
-
-      function Run_Uniquac
-        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
-         return Out_Row;
-      function Run_Uniquac
-        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
-         return Out_Row
-      is
-         N    : constant Natural := Override (Id, "n", 0);
-         Dn   : constant Boolean := Fn = "uniquac_ln_gamma_dn";
-         Made : constant Interaction_Result :=
-           New_Interaction
-             (N,
-              View (Table_Of (Id, "a")),
-              View (Table_Of (Id, "b")),
-              View (Table_Of (Id, "e")),
-              View (Table_Of (Id, "f")));
-         Vol  : Real_Array := Table_Of (Id, "r");
-         Area : Real_Array := Table_Of (Id, "q");
-         Work :
-           Work_Array
-             (0
-              .. Override (Id, "work", (if Mut = "work" then 0 else N)) - 1) :=
-             [others => 0.0];
-         Data :
-           Real_Array
-             (0
-              .. Override
-                   (Id,
-                    "out",
-                    (if Mut = "out" then 0 elsif Dn then N * N else N))
-                 - 1) := [others => 0.0];
-      begin
-         if not Made.Ok then
-            return Out_Of (Made.Fault, Data);
-         end if;
-         if Mut = "r" then
-            Vol (Vol'First) := Ops.From_F64 (Ops.NaN_64);
-         elsif Mut = "q" then
-            Area (Area'First) := Ops.From_F64 (Ops.NaN_64);
-         end if;
-         if Fn = "uniquac_gibbs_excess" then
-            return
-              Scalar_Out
-                (U.Uniquac_Gibbs_Excess (Vol, Area, Made.Value, T, X));
-         end if;
-         return
-           Out_Of
-             ((if Dn
-               then
-                 U.Uniquac_Ln_Gamma_Dn
-                   (Vol, Area, Made.Value, T, X, Work, Data)
-               else
-                 U.Uniquac_Ln_Gamma (Vol, Area, Made.Value, T, X, Work, Data)),
-              Data);
-      end Run_Uniquac;
+      end Run_Mixture;
 
       function Run_Regular
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
@@ -306,10 +269,8 @@ package body Model_Tests is
          end loop;
          declare
             Other : constant Out_Row :=
-              (if Fn (Fn'First) = 'n'
-               then Run_Nrtl (Fn, Id, T, Scaled, "-")
-               elsif Fn (Fn'First) = 'u'
-               then Run_Uniquac (Fn, Id, T, Scaled, "-")
+              (if Fn (Fn'First) in 'n' | 'u'
+               then Run_Mixture (Fn, Id, T, Scaled, "-")
                else Run_Regular (Fn, Id, T, Scaled, "-"));
             Bound : constant Long_Float :=
               256.0 * Long_Float (Real'Model_Epsilon) * Max;
@@ -368,10 +329,8 @@ package body Model_Tests is
                   T      : constant Real :=
                     Ops.From_F64 (Parse_Float (F (3)).Value);
                   Got    : constant Out_Row :=
-                    (if Fn (Fn'First) = 'n'
-                     then Run_Nrtl (Fn, Id, T, Xs, Mut)
-                     elsif Fn (Fn'First) = 'u'
-                     then Run_Uniquac (Fn, Id, T, Xs, Mut)
+                    (if Fn (Fn'First) in 'n' | 'u'
+                     then Run_Mixture (Fn, Id, T, Xs, Mut)
                      else Run_Regular (Fn, Id, T, Xs, Mut));
                   Want   : constant String := F (6);
                   Prefix : constant String := "InvalidInput:";
