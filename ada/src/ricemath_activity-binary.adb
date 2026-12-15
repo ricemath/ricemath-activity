@@ -7,20 +7,6 @@ is
    package Ops is new Float_Ops (Real);
    package Wide is new Float_Ops (Long_Float);
    type Wide_Pair is array (0 .. 1) of Long_Float;
-   type Raw_Result
-     (Ok                         : Boolean;
-      Kind                       : Status_Kind;
-      Name_Length, Reason_Length : Natural)
-   is record
-      case Ok is
-         when True =>
-            Value : Wide_Pair;
-
-         when False =>
-            Fault : Status (Kind, Name_Length, Reason_Length);
-      end case;
-   end record;
-
    function Inputs (A, B, X : Real; Van : Boolean) return Status;
    function Inputs (A, B, X : Real; Van : Boolean) return Status is
       function Invalid (Name, Reason : String) return Status;
@@ -65,18 +51,16 @@ is
       return (True, Success, 0, 0, Rounded);
    end Value;
 
-   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Raw_Result;
-   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Raw_Result
+   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair;
+   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair
    is
       Y                         : constant Long_Float := 1.0 - X;
       D, U, W, DD, DU, DW, P, Q : Long_Float;
       V                         : Wide_Pair;
-      Reason                    : constant String :=
-        "the result is not a finite value of the type";
    begin
       if Van then
          if A = 0.0 and B = 0.0 then
-            return (True, Success, 0, 0, [0.0, 0.0]);
+            return [0.0, 0.0];
          end if;
          D := A * X + B * Y;
          U := (B * Y) / D;
@@ -100,15 +84,7 @@ is
            [(Y * Y) * (A + (2.0 * (B - A)) * X),
             (X * X) * (B + (2.0 * (A - B)) * Y)];
       end if;
-      if not Wide.Is_Finite (V (0)) or else not Wide.Is_Finite (V (1)) then
-         return
-           (False,
-            No_Value,
-            0,
-            Reason'Length,
-            (No_Value, 0, Reason'Length, Reason));
-      end if;
-      return (True, Success, 0, 0, V);
+      return V;
    end Gamma;
 
    function Pair_Value (A, B, X : Real; Van, Dx : Boolean) return Pair_Result;
@@ -121,24 +97,17 @@ is
            (False, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
       end if;
       declare
-         Raw : constant Raw_Result :=
+         V : constant Wide_Pair :=
            Gamma (Long_Float (A), Long_Float (B), Long_Float (X), Van, Dx);
+         L : constant Scalar_Result := Value (V (0));
+         R : constant Scalar_Result := Value (V (1));
       begin
-         if not Raw.Ok then
-            return
-              (False, Raw.Kind, Raw.Name_Length, Raw.Reason_Length, Raw.Fault);
+         if not L.Ok then
+            return (False, L.Kind, L.Name_Length, L.Reason_Length, L.Fault);
+         elsif not R.Ok then
+            return (False, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
          end if;
-         declare
-            L : constant Scalar_Result := Value (Raw.Value (0));
-            R : constant Scalar_Result := Value (Raw.Value (1));
-         begin
-            if not L.Ok then
-               return (False, L.Kind, L.Name_Length, L.Reason_Length, L.Fault);
-            elsif not R.Ok then
-               return (False, R.Kind, R.Name_Length, R.Reason_Length, R.Fault);
-            end if;
-            return (True, Success, 0, 0, [L.Value, R.Value]);
-         end;
+         return (True, Success, 0, 0, [L.Value, R.Value]);
       end;
    end Pair_Value;
 
@@ -170,13 +139,13 @@ is
            (False, Fault.Kind, Fault.Name_Length, Fault.Reason_Length, Fault);
       end if;
       declare
-         D : constant Raw_Result :=
+         D : constant Wide_Pair :=
            Gamma (Long_Float (A), Long_Float (B), Long_Float (X), Van, True);
       begin
-         if not D.Ok then
-            return (False, D.Kind, D.Name_Length, D.Reason_Length, D.Fault);
+         if not Wide.Is_Finite (D (0)) or else not Wide.Is_Finite (D (1)) then
+            return Value (Wide.NaN_64);
          end if;
-         return Value (1.0 + Long_Float (X) * D.Value (0));
+         return Value (1.0 + Long_Float (X) * D (0));
       end;
    end Stability;
 
