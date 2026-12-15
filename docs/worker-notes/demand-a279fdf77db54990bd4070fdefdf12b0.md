@@ -5,3 +5,4 @@ I will run the focused Node tests and the declared project gate without publishi
 Located the OIDC assertions in gate-prerequisites.mjs; I will reuse that checker for positive and misplaced-token regression cases, preserving all other release checks.
 Confirmed the new release tests fail against the OIDC workflow, then applied the token-only workflow changes. All 86 prerequisite tests now pass, including job-level, second-step and duplicate-token rejection. The full offline gate is running.
 The offline gate has passed release validation, package checks, fixtures, specs, Rust formatting and clippy; it is progressing through the remaining language checks. The workflow diff contains only the requested comment, authentication and token changes.
+All focused regression tests remain green. The full gate is compiling the Rust test workspace after passing language lint checks; no gate failure has appeared.
