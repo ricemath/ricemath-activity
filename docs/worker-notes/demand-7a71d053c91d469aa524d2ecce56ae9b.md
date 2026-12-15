@@ -19,3 +19,4 @@ The gate passed Python packaging and Perl tests and is now checking MATLAB; no f
 The final XLL harness hit a read-only Wine runtime directory. I will rerun the gate with XDG_RUNTIME_DIR and XDG_CACHE_HOME under /tmp; all earlier checks passed.
 The final rerun is progressing with writable cache and runtime directories. A shared main-index accessor keeps the implementation within the line limit; AUnit still passes.
 The final gate rerun passed Ada proof and all AUnit tests with the current files and has reached the binding checks.
+Python checks passed again; the gate is now checking Perl and the final desktop bindings with the writable runtime directory.
