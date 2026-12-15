@@ -88,6 +88,27 @@ fn readme_examples() -> Vec<(String, String)> {
     pairs
 }
 
+/// The code of an example without its layout: line breaks, spaces and trailing commas are
+/// ignored, so a README block wrapped at 72 characters equals the formatted source.
+fn layout_free(text: &str) -> String {
+    let mut joined = String::new();
+    let mut after_comment = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        match trimmed.strip_prefix("//") {
+            Some(rest) if after_comment => joined.push_str(rest),
+            _ => joined.push_str(trimmed),
+        }
+        after_comment = trimmed.starts_with("//") || trimmed.contains(" //");
+        joined.push(' ');
+    }
+    let squeezed: String = joined.chars().filter(|c| !c.is_whitespace()).collect();
+    squeezed
+        .replace(",)", ")")
+        .replace(",}", "}")
+        .replace(",]", "]")
+}
+
 type Run = fn() -> Result<(), ricemath_activity::Error>;
 
 fn entry(id: &'static str, run: Run) -> (&'static str, Run) {
@@ -141,7 +162,7 @@ fn readme_examples_run_and_print_the_text_after_them() {
     let mut faults = Vec::new();
     for ((id, run), (code, printed)) in runs.iter().zip(&pairs) {
         let tested = tested_source(id);
-        if tested.is_empty() || &tested != code {
+        if tested.is_empty() || layout_free(&tested) != layout_free(code) {
             faults.push(format!("{id}: the README block is not the tested source"));
         }
         let actual = printed_by(*run);
@@ -228,25 +249,16 @@ fn readme_sections_are_in_order() {
 
 mod ex_quick_start {
     // README START
-    use ricemath_activity::{
-        Error, Interaction, WILSON_WORK, wilson_ln_gamma,
-    };
+    use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
 
     fn main() -> Result<(), Error> {
-        // Example parameters; replace them with parameters fitted
-        // for your mixture.
+        // Example parameters; replace them with parameters fitted for your mixture.
         let a = [0.0_f64, -0.3, 0.2, 0.0];
         let lambda = Interaction::new(2, &a, &[], &[], &[])?;
         let x = [0.4, 0.6]; // mole amounts
         let mut work = [0.0; WILSON_WORK * 2];
         let mut ln_gamma = [0.0; 2];
-        wilson_ln_gamma(
-            &lambda,
-            350.0,
-            &x,
-            &mut work,
-            &mut ln_gamma,
-        )?; // 350 K
+        wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut ln_gamma)?; // 350 K
         println!("ln gamma = {ln_gamma:?}");
         Ok(())
     }
@@ -258,23 +270,14 @@ mod ex_quick_start {
 
 mod ex_quick_start_error {
     // README START
-    use ricemath_activity::{
-        Error, Interaction, WILSON_WORK, wilson_ln_gamma,
-    };
+    use ricemath_activity::{Error, Interaction, WILSON_WORK, wilson_ln_gamma};
 
     fn main() -> Result<(), Error> {
         let lambda = Interaction::new(2, &[], &[], &[], &[])?;
         let mut work = [0.0; WILSON_WORK * 2];
         let mut ln_gamma = [0.0; 2];
-        // The temperature must be more than 0 K, so this call
-        // gives an error.
-        let result = wilson_ln_gamma(
-            &lambda,
-            0.0,
-            &[0.4, 0.6],
-            &mut work,
-            &mut ln_gamma,
-        );
+        // The temperature must be more than 0 K, so this call gives an error.
+        let result = wilson_ln_gamma(&lambda, 0.0, &[0.4, 0.6], &mut work, &mut ln_gamma);
         match result {
             Ok(()) => println!("ln gamma = {ln_gamma:?}"),
             Err(error) => println!("error: {error}"),
@@ -393,9 +396,7 @@ mod ex_unifac_work_len {
 
 mod ex_unifac_ln_gamma {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Groups, Interaction, unifac_ln_gamma, unifac_work_len,
-        };
+        use ricemath_activity::{Groups, Interaction, unifac_ln_gamma, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
         let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -414,9 +415,7 @@ mod ex_unifac_ln_gamma {
 
 mod ex_unifac_gibbs_excess {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Groups, Interaction, unifac_gibbs_excess, unifac_work_len,
-        };
+        use ricemath_activity::{Groups, Interaction, unifac_gibbs_excess, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
         let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -434,9 +433,7 @@ mod ex_unifac_gibbs_excess {
 
 mod ex_unifac_dortmund_ln_gamma {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len,
-        };
+        use ricemath_activity::{Groups, Interaction, unifac_dortmund_ln_gamma, unifac_work_len};
         // README START
         let r = [0.9_f64, 0.67, 1.0]; // dimensionless subgroup volumes
         let q = [0.85, 0.54, 1.2]; // dimensionless subgroup areas
@@ -581,18 +578,15 @@ mod ex_van_laar_gibbs_excess {
 
 mod ex_bubble_pressure {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma,
-        };
+        use ricemath_activity::{Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
         let lambda = Interaction::new(2, &a, &[], &[], &[])?;
         let t = 350.0; // K
         let psat = [20.0, 80.0]; // one common pressure unit
         let mut model_work = [0.0; WILSON_WORK * 2];
-        let activity = |x: &[f64], out: &mut [f64]| {
-            wilson_ln_gamma(&lambda, t, x, &mut model_work, out)
-        };
+        let activity =
+            |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
         let liquid = [0.25, 0.75]; // mole amounts
         let mut vapor = [0.0; 2];
         let p = bubble_pressure(&psat, &liquid, activity, &mut vapor)?;
@@ -604,18 +598,15 @@ mod ex_bubble_pressure {
 
 mod ex_dew_pressure {
     pub(super) fn run() -> Result<(), ricemath_activity::Error> {
-        use ricemath_activity::{
-            Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma,
-        };
+        use ricemath_activity::{Interaction, WILSON_WORK, dew_pressure, wilson_ln_gamma};
         // README START
         let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
         let lambda = Interaction::new(2, &a, &[], &[], &[])?;
         let t = 350.0; // K
         let psat = [20.0, 80.0]; // one common pressure unit
         let mut model_work = [0.0; WILSON_WORK * 2];
-        let activity = |x: &[f64], out: &mut [f64]| {
-            wilson_ln_gamma(&lambda, t, x, &mut model_work, out)
-        };
+        let activity =
+            |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
         let vapor = [0.5, 0.5]; // mole amounts
         let (mut work, mut liquid) = ([0.0; 2], [0.0; 2]);
         let p = dew_pressure(&psat, &vapor, activity, &mut work, &mut liquid)?;
