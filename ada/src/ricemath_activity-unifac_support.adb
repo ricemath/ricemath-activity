@@ -3,6 +3,7 @@ package body Ricemath_Activity.Unifac_Support
 is
    function Failed (F : Status) return Groups_Result
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
+   function Counts (N, G : Natural; Nu : Values.Real_Array_View) return Status;
    function Counts (N, G : Natural; Nu : Values.Real_Array_View) return Status
    is
       Fault : constant Status := Length ("nu", Nu'Length, N * G, True);
@@ -58,7 +59,8 @@ is
             end if;
             for V of Tables (K).all loop
                declare
-                  P : constant Wide_Result := Positive ([1 => Names (K)], V);
+                  P : constant Wide_Result :=
+                    Support.Positive ([1 => Names (K)], V);
                begin
                   if not P.Ok then
                      return Failed (P.Fault);
@@ -69,10 +71,9 @@ is
       end loop;
       declare
          F : constant Status := Length ("main", Main'Length, R'Length, True);
-         C : constant Status := (if F.Kind = Success then Good else F);
       begin
-         if C.Kind /= Success then
-            return Failed (C);
+         if F.Kind /= Success then
+            return Failed (F);
          end if;
       end;
       for K of Main.all loop
@@ -114,8 +115,10 @@ is
                 Groups.Main (Groups.Main'First + J),
                 T,
                 Ln_T)));
+      procedure Group_Sums (Component : Natural);
       procedure Group_Sums (Component : Natural) is
          Den, Acc : Long_Float := 0.0;
+         function Amount (K : Natural) return Long_Float;
          function Amount (K : Natural) return Long_Float is
             Sum : Long_Float := 0.0;
          begin
@@ -142,6 +145,7 @@ is
             Work (Base + G + K) := Acc;
          end loop;
       end Group_Sums;
+      function Gamma (K : Natural) return Long_Float;
       function Gamma (K : Natural) return Long_Float is
          Acc : Long_Float := 0.0;
       begin
