@@ -30,8 +30,7 @@ package body Binary_Tests is
             return Parse_Float (Field (Cases, I, 3)).Value;
          end if;
       end loop;
-      Assert (False, "missing parameter " & Id & ":" & Name);
-      return 0.0;
+      raise Constraint_Error with "missing parameter " & Id & ":" & Name;
    end Parameter;
    generic
       type Real is digits <>;
@@ -41,7 +40,6 @@ package body Binary_Tests is
    end Calls;
    package body Calls is
       use B;
-      function Pair (S : Scalar_Result) return Pair_Result;
       function Pair (S : Scalar_Result) return Pair_Result
       is (if S.Ok
           then (True, Success, 0, 0, [S.Value, 0.0])
@@ -69,7 +67,6 @@ package body Binary_Tests is
       package R is new Replay_Support (Real);
       use C;
       use B;
-      function P (Id, Name : String) return Real;
       function P (Id, Name : String) return Real
       is (Ops.From_F64 (Parameter (Id, Name)));
       procedure Properties (A, D, X : Real);
@@ -191,7 +188,7 @@ package body Binary_Tests is
          end loop;
          Assert
            (A /= D
-            or X /= 0.5
+            or else X /= 0.5
             or else abs (V (MS) (0) - (1.0 - Long_Float (A) / 2.0))
                     <= 8.0 * R.Epsilon,
             "spinodal identity");

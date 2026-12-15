@@ -9,10 +9,8 @@ is
    type Wide_Pair is array (0 .. 1) of Long_Float;
    type Mode is (Activity, Derivative, Energy, Stability);
    Missing : constant String := "the result is not a finite value of the type";
-   function Failure (F : Status) return Pair_Result;
    function Failure (F : Status) return Pair_Result
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
-   function Invalid (Name, Reason : String) return Pair_Result;
    function Invalid (Name, Reason : String) return Pair_Result
    is (Failure ((Invalid_Input, Name'Length, Reason'Length, Name, Reason)));
    function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair;
@@ -65,9 +63,8 @@ is
       elsif not Ops.Is_Finite (A21) then
          return Invalid ("a21", "must be finite");
       elsif Van
-        and then not ((A = 0.0 and B = 0.0)
-                      or (A > 0.0 and B > 0.0)
-                      or (A < 0.0 and B < 0.0))
+        and then A /= B
+        and then (A = 0.0 or B = 0.0 or (A > 0.0) /= (B > 0.0))
       then
          return
            Invalid
@@ -101,7 +98,6 @@ is
       end loop;
       return (True, Success, 0, 0, Rounded);
    end Run;
-   function First (P : Pair_Result) return Scalar_Result;
    function First (P : Pair_Result) return Scalar_Result
    is (if P.Ok
        then (True, Success, 0, 0, P.Value (0))
