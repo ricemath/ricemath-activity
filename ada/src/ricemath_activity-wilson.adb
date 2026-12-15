@@ -1,6 +1,7 @@
 package body Ricemath_Activity.Wilson
   with SPARK_Mode => Off
 is
+   subtype Table_Type is Values.Interaction;
    type Terms is record
       T, Ln_T, S : Long_Float := 0.0;
    end record;

@@ -1,0 +1,39 @@
+with Ricemath_Activity.Model_Support;
+
+generic
+   type Real is digits <>;
+   with package Support is new Model_Support (Real);
+package Ricemath_Activity.Vle
+--  VLE arithmetic follows Rust f64 operation order, outside SPARK proof.
+  with SPARK_Mode => Off
+is
+   use Support;
+   --  The activity model: it reads x and writes ln gamma (no unit) into Lg.
+   --  An error status of the model stops the VLE function and is returned.
+   type Ln_Gamma_Access is
+     access function (X : Real_Array; Lg : in out Real_Array) return Status;
+   --  Modified Raoult law. Psat is in Pa, all entries finite and > 0, n >= 1.
+   --  p = sum_i ((xn_i*exp(lng_i))*psat_i), xn_i = x_i / sum(x).
+   --  y_i = ((xn_i*exp(lng_i))*psat_i) / p. The value is p in Pa.
+   --  Invalid_Input in this order: psat (length, then entries), x (length n,
+   --  entries, sum), y (length exactly n). The model runs after these checks.
+   --  No_Value: p or a y_i not finite, or outside Real.
+   function Bubble_Pressure
+     (Psat       : Real_Array;
+      X          : Real_Array;
+      Ln_Gamma   : not null Ln_Gamma_Access;
+      Y          : in out Real_Array) return Scalar_Result;
+   --  Dew pressure by successive substitution from x_i = yn_i*p/psat_i.
+   --  1/p = sum_i yn_i / (exp(lng_i)*psat_i), x_i = (yn_i*p)/(exp(lng_i)*psat_i),
+   --  yn_i = y_i / sum(y). At most Dew_Steps steps; stops when
+   --  |p' - p| <= 16*eps*p' and max |dx| <= 16*eps (eps of Real).
+   --  Invalid_Input in this order: psat, y (length n, entries, sum), work
+   --  (at least n), x (exactly n). The value is p in Pa.
+   --  No_Value: a nonfinite p or x_i. Not_Converged after Dew_Steps steps.
+   function Dew_Pressure
+     (Psat     : Real_Array;
+      Y        : Real_Array;
+      Ln_Gamma : not null Ln_Gamma_Access;
+      Work     : in out Real_Array;
+      X        : in out Real_Array) return Scalar_Result;
+end Ricemath_Activity.Vle;
