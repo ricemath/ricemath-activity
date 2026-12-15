@@ -156,13 +156,11 @@ pub fn wilson_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `lambda` | `&Interaction<'_, T>` | none | the interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `WILSON_WORK * n` entries. `WILSON_WORK` is 1. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `lambda`: type `&Interaction<'_, T>`; unit none; the interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `WILSON_WORK * n` entries. `WILSON_WORK` is 1.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -214,11 +212,9 @@ pub fn wilson_gibbs_excess<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T])
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `lambda` | `&Interaction<'_, T>` | none | the interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+- `lambda`: type `&Interaction<'_, T>`; unit none; the interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -266,14 +262,12 @@ pub fn nrtl_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tau` | `&Interaction<'_, T>` | none | the interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
-| `alpha` | `&[T]` | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `NRTL_WORK * n` entries. `NRTL_WORK` is 2. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `tau`: type `&Interaction<'_, T>`; unit none; the interaction table. For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`.
+- `alpha`: type `&[T]`; unit none; the non-randomness numbers, `n * n` entries, row by row. Each must be finite and at least 0. No unit.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `NRTL_WORK * n` entries. `NRTL_WORK` is 2.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -322,12 +316,10 @@ pub fn nrtl_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `tau` | `&Interaction<'_, T>` | none | the interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
-| `alpha` | `&[T]` | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+- `tau`: type `&Interaction<'_, T>`; unit none; the interaction table. For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`.
+- `alpha`: type `&[T]`; unit none; the non-randomness numbers, `n * n` entries, row by row. Each must be finite and at least 0. No unit.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -377,15 +369,13 @@ pub fn uniquac_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r` | `&[T]` | none | the size number of each component. | Each must be finite and above 0. No unit. |
-| `q` | `&[T]` | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
-| `tau` | `&Interaction<'_, T>` | none | the interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `UNIQUAC_WORK * n` entries. `UNIQUAC_WORK` is 1. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `r`: type `&[T]`; unit none; the size number of each component. Each must be finite and above 0. No unit.
+- `q`: type `&[T]`; unit none; the surface number of each component. The same length as `r`. Each must be finite and above 0. No unit.
+- `tau`: type `&Interaction<'_, T>`; unit none; the interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `UNIQUAC_WORK * n` entries. `UNIQUAC_WORK` is 1.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -435,13 +425,11 @@ pub fn uniquac_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `r` | `&[T]` | none | the size number of each component. | Each must be finite and above 0. No unit. |
-| `q` | `&[T]` | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
-| `tau` | `&Interaction<'_, T>` | none | the interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+- `r`: type `&[T]`; unit none; the size number of each component. Each must be finite and above 0. No unit.
+- `q`: type `&[T]`; unit none; the surface number of each component. The same length as `r`. Each must be finite and above 0. No unit.
+- `tau`: type `&Interaction<'_, T>`; unit none; the interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -483,10 +471,8 @@ pub const fn unifac_work_len(n: usize, g: usize) -> usize
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `n` | `usize` | count | the number of components. | none |
-| `g` | `usize` | count | the number of subgroups. | none |
+- `n`: type `usize`; unit count; the number of components. none
+- `g`: type `usize`; unit count; the number of subgroups. none
 
 - **Result:** `usize`. The length `3 * g + n`, a whole number of f64 entries.
 
@@ -530,14 +516,12 @@ pub fn unifac_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `groups` | `&Groups<'_, T>` | none | the groups of the mixture, from `Groups::new`. | none |
-| `psi` | `&Interaction<'_, T>` | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `unifac_work_len(n, groups.subgroups())` entries. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `groups`: type `&Groups<'_, T>`; unit none; the groups of the mixture, from `Groups::new`. none
+- `psi`: type `&Interaction<'_, T>`; unit none; the interaction table over the main groups. Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `unifac_work_len(n, groups.subgroups())` entries.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -601,13 +585,11 @@ pub fn unifac_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `groups` | `&Groups<'_, T>` | none | the groups of the mixture, from `Groups::new`. | none |
-| `psi` | `&Interaction<'_, T>` | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `unifac_work_len(n, groups.subgroups())` entries. |
+- `groups`: type `&Groups<'_, T>`; unit none; the groups of the mixture, from `Groups::new`. none
+- `psi`: type `&Interaction<'_, T>`; unit none; the interaction table over the main groups. Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `unifac_work_len(n, groups.subgroups())` entries.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -659,14 +641,12 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `groups` | `&Groups<'_, T>` | none | the groups of the mixture, from `Groups::new`. | none |
-| `psi` | `&Interaction<'_, T>` | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `unifac_work_len(n, groups.subgroups())` entries. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `groups`: type `&Groups<'_, T>`; unit none; the groups of the mixture, from `Groups::new`. none
+- `psi`: type `&Interaction<'_, T>`; unit none; the interaction table over the main groups. Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `unifac_work_len(n, groups.subgroups())` entries.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -718,13 +698,11 @@ pub fn unifac_dortmund_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `groups` | `&Groups<'_, T>` | none | the groups of the mixture, from `Groups::new`. | none |
-| `psi` | `&Interaction<'_, T>` | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `work` | `&mut [f64]` | f64 entries | spare memory of f64 numbers. | It needs at least `unifac_work_len(n, groups.subgroups())` entries. |
+- `groups`: type `&Groups<'_, T>`; unit none; the groups of the mixture, from `Groups::new`. none
+- `psi`: type `&Interaction<'_, T>`; unit none; the interaction table over the main groups. Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `work`: type `&mut [f64]`; unit f64 entries; spare memory of f64 numbers. It needs at least `unifac_work_len(n, groups.subgroups())` entries.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -777,13 +755,11 @@ pub fn regular_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `v` | `&[T]` | m³/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
-| `delta` | `&[T]` | Pa½ | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `v`: type `&[T]`; unit m³/mol; the molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0.
+- `delta`: type `&[T]`; unit Pa½; the solubility parameter of each component in Pa^(1/2). The same length as `v`. Each must be finite and at least 0.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -830,12 +806,10 @@ pub fn regular_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `v` | `&[T]` | m³/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
-| `delta` | `&[T]` | Pa½ | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+- `v`: type `&[T]`; unit m³/mol; the molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0.
+- `delta`: type `&[T]`; unit Pa½; the solubility parameter of each component in Pa^(1/2). The same length as `v`. Each must be finite and at least 0.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -882,13 +856,11 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `v` | `&[T]` | m³/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
-| `delta` | `&[T]` | Pa½ | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
-| `out` | `&mut [T]` | none | the place for the answers. | It must have exactly one entry for each component. |
+- `v`: type `&[T]`; unit m³/mol; the molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0.
+- `delta`: type `&[T]`; unit Pa½; the solubility parameter of each component in Pa^(1/2). The same length as `v`. Each must be finite and at least 0.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
+- `out`: type `&mut [T]`; unit none; the place for the answers. It must have exactly one entry for each component.
 
 - **Result:** `()`. The values go into `out`, and they have no unit. Writes one number for each component into `out`: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour.
 
@@ -935,12 +907,10 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `v` | `&[T]` | m³/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
-| `delta` | `&[T]` | Pa½ | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
-| `t` | `T` | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+- `v`: type `&[T]`; unit m³/mol; the molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0.
+- `delta`: type `&[T]`; unit Pa½; the solubility parameter of each component in Pa^(1/2). The same length as `v`. Each must be finite and at least 0.
+- `t`: type `T`; unit K; the temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -981,11 +951,9 @@ pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a12` | `T` | none | the first parameter. | It must be finite. |
-| `a21` | `T` | none | the second parameter. | It must be finite. |
-| `x1` | `T` | none | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+- `a12`: type `T`; unit none; the first parameter. It must be finite.
+- `a21`: type `T`; unit none; the second parameter. It must be finite.
+- `x1`: type `T`; unit none; the mole fraction of component 1. A finite number from 0 to 1, both included.
 
 - **Result:** `[T; 2]` (`f32` or `f64`), no unit. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit.
 
@@ -1024,11 +992,9 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a12` | `T` | none | the first parameter. | It must be finite. |
-| `a21` | `T` | none | the second parameter. | It must be finite. |
-| `x1` | `T` | none | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+- `a12`: type `T`; unit none; the first parameter. It must be finite.
+- `a21`: type `T`; unit none; the second parameter. It must be finite.
+- `x1`: type `T`; unit none; the mole fraction of component 1. A finite number from 0 to 1, both included.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -1067,11 +1033,9 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a12` | `T` | none | the first parameter. | It must be finite. |
-| `a21` | `T` | none | the second parameter. | It must be finite. |
-| `x1` | `T` | none | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+- `a12`: type `T`; unit none; the first parameter. It must be finite.
+- `a21`: type `T`; unit none; the second parameter. It must be finite.
+- `x1`: type `T`; unit none; the mole fraction of component 1. A finite number from 0 to 1, both included.
 
 - **Result:** `[T; 2]` (`f32` or `f64`), no unit. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit.
 
@@ -1110,11 +1074,9 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a12` | `T` | none | the first parameter. | It must be finite. |
-| `a21` | `T` | none | the second parameter. | It must be finite. |
-| `x1` | `T` | none | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+- `a12`: type `T`; unit none; the first parameter. It must be finite.
+- `a21`: type `T`; unit none; the second parameter. It must be finite.
+- `x1`: type `T`; unit none; the mole fraction of component 1. A finite number from 0 to 1, both included.
 
 - **Result:** `T` (`f32` or `f64`), no unit. One number with no unit: the excess Gibbs energy of the mixture divided by `R t`. `R` is the gas constant and `t` is the temperature.
 
@@ -1158,12 +1120,10 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `psat` | `&[T]` | one pressure unit | the saturation pressure of each pure component at the temperature of the model. | At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. |
-| `ln_gamma` | `F: FnMut(&[T], &mut [T]) -> Result<(), Error>` | none | a function of yours. | It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. |
-| `x` | `&[T]` | mole amount, one unit | the amount of each component in the liquid. | The same length as `psat`. Each must be finite and at least 0. The sum must be above 0. |
-| `y` | `&mut [T]` | none | the place for the vapour fractions. | It must have exactly one entry for each component. |
+- `psat`: type `&[T]`; unit one pressure unit; the saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit.
+- `ln_gamma`: type `F: FnMut(&[T], &mut [T]) -> Result<(), Error>`; unit none; a function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not.
+- `x`: type `&[T]`; unit mole amount, one unit; the amount of each component in the liquid. The same length as `psat`. Each must be finite and at least 0. The sum must be above 0.
+- `y`: type `&mut [T]`; unit none; the place for the vapour fractions. It must have exactly one entry for each component.
 
 - **Result:** `T` (`f32` or `f64`), in the unit of `psat`. The bubble pressure, in the unit of `psat`. It also writes the vapour fractions into `y`.
 
@@ -1216,13 +1176,11 @@ pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `psat` | `&[T]` | one pressure unit | the saturation pressure of each pure component at the temperature of the model. | At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. |
-| `ln_gamma` | `F: FnMut(&[T], &mut [T]) -> Result<(), Error>` | none | a function of yours. | It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. |
-| `y` | `&[T]` | mole amount, one unit | the amount of each component in the vapour. | The same length as `psat`. Each must be finite and at least 0. The sum must be above 0. |
-| `work` | `&mut [T]` | `T` entries | spare memory of the number type. | It must be at least as long as `psat`. |
-| `x` | `&mut [T]` | none | the place for the liquid fractions. | It must have exactly one entry for each component. |
+- `psat`: type `&[T]`; unit one pressure unit; the saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit.
+- `ln_gamma`: type `F: FnMut(&[T], &mut [T]) -> Result<(), Error>`; unit none; a function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not.
+- `y`: type `&[T]`; unit mole amount, one unit; the amount of each component in the vapour. The same length as `psat`. Each must be finite and at least 0. The sum must be above 0.
+- `work`: type `&mut [T]`; unit `T` entries; spare memory of the number type. It must be at least as long as `psat`.
+- `x`: type `&mut [T]`; unit none; the place for the liquid fractions. It must have exactly one entry for each component.
 
 - **Result:** `T` (`f32` or `f64`), in the unit of `psat`. The dew pressure, in the unit of `psat`. It also writes the liquid fractions into `x`.
 
