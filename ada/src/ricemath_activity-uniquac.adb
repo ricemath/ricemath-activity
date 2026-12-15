@@ -1,6 +1,7 @@
 package body Ricemath_Activity.Uniquac
   with SPARK_Mode => Off
 is
+   subtype Table is Values.Interaction;
    type Terms is record
       T, Ln_T, S, Rb, Qb, L : Long_Float := 0.0;
    end record;
@@ -63,8 +64,7 @@ is
    end Checked;
    function Theta (Q, X : Real_Array; U : Terms; J : Natural) return Long_Float
    is (((Amount (X, J) / U.S) * Amount (Q, J)) / U.Qb);
-   function Tau_Of
-     (Tau : Values.Interaction; U : Terms; I, J : Natural) return Long_Float
+   function Tau_Of (Tau : Table; U : Terms; I, J : Natural) return Long_Float
    is (Wide.Exp (Eval (Tau, I, J, U.T, U.Ln_T)));
    function Dtheta
      (Q, X : Real_Array; U : Terms; J, K : Natural) return Long_Float
@@ -72,17 +72,11 @@ is
         - Theta (Q, X, U, J) * Amount (Q, K))
        / U.Qb);
    function Segment
-     (Q, X : Real_Array;
-      Tau  : Values.Interaction;
-      U    : Terms;
-      I    : Natural;
-      K    : Integer := -1) return Long_Float;
+     (Q, X : Real_Array; Tau : Table; U : Terms; I, K : Integer)
+      return Long_Float;
    function Segment
-     (Q, X : Real_Array;
-      Tau  : Values.Interaction;
-      U    : Terms;
-      I    : Natural;
-      K    : Integer := -1) return Long_Float
+     (Q, X : Real_Array; Tau : Table; U : Terms; I, K : Integer)
+      return Long_Float
    is
       Acc : Long_Float := 0.0;
    begin
@@ -96,14 +90,14 @@ is
    end Segment;
    function Entry_Value
      (R, Q, X : Real_Array;
-      Tau     : Values.Interaction;
+      Tau     : Table;
       U       : Terms;
       W       : Work_Array;
       I       : Natural;
       K       : Integer := -1) return Long_Float;
    function Entry_Value
      (R, Q, X : Real_Array;
-      Tau     : Values.Interaction;
+      Tau     : Table;
       U       : Terms;
       W       : Work_Array;
       I       : Natural;
@@ -159,14 +153,14 @@ is
    end Entry_Value;
    function Gamma
      (R, Q, X : Real_Array;
-      Tau     : Values.Interaction;
+      Tau     : Table;
       T       : Real;
       Work    : in out Work_Array;
       O       : in out Real_Array;
       Dn      : Boolean) return Status;
    function Gamma
      (R, Q, X : Real_Array;
-      Tau     : Values.Interaction;
+      Tau     : Table;
       T       : Real;
       Work    : in out Work_Array;
       O       : in out Real_Array;
@@ -191,7 +185,7 @@ is
          end if;
       end;
       for I in 0 .. N - 1 loop
-         Work (Work'First + I) := Segment (Q, X, Tau, U, I);
+         Work (Work'First + I) := Segment (Q, X, Tau, U, I, -1);
       end loop;
       for P in 0 .. O'Length - 1 loop
          declare
@@ -245,7 +239,7 @@ is
               Size_Sum + Xn * Size (Amount (R, I) / U.Rb, Area / U.Qb, Area);
             Residual_Sum :=
               Residual_Sum
-              + (Area * Xn) * Wide.Log (Segment (Q, X, Tau, U, I));
+              + (Area * Xn) * Wide.Log (Segment (Q, X, Tau, U, I, -1));
          end;
       end loop;
       return Value (Size_Sum - Residual_Sum);
