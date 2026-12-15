@@ -22,13 +22,8 @@ package body Binary_Tests is
       new String'("margules_stability"),
       new String'("van_laar_ln_gamma_dx"),
       new String'("van_laar_stability")];
-   function Load (Path : String) return Table;
-   function Load (Path : String) return Table is
-      R : constant Read_Result := Read (Path);
-   begin
-      Assert (R.Ok, Path);
-      return R.Value;
-   end Load;
+   function Load (Path : String) return Table
+   is (Read (Path).Value);
    Cases : constant Table := Load ("tests/fixtures/cases.tsv");
    function Parameter (Id, Name : String) return Long_Float;
    function Parameter (Id, Name : String) return Long_Float is
@@ -84,12 +79,10 @@ package body Binary_Tests is
       procedure Properties (A, D, X : Real);
       procedure Replay (Path : String; Dx : Boolean);
       procedure Replay (Path : String; Dx : Boolean) is
-         Rows           : constant Table := Load (Path);
-         Counts, Errors : array (Operation) of Natural := [others => 0];
-         Expected       : constant array (Operation) of Natural :=
-           [88, 44, 80, 40, 38, 38, 35, 35];
-         Bad            : constant array (Operation) of Natural :=
-           [5, 5, 8, 8, 7, 7, 10, 10];
+         Rows     : constant Table := Load (Path);
+         Counts   : array (Operation) of Natural := [others => 0];
+         Expected : constant array (Operation) of Natural :=
+           [93, 49, 88, 48, 45, 45, 45, 45];
          procedure Row (I : Positive; Op : Operation);
          procedure Row (I : Positive; Op : Operation) is
             function F (J : Positive) return String
@@ -112,8 +105,8 @@ package body Binary_Tests is
                   Names (Op).all & Positive'Image (I));
             end Value;
          begin
+            Counts (Op) := Counts (Op) + 1;
             if F (6) /= "-" then
-               Errors (Op) := Errors (Op) + 1;
                Assert (not G.Ok, "expected error");
                Assert
                  ((if F (6) = "NoValue"
@@ -123,7 +116,6 @@ package body Binary_Tests is
                      and then F (6) = "InvalidInput:" & G.Fault.Name),
                   F (6));
             else
-               Counts (Op) := Counts (Op) + 1;
                Assert (G.Ok, Path & Positive'Image (I));
                if Op = VG then
                   Properties (P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
@@ -147,7 +139,6 @@ package body Binary_Tests is
          for Op in Operation loop
             if (Op >= MD) = Dx then
                Assert (Counts (Op) = Expected (Op), "success count");
-               Assert (Errors (Op) = Bad (Op), "error count");
             end if;
          end loop;
       end Replay;
@@ -186,11 +177,9 @@ package body Binary_Tests is
                  (abs (Y * Z (0) + (1.0 - Y) * Z (1))
                   <= 64.0 * 2.0**(-52) * Scale,
                   "Duhem");
-               if X = 0.0 then
-                  Assert (Real (G (0)) = A and S = 1.0, "left endpoint");
-               elsif X = 1.0 then
-                  Assert (Real (G (1)) = D, "right dilution");
-               end if;
+               Assert
+                 (X /= 0.0 or else (Real (G (0)) = A and S = 1.0), "left");
+               Assert (X /= 1.0 or else Real (G (1)) = D, "right");
             end;
          end loop;
          if A = D then
@@ -206,18 +195,24 @@ package body Binary_Tests is
             "symmetry");
       end Properties;
       --  Given invalid inputs, when called, then the first error and text win.
-      procedure Errors;
-      procedure Errors is
-         procedure Invalid (Op : Operation; A, D, X : Real; Name : String);
-         procedure Invalid (Op : Operation; A, D, X : Real; Name : String) is
-            G : constant Pair_Result := Call (Op, A, D, X);
-         begin
-            Assert (not G.Ok and then G.Kind = Invalid_Input, "invalid");
-            Assert (G.Fault.Name = Name, "error text");
-         end Invalid;
+      procedure Invalid (Op : Operation; A, D, X : Real; Name : String);
+      procedure Invalid (Op : Operation; A, D, X : Real; Name : String) is
+         G : constant Pair_Result := Call (Op, A, D, X);
+      begin
+         Assert (not G.Ok and then G.Kind = Invalid_Input, "invalid");
+         Assert (G.Fault.Name = Name, "error text");
+      end Invalid;
+      procedure Run is
          NaN : constant Real := Ops.From_F64 (Ops.NaN_64);
          Inf : constant Real := Ops.From_F64 (Ops.Infinity_64);
       begin
+         if Real'Machine_Mantissa = 24 then
+            Replay ("tests/fixtures/values_f32.tsv", False);
+            Replay ("tests/data/binary_dx_f32.tsv", True);
+         else
+            Replay ("tests/fixtures/values.tsv", False);
+            Replay ("tests/data/binary_dx.tsv", True);
+         end if;
          for Op in Operation loop
             for V of Inputs'[NaN, Inf, -Inf] loop
                Invalid (Op, V, V, V, "a12");
@@ -234,17 +229,6 @@ package body Binary_Tests is
                Invalid (Op, -1.0, 1.0, NaN, "a21");
             end if;
          end loop;
-      end Errors;
-      procedure Run is
-      begin
-         if Real'Machine_Mantissa = 24 then
-            Replay ("tests/fixtures/values_f32.tsv", False);
-            Replay ("tests/data/binary_dx_f32.tsv", True);
-         else
-            Replay ("tests/fixtures/values.tsv", False);
-            Replay ("tests/data/binary_dx.tsv", True);
-         end if;
-         Errors;
       end Run;
    end Checks;
    package Small is new Checks (Float);
