@@ -8,6 +8,7 @@ package body Fixture_Reader is
 
    package Ops is new Ricemath_Activity.Float_Ops (Long_Float);
 
+   function Tab_Count (Line : String) return Natural;
    function Tab_Count (Line : String) return Natural is
       Count : Natural := 0;
    begin
@@ -88,6 +89,7 @@ package body Fixture_Reader is
    function Row_Count (T : Table) return Natural
    is (Natural (T.Rows.Length));
 
+   function Split (Line : String; Column : Positive) return String;
    function Split (Line : String; Column : Positive) return String is
       First : Positive := Line'First;
       Count : Positive := 1;
@@ -117,6 +119,7 @@ package body Fixture_Reader is
       return 0;
    end Column_Index;
 
+   function Valid_Number (Text : String) return Boolean;
    function Valid_Number (Text : String) return Boolean is
       Seen_Digit : Boolean := False;
       Seen_Dot   : Boolean := False;
@@ -152,6 +155,7 @@ package body Fixture_Reader is
    end Valid_Number;
 
    --  Ada needs a point in the mantissa: 1e-30 is read as 1.0e-30.
+   function Ada_Form (Text : String) return String;
    function Ada_Form (Text : String) return String is
       E_At : Natural := 0;
    begin

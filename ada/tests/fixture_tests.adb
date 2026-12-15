@@ -20,6 +20,19 @@ package body Fixture_Tests is
       AUnit.Assertions.Assert (Condition, Label);
    end Check;
 
+   --  A procedure call keeps the compiler from folding a constant test.
+   procedure Equal_Natural (Actual, Expected : Natural; Label : String);
+   procedure Equal_Natural (Actual, Expected : Natural; Label : String) is
+   begin
+      Check (Actual = Expected, Label);
+   end Equal_Natural;
+
+   procedure Equal_Long (Actual, Expected : Long_Float; Label : String);
+   procedure Equal_Long (Actual, Expected : Long_Float; Label : String) is
+   begin
+      Check (Actual = Expected, Label);
+   end Equal_Long;
+
    type Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
    function Load (Path : String) return Table;
@@ -140,10 +153,10 @@ package body Fixture_Tests is
       E64 : constant Long_Float := Replay64.Epsilon;
       E32 : constant Long_Float := Replay32.Epsilon;
    begin
-      Check (Ops32.Mantissa_Digits = 24, "f32 mantissa");
-      Check (Ops64.Mantissa_Digits = 53, "f64 mantissa");
-      Check (Long_Float (Ops32.Epsilon) = 2.0**(-23), "f32 epsilon");
-      Check (Ops64.Epsilon = 2.0**(-52), "f64 epsilon");
+      Equal_Natural (Ops32.Mantissa_Digits, 24, "f32 mantissa");
+      Equal_Natural (Ops64.Mantissa_Digits, 53, "f64 mantissa");
+      Equal_Long (Long_Float (Ops32.Epsilon), 2.0**(-23), "f32 epsilon");
+      Equal_Long (Ops64.Epsilon, 2.0**(-52), "f64 epsilon");
       Check (Ops32.From_F64 (0.1) = Float (0.1), "f32 from_f64 rounds");
       Check (Ops32.To_F64 (Ops32.From_F64 (1.5)) = 1.5, "to_f64 exact");
       Check (not Ops32.Is_Finite (Ops32.From_F64 (1.0e300)), "overflow");
