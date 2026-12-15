@@ -62,24 +62,11 @@ Not in this language: unifac_ln_gamma, unifac_gibbs_excess, unifac_dortmund_ln_g
 
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Invalid_Input`). Or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Binary.Margules_Ln_Gamma (A12, A21, X1 : Real) return Pair_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Margules_Ln_Gamma
- (A12, A21, X1 : Real) return Pair_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Margules_Ln_Gamma (A12 => 1.2, A21 => 0.8, X1 => 0.3);
-```
+**Example:** `Binary.Margules_Ln_Gamma (A12 => 1.2, A21 => 0.8, X1 => 0.3);`
 
 ### Margules_Gibbs_Excess
 
@@ -95,24 +82,11 @@ Binary.Margules_Ln_Gamma (A12 => 1.2, A21 => 0.8, X1 => 0.3);
 
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Invalid_Input`). Or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Binary.Margules_Gibbs_Excess (A12, A21, X1 : Real) return Scalar_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Margules_Gibbs_Excess
- (A12, A21, X1 : Real) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Margules_Gibbs_Excess (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Margules_Gibbs_Excess (1.2, 0.8, 0.3);`
 
 ### Van_Laar_Ln_Gamma
 
@@ -128,24 +102,11 @@ Binary.Margules_Gibbs_Excess (1.2, 0.8, 0.3);
 
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Invalid_Input`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Binary.Van_Laar_Ln_Gamma (A12, A21, X1 : Real) return Pair_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Van_Laar_Ln_Gamma
- (A12, A21, X1 : Real) return Pair_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Van_Laar_Ln_Gamma (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Van_Laar_Ln_Gamma (1.2, 0.8, 0.3);`
 
 ### Van_Laar_Gibbs_Excess
 
@@ -161,24 +122,11 @@ Binary.Van_Laar_Ln_Gamma (1.2, 0.8, 0.3);
 
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Invalid_Input`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Binary.Van_Laar_Gibbs_Excess (A12, A21, X1 : Real) return Scalar_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Van_Laar_Gibbs_Excess
- (A12, A21, X1 : Real) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Van_Laar_Gibbs_Excess (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Van_Laar_Gibbs_Excess (1.2, 0.8, 0.3);`
 
 ### Wilson_Ln_Gamma
 
@@ -196,25 +144,11 @@ Binary.Van_Laar_Gibbs_Excess (1.2, 0.8, 0.3);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `t`, `x`, `work`, `out`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Wilson.Wilson_Ln_Gamma (Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Wilson`)
 
-```ada
-function Wilson_Ln_Gamma
- (Tau : Values.Interaction; T : Real; X : Real_Array;
-  Work : in out Work_Array; Out_Values : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Wilson` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Wilson.Wilson_Ln_Gamma (Table.Value, 300.0, X, Work, Result);
-```
+**Example:** `Wilson.Wilson_Ln_Gamma (Table.Value, 300.0, X, Work, Result);`
 
 ### Wilson_Gibbs_Excess
 
@@ -230,24 +164,11 @@ Wilson.Wilson_Ln_Gamma (Table.Value, 300.0, X, Work, Result);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `t`, `x`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Wilson.Wilson_Gibbs_Excess (Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result` (package `Ricemath_Activity.Wilson`)
 
-```ada
-function Wilson_Gibbs_Excess
- (Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Wilson` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Wilson.Wilson_Gibbs_Excess (Table.Value, 300.0, X);
-```
+**Example:** `Wilson.Wilson_Gibbs_Excess (Table.Value, 300.0, X);`
 
 ### Nrtl_Ln_Gamma
 
@@ -266,25 +187,11 @@ Wilson.Wilson_Gibbs_Excess (Table.Value, 300.0, X);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `alpha`, `t`, `x`, `work`, `out`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Nrtl.Nrtl_Ln_Gamma (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Nrtl`)
 
-```ada
-function Nrtl_Ln_Gamma
- (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array;
-  Work : in out Work_Array; Out_Values : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Nrtl` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Nrtl.Nrtl_Ln_Gamma (Table.Value, Alpha, 300.0, X, Work, Result);
-```
+**Example:** `Nrtl.Nrtl_Ln_Gamma (Table.Value, Alpha, 300.0, X, Work, Result);`
 
 ### Nrtl_Gibbs_Excess
 
@@ -301,24 +208,11 @@ Nrtl.Nrtl_Ln_Gamma (Table.Value, Alpha, 300.0, X, Work, Result);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `alpha`, `t`, `x`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Nrtl.Nrtl_Gibbs_Excess (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array) return Scalar_Result` (package `Ricemath_Activity.Nrtl`)
 
-```ada
-function Nrtl_Gibbs_Excess
- (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Nrtl` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Nrtl.Nrtl_Gibbs_Excess (Table.Value, Alpha, 300.0, X);
-```
+**Example:** `Nrtl.Nrtl_Gibbs_Excess (Table.Value, Alpha, 300.0, X);`
 
 ### Uniquac_Ln_Gamma
 
@@ -338,25 +232,11 @@ Nrtl.Nrtl_Gibbs_Excess (Table.Value, Alpha, 300.0, X);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `r`, `q`, `t`, `x`, `work`, `out`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Uniquac.Uniquac_Ln_Gamma (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Uniquac`)
 
-```ada
-function Uniquac_Ln_Gamma
- (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array;
-  Work : in out Work_Array; Out_Values : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Uniquac` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Uniquac.Uniquac_Ln_Gamma (R, Q, Table.Value, 300.0, X, Work, Result);
-```
+**Example:** `Uniquac.Uniquac_Ln_Gamma (R, Q, Table.Value, 300.0, X, Work, Result);`
 
 ### Uniquac_Gibbs_Excess
 
@@ -374,24 +254,11 @@ Uniquac.Uniquac_Ln_Gamma (R, Q, Table.Value, 300.0, X, Work, Result);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `r`, `q`, `t`, `x`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Uniquac.Uniquac_Gibbs_Excess (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result` (package `Ricemath_Activity.Uniquac`)
 
-```ada
-function Uniquac_Gibbs_Excess
- (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Uniquac` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Uniquac.Uniquac_Gibbs_Excess (R, Q, Table.Value, 300.0, X);
-```
+**Example:** `Uniquac.Uniquac_Gibbs_Excess (R, Q, Table.Value, 300.0, X);`
 
 ### Regular_Ln_Gamma
 
@@ -409,25 +276,11 @@ Uniquac.Uniquac_Gibbs_Excess (R, Q, Table.Value, 300.0, X);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Ln_Gamma (V, Solub : Real_Array; T : Real; X : Real_Array; Out_Data : in out Real_Array) return Status` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Ln_Gamma
- (V, Solub : Real_Array; T : Real; X : Real_Array;
-  Out_Data : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Ln_Gamma (V, Solub, 300.0, X, Result);
-```
+**Example:** `Regular.Regular_Ln_Gamma (V, Solub, 300.0, X, Result);`
 
 ### Regular_Gibbs_Excess
 
@@ -444,24 +297,11 @@ Regular.Regular_Ln_Gamma (V, Solub, 300.0, X, Result);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `v`, `delta`, `t`, `x`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Gibbs_Excess (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Gibbs_Excess
- (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Gibbs_Excess (V, Solub, 300.0, X);
-```
+**Example:** `Regular.Regular_Gibbs_Excess (V, Solub, 300.0, X);`
 
 ### Regular_Flory_Huggins_Ln_Gamma
 
@@ -479,25 +319,11 @@ Regular.Regular_Gibbs_Excess (V, Solub, 300.0, X);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `v`, `delta`, `t`, `x`, `out`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Flory_Huggins_Ln_Gamma (V, Solub : Real_Array; T : Real; X : Real_Array; Out_Data : in out Real_Array) return Status` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Flory_Huggins_Ln_Gamma
- (V, Solub : Real_Array; T : Real; X : Real_Array;
-  Out_Data : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Flory_Huggins_Ln_Gamma (V, Solub, 300.0, X, Result);
-```
+**Example:** `Regular.Regular_Flory_Huggins_Ln_Gamma (V, Solub, 300.0, X, Result);`
 
 ### Regular_Flory_Huggins_Gibbs_Excess
 
@@ -514,24 +340,11 @@ Regular.Regular_Flory_Huggins_Ln_Gamma (V, Solub, 300.0, X, Result);
 
 **It fails when:** An input check fails (`Invalid_Input` names the input; the order is `v`, `delta`, `t`, `x`), or `No_Value` when the result is not finite or does not fit in the output type.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Flory_Huggins_Gibbs_Excess (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Flory_Huggins_Gibbs_Excess
- (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Flory_Huggins_Gibbs_Excess (V, Solub, 300.0, X);
-```
+**Example:** `Regular.Regular_Flory_Huggins_Gibbs_Excess (V, Solub, 300.0, X);`
 
 ### Bubble_Pressure
 
@@ -548,26 +361,11 @@ Regular.Regular_Flory_Huggins_Gibbs_Excess (V, Solub, 300.0, X);
 
 **It fails when:** `psat` is empty or has an entry that is not above 0, or `x` has the wrong length or a bad number, or `y` has the wrong length (`Invalid_Input`, checked in this order). Or your function `ln_gamma` returns an error, and the function passes it on. Or the pressure or a fraction is not finite (`No_Value`); this happens with `f32` when the pressure is too big.
 
-**Ada call:**
+**Ada call:** `Vle.Bubble_Pressure (Psat, X : Real_Array; Ln_Gamma : not null access function (X : Real_Array; Lg : in out Real_Array) return Status; Y : in out Real_Array) return Scalar_Result` (package `Ricemath_Activity.Vle`)
 
-```ada
-function Bubble_Pressure
- (Psat, X : Real_Array;
-  Ln_Gamma : not null access function (X : Real_Array; Lg : in out Real_Array) return Status;
-  Y : in out Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Vle` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Vle.Bubble_Pressure (Psat, X, Model_Callback'Access, Y);
-```
+**Example:** `Vle.Bubble_Pressure (Psat, X, Model_Callback'Access, Y);`
 
 ### Dew_Pressure
 
@@ -585,26 +383,11 @@ Vle.Bubble_Pressure (Psat, X, Model_Callback'Access, Y);
 
 **It fails when:** `psat` is empty or has an entry that is not above 0, or `y` has the wrong length or a bad number, or `work` is too short, or `x` has the wrong length (`Invalid_Input`, checked in this order). Or your function `ln_gamma` returns an error. Or the pressure or a fraction is not finite (`No_Value`). Or the search does not settle within `DEW_STEPS` (200) steps (`Not_Converged`).
 
-**Ada call:**
+**Ada call:** `Vle.Dew_Pressure (Psat, Y : Real_Array; Ln_Gamma : not null access function (X : Real_Array; Lg : in out Real_Array) return Status; Work, X : in out Real_Array) return Scalar_Result` (package `Ricemath_Activity.Vle`)
 
-```ada
-function Dew_Pressure
- (Psat, Y : Real_Array;
-  Ln_Gamma : not null access function (X : Real_Array; Lg : in out Real_Array) return Status;
-  Work, X : in out Real_Array) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Vle` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Vle.Dew_Pressure (Psat, Y, Model_Callback'Access, Work, X);
-```
+**Example:** `Vle.Dew_Pressure (Psat, Y, Model_Callback'Access, Work, X);`
 
 ### Unifac_Work_Len
 
@@ -619,306 +402,131 @@ Vle.Dew_Pressure (Psat, Y, Model_Callback'Access, Work, X);
 
 **It fails when:** It does not fail.
 
-**Ada call:**
+**Ada call:** `Unifac_Support.Unifac_Work_Len (N, G : Natural) return Natural` (package `Ricemath_Activity.Unifac_Support`)
 
-```ada
-function Unifac_Work_Len
- (N, G : Natural) return Natural
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Unifac_Support` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Unifac_Support.Unifac_Work_Len (2, 5)  --  gives 12;
-```
+**Example:** `Unifac_Support.Unifac_Work_Len (2, 5)  --  gives 12;`
 
 ### Margules_Ln_Gamma_Dx
 
 **In plain words:** Gives the slope of each ln gamma with respect to the mole fraction x1 for the Margules model. Both values have no unit.
 
-**Ada call:**
+**Ada call:** `Binary.Margules_Ln_Gamma_Dx (A12, A21, X1 : Real) return Pair_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Margules_Ln_Gamma_Dx
- (A12, A21, X1 : Real) return Pair_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Margules_Ln_Gamma_Dx (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Margules_Ln_Gamma_Dx (1.2, 0.8, 0.3);`
 
 ### Margules_Stability
 
 **In plain words:** Gives D = 1 + x1 d(ln gamma 1)/dx1 for the Margules model. D below 0 marks an unstable mixture. D has no unit.
 
-**Ada call:**
+**Ada call:** `Binary.Margules_Stability (A12, A21, X1 : Real) return Scalar_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Margules_Stability
- (A12, A21, X1 : Real) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Margules_Stability (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Margules_Stability (1.2, 0.8, 0.3);`
 
 ### Van_Laar_Ln_Gamma_Dx
 
 **In plain words:** Gives the slope of each ln gamma with respect to the mole fraction x1 for the van Laar model. Both values have no unit.
 
-**Ada call:**
+**Ada call:** `Binary.Van_Laar_Ln_Gamma_Dx (A12, A21, X1 : Real) return Pair_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Van_Laar_Ln_Gamma_Dx
- (A12, A21, X1 : Real) return Pair_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Van_Laar_Ln_Gamma_Dx (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Van_Laar_Ln_Gamma_Dx (1.2, 0.8, 0.3);`
 
 ### Van_Laar_Stability
 
 **In plain words:** Gives D = 1 + x1 d(ln gamma 1)/dx1 for the van Laar model. D below 0 marks an unstable mixture. D has no unit.
 
-**Ada call:**
+**Ada call:** `Binary.Van_Laar_Stability (A12, A21, X1 : Real) return Scalar_Result` (package `Ricemath_Activity.Binary`)
 
-```ada
-function Van_Laar_Stability
- (A12, A21, X1 : Real) return Scalar_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Binary` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Binary.Van_Laar_Stability (1.2, 0.8, 0.3);
-```
+**Example:** `Binary.Van_Laar_Stability (1.2, 0.8, 0.3);`
 
 ### Nrtl_Ln_Gamma_Dn
 
 **In plain words:** Writes sum(x) times the derivative of each ln gamma with respect to each mole amount, at Out_Values (i*n + k). Out_Values has n*n entries. Work needs Nrtl_Dn_Work * n entries.
 
-**Ada call:**
+**Ada call:** `Nrtl.Nrtl_Ln_Gamma_Dn (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Nrtl`)
 
-```ada
-function Nrtl_Ln_Gamma_Dn
- (Tau : Values.Interaction; Alpha : Real_Array; T : Real; X : Real_Array;
-  Work : in out Work_Array; Out_Values : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Nrtl` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Nrtl.Nrtl_Ln_Gamma_Dn (Table.Value, Alpha, 300.0, X, Work, Result);
-```
+**Example:** `Nrtl.Nrtl_Ln_Gamma_Dn (Table.Value, Alpha, 300.0, X, Work, Result);`
 
 ### Regular_Ln_Gamma_Dn
 
 **In plain words:** Writes sum(x) times the derivative of each ln gamma with respect to each mole amount, at Out_Data (i*n + k). Out_Data has n*n entries.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Ln_Gamma_Dn (V, Solub : Real_Array; T : Real; X : Real_Array; Out_Data : in out Real_Array) return Status` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Ln_Gamma_Dn
- (V, Solub : Real_Array; T : Real; X : Real_Array;
-  Out_Data : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Ln_Gamma_Dn (V, Solub, 300.0, X, Result);
-```
+**Example:** `Regular.Regular_Ln_Gamma_Dn (V, Solub, 300.0, X, Result);`
 
 ### Regular_Flory_Huggins_Ln_Gamma_Dn
 
 **In plain words:** Writes the same derivative table as Regular_Ln_Gamma_Dn for the Flory-Huggins form. Out_Data has n*n entries.
 
-**Ada call:**
+**Ada call:** `Regular.Regular_Flory_Huggins_Ln_Gamma_Dn (V, Solub : Real_Array; T : Real; X : Real_Array; Out_Data : in out Real_Array) return Status` (package `Ricemath_Activity.Regular`)
 
-```ada
-function Regular_Flory_Huggins_Ln_Gamma_Dn
- (V, Solub : Real_Array; T : Real; X : Real_Array;
-  Out_Data : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Regular` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Regular.Regular_Flory_Huggins_Ln_Gamma_Dn (V, Solub, 300.0, X, Result);
-```
+**Example:** `Regular.Regular_Flory_Huggins_Ln_Gamma_Dn (V, Solub, 300.0, X, Result);`
 
 ### Uniquac_Ln_Gamma_Dn
 
 **In plain words:** Writes sum(x) times the derivative of each ln gamma with respect to each mole amount, at Out_Values (i*n + k). Out_Values has n*n entries. Work needs Uniquac_Dn_Work * n entries.
 
-**Ada call:**
+**Ada call:** `Uniquac.Uniquac_Ln_Gamma_Dn (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Uniquac`)
 
-```ada
-function Uniquac_Ln_Gamma_Dn
- (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array;
-  Work : in out Work_Array; Out_Values : in out Real_Array) return Status
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Uniquac` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Uniquac.Uniquac_Ln_Gamma_Dn (R, Q, Table.Value, 300.0, X, Work, Result);
-```
+**Example:** `Uniquac.Uniquac_Ln_Gamma_Dn (R, Q, Table.Value, 300.0, X, Work, Result);`
 
 ### New_Interaction
 
 **In plain words:** Checks and keeps the interaction table. N is the number of components. Each of A, B, E and F is empty or has n*n entries (row-major, zero diagonal). The entry is E = ((a + b/t) + e ln t) + f t; a and e have no unit, b is in K and f is in 1/K. The views borrow your storage: do not change it.
 
-**Ada call:**
+**Ada call:** `Model_Support.New_Interaction (N : Natural; A, B, E, F : not null Values.Real_Array_View) return Interaction_Result` (package `Ricemath_Activity.Model_Support`)
 
-```ada
-function New_Interaction
- (N : Natural; A, B, E, F : not null Values.Real_Array_View) return Interaction_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Model_Support` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-New_Interaction (2, View ([0.0, 800.0, 0.0, 0.0]), Empty, Empty, Empty);
-```
+**Example:** `New_Interaction (2, View ([0.0, 800.0, 0.0, 0.0]), Empty, Empty, Empty);`
 
 ### New_Groups
 
 **In plain words:** Checks and keeps the group data for the UNIFAC residual: N components, M main groups, positive R and Q (no unit), zero-based main-group indices and a whole-number table Nu in row-major order.
 
-**Ada call:**
+**Ada call:** `Unifac_Support.New_Groups (N, M : Natural; R, Q : not null Values.Real_Array_View; Main : not null Values.Index_Array_View; Nu : not null Values.Real_Array_View) return Groups_Result` (package `Ricemath_Activity.Unifac_Support`)
 
-```ada
-function New_Groups
- (N, M : Natural; R, Q : not null Values.Real_Array_View;
-  Main : not null Values.Index_Array_View; Nu : not null Values.Real_Array_View) return Groups_Result
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Unifac_Support` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Unifac_Support.New_Groups (1, 1, R, Q, Main, Nu);
-```
+**Example:** `Unifac_Support.New_Groups (1, 1, R, Q, Main, Nu);`
 
 ### Residual
 
 **In plain words:** Advanced use. Computes the residual part of the UNIFAC ln gamma that both UNIFAC kinds share. It does not check its inputs. T is in K, S is the sum of X, and Work needs 3*G + N entries.
 
-**Ada call:**
+**Ada call:** `Unifac_Support.Residual (Groups : Values.Groups; Psi : Values.Interaction; T : Long_Float; X : Real_Array; S : Long_Float; Work : in out Work_Array)` (package `Ricemath_Activity.Unifac_Support`)
 
-```ada
-function Residual
- (Groups : Values.Groups; Psi : Values.Interaction; T : Long_Float;
-  X : Real_Array; S : Long_Float; Work : in out Work_Array)
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Unifac_Support` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Unifac_Support.Residual (Groups, Psi, 300.0, X, 1.0, Work);
-```
+**Example:** `Unifac_Support.Residual (Groups, Psi, 300.0, X, 1.0, Work);`
 
 ### Message
 
 **In plain words:** Gives the error text of a `Status`, for example `invalid input x: reason`, `no value: reason` or `not converged after 200 steps`. A second form takes a `Batch_Error`.
 
-**Ada call:**
+**Ada call:** `Ricemath_Activity.Message (Fault : Status) return String` (package `Ricemath_Activity.Ricemath_Activity`)
 
-```ada
-function Message
- (Fault : Status) return String
-```
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
-Package: `Ricemath_Activity.Ricemath_Activity` (generic; instantiate it with `Float` or `Long_Float`).
-
-**Units:** Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
-
-**Errors in Ada:** The function returns `Status` or a result record with `Ok` false. `Fault.Kind` is `Invalid_Input` (the first failed check, with its name and reason), `No_Value` (the result is not finite or does not fit in the type) or `Not_Converged` (dew pressure only). `Message (Fault)` gives the text.
-
-**Example call:**
-
-```ada
-Message (Fault);
-```
+**Example:** `Message (Fault);`
 
 ## Example
 
