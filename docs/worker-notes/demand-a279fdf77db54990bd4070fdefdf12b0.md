@@ -20,3 +20,4 @@ All 163 pyo3 tests passed. The unchanged gate is building the local Python wheel
 - 2026-12-15T01:41:37Z launcher: no commit for 60 s; 925 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
 Local wheel checks passed (9 tests), all 467 Perl repository tests passed, and the standalone Perl package check passed. The gate has reached MATLAB validation.
 - 2026-12-15T01:42:43Z launcher: no commit for 60 s; 991 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
+MATLAB lint and Octave tests passed; Octave replay covered all 5700 rows with zero differences. The gate is now validating the Excel add-in.
