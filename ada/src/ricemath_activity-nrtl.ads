@@ -8,7 +8,7 @@ package Ricemath_Activity.Nrtl
   with SPARK_Mode => Off
 is
    use Support;
-   --  tau_ij = E_ij(t) of the interaction table; G_ij = exp(-(alpha_ij*tau_ij));
+   --  tau_ij = E_ij(t); G_ij = exp(-(alpha_ij*tau_ij)).
    --  xn_i = x_i / sum(x). All values have no unit; t is in K.
    --  S_j = sum_k xn_k G_kj; C_j = sum_k (xn_k tau_kj) G_kj (k = 0, 1, ...).
    --  Work holds S_j at index j and C_j at index n + j (f64 entries).
@@ -39,7 +39,8 @@ is
    --  Chain rule: ds_j = G_kj - S_j, dc_j = tau_kj G_kj - C_j,
    --  dr_j = (dc_j - (C_j/S_j) ds_j)/S_j; each entry starts at dr_i and adds
    --  dw_j (tau_ij - C_j/S_j) - w_j dr_j in index order, where
-   --  w_j = (xn_j G_ij)/S_j and dw_j = ((delta_jk - xn_j) G_ij - w_j ds_j)/S_j.
+   --  w_j = (xn_j G_ij)/S_j;
+   --  dw_j = ((delta_jk - xn_j) G_ij - w_j ds_j)/S_j.
    --  Invalid_Input: as above. No_Value: a nonfinite result.
    function Nrtl_Ln_Gamma_Dn
      (Tau        : Values.Interaction;

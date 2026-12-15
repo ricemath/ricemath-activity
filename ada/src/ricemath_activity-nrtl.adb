@@ -318,7 +318,8 @@ is
       declare
          Wf   : constant Status :=
            Length ("work", Work'Length, Nrtl_Dn_Work * N, False);
-         Os   : constant Status := Length ("out", Out_Values'Length, N * N, True);
+         Os   : constant Status :=
+           Length ("out", Out_Values'Length, N * N, True);
          Ln_T : constant Long_Float := Wide.Log (In_Ok.T);
       begin
          if Wf.Kind /= Success then

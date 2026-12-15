@@ -13,7 +13,8 @@ is
       if (Exact and then Len /= Need) or else Len < Need then
          return
            Invalid
-             (Name, (if Exact then "has the wrong length" else "is too short"));
+             (Name,
+              (if Exact then "has the wrong length" else "is too short"));
       end if;
       return Good;
    end Length;
@@ -83,6 +84,8 @@ is
 
    --  One table: empty, or n*n finite entries with a zero diagonal.
    function Table
+     (Name : String; M : Values.Real_Array_View; N : Natural) return Status;
+   function Table
      (Name : String; M : Values.Real_Array_View; N : Natural) return Status is
    begin
       if M'Length = 0 then
@@ -126,7 +129,7 @@ is
       for K in Tables'Range loop
          declare
             Fault : constant Status :=
-              Table ((1 => Names (K)), Tables (K), N);
+              Table ([1 => Names (K)], Tables (K), N);
          begin
             if Fault.Kind /= Success then
                return Failed (Fault);

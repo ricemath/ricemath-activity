@@ -128,7 +128,8 @@ is
          return C.Fault;
       end if;
       declare
-         Fault : constant Status := Length ("out", Out_Data'Length, V'Length, True);
+         Fault : constant Status :=
+           Length ("out", Out_Data'Length, V'Length, True);
          M     : constant Means := Mean_Values (V, Solub, X, C);
       begin
          if Fault.Kind /= Success then
