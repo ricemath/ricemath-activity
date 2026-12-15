@@ -14,3 +14,5 @@ Plan: fix cpan.yml action pinning (full SHA + tag comment), run tools/gate.sh, c
 - 2026-12-15T05:13:15Z launcher: no commit for 60 s; 838 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
 - 2026-12-15T05:14:16Z launcher: no commit for 60 s; 899 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
 - 2026-12-15T05:15:18Z launcher: no commit for 60 s; 961 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
+- tidy applied, gate rerun
+- done: gate GREEN exit 0; committed
