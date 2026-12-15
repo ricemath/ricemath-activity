@@ -79,6 +79,28 @@ package body Model_Tests is
          return Result;
       end Parse_Array;
 
+      --  Keep oracle values in f64 even when the tested result is Float.
+      function Oracle_Array (Text : String) return Float_64.Real_Array;
+      function Oracle_Array (Text : String) return Float_64.Real_Array is
+         Result : Float_64.Real_Array (0 .. Split_Count (Text) - 1);
+         First  : Positive := Text'First;
+         Slot   : Natural := 0;
+      begin
+         for I in Text'Range loop
+            if I = Text'Last or else Text (I) = ',' then
+               declare
+                  Last : constant Natural :=
+                    (if Text (I) = ',' then I - 1 else I);
+               begin
+                  Result (Slot) := Parse_Float (Text (First .. Last)).Value;
+                  Slot := Slot + 1;
+                  First := I + 1;
+               end;
+            end if;
+         end loop;
+         return Result;
+      end Oracle_Array;
+
       function Table_Of (Id, Name : String) return Real_Array
       is (if Case_Text (Id, Name) = "-"
           then Real_Array'(1 .. 0 => 0.0)
@@ -248,7 +270,8 @@ package body Model_Tests is
                   else
                      Assert (Got.Kind = Success, Fn & " row" & I'Image);
                      declare
-                        Oracle : constant Real_Array := Parse_Array (F (7));
+                        Oracle : constant Float_64.Real_Array :=
+                          Oracle_Array (F (7));
                         Scale  : constant Long_Float :=
                           Parse_Float (F (8)).Value;
                         K      : constant Long_Float :=

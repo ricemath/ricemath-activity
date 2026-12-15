@@ -28,6 +28,7 @@ package body Model_Properties is
       end record;
       procedure Check_Nrtl_Inputs;
       procedure Check_Regular_Inputs;
+      procedure Check_Flory_Inputs;
       function Rounded (A : Real_Array) return Real_Array;
       function Eval
         (M         : Model;
@@ -321,6 +322,11 @@ package body Model_Properties is
            (R.Regular_Gibbs_Excess (V, D, Inf, [1.0, 1.0, 1.0]).Fault,
             "t",
             "must be finite and greater than 0");
+      end Check_Regular_Inputs;
+
+      procedure Check_Flory_Inputs is
+         Out_Data : Real_Array (0 .. 2) := [others => 0.0];
+      begin
          Expect
            (R.Regular_Flory_Huggins_Ln_Gamma
               (V, D, -5.0, [1.0, 1.0, 1.0], Out_Data),
@@ -335,7 +341,7 @@ package body Model_Properties is
               .Fault,
             "v",
             "must be finite and greater than 0");
-      end Check_Regular_Inputs;
+      end Check_Flory_Inputs;
    end Evaluation;
 
    package Wide is new Evaluation (Long_Float);
@@ -561,5 +567,7 @@ package body Model_Properties is
       Wide.Check_Nrtl_Inputs;
       Small.Check_Regular_Inputs;
       Wide.Check_Regular_Inputs;
+      Small.Check_Flory_Inputs;
+      Wide.Check_Flory_Inputs;
    end Run;
 end Model_Properties;
