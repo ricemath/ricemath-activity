@@ -109,6 +109,24 @@ TABLES = (
 )
 
 
+UNSAFE_LINES = (
+    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+    '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
+)
+SIMD_MOD = (
+    '#[cfg(feature = "simd")]\n'
+    '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), '
+    'expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, '
+    'scalar kernels are the reference"))]\n'
+    "mod simd;"
+)
+
+
+def squeeze(text: str) -> str:
+    """Remove white space and trailing commas, so that rustfmt line breaks are accepted."""
+    return re.sub(r",\)", ")", re.sub(r"\s+", "", text))
+
+
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = {"target", ".git", "node_modules"}
 
@@ -203,8 +221,22 @@ def check_cargo(root: Path) -> list[str]:
                 name = path.relative_to(root).as_posix()
                 faults.append(f"check_lints: {name}: expected only [lints] workspace = true")
     lib = (root / "src/lib.rs").read_text(encoding="utf-8")
-    if not re.search(r"^#!\[forbid\(unsafe_code\)\]$", lib, re.MULTILINE):
-        faults.append("check_lints: src/lib.rs: missing forbid(unsafe_code)")
+    faults.extend(
+        f"check_lints: src/lib.rs: missing {line}"
+        for line in UNSAFE_LINES
+        if not re.search(f"^{re.escape(line)}$", lib, re.MULTILINE)
+    )
+    if re.search(r"^#!\[(forbid|deny)\(unsafe_code\)\]$", lib, re.MULTILINE):
+        faults.append("check_lints: src/lib.rs: unconditional unsafe_code lint")
+    if squeeze(SIMD_MOD) not in squeeze(lib):
+        faults.append("check_lints: src/lib.rs: mod simd; needs its cfg and expect lines")
+    holders = [
+        path.relative_to(root).as_posix()
+        for path in (root / "src").rglob("*.rs")
+        if re.search(r"expect\(\s*unsafe_code", path.read_text(encoding="utf-8"))
+    ]
+    if holders != ["src/lib.rs"] or len(re.findall(r"expect\(\s*unsafe_code", lib)) != 1:
+        faults.append("check_lints: exactly one expect(unsafe_code) is allowed, in src/lib.rs")
     return faults
 
 
@@ -346,7 +378,19 @@ def self_test() -> list[str]:
                     "src/lint_probe.rs",
                     lambda text: text + '#[expect(dead_code, unused_imports, reason = "x")]\n',
                 ),
-                ("src/lib.rs", lambda text: text.replace("#![forbid(unsafe_code)]", "")),
+                (
+                    "src/lib.rs",
+                    lambda text: text.replace(UNSAFE_LINES[0], "#![forbid(unsafe_code)]"),
+                ),
+                ("src/lib.rs", lambda text: text.replace(UNSAFE_LINES[0], "#![deny(unsafe_code)]")),
+                ("src/lib.rs", lambda text: text.replace(UNSAFE_LINES[1], "")),
+                (
+                    "src/lib.rs",
+                    lambda text: text.replace(
+                        '#[cfg(feature = "simd")]\n#[cfg_attr(', "#[cfg_attr("
+                    ),
+                ),
+                ("src/lint_probe.rs", lambda text: text + '#[expect(unsafe_code, reason = "x")]\n'),
                 (
                     "tools/lint/clippy.toml",
                     lambda text: text.replace("threshold = 20", "threshold = 21"),
