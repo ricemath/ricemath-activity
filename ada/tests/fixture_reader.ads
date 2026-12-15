@@ -4,6 +4,7 @@ with Ada.Strings.Unbounded;
 --  Test code: reads the tab-separated fixture files of tests/fixtures/.
 --  Lines that start with '#' are comments. The first other line holds the
 --  column names. A dash is an absent value. An error is a value.
+
 package Fixture_Reader is
    package Text_Vectors is new
      Ada.Containers.Vectors

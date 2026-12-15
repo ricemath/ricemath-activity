@@ -7,7 +7,7 @@ package Ricemath_Activity.Float_Ops
   with SPARK_Mode => Off
 is
    --  The distance from 1 to the next larger value (Rust EPSILON).
-   Epsilon         : constant Real := 2.0 ** (1 - Real'Machine_Mantissa);
+   Epsilon         : constant Real := 2.0**(1 - Real'Machine_Mantissa);
    Mantissa_Digits : constant Natural := Real'Machine_Mantissa;
 
    --  The IEEE bit patterns of the special values, built from bits.

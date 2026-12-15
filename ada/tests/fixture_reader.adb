@@ -22,8 +22,8 @@ package body Fixture_Reader is
    function Failure (Line : Natural; Text : String) return Read_Result
    is (Ok => False, Line => Line, Message => To_Unbounded_String (Text));
 
-   function Image (N : Natural) return String is
-     (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+   function Image (N : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
    function Read_Text (Text : String) return Read_Result is
       Result : Table;
@@ -137,7 +137,9 @@ package body Fixture_Reader is
                Seen_Dot := True;
             elsif C = 'e' and then Seen_Digit and then not Seen_E then
                Seen_E := True;
-            elsif C in '-' | '+' and then Seen_E and then not Exp_Digit
+            elsif C in '-' | '+'
+              and then Seen_E
+              and then not Exp_Digit
               and then Text (I - 1) = 'e'
             then
                null;
@@ -163,8 +165,7 @@ package body Fixture_Reader is
            (if E_At = 0 then Text else Text (Text'First .. E_At - 1));
          Tail     : constant String :=
            (if E_At = 0 then "" else Text (E_At .. Text'Last));
-         Pointed  : constant Boolean :=
-           (for some C of Mantissa => C = '.');
+         Pointed  : constant Boolean := (for some C of Mantissa => C = '.');
       begin
          return (if Pointed then Mantissa else Mantissa & ".0") & Tail;
       end;

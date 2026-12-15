@@ -64,6 +64,6 @@ is
       elsif X <= 0.0 or else X /= X or else Y /= Y then
          return Real (NaN_64);
       end if;
-      return From_F64 (Math ."**" (To_F64 (X), To_F64 (Y)));
+      return From_F64 (Math."**" (To_F64 (X), To_F64 (Y)));
    end Pow;
 end Ricemath_Activity.Float_Ops;
