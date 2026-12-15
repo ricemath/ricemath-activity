@@ -121,16 +121,9 @@ All native calls can throw the errors in L</ERRORS>. Supply the stated reference
 
 =head2 wilson_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. Call: C<< wilson_ln_gamma($lambda, $t, $x, $work, $out) >>. Inputs: C<< lambda >> (hash ref; none): The interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets C<< n >>, the number of components. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< wilson_ln_gamma($lambda, $t, $x, $work, $out) >>.
-
-Inputs: C<< lambda >> (hash ref; none): The interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets C<< n >>, the number of components. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(wilson_ln_gamma);
-    my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; wilson_ln_gamma( $lambda, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(wilson_ln_gamma); my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; wilson_ln_gamma( $lambda, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 wilson_ln_gamma_f32
 
@@ -138,16 +131,9 @@ Single precision form of L</wilson_ln_gamma>. Call: C<< wilson_ln_gamma_f32($lam
 
 =head2 wilson_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. Call: C<< wilson_gibbs_excess($lambda, $t, $x) >>. Inputs: C<< lambda >> (hash ref; none): The interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets C<< n >>, the number of components. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< wilson_gibbs_excess($lambda, $t, $x) >>.
-
-Inputs: C<< lambda >> (hash ref; none): The interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets C<< n >>, the number of components. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(wilson_gibbs_excess);
-    my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", wilson_gibbs_excess( $lambda, 330, $x );
+    use Math::RiceMath::Activity qw(wilson_gibbs_excess); my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", wilson_gibbs_excess( $lambda, 330, $x );
 
 =head2 wilson_gibbs_excess_f32
 
@@ -155,16 +141,9 @@ Single precision form of L</wilson_gibbs_excess>. Call: C<< wilson_gibbs_excess_
 
 =head2 nrtl_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. Call: C<< nrtl_ln_gamma($tau, $alpha, $t, $x, $work, $out) >>. Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< 2 * n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< nrtl_ln_gamma($tau, $alpha, $t, $x, $work, $out) >>.
-
-Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< 2 * n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(nrtl_ln_gamma);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; nrtl_ln_gamma( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(nrtl_ln_gamma); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; nrtl_ln_gamma( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 nrtl_ln_gamma_f32
 
@@ -172,16 +151,9 @@ Single precision form of L</nrtl_ln_gamma>. Call: C<< nrtl_ln_gamma_f32($tau, $a
 
 =head2 nrtl_ln_gamma_dn
 
-Tells you how the activity numbers change when you add more of one component, with the NRTL model.
+Tells you how the activity numbers change when you add more of one component, with the NRTL model. Call: C<< nrtl_ln_gamma_dn($tau, $alpha, $t, $x, $work, $out) >>. Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< 2 * n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries. Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< nrtl_ln_gamma_dn($tau, $alpha, $t, $x, $work, $out) >>.
-
-Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< 2 * n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries.
-
-Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(nrtl_ln_gamma_dn);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; nrtl_ln_gamma_dn( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(nrtl_ln_gamma_dn); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; nrtl_ln_gamma_dn( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 nrtl_ln_gamma_dn_f32
 
@@ -189,16 +161,9 @@ Single precision form of L</nrtl_ln_gamma_dn>. Call: C<< nrtl_ln_gamma_dn_f32($t
 
 =head2 nrtl_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. Call: C<< nrtl_gibbs_excess($tau, $alpha, $t, $x) >>. Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< nrtl_gibbs_excess($tau, $alpha, $t, $x) >>.
-
-Inputs: C<< tau >> (hash ref; none): The interaction table. For NRTL, each entry is the number C<< tau >>, with no unit. Its size sets C<< n >>. C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0. No unit. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< alpha >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(nrtl_gibbs_excess);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", nrtl_gibbs_excess( $tau, $alpha, 330, $x );
+    use Math::RiceMath::Activity qw(nrtl_gibbs_excess); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", nrtl_gibbs_excess( $tau, $alpha, 330, $x );
 
 =head2 nrtl_gibbs_excess_f32
 
@@ -206,16 +171,9 @@ Single precision form of L</nrtl_gibbs_excess>. Call: C<< nrtl_gibbs_excess_f32(
 
 =head2 uniquac_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape.
+Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. Call: C<< uniquac_ln_gamma($r, $q, $tau, $t, $x, $work, $out) >>. Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< uniquac_ln_gamma($r, $q, $tau, $t, $x, $work, $out) >>.
-
-Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(uniquac_ln_gamma);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; uniquac_ln_gamma( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(uniquac_ln_gamma); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; uniquac_ln_gamma( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 uniquac_ln_gamma_f32
 
@@ -223,16 +181,9 @@ Single precision form of L</uniquac_ln_gamma>. Call: C<< uniquac_ln_gamma_f32($r
 
 =head2 uniquac_ln_gamma_dn
 
-Tells you how the activity numbers change when you add more of one component, with the UNIQUAC model.
+Tells you how the activity numbers change when you add more of one component, with the UNIQUAC model. Call: C<< uniquac_ln_gamma_dn($r, $q, $tau, $t, $x, $work, $out) >>. Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries. Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< uniquac_ln_gamma_dn($r, $q, $tau, $t, $x, $work, $out) >>.
-
-Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< n >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries.
-
-Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(uniquac_ln_gamma_dn);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; uniquac_ln_gamma_dn( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(uniquac_ln_gamma_dn); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; uniquac_ln_gamma_dn( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 uniquac_ln_gamma_dn_f32
 
@@ -240,16 +191,9 @@ Single precision form of L</uniquac_ln_gamma_dn>. Call: C<< uniquac_ln_gamma_dn_
 
 =head2 uniquac_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC.
+Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. Call: C<< uniquac_gibbs_excess($r, $q, $tau, $t, $x) >>. Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< uniquac_gibbs_excess($r, $q, $tau, $t, $x) >>.
-
-Inputs: C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0. No unit. C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0. No unit. C<< tau >> (hash ref; none): The interaction table. For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets C<< n >>. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< r >>, C<< q >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(uniquac_gibbs_excess);
-    my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", uniquac_gibbs_excess( $r, $q, $tau, 330, $x );
+    use Math::RiceMath::Activity qw(uniquac_gibbs_excess); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", uniquac_gibbs_excess( $r, $q, $tau, 330, $x );
 
 =head2 uniquac_gibbs_excess_f32
 
@@ -257,16 +201,9 @@ Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_exces
 
 =head2 unifac_work_len
 
-Tells you how long the work slice must be for the original UNIFAC functions.
+Tells you how long the work slice must be for the original UNIFAC functions. Call: C<< unifac_work_len($n, $g) >>. Inputs: C<< n >> (integer; none): The number of components. C<< g >> (integer; none): The number of subgroups. Result: It returns a number. The length C<< 3 * g + n >>, a whole number of double entries. Errors: It does not fail.
 
-Call: C<< unifac_work_len($n, $g) >>.
-
-Inputs: C<< n >> (integer; none): The number of components. C<< g >> (integer; none): The number of subgroups.
-
-Result: It returns a number. The length C<< 3 * g + n >>, a whole number of double entries. Errors: It does not fail.
-
-    use Math::RiceMath::Activity qw(unifac_work_len);
-    print unifac_work_len( 2, 3 ), "\n";
+    use Math::RiceMath::Activity qw(unifac_work_len); print unifac_work_len( 2, 3 ), "\n";
 
 =head2 unifac_work_len_f32
 
@@ -274,16 +211,9 @@ Single precision form of L</unifac_work_len>. Call: C<< unifac_work_len_f32($n, 
 
 =head2 unifac_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. Call: C<< unifac_ln_gamma($groups, $psi, $t, $x, $work, $out) >>. Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< unifac_ln_gamma($groups, $psi, $t, $x, $work, $out) >>.
-
-Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(unifac_ln_gamma);
-    my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(unifac_ln_gamma); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 unifac_ln_gamma_f32
 
@@ -291,16 +221,9 @@ Single precision form of L</unifac_ln_gamma>. Call: C<< unifac_ln_gamma_f32($gro
 
 =head2 unifac_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. Call: C<< unifac_gibbs_excess($groups, $psi, $t, $x, $work) >>. Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< unifac_gibbs_excess($groups, $psi, $t, $x, $work) >>.
-
-Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(unifac_gibbs_excess);
-    my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
+    use Math::RiceMath::Activity qw(unifac_gibbs_excess); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
 
 =head2 unifac_gibbs_excess_f32
 
@@ -308,16 +231,9 @@ Single precision form of L</unifac_gibbs_excess>. Call: C<< unifac_gibbs_excess_
 
 =head2 unifac_dortmund_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. Call: C<< unifac_dortmund_ln_gamma($groups, $psi, $t, $x, $work, $out) >>. Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< unifac_dortmund_ln_gamma($groups, $psi, $t, $x, $work, $out) >>.
-
-Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma);
-    my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_dortmund_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_dortmund_ln_gamma( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 unifac_dortmund_ln_gamma_f32
 
@@ -325,16 +241,9 @@ Single precision form of L</unifac_dortmund_ln_gamma>. Call: C<< unifac_dortmund
 
 =head2 unifac_dortmund_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. Call: C<< unifac_dortmund_gibbs_excess($groups, $psi, $t, $x, $work) >>. Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< unifac_dortmund_gibbs_excess($groups, $psi, $t, $x, $work) >>.
-
-Inputs: C<< groups >> (hash ref; none): The groups of the mixture, from a hash with C<< n >>, C<< m >>, C<< r >>, C<< q >>, C<< main >>, C<< nu >>. C<< psi >> (hash ref; none): The interaction table over the main groups. Its size must equal C<< m >> of the groups hash. Each entry is the natural logarithm of the UNIFAC number. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< work >> (array ref; count of double entries): Spare memory of double numbers. It needs at least C<< unifac_work_len(n, g) >> entries.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< psi >>, C<< t >>, C<< x >>, C<< work >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(unifac_dortmund_gibbs_excess);
-    my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_dortmund_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
+    use Math::RiceMath::Activity qw(unifac_dortmund_gibbs_excess); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_dortmund_gibbs_excess( $groups, $psi, 330, $x, [ (0) x 11 ] );
 
 =head2 unifac_dortmund_gibbs_excess_f32
 
@@ -342,16 +251,9 @@ Single precision form of L</unifac_dortmund_gibbs_excess>. Call: C<< unifac_dort
 
 =head2 regular_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. Call: C<< regular_ln_gamma($v, $delta, $t, $x, $out) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_ln_gamma($v, $delta, $t, $x, $out) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_ln_gamma);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_ln_gamma( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(regular_ln_gamma); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_ln_gamma( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 regular_ln_gamma_f32
 
@@ -359,16 +261,9 @@ Single precision form of L</regular_ln_gamma>. Call: C<< regular_ln_gamma_f32($v
 
 =head2 regular_ln_gamma_dn
 
-Tells you how the activity numbers change when you add more of one component, with the regular solution model.
+Tells you how the activity numbers change when you add more of one component, with the regular solution model. Call: C<< regular_ln_gamma_dn($v, $delta, $t, $x, $out) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries. Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_ln_gamma_dn($v, $delta, $t, $x, $out) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries.
-
-Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_ln_gamma_dn);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_ln_gamma_dn( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(regular_ln_gamma_dn); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_ln_gamma_dn( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 regular_ln_gamma_dn_f32
 
@@ -376,16 +271,9 @@ Single precision form of L</regular_ln_gamma_dn>. Call: C<< regular_ln_gamma_dn_
 
 =head2 regular_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. Call: C<< regular_gibbs_excess($v, $delta, $t, $x) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_gibbs_excess($v, $delta, $t, $x) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_gibbs_excess);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_gibbs_excess( $v, $delta, 300, $x );
+    use Math::RiceMath::Activity qw(regular_gibbs_excess); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_gibbs_excess( $v, $delta, 300, $x );
 
 =head2 regular_gibbs_excess_f32
 
@@ -393,16 +281,9 @@ Single precision form of L</regular_gibbs_excess>. Call: C<< regular_gibbs_exces
 
 =head2 regular_flory_huggins_ln_gamma
 
-Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term.
+Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. Call: C<< regular_flory_huggins_ln_gamma($v, $delta, $t, $x, $out) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component. Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_flory_huggins_ln_gamma($v, $delta, $t, $x, $out) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly one entry for each component.
-
-Result: It returns the C<< out >> array reference. Writes one number for each component into C<< out >>: the natural logarithm of its activity coefficient. It has no unit. Zero means ideal behaviour. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_flory_huggins_ln_gamma( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_flory_huggins_ln_gamma( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 regular_flory_huggins_ln_gamma_f32
 
@@ -410,16 +291,9 @@ Single precision form of L</regular_flory_huggins_ln_gamma>. Call: C<< regular_f
 
 =head2 regular_flory_huggins_ln_gamma_dn
 
-Tells you how the activity numbers change when you add more of one component, with the regular solution model and the Flory-Huggins term.
+Tells you how the activity numbers change when you add more of one component, with the regular solution model and the Flory-Huggins term. Call: C<< regular_flory_huggins_ln_gamma_dn($v, $delta, $t, $x, $out) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries. Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_flory_huggins_ln_gamma_dn($v, $delta, $t, $x, $out) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. C<< out >> (array ref; none): The place for the answers. It must have exactly C<< n * n >> entries.
-
-Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< out >>, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>, C<< out >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma_dn);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_flory_huggins_ln_gamma_dn( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
+    use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma_dn); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_flory_huggins_ln_gamma_dn( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
 =head2 regular_flory_huggins_ln_gamma_dn_f32
 
@@ -427,16 +301,9 @@ Single precision form of L</regular_flory_huggins_ln_gamma_dn>. Call: C<< regula
 
 =head2 regular_flory_huggins_gibbs_excess
 
-Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term.
+Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. Call: C<< regular_flory_huggins_gibbs_excess($v, $delta, $t, $x) >>. Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< regular_flory_huggins_gibbs_excess($v, $delta, $t, $x) >>.
-
-Inputs: C<< v >> (array ref; m^3/mol): The molar volume of each component in cubic metres per mole (m^3/mol). At least one entry. Each must be finite and above 0. C<< delta >> (array ref; Pa^(1/2)): The solubility parameter of each component in Pa^(1/2). The same length as C<< v >>. Each must be finite and at least 0. C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component, in moles or in one other amount unit. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: An input check fails (C<< InvalidInput >> names the input; the order is C<< v >>, C<< delta >>, C<< t >>, C<< x >>), or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(regular_flory_huggins_gibbs_excess);
-    my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_flory_huggins_gibbs_excess( $v, $delta, 300, $x );
+    use Math::RiceMath::Activity qw(regular_flory_huggins_gibbs_excess); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_flory_huggins_gibbs_excess( $v, $delta, 300, $x );
 
 =head2 regular_flory_huggins_gibbs_excess_f32
 
@@ -444,16 +311,9 @@ Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regul
 
 =head2 margules_ln_gamma
 
-Tells you how far each of two liquids is from ideal behaviour, with the Margules equation.
+Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. Call: C<< margules_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< margules_ln_gamma($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_ln_gamma);
-    my $r = margules_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+    use Math::RiceMath::Activity qw(margules_ln_gamma); my $r = margules_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
 =head2 margules_ln_gamma_f32
 
@@ -461,16 +321,9 @@ Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32(
 
 =head2 margules_ln_gamma_dx
 
-Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation.
+Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Margules equation. Call: C<< margules_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< margules_ln_gamma_dx($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_ln_gamma_dx);
-    my $r = margules_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+    use Math::RiceMath::Activity qw(margules_ln_gamma_dx); my $r = margules_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
 =head2 margules_ln_gamma_dx_f32
 
@@ -478,16 +331,9 @@ Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_d
 
 =head2 margules_gibbs_excess
 
-Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation.
+Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. Call: C<< margules_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< margules_gibbs_excess($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_gibbs_excess);
-    printf "%.6f\n", margules_gibbs_excess( 1.0, 1.5, 0.4 );
+    use Math::RiceMath::Activity qw(margules_gibbs_excess); printf "%.6f\n", margules_gibbs_excess( 1.0, 1.5, 0.4 );
 
 =head2 margules_gibbs_excess_f32
 
@@ -495,16 +341,9 @@ Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_exc
 
 =head2 margules_stability
 
-Tells you if a two-component mixture is stable, with the Margules equation.
+Tells you if a two-component mixture is stable, with the Margules equation. Call: C<< margules_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< margules_stability($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(margules_stability);
-    printf "%.6f\n", margules_stability( 1.0, 1.5, 0.4 );
+    use Math::RiceMath::Activity qw(margules_stability); printf "%.6f\n", margules_stability( 1.0, 1.5, 0.4 );
 
 =head2 margules_stability_f32
 
@@ -512,16 +351,9 @@ Single precision form of L</margules_stability>. Call: C<< margules_stability_f3
 
 =head2 van_laar_ln_gamma
 
-Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation.
+Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. Call: C<< van_laar_ln_gamma($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< van_laar_ln_gamma($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns an array reference with two numbers. An array of two numbers: the natural logarithm of the activity coefficient of component 1 and of component 2. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_ln_gamma);
-    my $r = van_laar_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+    use Math::RiceMath::Activity qw(van_laar_ln_gamma); my $r = van_laar_ln_gamma( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
 =head2 van_laar_ln_gamma_f32
 
@@ -529,16 +361,9 @@ Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32(
 
 =head2 van_laar_ln_gamma_dx
 
-Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation.
+Tells you how the activity numbers of two liquids change when the share of component 1 changes, with the Van Laar equation. Call: C<< van_laar_ln_gamma_dx($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< van_laar_ln_gamma_dx($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns an array reference with two numbers. Two numbers: the change of C<< ln gamma >> of component 1 and of component 2 when the share of component 1 changes. They have no unit. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_ln_gamma_dx);
-    my $r = van_laar_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
+    use Math::RiceMath::Activity qw(van_laar_ln_gamma_dx); my $r = van_laar_ln_gamma_dx( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
 =head2 van_laar_ln_gamma_dx_f32
 
@@ -546,16 +371,9 @@ Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_d
 
 =head2 van_laar_gibbs_excess
 
-Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation.
+Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. Call: C<< van_laar_gibbs_excess($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< van_laar_gibbs_excess($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns a number. One number with no unit: the excess Gibbs energy of the mixture divided by C<< R t >>. C<< R >> is the gas constant and C<< t >> is the temperature. Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_gibbs_excess);
-    printf "%.6f\n", van_laar_gibbs_excess( 1.0, 1.5, 0.4 );
+    use Math::RiceMath::Activity qw(van_laar_gibbs_excess); printf "%.6f\n", van_laar_gibbs_excess( 1.0, 1.5, 0.4 );
 
 =head2 van_laar_gibbs_excess_f32
 
@@ -563,16 +381,9 @@ Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_exc
 
 =head2 van_laar_stability
 
-Tells you if a two-component mixture is stable, with the Van Laar equation.
+Tells you if a two-component mixture is stable, with the Van Laar equation. Call: C<< van_laar_stability($a12, $a21, $x1) >>. Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included. Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
 
-Call: C<< van_laar_stability($a12, $a21, $x1) >>.
-
-Inputs: C<< a12 >> (number; none): The first parameter. It must be finite. C<< a21 >> (number; none): The second parameter. It must be finite. C<< x1 >> (number; mole fraction): The mole fraction of component 1. A finite number from 0 to 1, both included.
-
-Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 * d(ln gamma 1)/d(x1) >>. A value below 0 means that the mixture is not stable (it is inside the spinodal). Errors: C<< a12 >>, C<< a21 >> or C<< x1 >> is not finite, or C<< x1 >> is outside 0 to 1 (C<< InvalidInput >>). Van Laar also needs C<< a12 >> and C<< a21 >> to be both 0, or both above 0, or both below 0. Or C<< NoValue >> when the result is not finite or does not fit in the output type.
-
-    use Math::RiceMath::Activity qw(van_laar_stability);
-    printf "%.6f\n", van_laar_stability( 1.0, 1.5, 0.4 );
+    use Math::RiceMath::Activity qw(van_laar_stability); printf "%.6f\n", van_laar_stability( 1.0, 1.5, 0.4 );
 
 =head2 van_laar_stability_f32
 
@@ -580,16 +391,9 @@ Single precision form of L</van_laar_stability>. Call: C<< van_laar_stability_f3
 
 =head2 bubble_pressure
 
-Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds.
+Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. Call: C<< bubble_pressure($psat, $x, $ln_gamma, $y) >>. Inputs: C<< psat >> (array ref; one pressure unit (for example Pa)): The saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. C<< ln_gamma >> (code ref; as the model): A function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call C<< wilson_ln_gamma >> at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component in the liquid. The same length as C<< psat >>. Each must be finite and at least 0. The sum must be above 0. C<< y >> (array ref; one amount unit): The place for the vapour fractions. It must have exactly one entry for each component. Result: It returns a number. The bubble pressure, in the unit of C<< psat >>. It also writes the vapour fractions into C<< y >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< x >> has the wrong length or a bad number, or C<< y >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error, and the function passes it on. Or the pressure or a fraction is not finite (C<< NoValue >>); this happens with C<< f32 >> when the pressure is too big.
 
-Call: C<< bubble_pressure($psat, $x, $ln_gamma, $y) >>.
-
-Inputs: C<< psat >> (array ref; one pressure unit (for example Pa)): The saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. C<< ln_gamma >> (code ref; as the model): A function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call C<< wilson_ln_gamma >> at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. C<< x >> (array ref; one amount unit (for example mol)): The amount of each component in the liquid. The same length as C<< psat >>. Each must be finite and at least 0. The sum must be above 0. C<< y >> (array ref; one amount unit): The place for the vapour fractions. It must have exactly one entry for each component.
-
-Result: It returns a number. The bubble pressure, in the unit of C<< psat >>. It also writes the vapour fractions into C<< y >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< x >> has the wrong length or a bad number, or C<< y >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error, and the function passes it on. Or the pressure or a fraction is not finite (C<< NoValue >>); this happens with C<< f32 >> when the pressure is too big.
-
-    use Math::RiceMath::Activity qw(bubble_pressure margules_ln_gamma);
-    my $psat = [ 8.0e4, 3.0e4 ]; my $y    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = bubble_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, $y ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$y} ), "\n";
+    use Math::RiceMath::Activity qw(bubble_pressure margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $y    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = bubble_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, $y ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$y} ), "\n";
 
 =head2 bubble_pressure_f32
 
@@ -597,16 +401,9 @@ Single precision form of L</bubble_pressure>. Call: C<< bubble_pressure_f32($psa
 
 =head2 dew_pressure
 
-Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds.
+Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. Call: C<< dew_pressure($psat, $y, $ln_gamma, $work, $x) >>. Inputs: C<< psat >> (array ref; one pressure unit (for example Pa)): The saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. C<< ln_gamma >> (code ref; as the model): A function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call C<< wilson_ln_gamma >> at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. C<< y >> (array ref; one amount unit): The amount of each component in the vapour. The same length as C<< psat >>. Each must be finite and at least 0. The sum must be above 0. C<< work >> (array ref; count of double entries): Spare memory of the number type. It must be at least as long as C<< psat >>. C<< x >> (array ref; one amount unit (for example mol)): The place for the liquid fractions. It must have exactly one entry for each component. Result: It returns a number. The dew pressure, in the unit of C<< psat >>. It also writes the liquid fractions into C<< x >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< y >> has the wrong length or a bad number, or C<< work >> is too short, or C<< x >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error. Or the pressure or a fraction is not finite (C<< NoValue >>). Or the search does not settle within 200 steps (C<< NotConverged >>).
 
-Call: C<< dew_pressure($psat, $y, $ln_gamma, $work, $x) >>.
-
-Inputs: C<< psat >> (array ref; one pressure unit (for example Pa)): The saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. C<< ln_gamma >> (code ref; as the model): A function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call C<< wilson_ln_gamma >> at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. C<< y >> (array ref; one amount unit): The amount of each component in the vapour. The same length as C<< psat >>. Each must be finite and at least 0. The sum must be above 0. C<< work >> (array ref; count of double entries): Spare memory of the number type. It must be at least as long as C<< psat >>. C<< x >> (array ref; one amount unit (for example mol)): The place for the liquid fractions. It must have exactly one entry for each component.
-
-Result: It returns a number. The dew pressure, in the unit of C<< psat >>. It also writes the liquid fractions into C<< x >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< y >> has the wrong length or a bad number, or C<< work >> is too short, or C<< x >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error. Or the pressure or a fraction is not finite (C<< NoValue >>). Or the search does not settle within 200 steps (C<< NotConverged >>).
-
-    use Math::RiceMath::Activity qw(dew_pressure margules_ln_gamma);
-    my $psat = [ 8.0e4, 3.0e4 ]; my $x    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = dew_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
+    use Math::RiceMath::Activity qw(dew_pressure margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $x    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = dew_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
 
 =head2 dew_pressure_f32
 
