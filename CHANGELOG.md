@@ -7,6 +7,13 @@
 - C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).
 - WebAssembly module and JavaScript wrapper `wasm/` (29 functions in f64 and f32, types, fixture replay and example run by the gate, `docs/wasm.md`, not published).
 
+## 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- New module `batch`: `margules_ln_gamma_batch`, `margules_gibbs_excess_batch`, `van_laar_ln_gamma_batch` and `van_laar_gibbs_excess_batch` compute many mixtures in one call. Each result has the same bits and the same error as one call of the plain function. `batch_kernel` gives the name of the kernel. Slices of different lengths give the error `BatchError`.
+- No change to the other functions or their results.
+- Python package `pyrmathactivity` 0.1.2: no change to the functions or their results.
+
 ## 0.1.0 (not yet published)
 
 - Shared API: `Float` for f32 and f64 (computation in f64), `Error`, `Interaction`, `Groups`,

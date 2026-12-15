@@ -260,6 +260,7 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+node --test capi/tests/page_examples.mjs
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
 export RICEMATH_REPO_TESTS=1
@@ -362,10 +363,10 @@ echo "maturin: $("${MATURIN[@]}" --version)"
     cd python
     "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
   )
-  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.1-*.whl' | sort)
+  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.2-*.whl' | sort)
   [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmathactivity wheel, found: $WHEELS"
   case "$WHEELS" in
-    target/wheels/maturin/pyrmathactivity-0.1.1-cp311-abi3-*.whl) ;;
+    target/wheels/maturin/pyrmathactivity-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -405,6 +406,16 @@ cargo build --offline --locked $J --release -p ricemath-activity-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" RICEMATH_ACTIVITY_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball test outside the repository"
+perl_src="$PWD/perl"
+perl_lib="$PWD/target/release/libricemath_activity_capi.so"
+perl_work=$(mktemp -d)
+perl_unpack=$(mktemp -d)
+cp -R "$perl_src/." "$perl_work/"
+(cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$perl_work/Math-RiceMath-Activity-v0.1.2.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-Activity-v0.1.2" && unset RICEMATH_ACTIVITY_RESULTS && perl Makefile.PL && RICEMATH_ACTIVITY_LIB="$perl_lib" make test)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

@@ -1,6 +1,10 @@
-# @ricemath/activity
+# @ricemath/activity, for JavaScript and TypeScript
 
-This package calculates liquid activity coefficients and excess Gibbs energy. The models are Wilson, NRTL, UNIQUAC, UNIFAC, regular solution, Margules and van Laar. The JavaScript wrapper computes nothing. Every number comes from the packaged .wasm file.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
+
+This package calculates activity coefficients of liquid mixtures. Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
+
+The package runs in Node and in a browser. It has type declarations for TypeScript. Every number comes from a WebAssembly file (`activity.wasm`) that is part of the package. The JavaScript code around it only moves values in and out.
 
 ## Install
 
@@ -8,81 +12,1311 @@ This package calculates liquid activity coefficients and excess Gibbs energy. Th
 npm install @ricemath/activity
 ```
 
-Use Node 22 or later. The package is an ES module only. It has no `require` entry.
+- Version 0.1.1 is on npm since 2026-12-10.
+- Node 22 or later, or a browser with WebAssembly support. Any operating system works. The result bits are the same on every platform.
+- The package is an ES module only. It has no `require` entry.
 
-## Example (Node)
+Import line:
+
+```js
+import { load } from '@ricemath/activity';
+```
+
+## Quick start
+
+### Node
+
+This program gets a result. `load()` returns the module. The `f64` members compute in double precision.
 
 ```js
 import { load } from '@ricemath/activity';
 
 const m = await load();
-const mar = { a12: 0.7, a21: 1.3, x1: 0.3 };
-console.log(m.f64.margulesLnGamma(mar).ln_gamma.join(' '));
-// 0.5194 0.04139999999999999
-console.log(m.f64.margulesStability(mar).stability);
-// 0.7312000000000001
-console.log(m.f64.unifacWorkLen({ n: 2, g: 3 }).work_len);
-// 11
+const result = m.f64.margulesLnGamma({ a12: 0.7, a21: 1.3, x1: 0.3 });
+console.log(result.ln_gamma.join(' '));
 ```
 
-## Example (browser)
+```text
+0.5194 0.04139999999999999
+```
 
-Call `load()` with no argument. It reads the activity.wasm file that is next to activity.js.
+### Error
 
-A bundler can move the .wasm file. Then fetch the bytes yourself and pass them to `load`. You can also pass a `WebAssembly.Module`.
+A call with an input outside its limits throws `ActivityError`. This program uses temperature 0.
+
+```js
+import { load, ActivityError } from '@ricemath/activity';
+
+const m = await load();
+try {
+  m.f64.wilsonLnGamma({ n: 2, a: [0, -0.3, 0.2, 0], b: [], e: [], f: [], t: 0, x: [0.4, 0.6] });
+} catch (e) {
+  if (!(e instanceof ActivityError)) throw e;
+  console.log(e.status, e.code, e.input);
+  console.log(e.reason);
+}
+```
+
+```text
+513 invalid_input t
+must be finite and greater than 0
+```
+
+### Browser
+
+Call `load()` with no argument. It reads the `activity.wasm` file that is next to `activity.js`. A bundler can move the file. Then fetch the bytes yourself and pass them to `load`. You can also pass a `WebAssembly.Module`. `wasmUrl` is the URL that your bundler gives for `activity.wasm`. This block needs a browser, so the tests do not run it.
 
 ```js
 import { load } from '@ricemath/activity';
 
 const bytes = await (await fetch(wasmUrl)).arrayBuffer();
 const m = await load(bytes);
+console.log(m.f64.margulesLnGamma({ a12: 0.7, a21: 1.3, x1: 0.3 }).ln_gamma);
 ```
-
-`wasmUrl` is the URL that your bundler gives for activity.wasm.
 
 ## Functions
 
-`m.f64` and `m.f32` have the same members. `f32` rounds each input to single precision. Each member takes one object of named arguments and returns a frozen object.
+`m.f64` and `m.f32` have the same members. `f32` rounds each input to single precision. Each member takes one object of named arguments and returns a frozen object. In the table, each name links to its section.
 
-| Member | Result |
+| Function | Result field |
 |---|---|
-| `margulesLnGamma`, `vanLaarLnGamma`, `wilsonLnGamma`, `nrtlLnGamma`, `uniquacLnGamma`, `regularLnGamma`, `regularFloryHugginsLnGamma`, `unifacLnGamma`, `unifacDortmundLnGamma` | `ln_gamma`: the logarithms of the activity coefficients |
-| `margulesGibbsExcess`, `vanLaarGibbsExcess`, `wilsonGibbsExcess`, `nrtlGibbsExcess`, `uniquacGibbsExcess`, `regularGibbsExcess`, `regularFloryHugginsGibbsExcess`, `unifacGibbsExcess`, `unifacDortmundGibbsExcess` | `gibbs_excess`: the excess Gibbs energy |
-| `margulesLnGammaDx`, `vanLaarLnGammaDx`, `nrtlLnGammaDn`, `uniquacLnGammaDn`, `regularLnGammaDn`, `regularFloryHugginsLnGammaDn` | `derivatives` of ln gamma |
-| `margulesStability`, `vanLaarStability` | `stability` |
-| `unifacWorkLen` | `work_len`: the work length of a UNIFAC call |
-| `bubblePressure`, `dewPressure` | `pressure` with `y` or `x` |
-| `call(name, args)` | A call by function name |
+| [`margulesLnGamma`](#marguleslngamma) | `ln_gamma` |
+| [`margulesGibbsExcess`](#margulesgibbsexcess) | `gibbs_excess` |
+| [`vanLaarLnGamma`](#vanlaarlngamma) | `ln_gamma` |
+| [`vanLaarGibbsExcess`](#vanlaargibbsexcess) | `gibbs_excess` |
+| [`wilsonLnGamma`](#wilsonlngamma) | `ln_gamma` |
+| [`wilsonGibbsExcess`](#wilsongibbsexcess) | `gibbs_excess` |
+| [`nrtlLnGamma`](#nrtllngamma) | `ln_gamma` |
+| [`nrtlGibbsExcess`](#nrtlgibbsexcess) | `gibbs_excess` |
+| [`uniquacLnGamma`](#uniquaclngamma) | `ln_gamma` |
+| [`uniquacGibbsExcess`](#uniquacgibbsexcess) | `gibbs_excess` |
+| [`regularLnGamma`](#regularlngamma) | `ln_gamma` |
+| [`regularGibbsExcess`](#regulargibbsexcess) | `gibbs_excess` |
+| [`regularFloryHugginsLnGamma`](#regularfloryhugginslngamma) | `ln_gamma` |
+| [`regularFloryHugginsGibbsExcess`](#regularfloryhugginsgibbsexcess) | `gibbs_excess` |
+| [`unifacLnGamma`](#unifaclngamma) | `ln_gamma` |
+| [`unifacGibbsExcess`](#unifacgibbsexcess) | `gibbs_excess` |
+| [`unifacDortmundLnGamma`](#unifacdortmundlngamma) | `ln_gamma` |
+| [`unifacDortmundGibbsExcess`](#unifacdortmundgibbsexcess) | `gibbs_excess` |
+| [`unifacWorkLen`](#unifacworklen) | `work_len` |
+| [`margulesLnGammaDx`](#marguleslngammadx) | `derivatives` |
+| [`margulesStability`](#margulesstability) | `stability` |
+| [`vanLaarLnGammaDx`](#vanlaarlngammadx) | `derivatives` |
+| [`vanLaarStability`](#vanlaarstability) | `stability` |
+| [`nrtlLnGammaDn`](#nrtllngammadn) | `derivatives` |
+| [`regularLnGammaDn`](#regularlngammadn) | `derivatives` |
+| [`regularFloryHugginsLnGammaDn`](#regularfloryhugginslngammadn) | `derivatives` |
+| [`uniquacLnGammaDn`](#uniquaclngammadn) | `derivatives` |
+| [`bubblePressure`](#bubblepressure) | `pressure`, `y` |
+| [`dewPressure`](#dewpressure) | `pressure`, `x` |
 
-`m.version`, `m.functionNames` and `m.exports` describe the module. The `callbacks` argument of `load` holds host functions for the vapour-liquid calls.
+`call(name, args)` calls a function by its name, for example `m.f64.call('margules_ln_gamma', args)`. `m.version`, `m.functionNames` and `m.exports` describe the module. The `callbacks` argument of `load` holds your functions for `bubblePressure` and `dewPressure`.
+
+Each example below runs after this shared block. The block after each example is its printed result.
+
+<!-- shared data of the examples -->
+```js
+import { load } from '@ricemath/activity';
+
+const m = await load();
+const bin = { a12: 0.7, a21: 1.3, x1: 0.3 };
+const x = [0.4, 0.6];
+const table = { n: 2, a: [0, -0.3, 0.2, 0], b: [0, -150, -420, 0], e: [], f: [], t: 350, x };
+const nrtl = { ...table, alpha: [0, 0.3, 0.3, 0] };
+const uniquac = { ...table, r: [1.5, 2.1], q: [1.4, 1.9] };
+const regular = { v: [1e-4, 2e-4], delta: [20000, 15000], t: 300, x };
+const unifac = {
+  n: 2, m: 2, r: [0.9, 1.1, 1.3], q: [0.85, 1, 1.2], main: [0, 0, 1], nu: [1, 1, 0, 0, 0, 2],
+  psiN: 2, a: [0, -0.3, 0.2, 0], b: [0, -150, -420, 0], e: [], f: [], t: 330, x,
+};
+const psat = [80000, 40000];
+```
+
+### `margulesLnGamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `m.f64.margulesLnGamma(args)`. `m.f32.margulesLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.margulesLnGamma(bin).ln_gamma.join(' '));
+```
+
+```text
+0.5194 0.04139999999999999
+```
+
+- **Method:** It evaluates the closed Margules equations for the two components.
+
+### `margulesGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
+- **Call:** `m.f64.margulesGibbsExcess(args)`. `m.f32.margulesGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.margulesGibbsExcess(bin).gibbs_excess);
+```
+
+```text
+0.18479999999999996
+```
+
+- **Method:** It evaluates the closed Margules formula for the mixture.
+
+### `vanLaarLnGamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `m.f64.vanLaarLnGamma(args)`. `m.f32.vanLaarLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.vanLaarLnGamma(bin).ln_gamma.join(' '));
+```
+
+```text
+0.462109375 0.045703125000000004
+```
+
+- **Method:** It evaluates the closed Van Laar equations for the two components.
+
+### `vanLaarGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
+- **Call:** `m.f64.vanLaarGibbsExcess(args)`. `m.f32.vanLaarGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.vanLaarGibbsExcess(bin).gibbs_excess);
+```
+
+```text
+0.170625
+```
+
+- **Method:** It evaluates the closed Van Laar formula for the mixture.
+
+### `wilsonLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
+- **Call:** `m.f64.wilsonLnGamma(args)`. `m.f32.wilsonLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.wilsonLnGamma(table).ln_gamma.join(' '));
+```
+
+```text
+0.4961968036565906 0.20849131255086162
+```
+
+- **Method:** It sums the interaction terms of each component and takes the logarithm.
+
+### `wilsonGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
+- **Call:** `m.f64.wilsonGibbsExcess(args)`. `m.f32.wilsonGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.wilsonGibbsExcess(table).gibbs_excess);
+```
+
+```text
+0.3235735089931533
+```
+
+- **Method:** It sums the logarithms of these terms, weighted by the mole fractions.
+
+### `nrtlLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
+- **Call:** `m.f64.nrtlLnGamma(args)`. `m.f32.nrtlLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `alpha` | List | none | NRTL non-randomness table, row by row. | Length `n * n`. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.nrtlLnGamma(nrtl).ln_gamma.join(' '));
+```
+
+```text
+-0.7189364532268439 -0.2973176992131713
+```
+
+- **Method:** It applies the NRTL equations, with `G = exp(-alpha tau)`.
+
+### `nrtlGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
+- **Call:** `m.f64.nrtlGibbsExcess(args)`. `m.f32.nrtlGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `alpha` | List | none | NRTL non-randomness table, row by row. | Length `n * n`. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.nrtlGibbsExcess(nrtl).gibbs_excess);
+```
+
+```text
+-0.46596520081864046
+```
+
+- **Method:** It sums the NRTL logarithms, weighted by the mole fractions.
+
+### `uniquacLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
+- **Call:** `m.f64.uniquacLnGamma(args)`. `m.f32.uniquacLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `r` | List | none | Volume parameter of each component. | Length `n`. Each above 0. |
+| `q` | List | none | Surface parameter of each component. | Length `n`. Each above 0. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.uniquacLnGamma(uniquac).ln_gamma.join(' '));
+```
+
+```text
+0.8053435315467214 0.312291666290588
+```
+
+- **Method:** It adds a part for the size of the molecules and a part for how the molecules touch.
+
+### `uniquacGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
+- **Call:** `m.f64.uniquacGibbsExcess(args)`. `m.f32.uniquacGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `r` | List | none | Volume parameter of each component. | Length `n`. Each above 0. |
+| `q` | List | none | Surface parameter of each component. | Length `n`. Each above 0. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.uniquacGibbsExcess(uniquac).gibbs_excess);
+```
+
+```text
+0.5095124123930412
+```
+
+- **Method:** It sums these parts, weighted by the mole fractions.
+
+### `regularLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `m.f64.regularLnGamma(args)`. `m.f32.regularLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularLnGamma(regular).ln_gamma.join(' '));
+```
+
+```text
+0.5637766642627783 0.1252837031695063
+```
+
+- **Method:** It uses the energy term alone.
+
+### `regularGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
+- **Call:** `m.f64.regularGibbsExcess(args)`. `m.f32.regularGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularGibbsExcess(regular).gibbs_excess);
+```
+
+```text
+0.3006808876068151
+```
+
+- **Method:** It uses the energy term alone.
+
+### `regularFloryHugginsLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `m.f64.regularFloryHugginsLnGamma(args)`. `m.f32.regularFloryHugginsLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularFloryHugginsLnGamma(regular).ln_gamma.join(' '));
+```
+
+```text
+0.4687730350170427 0.098427254483716
+```
+
+- **Method:** It uses the energy term and the size term.
+
+### `regularFloryHugginsGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
+- **Call:** `m.f64.regularFloryHugginsGibbsExcess(args)`. `m.f32.regularFloryHugginsGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularFloryHugginsGibbsExcess(regular).gibbs_excess);
+```
+
+```text
+0.2465655666970467
+```
+
+- **Method:** It uses the energy term and the size term.
+
+### `unifacLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `m.f64.unifacLnGamma(args)`. `m.f32.unifacLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacLnGamma(unifac).ln_gamma.join(' '));
+```
+
+```text
+1.0806364581610342 0.4451408922826217
+```
+
+- **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
+
+### `unifacGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
+- **Call:** `m.f64.unifacGibbsExcess(args)`. `m.f32.unifacGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacGibbsExcess(unifac).gibbs_excess);
+```
+
+```text
+0.6993391186339867
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+### `unifacDortmundLnGamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `m.f64.unifacDortmundLnGamma(args)`. `m.f32.unifacDortmundLnGamma(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `ln_gamma`: an array of `n` numbers, the natural logarithm of the activity coefficient of each component. No unit. 0 means ideal behaviour. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacDortmundLnGamma(unifac).ln_gamma.join(' '));
+```
+
+```text
+1.086386126374789 0.4471691643628908
+```
+
+- **Method:** It adds the Dortmund part for the size of the molecules and a part for the groups.
+
+### `unifacDortmundGibbsExcess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
+- **Call:** `m.f64.unifacDortmundGibbsExcess(args)`. `m.f32.unifacDortmundGibbsExcess(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `gibbs_excess`: a number with no unit. It is the excess Gibbs energy divided by `R t`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacDortmundGibbsExcess(unifac).gibbs_excess);
+```
+
+```text
+0.70285594916765
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+### `unifacWorkLen`
+
+- **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
+- **Call:** `m.f64.unifacWorkLen(args)`. `m.f32.unifacWorkLen(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `g` | number | count | Number of subgroups. | A whole number, 1 or more. |
+
+- **Result:** An object with `work_len`: the number of spare memory entries that a UNIFAC call needs, `3 * g + n`. It is a `number`, or a `bigint` above 2^53.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacWorkLen({ n: 2, g: 3 }).work_len);
+```
+
+```text
+11
+```
+
+- **Method:** It computes `3 * g + n`.
+
+### `margulesLnGammaDx`
+
+- **In plain words:** Tells you how the activity numbers of a two-component mixture change when the share of the first component changes, with the Margules model. You need it for a phase check.
+
+- **Call:** `m.f64.margulesLnGammaDx(args)`. `m.f32.margulesLnGammaDx(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `derivatives`: an array of 2 numbers, the derivative of `ln gamma` of each component with respect to `x1`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.margulesLnGammaDx(bin).derivatives.join(' '));
+```
+
+```text
+-0.896 0.384
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole fraction of the first component.
+
+### `margulesStability`
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Margules model. A value above 0 means one liquid phase is stable. A value of 0 or less means the mixture can split into two liquids.
+
+- **Call:** `m.f64.margulesStability(args)`. `m.f32.margulesStability(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `stability`: a number with no unit. Above 0 means the mixture is stable. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.margulesStability(bin).stability);
+```
+
+```text
+0.7312000000000001
+```
+
+- **Method:** It returns 1 + x1 * d ln gamma_1 / d x1, with the derivative of the model equation.
+
+### `vanLaarLnGammaDx`
+
+- **In plain words:** Tells you how the activity numbers of a two-component mixture change when the share of the first component changes, with the Van Laar model. You need it for a phase check.
+
+- **Call:** `m.f64.vanLaarLnGammaDx(args)`. `m.f32.vanLaarLnGammaDx(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `derivatives`: an array of 2 numbers, the derivative of `ln gamma` of each component with respect to `x1`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.vanLaarLnGammaDx(bin).derivatives.join(' '));
+```
+
+```text
+-0.8251953124999999 0.3536551339285714
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole fraction of the first component.
+
+### `vanLaarStability`
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Van Laar model. A value above 0 means one liquid phase is stable. A value of 0 or less means the mixture can split into two liquids.
+
+- **Call:** `m.f64.vanLaarStability(args)`. `m.f32.vanLaarStability(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | number | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | number | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | number | mole fraction | Share of component 1. | From 0 to 1. |
+
+- **Result:** An object with `stability`: a number with no unit. Above 0 means the mixture is stable. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.vanLaarStability(bin).stability);
+```
+
+```text
+0.75244140625
+```
+
+- **Method:** It returns 1 + x1 * d ln gamma_1 / d x1, with the derivative of the model equation.
+
+### `nrtlLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the NRTL model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.nrtlLnGammaDn(args)`. `m.f32.nrtlLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `alpha` | List | none | NRTL non-randomness table, row by row. | Length `n * n`. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.nrtlLnGammaDn(nrtl).derivatives.join(' '));
+```
+
+```text
+1.3547192509554555 -0.9031461673036371 -0.9031461673036371 0.6020974448690913
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `regularLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the regular solution model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.regularLnGammaDn(args)`. `m.f32.regularLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularLnGammaDn(regular).derivatives.join(' '));
+```
+
+```text
+-0.7047208303284729 0.46981388688564857 0.46981388688564857 -0.3132092579237657
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `regularFloryHugginsLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the Flory-Huggins form of the regular solution model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.regularFloryHugginsLnGammaDn(args)`. `m.f32.regularFloryHugginsLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | List | m^3/mol | Molar volume of each component. | Each above 0. |
+| `delta` | List | Pa^(1/2) | Solubility parameter of each component. | Same length as `v`. Each 0 or more. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.regularFloryHugginsLnGammaDn(regular).derivatives.join(' '));
+```
+
+```text
+-0.5640958303284729 0.37606388688564857 0.37606388688564857 -0.2507092579237657
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `uniquacLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the UNIQUAC model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.uniquacLnGammaDn(args)`. `m.f32.uniquacLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `r` | List | none | Volume parameter of each component. | Length `n`. Each above 0. |
+| `q` | List | none | Surface parameter of each component. | Length `n`. Each above 0. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.uniquacLnGammaDn(uniquac).derivatives.join(' '));
+```
+
+```text
+-1.408640458707206 0.9390936391381361 0.9390936391381364 -0.6260624260920924
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `bubblePressure`
+
+- **In plain words:** Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. You need it to design a still or to check a boiling point.
+
+- **Call:** `m.f64.bubblePressure(args)`. `m.f32.bubblePressure(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | List | pressure (one unit) | Saturation pressure of each pure component. | At least one entry. Each finite and above 0. |
+| `x` | List | mole amounts | Amount of each component in the liquid. | Same length as `psat`. Each finite and 0 or more. Sum above 0. |
+| `slot` | number | index | Place of your function in the `callbacks` list of `load`. | A whole number below the length of `callbacks`. |
+
+- **Result:** An object with `pressure`, the bubble pressure in the unit of `psat`, and `y`, an array with the vapour fraction of each component. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite, or your function returned NaN. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+const mv = await load(undefined, [(c) => [0.5 * c[1] ** 2, 0.5 * c[0] ** 2]]);
+const r = mv.f64.bubblePressure({ psat, x, slot: 0 });
+console.log(r.pressure, r.y.join(' '));
+```
+
+```text
+64309.845244096934 0.5957245811194752 0.4042754188805247
+```
+
+- **Method:** It sums mole fraction times activity coefficient times saturation pressure over the components.
+
+### `dewPressure`
+
+- **In plain words:** Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. You need it when you know the vapour and want the liquid.
+
+- **Call:** `m.f64.dewPressure(args)`. `m.f32.dewPressure(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | List | pressure (one unit) | Saturation pressure of each pure component. | At least one entry. Each finite and above 0. |
+| `y` | List | mole amounts | Amount of each component in the vapour. | Same length as `psat`. Each finite and 0 or more. Sum above 0. |
+| `slot` | number | index | Place of your function in the `callbacks` list of `load`. | A whole number below the length of `callbacks`. |
+
+- **Result:** An object with `pressure`, the dew pressure in the unit of `psat`, and `x`, an array with the liquid fraction of each component. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite, or your function returned NaN. Check for extreme values in the inputs.
+
+- `NOT_CONVERGED` (status 3): the search did not settle within 200 steps. Try other `psat` values or a smoother `ln_gamma` function.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+const mv = await load(undefined, [(c) => [0.5 * c[1] ** 2, 0.5 * c[0] ** 2]]);
+const r = mv.f64.dewPressure({ psat, y: x, slot: 0 });
+console.log(r.pressure, r.x.join(' '));
+```
+
+```text
+54544.163438828145 0.197665991275631 0.8023340087243691
+```
+
+- **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
 ## Errors
 
-A failed call throws `ActivityError`. It extends `Error`. It has `status`, `code`, `input` and `reason`.
+A failed call throws `ActivityError`. It extends `Error`. It has `status` (a number), `code` (the name), `input` (the name of the input that failed) and `reason` (a sentence).
 
-| Status | Code |
-|---|---|
-| 0 | `OK` |
-| 1 | `INVALID_INPUT` |
-| 2 | `NO_VALUE` |
-| 3 | `NOT_CONVERGED` |
-| 4 | `NULL_POINTER` |
-| 5 | `PANIC` |
-| 6 | `UNKNOWN_ERROR` |
-| 100 | `BAD_CALL` |
+| Status | Code | Meaning |
+|---|---|---|
+| 0 | `OK` | Success. No error is thrown. |
+| 1 | `INVALID_INPUT` | An input is outside its limits. |
+| 2 | `NO_VALUE` | The result is not finite. |
+| 3 | `NOT_CONVERGED` | An iteration did not settle. |
+| 4 | `NULL_POINTER` | A required pointer is null. The wrapper does not give this. |
+| 5 | `PANIC` | A panic in the library, reported as a code. |
+| 6 | `UNKNOWN_ERROR` | An error kind that this version does not know. |
+| 100 | `BAD_CALL` | The call itself is wrong: an unknown function name, a bad argument or a list that is too long. |
 
-An unknown function name throws status 100 and makes no module call. A panic in the module is a `WebAssembly.RuntimeError`, not an `ActivityError`.
+An unknown function name throws status 100 and makes no module call. A panic in the module that is not an error code is a `WebAssembly.RuntimeError`, not an `ActivityError`. The `STATUS` export holds the numbers.
 
-## Numbers and accuracy
+## Number types
 
-Arguments are JavaScript numbers. A list is a number array or a `Float64Array`. A `work_len` result is a `bigint` above 2^53. A list has at most 16777216 slots.
+- Arguments are JavaScript numbers. A list is a number array or a `Float64Array`. A list has at most 16777216 slots.
+- A `work_len` result is a `number`, or a `bigint` above 2^53.
+- `m.f64` computes in double precision. `m.f32` rounds each input to single precision first. The core always computes in double precision.
+- Use one module instance for each thread. Two calls on one instance must not overlap.
+- The TypeScript names are `List`, `BinaryArgs`, `InteractionArgs`, `NrtlArgs`, `UniquacArgs`, `RegularArgs`, `UnifacArgs`, `WorkLenArgs`, `BubbleArgs`, `DewArgs`, `Functions`, `Precision`, `Activity` and `HostCallback`.
 
-The module uses `libm` for all transcendental math. The same inputs give the same bits on every platform. Use one instance for each thread. Two calls on one instance must not overlap.
+## Accuracy
 
-## Documentation
+The module uses a math library (`libm`) for every logarithm and power, so the same inputs give the same bits on every platform. The tests compare the number of the library with the Rust library for the same inputs, over all the test cases. The bits are equal, so the difference is 0.
 
-https://github.com/ricemath/ricemath-activity/blob/HEAD/docs/wasm.md
+The Rust results were compared with a 60-digit reference. The unit of the error is machine epsilon times a scale of about the size of the result. The largest error is 168.1 of these units for double precision and 182.4 for single precision. These are measured errors for the test cases. They are not bounds for all inputs.
 
-## Licence
+## Release notes
 
-MIT OR Apache-2.0, at your option. The package has the files LICENSE-MIT, LICENSE-APACHE and NOTICE.
+- **0.1.1** (npm, 2026-12-10): the first npm release of `@ricemath/activity`. It has 29 functions in double and single precision, TypeScript declarations, and the error class `ActivityError`.
+- The Rust library `ricemath-activity` has releases 0.1.0 (2026-12-07) and 0.1.1 (2026-12-08) on crates.io.
+
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
+
+## Technical notes
+
+This part is for maintainers. The wire format of the module, its exports and its build checks are in [docs/wasm.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/wasm.md). The wrapper `activity.js` flattens the named arguments to a list of numbers, calls `call` or `call_f32` of the module, and reads the result slots. The gate runs the examples of this page on the built module.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

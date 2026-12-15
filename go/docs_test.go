@@ -104,7 +104,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 	}
 }
 
-var docsHeadings = []string{"# activity", "## Install", "## Example", "## Functions", "## Errors", "## Accuracy", "## Versions", "## Documentation", "## Licence"}
+var docsHeadings = []string{"# activity, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes"}
 
 // Given go/README.md, its sections must occur in the planned order.
 func TestDocsReadmeSections(t *testing.T) {
@@ -174,7 +174,7 @@ func TestDocsReadmeHoldsTheExample(t *testing.T) {
 
 // Given the markdown files of go/, every link is relative to a file in go/ or is https.
 func TestDocsLinks(t *testing.T) {
-	link := regexp.MustCompile(`\]\(([^)]+)\)`)
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(docsRead(t, name), -1) {
 			target := m[1]
@@ -197,7 +197,7 @@ func TestDocsLinks(t *testing.T) {
 func TestDocsChangelogVersion(t *testing.T) {
 	text := docsRead(t, "CHANGELOG.md")
 	top := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
-	if top == nil || top[1] != Version {
+	if len(top) < 2 || top[1] != Version {
 		t.Fatalf("CHANGELOG.md: top version %v, want %s", top, Version)
 	}
 	if !strings.Contains(text, "go/v<version>") {

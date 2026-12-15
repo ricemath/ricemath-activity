@@ -1,32 +1,1686 @@
-# C library
+# ricemath-activity C library, for C
 
-`ricemath-activity-capi` is a thin C layer with no formula of its own. Its 28 model
-functions, in f64 and f32, return the bits of the corresponding Rust result; it also
-exports `unifac_work_len`. The library is not published. Caller inputs provide the
-model and group parameters; no published parameter database is included.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link
+`ricemath-activity` calculates activity coefficients of liquid mixtures. Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
-Build the static and shared host libraries from the repository root:
+The C library `ricemath-activity-capi` has no formula of its own. Each function returns the bits of the Rust result. Your program supplies all model and group parameters. The library holds no parameter database. The library keeps no state and allocates no memory.
+
+## Install
+
+The library is in this repository. It is in no package registry. Build it from a checkout with a Rust toolchain (Rust 1.85 or later) and a C compiler:
 
 ```sh
 cargo build --release -p ricemath-activity-capi
 ```
 
-The generated header is `capi/include/ricemath_activity.h`. To regenerate it, run
-`python3 -I tools/gen_capi.py`. On Linux, link a C99 program statically with:
+- This builds a static library, `target/release/libricemath_activity_capi.a`, and a shared library. The header is `capi/include/ricemath_activity.h`.
+- Platforms: Linux with a C99 compiler. A microcontroller build also exists (see Technical notes).
+- The header also works in C++ (C++11 or later). Include it as it is.
+
+Include line:
+
+```c
+#include "ricemath_activity.h"
+```
+
+Link a C99 program statically on Linux:
 
 ```sh
 cc -std=c99 -I capi/include prog.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o prog
-./prog
 ```
 
-Or link the shared library and set its search path when running:
+Or link the shared library and set its search path when you run the program:
 
 ```sh
 cc -std=c99 -I capi/include prog.c -L target/release -lricemath_activity_capi -lm -o prog
 LD_LIBRARY_PATH=target/release ./prog
 ```
+
+## Quick start
+
+This program gets a result. It checks the status code and prints `ln gamma` of both components.
+
+```c
+#include "ricemath_activity.h"
+#include <stdio.h>
+
+int main(void)
+{
+    double out[2] = {0};
+    if (rm_activity_margules_ln_gamma(0.7, 1.3, 0.3, out, NULL) != RM_ACTIVITY_OK) {
+        return 1;
+    }
+    printf("%.15g %.15g\n", out[0], out[1]);
+    return 0;
+}
+```
+
+```text
+0.5194 0.0414
+```
+
+This program shows an error. The temperature is 0, so the call fails. It prints the code, the kind, the position and the detail.
+
+```c
+#include "ricemath_activity.h"
+#include <stdio.h>
+
+int main(void)
+{
+    const double a[] = {0, -0.3, 0.2, 0};
+    const double x[] = {0.4, 0.6};
+    const rm_activity_interaction lambda = {2, a, 4, NULL, 0, NULL, 0, NULL, 0};
+    double work[2] = {0};
+    double out[2] = {0};
+    rm_activity_error_detail detail;
+    int32_t code = rm_activity_wilson_ln_gamma(&lambda, 0, x, 2, work, 2, out, 2, &detail);
+    printf("code %d, kind %d (%s), position %d\n", (int)code, (int)rm_activity_error_kind(code),
+           rm_activity_error_kind_name(rm_activity_error_kind(code)), (int)(code / 256 - 1));
+    printf("field %s: %s\n", detail.field, detail.reason);
+    return 0;
+}
+```
+
+```text
+code 513, kind 1 (invalid_input), position 1
+field t: must be finite and greater than 0
+```
+
+A longer program is [capi/examples/example.c](https://github.com/ricemath/ricemath-activity/blob/main/capi/examples/example.c). The block below is its exact output.
+
+<!-- expected output of capi/examples/example.c -->
+```text
+wilson ln_gamma: 0.496196803656591 0.208491312550862
+wilson gibbs_excess: 0.323573508993153
+margules ln_gamma: 0.4704 0.1224
+regular ln_gamma: 0.563776664262778 0.125283703169506
+wilson gibbs_excess_f32: 0.323573
+error: 513 kind=1 invalid_input position=1 field=t
+```
+
+## Functions
+
+The name rule is `rm_activity_<function>` for `double`, and `rm_activity_<function>_f32` for `float`. The section of each function covers both. Each section uses the name before the prefix. Every fallible function ends with an optional `rm_activity_error_detail *detail` argument. Each name in the table links to its section.
+
+| Function | Result |
+|---|---|
+| [`margules_ln_gamma`](#margules_ln_gamma) | `out`: `ln gamma` of each component |
+| [`margules_gibbs_excess`](#margules_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`van_laar_ln_gamma`](#van_laar_ln_gamma) | `out`: `ln gamma` of each component |
+| [`van_laar_gibbs_excess`](#van_laar_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`wilson_ln_gamma`](#wilson_ln_gamma) | `out`: `ln gamma` of each component |
+| [`wilson_gibbs_excess`](#wilson_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`nrtl_ln_gamma`](#nrtl_ln_gamma) | `out`: `ln gamma` of each component |
+| [`nrtl_gibbs_excess`](#nrtl_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`uniquac_ln_gamma`](#uniquac_ln_gamma) | `out`: `ln gamma` of each component |
+| [`uniquac_gibbs_excess`](#uniquac_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`regular_ln_gamma`](#regular_ln_gamma) | `out`: `ln gamma` of each component |
+| [`regular_gibbs_excess`](#regular_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`regular_flory_huggins_ln_gamma`](#regular_flory_huggins_ln_gamma) | `out`: `ln gamma` of each component |
+| [`regular_flory_huggins_gibbs_excess`](#regular_flory_huggins_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`unifac_ln_gamma`](#unifac_ln_gamma) | `out`: `ln gamma` of each component |
+| [`unifac_gibbs_excess`](#unifac_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`unifac_dortmund_ln_gamma`](#unifac_dortmund_ln_gamma) | `out`: `ln gamma` of each component |
+| [`unifac_dortmund_gibbs_excess`](#unifac_dortmund_gibbs_excess) | `out`: excess Gibbs energy over `R t` |
+| [`unifac_work_len`](#unifac_work_len) | `out`: scratch entries |
+| [`margules_ln_gamma_dx`](#margules_ln_gamma_dx) | `out`: 2 derivatives |
+| [`margules_stability`](#margules_stability) | `out`: stability |
+| [`van_laar_ln_gamma_dx`](#van_laar_ln_gamma_dx) | `out`: 2 derivatives |
+| [`van_laar_stability`](#van_laar_stability) | `out`: stability |
+| [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn) | `out`: `n * n` derivatives |
+| [`regular_ln_gamma_dn`](#regular_ln_gamma_dn) | `out`: `n * n` derivatives |
+| [`regular_flory_huggins_ln_gamma_dn`](#regular_flory_huggins_ln_gamma_dn) | `out`: `n * n` derivatives |
+| [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn) | `out`: `n * n` derivatives |
+| [`bubble_pressure`](#bubble_pressure) | `out`: pressure, `y`: vapour fractions |
+| [`dew_pressure`](#dew_pressure) | `out`: pressure, `x`: liquid fractions |
+
+### Parameter structs
+
+| Struct (prefix `rm_activity_`) | Fields and meaning |
+|---|---|
+| `interaction` | `n`; `a`, `b`, `e`, `f` pointers, each with its `_len`; row-major square tables |
+| `nrtl` | `tau` interaction and `alpha`, `alpha_len` (row-major `n * n`, dimensionless) |
+| `uniquac` | `tau` interaction and `r`, `r_len`, `q`, `q_len` (component volume and area parameters) |
+| `regular` | `v`, `v_len`, `delta`, `delta_len` (component molar volumes and solubility parameters) |
+| `groups` | `n` components, `m` main groups; `r`, `q`, `main`, `nu` pointers with their `_len` fields |
+| `unifac` | `groups` and `psi` (interaction over the `m` main groups) |
+
+Interaction tables have either zero or `n * n` finite entries and zero diagonals. Their temperature form is `E = ((a + b/t) + e ln(t)) + f t`: `a` and `e` are dimensionless, `b` is in K, and `f` is in 1/K. Wilson uses `ln Lambda = E`, NRTL uses `tau = E`, UNIQUAC uses `ln tau = E`, and UNIFAC uses `ln psi = E`. For groups, `g = r_len` is the subgroup count: `r` and `q` are positive dimensionless arrays of length `g`, `main` has `g` zero-based main-group indices below `m`, and `nu` has `n * g` nonnegative whole counts in component-major order. Each component has a positive sum of counts.
+
+### Pointers and memory
+
+- The caller owns every buffer: inputs, `work`, `out` and `detail`. The library keeps no pointer after the call returns.
+- Top-level array, model and output pointers must not be null, even at length 0.
+- In a struct, a null pointer with length 0 means absent or empty. A null pointer with a positive length gives `RM_ACTIVITY_NULL_POINTER`.
+- `detail` may be null. Then no detail is written.
+- Output arrays must not overlap other arrays. Scratch and detail memory must not overlap another argument.
+- The library has no state. Calls are safe from several threads when each call has its own `out`, `work` and `detail`.
+- `rm_activity_error_kind_name` and `rm_activity_version` return static strings. Do not free them.
+
+Each example below runs inside `main`, after this shared block. The block after each example is its printed result.
+
+<!-- shared data of the examples -->
+```c
+#include "ricemath_activity.h"
+#include <stdio.h>
+
+static const double a[] = {0, -0.3, 0.2, 0};
+static const double b[] = {0, -150, -420, 0};
+static const double alpha[] = {0, 0.3, 0.3, 0};
+static const double x[] = {0.4, 0.6};
+static const double r[] = {1.5, 2.1};
+static const double q[] = {1.4, 1.9};
+static const double v[] = {1e-4, 2e-4};
+static const double delta[] = {20000, 15000};
+static const double gr[] = {0.9, 1.1, 1.3};
+static const double gq[] = {0.85, 1, 1.2};
+static const size_t gmain[] = {0, 0, 1};
+static const double gnu[] = {1, 1, 0, 0, 0, 2};
+static const double psat[] = {80000, 40000};
+
+static const rm_activity_interaction lambda = {2, a, 4, b, 4, NULL, 0, NULL, 0};
+static const rm_activity_nrtl nrtl = {{2, a, 4, b, 4, NULL, 0, NULL, 0}, alpha, 4};
+static const rm_activity_uniquac uniquac = {{2, a, 4, b, 4, NULL, 0, NULL, 0}, r, 2, q, 2};
+static const rm_activity_regular regular = {v, 2, delta, 2};
+static const rm_activity_unifac unifac = {
+    {2, 2, gr, 3, gq, 3, gmain, 3, gnu, 6}, {2, a, 4, b, 4, NULL, 0, NULL, 0}};
+
+/* A host function for the pressure calls: it writes ln gamma of each component. */
+static double ln_gamma(const double *c, size_t n, double *out)
+{
+    (void)n;
+    out[0] = 0.5 * c[1] * c[1];
+    out[1] = 0.5 * c[0] * c[0];
+    return 0.0;
+}
+```
+
+### margules_ln_gamma
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `rm_activity_margules_ln_gamma`. The `float` form is `rm_activity_margules_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_margules_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_margules_ln_gamma(0.7, 1.3, 0.3, out, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.5194 0.0414
+```
+
+- **Method:** It evaluates the closed Margules equations for the two components.
+
+### margules_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
+- **Call:** `rm_activity_margules_gibbs_excess`. The `float` form is `rm_activity_margules_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_margules_gibbs_excess(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_margules_gibbs_excess(0.7, 1.3, 0.3, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.1848
+```
+
+- **Method:** It evaluates the closed Margules formula for the mixture.
+
+### van_laar_ln_gamma
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `rm_activity_van_laar_ln_gamma`. The `float` form is `rm_activity_van_laar_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_van_laar_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_van_laar_ln_gamma(0.7, 1.3, 0.3, out, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.462109375 0.045703125
+```
+
+- **Method:** It evaluates the closed Van Laar equations for the two components.
+
+### van_laar_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
+- **Call:** `rm_activity_van_laar_gibbs_excess`. The `float` form is `rm_activity_van_laar_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_van_laar_gibbs_excess(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_van_laar_gibbs_excess(0.7, 1.3, 0.3, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.170625
+```
+
+- **Method:** It evaluates the closed Van Laar formula for the mixture.
+
+### wilson_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
+- **Call:** `rm_activity_wilson_ln_gamma`. The `float` form is `rm_activity_wilson_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_wilson_ln_gamma(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | `const rm_activity_interaction *` | see structs | The Wilson interaction table, as `rm_activity_interaction` (`ln Lambda`). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `RM_ACTIVITY_WILSON_WORK * n` (n). |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `lambda`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_wilson_ln_gamma(&lambda, 350, x, 2, work, 2, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.496196803656591 0.208491312550862
+```
+
+- **Method:** It sums the interaction terms of each component and takes the logarithm.
+
+### wilson_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
+- **Call:** `rm_activity_wilson_gibbs_excess`. The `float` form is `rm_activity_wilson_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_wilson_gibbs_excess(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | `const rm_activity_interaction *` | see structs | The Wilson interaction table, as `rm_activity_interaction` (`ln Lambda`). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `lambda`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_wilson_gibbs_excess(&lambda, 350, x, 2, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.323573508993153
+```
+
+- **Method:** It sums the logarithms of these terms, weighted by the mole fractions.
+
+### nrtl_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
+- **Call:** `rm_activity_nrtl_ln_gamma`. The `float` form is `rm_activity_nrtl_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_nrtl_ln_gamma(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_nrtl *` | see structs | The model parameters, as the struct `rm_activity_nrtl` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `RM_ACTIVITY_NRTL_WORK * n` (2n). |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_nrtl_ln_gamma(&nrtl, 350, x, 2, work, 4, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 -0.718936453226844 -0.297317699213171
+```
+
+- **Method:** It applies the NRTL equations, with `G = exp(-alpha tau)`.
+
+### nrtl_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
+- **Call:** `rm_activity_nrtl_gibbs_excess`. The `float` form is `rm_activity_nrtl_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_nrtl_gibbs_excess(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_nrtl *` | see structs | The model parameters, as the struct `rm_activity_nrtl` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_nrtl_gibbs_excess(&nrtl, 350, x, 2, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 -0.46596520081864
+```
+
+- **Method:** It sums the NRTL logarithms, weighted by the mole fractions.
+
+### uniquac_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
+- **Call:** `rm_activity_uniquac_ln_gamma`. The `float` form is `rm_activity_uniquac_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_uniquac_ln_gamma(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_uniquac *` | see structs | The model parameters, as the struct `rm_activity_uniquac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `RM_ACTIVITY_UNIQUAC_WORK * n` (n). |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_uniquac_ln_gamma(&uniquac, 350, x, 2, work, 2, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.805343531546721 0.312291666290588
+```
+
+- **Method:** It adds a part for the size of the molecules and a part for how the molecules touch.
+
+### uniquac_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
+- **Call:** `rm_activity_uniquac_gibbs_excess`. The `float` form is `rm_activity_uniquac_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_uniquac_gibbs_excess(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_uniquac *` | see structs | The model parameters, as the struct `rm_activity_uniquac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_uniquac_gibbs_excess(&uniquac, 350, x, 2, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.509512412393041
+```
+
+- **Method:** It sums these parts, weighted by the mole fractions.
+
+### regular_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `rm_activity_regular_ln_gamma`. The `float` form is `rm_activity_regular_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_ln_gamma(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_regular_ln_gamma(&regular, 300, x, 2, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.563776664262778 0.125283703169506
+```
+
+- **Method:** It uses the energy term alone.
+
+### regular_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
+- **Call:** `rm_activity_regular_gibbs_excess`. The `float` form is `rm_activity_regular_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_gibbs_excess(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_regular_gibbs_excess(&regular, 300, x, 2, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.300680887606815
+```
+
+- **Method:** It uses the energy term alone.
+
+### regular_flory_huggins_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `rm_activity_regular_flory_huggins_ln_gamma`. The `float` form is `rm_activity_regular_flory_huggins_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_flory_huggins_ln_gamma(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_regular_flory_huggins_ln_gamma(&regular, 300, x, 2, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 0.468773035017043 0.098427254483716
+```
+
+- **Method:** It uses the energy term and the size term.
+
+### regular_flory_huggins_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
+- **Call:** `rm_activity_regular_flory_huggins_gibbs_excess`. The `float` form is `rm_activity_regular_flory_huggins_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_flory_huggins_gibbs_excess(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_regular_flory_huggins_gibbs_excess(&regular, 300, x, 2, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.246565566697047
+```
+
+- **Method:** It uses the energy term and the size term.
+
+### unifac_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `rm_activity_unifac_ln_gamma`. The `float` form is `rm_activity_unifac_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_unifac_ln_gamma(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | The model parameters, as the struct `rm_activity_unifac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of `rm_activity_unifac_work_len(n, g, &len, NULL)`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_unifac_ln_gamma(&unifac, 330, x, 2, work, 11, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 1.08063645816103 0.445140892282622
+```
+
+- **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
+
+### unifac_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
+- **Call:** `rm_activity_unifac_gibbs_excess`. The `float` form is `rm_activity_unifac_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_unifac_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | The model parameters, as the struct `rm_activity_unifac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of `rm_activity_unifac_work_len(n, g, &len, NULL)`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out = 0;
+int32_t code = rm_activity_unifac_gibbs_excess(&unifac, 330, x, 2, work, 11, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.699339118633987
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+### unifac_dortmund_ln_gamma
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `rm_activity_unifac_dortmund_ln_gamma`. The `float` form is `rm_activity_unifac_dortmund_ln_gamma_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_unifac_dortmund_ln_gamma(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | The model parameters, as the struct `rm_activity_unifac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of `rm_activity_unifac_work_len(n, g, &len, NULL)`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n` numbers: `ln gamma` of each component. No unit. 0 means ideal behaviour. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_unifac_dortmund_ln_gamma(&unifac, 330, x, 2, work, 11, out, 2, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 1.08638612637479 0.447169164362891
+```
+
+- **Method:** It adds the Dortmund part for the size of the molecules and a part for the groups.
+
+### unifac_dortmund_gibbs_excess
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
+- **Call:** `rm_activity_unifac_dortmund_gibbs_excess`. The `float` form is `rm_activity_unifac_dortmund_gibbs_excess_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_unifac_dortmund_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | The model parameters, as the struct `rm_activity_unifac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of `rm_activity_unifac_work_len(n, g, &len, NULL)`. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the excess Gibbs energy divided by `R t`. Multiply it by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out = 0;
+int32_t code = rm_activity_unifac_dortmund_gibbs_excess(&unifac, 330, x, 2, work, 11, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.70285594916765
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+### unifac_work_len
+
+- **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
+- **Call:** `rm_activity_unifac_work_len`. The `float` form is `rm_activity_unifac_work_len_f32`. The declaration is:
+
+```c
+int32_t rm_activity_unifac_work_len(size_t n, size_t g, size_t *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | Number of components. | 1 or more. |
+| `g` | `size_t` | count | Number of subgroups. | 1 or more. |
+| `out` | `size_t *` | entries | Place for the count. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives a `size_t`: the scratch entries that a UNIFAC call needs, `3 * g + n`. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+size_t len = 0;
+int32_t code = rm_activity_unifac_work_len(2, 3, &len, NULL);
+printf("%d %zu\n", (int)code, len);
+```
+
+```text
+0 11
+```
+
+- **Method:** It computes `3 * g + n`.
+
+### margules_ln_gamma_dx
+
+- **In plain words:** Tells you how the activity numbers of a two-component mixture change when the share of the first component changes, with the Margules model. You need it for a phase check.
+
+- **Call:** `rm_activity_margules_ln_gamma_dx`. The `float` form is `rm_activity_margules_ln_gamma_dx_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_margules_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for 2 numbers. The caller owns it. | Not null. 2 entries. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives 2 numbers: the derivative of `ln gamma` of each component with respect to `x1`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_margules_ln_gamma_dx(0.7, 1.3, 0.3, out, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 -0.896 0.384
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole fraction of the first component.
+
+### margules_stability
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Margules model. A value above 0 means one liquid phase is stable. A value of 0 or less means the mixture can split into two liquids.
+
+- **Call:** `rm_activity_margules_stability`. The `float` form is `rm_activity_margules_stability_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_margules_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the stability, `1 + x1 * d ln gamma_1 / d x1`. Above 0 means the mixture is stable. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_margules_stability(0.7, 1.3, 0.3, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.7312
+```
+
+- **Method:** It returns 1 + x1 * d ln gamma_1 / d x1, with the derivative of the model equation.
+
+### van_laar_ln_gamma_dx
+
+- **In plain words:** Tells you how the activity numbers of a two-component mixture change when the share of the first component changes, with the Van Laar model. You need it for a phase check.
+
+- **Call:** `rm_activity_van_laar_ln_gamma_dx`. The `float` form is `rm_activity_van_laar_ln_gamma_dx_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_van_laar_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for 2 numbers. The caller owns it. | Not null. 2 entries. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives 2 numbers: the derivative of `ln gamma` of each component with respect to `x1`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[2] = {0};
+int32_t code = rm_activity_van_laar_ln_gamma_dx(0.7, 1.3, 0.3, out, NULL);
+printf("%d %.15g %.15g\n", (int)code, out[0], out[1]);
+```
+
+```text
+0 -0.8251953125 0.353655133928571
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole fraction of the first component.
+
+### van_laar_stability
+
+- **In plain words:** Tells you if a two-component mixture is stable, with the Van Laar model. A value above 0 means one liquid phase is stable. A value of 0 or less means the mixture can split into two liquids.
+
+- **Call:** `rm_activity_van_laar_stability`. The `float` form is `rm_activity_van_laar_stability_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_van_laar_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | `double` | none | Interaction parameter of component 1 in component 2. | Finite. |
+| `a21` | `double` | none | Interaction parameter of component 2 in component 1. | Finite. |
+| `x1` | `double` | mole fraction | Share of component 1. | From 0 to 1. |
+| `out` | `double *` | none | Place for one number. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives one number with no unit: the stability, `1 + x1 * d ln gamma_1 / d x1`. Above 0 means the mixture is stable. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out = 0;
+int32_t code = rm_activity_van_laar_stability(0.7, 1.3, 0.3, &out, NULL);
+printf("%d %.15g\n", (int)code, out);
+```
+
+```text
+0 0.75244140625
+```
+
+- **Method:** It returns 1 + x1 * d ln gamma_1 / d x1, with the derivative of the model equation.
+
+### nrtl_ln_gamma_dn
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the NRTL model. You need it to build stability and phase-split checks.
+
+- **Call:** `rm_activity_nrtl_ln_gamma_dn`. The `float` form is `rm_activity_nrtl_ln_gamma_dn_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_nrtl_ln_gamma_dn(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_nrtl *` | see structs | The model parameters, as the struct `rm_activity_nrtl` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `2 * n`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[4] = {0};
+int32_t code = rm_activity_nrtl_ln_gamma_dn(&nrtl, 350, x, 2, work, 4, out, 4, NULL);
+printf("%d %.15g %.15g %.15g %.15g\n", (int)code, out[0], out[1], out[2], out[3]);
+```
+
+```text
+0 1.35471925095546 -0.903146167303637 -0.903146167303637 0.602097444869091
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### regular_ln_gamma_dn
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the regular solution model. You need it to build stability and phase-split checks.
+
+- **Call:** `rm_activity_regular_ln_gamma_dn`. The `float` form is `rm_activity_regular_ln_gamma_dn_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[4] = {0};
+int32_t code = rm_activity_regular_ln_gamma_dn(&regular, 300, x, 2, out, 4, NULL);
+printf("%d %.15g %.15g %.15g %.15g\n", (int)code, out[0], out[1], out[2], out[3]);
+```
+
+```text
+0 -0.704720830328473 0.469813886885649 0.469813886885649 -0.313209257923766
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### regular_flory_huggins_ln_gamma_dn
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the Flory-Huggins form of the regular solution model. You need it to build stability and phase-split checks.
+
+- **Call:** `rm_activity_regular_flory_huggins_ln_gamma_dn`. The `float` form is `rm_activity_regular_flory_huggins_ln_gamma_dn_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_regular_flory_huggins_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_regular *` | see structs | The model parameters, as the struct `rm_activity_regular` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double out[4] = {0};
+int32_t code = rm_activity_regular_flory_huggins_ln_gamma_dn(&regular, 300, x, 2, out, 4, NULL);
+printf("%d %.15g %.15g %.15g %.15g\n", (int)code, out[0], out[1], out[2], out[3]);
+```
+
+```text
+0 -0.564095830328473 0.376063886885649 0.376063886885649 -0.250709257923766
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### uniquac_ln_gamma_dn
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the UNIQUAC model. You need it to build stability and phase-split checks.
+
+- **Call:** `rm_activity_uniquac_ln_gamma_dn`. The `float` form is `rm_activity_uniquac_ln_gamma_dn_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_uniquac_ln_gamma_dn(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_uniquac *` | see structs | The model parameters, as the struct `rm_activity_uniquac` (the fields are in the table of parameter structs). The caller owns it. | Not null. A null table pointer with length 0 means an empty table. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. The library writes it. It is always `double`. | Not null. At least `work_len` entries. Not shared with another argument. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `RM_ACTIVITY_UNIQUAC_WORK * n` (n). |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `out` receives `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `model`, `x`, `work`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double work[16] = {0};
+double out[4] = {0};
+int32_t code = rm_activity_uniquac_ln_gamma_dn(&uniquac, 350, x, 2, work, 2, out, 4, NULL);
+printf("%d %.15g %.15g %.15g %.15g\n", (int)code, out[0], out[1], out[2], out[3]);
+```
+
+```text
+0 -1.40864045870721 0.939093639138136 0.939093639138136 -0.626062426092092
+```
+
+- **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### bubble_pressure
+
+- **In plain words:** Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. You need it to design a still or to check a boiling point.
+
+- **Call:** `rm_activity_bubble_pressure`. The `float` form is `rm_activity_bubble_pressure_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_bubble_pressure(const double *psat, size_t psat_len, const double *x, size_t x_len, rm_activity_callback ln_gamma, double *y, size_t y_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | `const double *` | pressure (one unit) | Saturation pressure of each pure component. | Not null. Each finite and above 0. |
+| `psat_len` | `size_t` | entries | Number of entries in `psat`. | 1 or more. |
+| `x` | `const double *` | mole amounts | Amount of each component in the liquid. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `psat_len`. |
+| `ln_gamma` | `rm_activity_callback` | none | Your function. It gets the liquid composition and writes `ln gamma` of each component. It has the type `rm_activity_callback`. | Not null. It returns 0, or NaN for a failure. It must not keep the pointers. |
+| `y` | `double *` | mole fractions | Place for the vapour fractions. | Not null. `y_len` entries. The caller owns it. |
+| `y_len` | `size_t` | entries | Number of entries in `y`. | Equals `psat_len`. |
+| `out` | `double *` | psat unit | Place for the pressure. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives the bubble pressure, in the unit of `psat`. `y` receives the vapour fraction of each component. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite, or your function returned NaN. Check for extreme values in the inputs.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `psat`, `x`, `y`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double y[2] = {0};
+double p = 0;
+int32_t code = rm_activity_bubble_pressure(psat, 2, x, 2, ln_gamma, y, 2, &p, NULL);
+printf("%d %.15g %.15g %.15g\n", (int)code, p, y[0], y[1]);
+```
+
+```text
+0 64309.8452440969 0.595724581119475 0.404275418880525
+```
+
+- **Method:** It sums mole fraction times activity coefficient times saturation pressure over the components.
+
+### dew_pressure
+
+- **In plain words:** Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. You need it when you know the vapour and want the liquid.
+
+- **Call:** `rm_activity_dew_pressure`. The `float` form is `rm_activity_dew_pressure_f32` (same arguments with `float` instead of `double`; `work` stays `double`). The declaration is:
+
+```c
+int32_t rm_activity_dew_pressure(const double *psat, size_t psat_len, const double *y, size_t y_len, rm_activity_callback ln_gamma, double *work, size_t work_len, double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `psat` | `const double *` | pressure (one unit) | Saturation pressure of each pure component. | Not null. Each finite and above 0. |
+| `psat_len` | `size_t` | entries | Number of entries in `psat`. | 1 or more. |
+| `y` | `const double *` | mole amounts | Amount of each component in the vapour. | Not null. Each finite and 0 or more. Sum above 0. |
+| `y_len` | `size_t` | entries | Number of entries in `y`. | Equals `psat_len`. |
+| `ln_gamma` | `rm_activity_callback` | none | Your function. It gets the liquid composition and writes `ln gamma` of each component. It has the type `rm_activity_callback`. | Not null. It returns 0, or NaN for a failure. It must not keep the pointers. |
+| `work` | `double *` | none | Scratch memory that you own. | Not null. At least `psat_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least `psat_len`. |
+| `x` | `double *` | mole fractions | Place for the liquid fractions. | Not null. `x_len` entries. The caller owns it. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `psat_len`. |
+| `out` | `double *` | psat unit | Place for the pressure. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+- **Result:** `*out` receives the dew pressure, in the unit of `psat`. `x` receives the liquid fraction of each component. The function returns an `int32_t` status code. 0 means success.
+
+- **Errors:** these status codes can come back.
+
+- `1` `RM_ACTIVITY_INVALID_INPUT`: an input is outside its limits. `detail.field` names the input and `detail.reason` tells why. Correct that input.
+
+- `2` `RM_ACTIVITY_NO_VALUE`: the result is not finite, or your function returned NaN. Check for extreme values in the inputs.
+
+- `3` `RM_ACTIVITY_NOT_CONVERGED`: the search did not settle within 200 steps. `detail.found` holds the steps.
+
+- `4` `RM_ACTIVITY_NULL_POINTER`: one of `psat`, `y`, `work`, `x`, `out` is null. Pass a valid pointer. The code holds the position of the first null pointer.
+
+The return value is `kind + 256 * (position + 1)`. `position` counts the parameters of the call from 0. Use `rm_activity_error_kind(code)` for the kind.
+
+- **Example:**
+
+```c
+double xl[2] = {0};
+double work[2] = {0};
+double p = 0;
+int32_t code = rm_activity_dew_pressure(psat, 2, x, 2, ln_gamma, work, 2, xl, 2, &p, NULL);
+printf("%d %.15g %.15g %.15g\n", (int)code, p, xl[0], xl[1]);
+```
+
+```text
+0 54544.1634388281 0.197665991275631 0.802334008724369
+```
+
+- **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
+
+## Errors
+
+Success is 0. An error is `kind + 256 * (position + 1)`. `position` is the place of the parameter in the C parameter list, counted from 0 and counting lengths and outputs. The code is the kind alone when no parameter applies. The first null pointer in parameter order wins, before other checks.
+
+| Kind | Constant (prefix `RM_ACTIVITY_`) | Name / meaning |
+|---|---|---|
+| 0 | `OK` | `ok`, success |
+| 1 | `INVALID_INPUT` | `invalid_input`, invalid core input |
+| 2 | `NO_VALUE` | `no_value`, no finite result |
+| 3 | `NOT_CONVERGED` | `not_converged`, iteration limit |
+| 4 | `NULL_POINTER` | `null_pointer`, required pointer is null |
+| 5 | `PANIC` | `panic`, Rust panic caught with std |
+| 6 | `UNKNOWN_ERROR` | `unknown_error`, unrecognized core error variant |
+
+`rm_activity_error_kind(code)` gives the kind. `rm_activity_error_kind_name(kind)` gives its name as a static string (`unknown` for an unknown kind). `rm_activity_version()` gives the library version.
+
+For example, `rm_activity_wilson_ln_gamma` with `t = 0` returns 513, which is `1 + 256 * (1 + 1)`: kind 1 (invalid input) at position 1 (`t`).
+
+Read the detail with the struct `rm_activity_error_detail`. After a success it is all zero.
+
+| Field | C type | Meaning |
+|---|---|---|
+| `code` | `int32_t` | The return code. |
+| `set` | `uint32_t` | Bit mask of the number fields that are valid: `RM_ACTIVITY_DETAIL_EXPECTED` 1, `RM_ACTIVITY_DETAIL_FOUND` 2, `RM_ACTIVITY_DETAIL_INDEX` 4, `RM_ACTIVITY_DETAIL_EXPECTED_VALUE` 8, `RM_ACTIVITY_DETAIL_FOUND_VALUE` 16. |
+| `expected` | `uint64_t` | The expected count or size. |
+| `found` | `uint64_t` | The count or size found. For `NOT_CONVERGED` it holds the steps. |
+| `index` | `uint64_t` | The index of the entry that failed. |
+| `expected_value` | `double` | The expected value. |
+| `found_value` | `double` | The value found. |
+| `field` | `char[32]` | The name of the input that failed. |
+| `reason` | `char[128]` | A sentence about the cause. For a null pointer it is `the pointer is null`. |
+
+A number field without its bit in `set` is 0. Do not read a 0 as a real value. Text fields are nul-terminated UTF-8.
+
+## Number types
+
+- `double` functions use `double` for inputs and outputs. `_f32` functions use `float`. The scratch `work` is always `double`. A `rm_activity_callback_f32` takes and returns `float`.
+- Lengths and counts are `size_t`. Codes are `int32_t`.
+- The core computes in double precision for both. Single precision rounds inputs and the result.
+- Temperature `t` is in K, volumes `v` in m^3/mol, `delta` in Pa^(1/2). `ln gamma` and the excess energy over `R t` have no unit.
+
+## Accuracy
+
+Each result of the C library has the same bits as the result of the Rust library for the same inputs. The tests compare the number of the library with the Rust library for the same inputs, over all the test cases. The bits are equal, so the difference is 0.
+
+The Rust results were compared with a 60-digit reference. The unit of the error is machine epsilon times a scale of about the size of the result. The largest error is 168.1 of these units for double precision and 182.4 for single precision. These are measured errors for the test cases. They are not bounds for all inputs.
+
+## Release notes
+
+- **Unreleased** (the library is in this repository only): 28 model functions in double and single precision with the bits of the Rust result, `unifac_work_len`, stateless error codes with optional error details, the generated header `capi/include/ricemath_activity.h`, and a `no_std` static library.
+- The Rust library `ricemath-activity` has releases 0.1.0 (2026-12-07) and 0.1.1 (2026-12-08) on crates.io.
+
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+
+## Prebuilt archives
+
+Prebuilt archives are on the releases page: <https://github.com/ricemath/ricemath-activity/releases>.
+A tag that starts with `v` or `c-v` makes a release.
+
+The archive name is `ricemath-activity-capi-<version>-<target>.tar.gz`.
+On Windows the archive name ends in `.zip`.
+
+The targets are:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive has `include/ricemath_activity.h`, the shared and static libraries in `lib/`, and the license files.
+
+Each release has a file `SHA256SUMS.txt`.
+Download it with the archives.
+Then run `sha256sum -c SHA256SUMS.txt` in the same folder.
+
+## Help
+
+Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
+
+## Technical notes
 
 For a microcontroller, install the `thumbv7em-none-eabihf` Rust target first, then:
 
@@ -40,210 +1694,11 @@ Rust static library. The freestanding panic handler spins forever. Panics are ca
 and returned as codes only with `std`; invalid pointers are caller errors and cannot
 be made safe by panic handling. `unsafe` is used only at the C boundary.
 
-## Names, parameters and units
+The gate builds the header with `python3 -I tools/gen_capi.py` and checks that the exported symbols equal the declared ones. It compiles the header as C99 and as C++11, runs a smoke test, and runs the examples of this page.
 
-The name rule is `rm_activity_<function>` for double inputs and outputs, with `_f32`
-for float inputs and outputs. Model scratch `work` uses `double` in both forms; dew scratch uses the result type. Integer
-lengths and counts use `size_t`. Every fallible function has a final optional
-`rm_activity_error_detail *detail` parameter. The three helpers for kinds and version
-have no detail parameter.
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-There are six parameter structs, each also available with the `_f32` suffix:
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
-| Struct (prefix `rm_activity_`) | Fields and meaning |
-|---|---|
-| `interaction` | `n`; `a`, `b`, `e`, `f` pointers, each with its `_len`; row-major square tables |
-| `nrtl` | `tau` interaction and `alpha`, `alpha_len` (row-major `n * n`, dimensionless) |
-| `uniquac` | `tau` interaction and `r`, `r_len`, `q`, `q_len` (component volume and area parameters) |
-| `regular` | `v`, `v_len`, `delta`, `delta_len` (component molar volumes and solubility parameters) |
-| `groups` | `n` components, `m` main groups; `r`, `q`, `main`, `nu` pointers with their `_len` fields |
-| `unifac` | `groups` and `psi` (interaction over the `m` main groups) |
-
-Interaction tables have either zero or `n * n` finite entries and zero diagonals.
-Their temperature form is `E = ((a + b/t) + e ln(t)) + f t`: `a` and `e` are
-dimensionless, `b` is in K, and `f` is in 1/K. Wilson uses `ln Lambda = E`, NRTL
-uses `tau = E`, UNIQUAC uses `ln tau = E`, and UNIFAC uses `ln psi = E`.
-UNIQUAC `r` and `q` are dimensionless positive arrays of length `n`.
-For groups, `g = r_len` is the subgroup count: `r` and `q` are positive dimensionless
-arrays of length `g`, `main` has `g` zero-based main-group indices below `m`, and
-`nu` has `n * g` nonnegative whole counts in component-major order. Each component
-has a positive sum of counts. `n`, `m` and `g` are positive.
-
-Temperature `t` is positive and in K. Composition `x` holds `n` finite, nonnegative
-mole amounts with a finite positive sum; the library normalizes them internally.
-Binary `x1` is a mole fraction in [0, 1], and `a12`, `a21` are dimensionless.
-Volumes `v` are positive, in m^3/mol; `delta` is nonnegative, in Pa^(1/2).
-`ln gamma` and the returned excess Gibbs energy `gE/(R t)` are dimensionless.
-Multiply the latter by `RM_ACTIVITY_GAS_CONSTANT * t` for J/mol.
-
-The following table names the 26 functions before the `rm_activity_` prefix.
-The 25 model functions each have an `_f32` form; `unifac_work_len` is shared.
-Parameter order below omits only the final `detail`. A pointer's `_len` counts
-entries, not bytes. `out` for `ln_gamma` holds one result per component (two for binary
-models); scalar `out` holds one value. Array `out_len` must equal `n`, or `n * n`
-for the row-major composition derivative matrix `ln_gamma_dn`.
-
-| Function | C parameters before `detail` | Output / units |
-|---|---|---|
-| `margules_ln_gamma` | `a12, a21, x1, out` | 2 ln gamma, dimensionless |
-| `margules_gibbs_excess` | `a12, a21, x1, out` | gE/(R t), dimensionless |
-| `van_laar_ln_gamma` | `a12, a21, x1, out` | 2 ln gamma, dimensionless |
-| `van_laar_gibbs_excess` | `a12, a21, x1, out` | gE/(R t), dimensionless |
-| `wilson_ln_gamma` | `lambda, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
-| `wilson_gibbs_excess` | `lambda, t, x, x_len, out` | gE/(R t), dimensionless |
-| `nrtl_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
-| `nrtl_gibbs_excess` | `model, t, x, x_len, out` | gE/(R t), dimensionless |
-| `uniquac_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
-| `uniquac_gibbs_excess` | `model, t, x, x_len, out` | gE/(R t), dimensionless |
-| `regular_ln_gamma` | `model, t, x, x_len, out, out_len` | n ln gamma, dimensionless |
-| `regular_gibbs_excess` | `model, t, x, x_len, out` | gE/(R t), dimensionless |
-| `regular_flory_huggins_ln_gamma` | `model, t, x, x_len, out, out_len` | n ln gamma, dimensionless |
-| `regular_flory_huggins_gibbs_excess` | `model, t, x, x_len, out` | gE/(R t), dimensionless |
-| `unifac_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
-| `unifac_gibbs_excess` | `model, t, x, x_len, work, work_len, out` | gE/(R t), dimensionless |
-| `unifac_dortmund_ln_gamma` | `model, t, x, x_len, work, work_len, out, out_len` | n ln gamma, dimensionless |
-| `unifac_dortmund_gibbs_excess` | `model, t, x, x_len, work, work_len, out` | gE/(R t), dimensionless |
-| `unifac_work_len` | `n, g, out` | scratch count in a `size_t`, 3 * g + n |
-| `margules_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
-| `margules_stability` | `a12, a21, x1, out` | stability D, dimensionless |
-| `van_laar_ln_gamma_dx` | `a12, a21, x1, out` | 2 derivatives with respect to x1 |
-| `van_laar_stability` | `a12, a21, x1, out` | stability D, dimensionless |
-| `nrtl_ln_gamma_dn` | `model, t, x, x_len, work, work_len, out, out_len` | n * n derivatives with respect to mole amounts |
-| `regular_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
-| `regular_flory_huggins_ln_gamma_dn` | `model, t, x, x_len, out, out_len` | n * n derivatives with respect to mole amounts |
-
-For Wilson, NRTL and UNIQUAC `ln_gamma`, the minimum scratch length is respectively
-`RM_ACTIVITY_WILSON_WORK * n` (n), `RM_ACTIVITY_NRTL_WORK * n` (2n), and
-`RM_ACTIVITY_UNIQUAC_WORK * n` (n). Both UNIFAC models need
-`rm_activity_unifac_work_len(n, g, &length, detail)` entries for either result.
-NRTL `ln_gamma_dn` also needs `2 * n` scratch entries. Its output, and the regular
-solution derivative outputs, store `d ln gamma_i / d N_j` at index `i * n + j`,
-using the caller's mole amounts. Binary `ln_gamma_dx` differentiates with respect to
-the mole fraction `x1`; stability returns `1 + x1 * d ln gamma_1 / d x1`.
-The other functions have no scratch parameter. `bubble_pressure` and `dew_pressure`
-have no C function because their argument is a Rust closure. `Interaction` and
-`Groups` methods have no C function; callers supply the values in the structs.
-
-## Pointer, output and thread rules
-
-Top-level array, model and output pointers must be nonnull, even at length zero.
-In a struct, null with length zero means absent or empty; null with positive length
-returns `null_pointer` at the position of the enclosing struct parameter. An empty
-field can still fail a model's length rule. Null `detail` is allowed and never
-causes a null-pointer error.
-
-Pointers must be aligned and valid for the stated lengths. Each slice must fit in
-one allocation and its size in bytes must fit `isize::MAX`. Mutable storage must
-be exclusive and disjoint from inputs and model structs. Output arrays must not
-overlap other arrays; scratch and detail storage must not overlap another parameter.
-Scalar outputs are written once, only on success. Output arrays are unspecified
-after an error. On success the output is written before the detail struct.
-
-The library has no state. Concurrent calls are safe with separate output arrays,
-scratch buffers and detail structs, and inputs that remain valid during each call.
-There is no `last_error` function and no stored error: async code and virtual threads
-can change the OS thread between two calls. Error details belong to the caller;
-use one struct for each call in progress.
-
-## Error codes and details
-
-Success is 0. An error is `kind + 256 * (position + 1)`, where `position` is the
-0-based place in the C parameter list, counting lengths and outputs. Return the
-kind alone when no parameter applies. The first null pointer in parameter order
-wins, before core validation.
-
-| Kind | Constant (prefix `RM_ACTIVITY_`) | Name / meaning |
-|---|---|---|
-| 0 | `OK` | `ok`, success |
-| 1 | `INVALID_INPUT` | `invalid_input`, invalid core input |
-| 2 | `NO_VALUE` | `no_value`, no finite result |
-| 3 | `NOT_CONVERGED` | `not_converged`, iteration limit |
-| 4 | `NULL_POINTER` | `null_pointer`, required pointer is null |
-| 5 | `PANIC` | `panic`, Rust panic caught with std |
-| 6 | `UNKNOWN_ERROR` | `unknown_error`, unrecognized core error variant |
-
-Core error names map to C parameters as follows. `lambda` and `model` have position
-0. Each other core error name is the name of a C parameter.
-
-| Model | Core names | C parameter |
-|---|---|---|
-| Wilson | `n, a, b, e, f` | `lambda` |
-| NRTL | `n, a, b, e, f, alpha` | `model` |
-| UNIQUAC | `n, a, b, e, f, r, q` | `model` |
-| Regular solution | `v, delta` | `model` |
-| Both UNIFAC models | `n, m, r, q, main, nu, psi, a, b, e, f` | `model` |
-
-For example, `rm_activity_wilson_ln_gamma` with `t = 0` returns 513:
-`1 + 256 * (1 + 1)`. Kind 1 is invalid input and position 1 is `t`.
-`rm_activity_error_kind(code)` extracts the low-byte kind. Pass that kind to
-`rm_activity_error_kind_name(kind)` for its static nul-terminated UTF-8 name
-(`unknown` for an unrecognized kind). `rm_activity_version()` returns the static
-nul-terminated library version. Do not free these returned strings.
-
-`rm_activity_error_detail` has this fixed layout: size 208 bytes, with the same
-offsets on every target. It is shared by the f64 and f32 functions.
-
-| Field | C type | Byte offset |
-|---|---|---|
-| `code` | `int32_t` | 0 |
-| `set` | `uint32_t` | 4 |
-| `expected` | `uint64_t` | 8 |
-| `found` | `uint64_t` | 16 |
-| `index` | `uint64_t` | 24 |
-| `expected_value` | `double` | 32 |
-| `found_value` | `double` | 40 |
-| `field` | `char[32]` | 48 |
-| `reason` | `char[128]` | 80 |
-
-`code` repeats the return code. The `set` mask tells which numeric fields are valid:
-`RM_ACTIVITY_DETAIL_EXPECTED` = 1, `RM_ACTIVITY_DETAIL_FOUND` = 2,
-`RM_ACTIVITY_DETAIL_INDEX` = 4, `RM_ACTIVITY_DETAIL_EXPECTED_VALUE` = 8, and
-`RM_ACTIVITY_DETAIL_FOUND_VALUE` = 16. A number without its bit is 0; do not infer
-that a zero value is present. `NotConverged` puts its `steps` in `found` and sets
-`RM_ACTIVITY_DETAIL_FOUND`.
-
-`field` retains the core name while the code identifies the C parameter: an invalid
-`a` field of `lambda` has `field` equal to `a`, with position 0 in the code.
-`reason` carries the core reason; a null pointer has the fixed reason
-`the pointer is null`. Text fields are nul-terminated UTF-8, truncated at a character
-boundary if needed. The library writes the entire struct once without reading its
-previous contents. After success the struct is all zero, including text fields.
-
-## Example
-
-The C99 program is [capi/examples/example.c](../capi/examples/example.c). It passes
-`NULL` for details on successful calls and prints the core field from a local detail
-struct for the failing call. The gate links it statically and dynamically and compares
-both outputs with the exact block below, copied from a run.
-
-<!-- expected output of capi/examples/example.c -->
-```text
-wilson ln_gamma: 0.496196803656591 0.208491312550862
-wilson gibbs_excess: 0.323573508993153
-margules ln_gamma: 0.4704 0.1224
-regular ln_gamma: 0.563776664262778 0.125283703169506
-wilson gibbs_excess_f32: 0.323573
-error: 513 kind=1 invalid_input position=1 field=t
-```
-
-## Composition derivatives and stability
-
-Appended in both precisions: `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx`
-(two outputs), `margules_stability`, `van_laar_stability` (one output), with
-`a12, a21, x1, out, detail`. `nrtl_ln_gamma_dn` takes the same arguments as
-`nrtl_ln_gamma`; `regular_ln_gamma_dn` and `regular_flory_huggins_ln_gamma_dn`
-take those of `regular_ln_gamma`. Their `out_len` is `n*n`, a row-major matrix of
-`sum(x) * d(ln gamma_i)/dN_j`. NRTL scratch remains at least `2*n` doubles.
-
-## Pressure callbacks and UNIQUAC derivatives
-
-`rm_activity_uniquac_ln_gamma_dn` and its `_f32` twin take the same arguments as
-`uniquac_ln_gamma`, with `n * n` row-major output entries.
-`bubble_pressure(psat, psat_len, x, x_len, ln_gamma, y, y_len, out, detail)` writes
-vapor fractions to `y`; `dew_pressure(psat, psat_len, y, y_len, ln_gamma, work, work_len,
-x, x_len, out, detail)` writes liquid fractions to `x`. Both write pressure to `out`.
-Use the `rm_activity_` prefix and optional `_f32` suffix. Pressures share the `psat` unit.
-The synchronous `rm_activity_callback` (or `_f32`) receives a composition pointer,
-its `size_t` length, and a writable logarithm pointer. Write all logarithms, returning
-zero on success or NaN on failure (`no_value`). Do not retain pointers or unwind across C.
-Null callbacks return `null_pointer`; buffers are exclusive and disjoint.
+<!-- user-page -->

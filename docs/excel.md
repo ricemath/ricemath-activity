@@ -1,4 +1,944 @@
-# Excel Office.js add-in
+# ACTIVITY, for Excel
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
+
+Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
+
+## Install
+
+Two routes put the `ACTIVITY` functions in Excel. Both are in this repository only. They are in no store and no package registry. You build them from a checkout.
+
+- **Office add-in** (Office.js): choose it for Excel on the web, on a Mac or on Windows when you can sideload an add-in. It runs the WebAssembly module inside Excel. The steps are in the technical notes at the end of this page.
+- **XLL** (a native Windows file): choose it for desktop Excel on Windows when you want a file that loads with no web host. The install steps, the unblock step and the build are on the [XLL page](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel-xll.md).
+
+Both routes give the same formulas and the same results. After you load the add-in, you type `=ACTIVITY.NAME(...)` in a cell. There is no import line.
+
+## Quick start
+
+Type this formula in a cell. It gives two values that spill down two cells:
+
+```text
+=ACTIVITY.MARGULES_LN_GAMMA(0.7,1.3,0.3)
+```
+
+The cells show `0.519400000000` and `0.0414000000000`. This formula has a bad `x1` and shows an error:
+
+```text
+=ACTIVITY.MARGULES_LN_GAMMA(0.7,1.3,-1)
+```
+
+The cell shows `#NUM!`. Hover over the cell to read the reason: `invalid_input (x1): must be between 0 and 1 inclusive`.
+The checked example program runs more formulas. It is in the technical notes at the end of this page.
+
+## Functions
+
+All calls use double precision. Excel has no single-precision form. There are 27 functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
+
+Not in this language: bubble_pressure, dew_pressure
+
+- Formulas use English separators: commas between arguments and across a row, semicolons between rows. Adapt them to your Excel locale.
+- Every number must be finite. A range is read row by row.
+- A packed range holds one table in a row of cells: `n, length(a), a..., length(b), b..., length(e), e..., length(f), f...`. For example `{2,0,0,0,0}` is an ideal two-component interaction. Wilson takes ln Lambda, NRTL takes tau, UNIQUAC takes ln tau and UNIFAC takes ln psi.
+- A packed `groups` range holds `n,m,[R],[Q],[main],[nu]`, where `[v]` means `length(v),v...`.
+- Activity logarithms spill down as `n` cells. Derivative matrices spill as `n*n` cells. Binary derivatives spill as two cells.
+- There is no parameter table: you supply every parameter.
+
+| Formula | What it does |
+|---|---|
+| [`ACTIVITY.MARGULES_GIBBS_EXCESS`](#margules_gibbs_excess) | Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. |
+| [`ACTIVITY.MARGULES_LN_GAMMA`](#margules_ln_gamma) | Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. |
+| [`ACTIVITY.MARGULES_LN_GAMMA_DX`](#margules_ln_gamma_dx) | Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Margules equation. |
+| [`ACTIVITY.MARGULES_STABILITY`](#margules_stability) | Tells you a number `D` that shows if a two-component mixture is stable, with the Margules equation. |
+| [`ACTIVITY.NRTL_GIBBS_EXCESS`](#nrtl_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. |
+| [`ACTIVITY.NRTL_LN_GAMMA`](#nrtl_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. |
+| [`ACTIVITY.NRTL_LN_GAMMA_DN`](#nrtl_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the NRTL model. |
+| [`ACTIVITY.REGULAR_FLORY_HUGGINS_GIBBS_EXCESS`](#regular_flory_huggins_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. |
+| [`ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA`](#regular_flory_huggins_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. |
+| [`ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA_DN`](#regular_flory_huggins_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model and the Flory-Huggins term. |
+| [`ACTIVITY.REGULAR_GIBBS_EXCESS`](#regular_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. |
+| [`ACTIVITY.REGULAR_LN_GAMMA`](#regular_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. |
+| [`ACTIVITY.REGULAR_LN_GAMMA_DN`](#regular_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model. |
+| [`ACTIVITY.UNIFAC_DORTMUND_GIBBS_EXCESS`](#unifac_dortmund_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. |
+| [`ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA`](#unifac_dortmund_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. |
+| [`ACTIVITY.UNIFAC_GIBBS_EXCESS`](#unifac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_LN_GAMMA`](#unifac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_WORK_LEN`](#unifac_work_len) | Tells you how long the work slice must be for the original UNIFAC functions. |
+| [`ACTIVITY.UNIQUAC_GIBBS_EXCESS`](#uniquac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. |
+| [`ACTIVITY.UNIQUAC_LN_GAMMA`](#uniquac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. |
+| [`ACTIVITY.UNIQUAC_LN_GAMMA_DN`](#uniquac_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the UNIQUAC model. |
+| [`ACTIVITY.VAN_LAAR_GIBBS_EXCESS`](#van_laar_gibbs_excess) | Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. |
+| [`ACTIVITY.VAN_LAAR_LN_GAMMA`](#van_laar_ln_gamma) | Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. |
+| [`ACTIVITY.VAN_LAAR_LN_GAMMA_DX`](#van_laar_ln_gamma_dx) | Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Van Laar equation. |
+| [`ACTIVITY.VAN_LAAR_STABILITY`](#van_laar_stability) | Tells you a number `D` that shows if a two-component mixture is stable, with the Van Laar equation. |
+| [`ACTIVITY.WILSON_GIBBS_EXCESS`](#wilson_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. |
+| [`ACTIVITY.WILSON_LN_GAMMA`](#wilson_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. |
+
+### `margules_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.MARGULES_GIBBS_EXCESS(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.MARGULES_GIBBS_EXCESS(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.249600000000
+```
+
+- **Method:** It evaluates the closed Margules formula for the mixture.
+
+
+### `margules_ln_gamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `=ACTIVITY.MARGULES_LN_GAMMA(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** Two cells (spills down): the activity logarithm of component 1, then of component 2. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.MARGULES_LN_GAMMA(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.316800000000 ; 0.204800000000
+```
+
+- **Method:** It evaluates the closed Margules equations for the two components.
+
+
+### `margules_ln_gamma_dx`
+
+- **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Margules equation. You need it when you need the slope of the curve.
+
+- **Call:** `=ACTIVITY.MARGULES_LN_GAMMA_DX(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** Two cells (spills down): the derivative with respect to `x1` for component 1, then component 2. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.MARGULES_LN_GAMMA_DX(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+-1.34400000000 ; 0.896000000000
+```
+
+- **Method:** It differentiates the closed Margules equations with respect to `x1`.
+
+
+### `margules_stability`
+
+- **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Margules equation. You need it to find out if the liquid can split into two layers.
+
+- **Call:** `=ACTIVITY.MARGULES_STABILITY(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** One cell: the stability number `D`. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.MARGULES_STABILITY(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.462400000000
+```
+
+- **Method:** It evaluates the second derivative of the mixing energy with the Margules equation.
+
+
+### `nrtl_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.NRTL_GIBBS_EXCESS(tau,alpha,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | range (packed numbers) | none | the interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | cell or range | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `alpha`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.NRTL_GIBBS_EXCESS({2,4,0,-0.3,0.2,0,0,0,0},{0,0.3,0.3,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0290792437466
+```
+
+- **Method:** It sums the NRTL logarithms, weighted by the mole fractions.
+
+
+### `nrtl_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You need it when you have NRTL numbers for your liquids.
+
+- **Call:** `=ACTIVITY.NRTL_LN_GAMMA(tau,alpha,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | range (packed numbers) | none | the interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | cell or range | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `alpha`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.NRTL_LN_GAMMA({2,4,0,-0.3,0.2,0,0,0,0},{0,0.3,0.3,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0411806912956 ; -0.0210116120472
+```
+
+- **Method:** It applies the NRTL equations, with `G = exp(-alpha tau)`.
+
+
+### `nrtl_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the NRTL model. You need it to study how stable a mixture is.
+
+- **Call:** `=ACTIVITY.NRTL_LN_GAMMA_DN(tau,alpha,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | range (packed numbers) | none | the interaction table. | For NRTL, each entry is the number `tau`, with no unit. Its size sets `n`. |
+| `alpha` | cell or range | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `alpha`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.NRTL_LN_GAMMA_DN({2,4,0,-0.3,0.2,0,0,0,0},{0,0.3,0.3,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0893484800466 ; -0.0595656533644 ; -0.0595656533644 ; 0.0397104355763
+```
+
+- **Method:** It differentiates the NRTL activity logarithms with respect to the mole amounts and scales the result.
+
+
+### `regular_flory_huggins_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_GIBBS_EXCESS(v,delta,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_FLORY_HUGGINS_GIBBS_EXCESS({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0494303925448
+```
+
+- **Method:** It uses the energy term and the size term.
+
+
+### `regular_flory_huggins_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model with the Flory-Huggins size term. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA(v,delta,t,x,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0869896450184 ; 0.0243908908958
+```
+
+- **Method:** It uses the energy term and the size term.
+
+
+### `regular_flory_huggins_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model and the Flory-Huggins term. You need it to study how stable a mixture is.
+
+- **Call:** `=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA_DN(v,delta,t,x,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_FLORY_HUGGINS_LN_GAMMA_DN({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.129183529387 ; 0.0861223529244 ; 0.0861223529244 ; -0.0574149019496
+```
+
+- **Method:** It differentiates the regular solution and Flory-Huggins activity logarithms with respect to the mole amounts and scales the result.
+
+
+### `regular_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_GIBBS_EXCESS({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0685155921474
+```
+
+- **Method:** It uses the energy term alone.
+
+
+### `regular_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution model. You need it when you know the volumes and the solubility parameters.
+
+- **Call:** `=ACTIVITY.REGULAR_LN_GAMMA(v,delta,t,x,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_LN_GAMMA({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.118584678717 ; 0.0351362011012
+```
+
+- **Method:** It uses the energy term alone.
+
+
+### `regular_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the regular solution model. You need it to study how stable a mixture is.
+
+- **Call:** `=ACTIVITY.REGULAR_LN_GAMMA_DN(v,delta,t,x,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `v` | cell or range | m^3/mol | the molar volume of each component in cubic metres per mole (m^3/mol). | At least one entry. Each must be finite and above 0. |
+| `delta` | cell or range | Pa^(1/2) | the solubility parameter of each component in Pa^(1/2). | The same length as `v`. Each must be finite and at least 0. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `v`, `delta`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.REGULAR_LN_GAMMA_DN({0.00008;0.00012},{15000;18000},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.182437967256 ; 0.121625311504 ; 0.121625311504 ; -0.0810835410029
+```
+
+- **Method:** It differentiates the regular solution activity logarithms with respect to the mole amounts and scales the result.
+
+
+### `unifac_dortmund_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.UNIFAC_DORTMUND_GIBBS_EXCESS(groups,psi,t,x,work)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture, from `Groups::new`. | none |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `psi`, `t`, `x`, `work`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_DORTMUND_GIBBS_EXCESS({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0264345507661
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+
+### `unifac_dortmund_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA(groups,psi,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture, from `Groups::new`. | none |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `psi`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0408678004210 ; -0.0168123843294
+```
+
+- **Method:** It adds the Dortmund part for the size of the molecules and a part for the groups.
+
+
+### `unifac_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.UNIFAC_GIBBS_EXCESS(groups,psi,t,x,work)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture, from `Groups::new`. | none |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `psi`, `t`, `x`, `work`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_GIBBS_EXCESS({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0285066066735
+```
+
+- **Method:** It sums the logarithms, weighted by the mole fractions.
+
+
+### `unifac_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
+- **Call:** `=ACTIVITY.UNIFAC_LN_GAMMA(groups,psi,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture, from `Groups::new`. | none |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups. | Its size must equal `groups.main_groups()`. Each entry is the natural logarithm of the UNIFAC number. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `psi`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_LN_GAMMA({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0441912294098 ; -0.0180501915160
+```
+
+- **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
+
+
+### `unifac_work_len`
+
+- **In plain words:** Tells you how long the work slice must be for the original UNIFAC functions. You need it before you call them.
+
+- **Call:** `=ACTIVITY.UNIFAC_WORK_LEN(n,g)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | cell | none | the number of components. | none |
+| `g` | cell | none | the number of subgroups. | none |
+
+- **Result:** One cell: the number of scratch entries of type `f64` that the core needs for these sizes.
+- **Errors:** It does not fail. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_WORK_LEN(2,2)
+```
+
+Cell values:
+
+```text
+8.00000000000
+```
+
+- **Method:** It computes `3 * g + n`.
+
+
+### `uniquac_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.UNIQUAC_GIBBS_EXCESS(r,q,tau,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | cell or range | none | the size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | cell or range | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | range (packed numbers) | none | the interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `r`, `q`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIQUAC_GIBBS_EXCESS({1;2},{1;1.5},{2,4,0,-0.3,0.2,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0187248009756
+```
+
+- **Method:** It sums these parts, weighted by the mole fractions.
+
+
+### `uniquac_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. You need it when you have UNIQUAC numbers.
+
+- **Call:** `=ACTIVITY.UNIQUAC_LN_GAMMA(r,q,tau,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | cell or range | none | the size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | cell or range | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | range (packed numbers) | none | the interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `r`, `q`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIQUAC_LN_GAMMA({1;2},{1;1.5},{2,4,0,-0.3,0.2,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0389669115365 ; 0.00523006060171
+```
+
+- **Method:** It adds a part for the size of the molecules and a part for how the molecules touch.
+
+
+### `uniquac_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the UNIQUAC model. You need it to study how stable a mixture is.
+
+- **Call:** `=ACTIVITY.UNIQUAC_LN_GAMMA_DN(r,q,tau,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | cell or range | none | the size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | cell or range | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | range (packed numbers) | none | the interaction table. | For UNIQUAC, each entry is the natural logarithm of the UNIQUAC number. Its size sets `n`. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `r`, `q`, `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIQUAC_LN_GAMMA_DN({1;2},{1;1.5},{2,4,0,-0.3,0.2,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.0362805156839 ; 0.0241870104560 ; 0.0241870104560 ; -0.0161246736373
+```
+
+- **Method:** It differentiates the UNIQUAC activity logarithms with respect to the mole amounts and scales the result.
+
+
+### `van_laar_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.VAN_LAAR_GIBBS_EXCESS(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.VAN_LAAR_GIBBS_EXCESS(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.240000000000
+```
+
+- **Method:** It evaluates the closed Van Laar formula for the mixture.
+
+
+### `van_laar_ln_gamma`
+
+- **In plain words:** Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You need it when you have fitted `a12` and `a21` for your pair.
+
+- **Call:** `=ACTIVITY.VAN_LAAR_LN_GAMMA(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** Two cells (spills down): the activity logarithm of component 1, then of component 2. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.VAN_LAAR_LN_GAMMA(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.300000000000 ; 0.200000000000
+```
+
+- **Method:** It evaluates the closed Van Laar equations for the two components.
+
+
+### `van_laar_ln_gamma_dx`
+
+- **In plain words:** Tells you how fast each activity logarithm of a two-component mixture changes with the mole fraction `x1`, with the Van Laar equation. You need it when you need the slope of the curve.
+
+- **Call:** `=ACTIVITY.VAN_LAAR_LN_GAMMA_DX(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** Two cells (spills down): the derivative with respect to `x1` for component 1, then component 2. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.VAN_LAAR_LN_GAMMA_DX(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+-1.25000000000 ; 0.833333333333
+```
+
+- **Method:** It differentiates the closed Van Laar equations with respect to `x1`.
+
+
+### `van_laar_stability`
+
+- **In plain words:** Tells you a number `D` that shows if a two-component mixture is stable, with the Van Laar equation. You need it to find out if the liquid can split into two layers.
+
+- **Call:** `=ACTIVITY.VAN_LAAR_STABILITY(a12,a21,x1)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a12` | cell | none | the first parameter. | It must be finite. |
+| `a21` | cell | none | the second parameter. | It must be finite. |
+| `x1` | cell | none (mole fraction) | the mole fraction of component 1. | A finite number from 0 to 1, both included. |
+
+- **Result:** One cell: the stability number `D`. No unit.
+- **Errors:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`#NUM!`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.VAN_LAAR_STABILITY(1.2,0.8,0.4)
+```
+
+Cell values:
+
+```text
+0.500000000000
+```
+
+- **Method:** It evaluates the second derivative of the mixing energy with the Van Laar equation.
+
+
+### `wilson_gibbs_excess`
+
+- **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
+
+- **Call:** `=ACTIVITY.WILSON_GIBBS_EXCESS(lambda,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | range (packed numbers) | none | the interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** One cell: the excess Gibbs energy divided by `R t`. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.WILSON_GIBBS_EXCESS({2,4,0,-0.3,0.2,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0166944707642
+```
+
+- **Method:** It sums the logarithms of these terms, weighted by the mole fractions.
+
+
+### `wilson_ln_gamma`
+
+- **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You need it when you want one activity number for each component.
+
+- **Call:** `=ACTIVITY.WILSON_LN_GAMMA(lambda,t,x,work,out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | range (packed numbers) | none | the interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`, the number of components. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. Zero is allowed. |
+
+- **Result:** A column of `n` cells (spills down): the natural logarithm of the activity coefficient of each component. No unit. Zero means ideal behaviour.
+- **Errors:** An input check fails (`#NUM!` names the input; the order is `t`, `x`), or `#NUM!` when the result is not finite or does not fit in the output type. The cell shows `#NUM!` for a bad input or a result that is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.WILSON_LN_GAMMA({2,4,0,-0.3,0.2,0,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.0221426408085 ; 0.0130623574013
+```
+
+- **Method:** It sums the interaction terms of each component and takes the logarithm.
+
+## Errors
+
+| Cell shows | Cause | What to correct |
+|---|---|---|
+| `#NUM!` | An input is not valid (wrong length, bad packed range, value not finite or out of range), or the result is not finite. | Read the hover message. It names the input and the reason. |
+| `#VALUE!` | Another kind of error: not converged, null pointer, panic or unknown error. | Report it on the issues page with the formula. |
+
+## Number types
+
+- All numbers are double precision (`f64`). There is no `f32` form in Excel.
+- Whole numbers (`n`, `m`, `g`, group counts) must be whole values from 0 to 4294967295.
+- Text and empty cells are not numbers and give an error.
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) covers 20 numerical functions for the two float types.
+It has 2,651 f64 rows (292 error rows) and 2,643 f32 rows (296 error rows).
+The tests compare the results with a 60-digit mpmath oracle and check thermodynamic identities.
+The `worst` values are measured errors in units of `eps * scale`. They are not bounds for all inputs.
+Excel uses the f64 results of the same core. A test replays the example formulas through the add-in code.
+
+## Release notes
+
+Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+
+- **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 27 functions. They are in this repository only.
+
+## Help
+
+Open an issue on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
+## Technical notes
 
 ## Status
 
@@ -266,3 +1206,4 @@ errorRow("Host bad_call (simulated)", (): never =>
   }),
 );
 ```
+

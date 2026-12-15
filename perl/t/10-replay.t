@@ -10,6 +10,9 @@ use Test2::V0;
 use lib "$Bin/lib";
 use Replay;
 
+plan( skip_all => 'no RICEMATH_ACTIVITY_RESULTS outside a repository checkout' )
+    if !$ENV{RICEMATH_ACTIVITY_RESULTS} && !-e "$Bin/../../.git";
+
 croak 'RICEMATH_ACTIVITY_RESULTS must name the Rust fixture_results.tsv'
     if !$ENV{RICEMATH_ACTIVITY_RESULTS};
 

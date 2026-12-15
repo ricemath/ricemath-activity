@@ -32,6 +32,7 @@ Exceptions stringify to their message. Accessors: status, kind, kind_name, field
 reason, and C parameter position (undef if absent). Numeric expected, found, index,
 expected_value and found_value are undef unless set. C kinds map to InvalidInput,
 NoValue, NotConverged, NullPointer, Panic and UnknownError subclasses.
-LibraryNotFound names both search locations. C<throw> accepts named fields.
+LibraryNotFound names the override variable, the platform library file and the
+prebuilt archive URL. C<throw> accepts named fields.
 
 =cut
