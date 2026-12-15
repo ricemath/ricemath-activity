@@ -22,7 +22,6 @@ package body Binary_Tests is
       new String'("margules_stability"),
       new String'("van_laar_ln_gamma_dx"),
       new String'("van_laar_stability")];
-   function Load (Path : String) return Table;
    function Load (Path : String) return Table is
       R : constant Read_Result := Read (Path);
    begin
