@@ -19,8 +19,6 @@ package body Binary_Tests is
       new String'("margules_stability"),
       new String'("van_laar_ln_gamma_dx"),
       new String'("van_laar_stability")];
-   function Load (Path : String) return Table
-   is (Read (Path).Value);
    Cases : constant Table := Read ("tests/fixtures/cases.tsv").Value;
    function Parameter (Id, Name : String) return Long_Float;
    function Parameter (Id, Name : String) return Long_Float is
