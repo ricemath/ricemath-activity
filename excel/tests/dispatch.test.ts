@@ -131,7 +131,7 @@ await test("Given missing tools, when Excel gate runs, then it fails and preserv
       "-c",
       `set -euo pipefail
 command() { return 0; }
-rustup() { printf '%s\\n' thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }
+rustup() { printf '%s\\n' aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; }
 perl() { :; }
 python3() { :; }
 cargo() { :; }

@@ -4,6 +4,8 @@
 
 Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
+**Perl install:** `cpanm Math::RiceMath::Activity`. See [docs/perl.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md#install).
+
 The crate is for Rust. It allocates no memory and has no unsafe code. You supply all parameters. The crate holds no table of published parameters.
 
 ## Install

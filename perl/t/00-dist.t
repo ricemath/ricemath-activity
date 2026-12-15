@@ -47,6 +47,48 @@ if ( -f "$root/Cargo.toml" ) {
     close $ch or croak "close: $!";
 }
 
+# Repo-only: the CPAN workflow file. Skipped when the repository root is not present.
+sub check_cpan_workflow {
+    my ($wf_path) = @_;
+    open my $wf, '<', $wf_path or croak "cpan.yml: $!";
+    my $yml = do { local $/ = undef; <$wf> };
+    close $wf or croak "close: $!";
+
+    # Given cpan.yml, when read, then it triggers on v*, perl-v* and workflow_dispatch.
+    ok( $yml =~ m{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}xms,
+        'cpan.yml triggers on v* and perl-v* tags'
+    );
+    ok( $yml =~ m{^\s+workflow_dispatch:}xms, 'cpan.yml has workflow_dispatch' );
+
+    # Given cpan.yml, when read, then it builds the C library and tests the unpacked tarball.
+    my $build_re
+        = qr{cargo\s+build\s+--locked\s+--release}xms . qr{\s+-p\s+ricemath-activity-capi}xms;
+    ok( $yml =~ $build_re, 'cpan.yml builds ricemath-activity-capi' );
+    ok( $yml =~ m{tar\s+-xzf}xms && $yml =~ m{make\s+test}xms,
+        'cpan.yml tests the unpacked tarball' );
+
+    # Given cpan.yml, when read, then it checks MetaCPAN for duplicates.
+    ok( $yml =~ m{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Activity-}xms,
+        'cpan.yml checks MetaCPAN for duplicates' );
+
+    # Given cpan.yml, when read, then cpan-upload runs in environment cpan, on tag pushes only.
+    ok( $yml =~ m{environment:\s*cpan}xms, 'cpan.yml uses environment cpan' );
+    my ($publish) = $yml =~ m{^[ ]{2}publish:\n(.*?)(?=^[ ]{2}\S|\z)}xms;
+    ok( defined $publish && $publish =~ m{github\.event_name\s*==\s*'push'}xms,
+        'publish runs only on push events' );
+    ok( defined $publish && $publish =~ m{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms,
+        'publish runs only on v tags or perl-v tags' );
+    ok( defined $publish && $publish =~ m{cpan-upload\s}xms,
+        'cpan-upload runs in the publish job' );
+    ok( defined $publish && $publish =~ m{environment:\s*cpan}xms,
+        'publish job uses environment cpan' );
+    return;
+}
+
+if ( -f "$root/.github/workflows/cpan.yml" ) {
+    check_cpan_workflow("$root/.github/workflows/cpan.yml");
+}
+
 ok( lives { require Math::RiceMath::Activity },             'the module loads' );
 ok( version::is_strict($Math::RiceMath::Activity::VERSION), 'VERSION is a strict CPAN version' );
 if ( defined $cargo_version ) {
