@@ -1,0 +1,111 @@
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with Fixture_Reader;
+with Replay_Support;
+with Ricemath_Activity.Float_Ops;
+
+package body Fixture_Tests is
+   use Fixture_Reader;
+   use AUnit.Assertions;
+
+   package Ops32 is new Ricemath_Activity.Float_Ops (Float);
+   package Ops64 is new Ricemath_Activity.Float_Ops (Long_Float);
+   package Replay64 is new Replay_Support (Long_Float);
+
+   type Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   function Load (Path : String) return Table;
+   function Load (Path : String) return Table is
+      Result : constant Read_Result := Read (Path);
+   begin
+      Assert (Result.Ok, "cannot read " & Path);
+      return Result.Value;
+   end Load;
+
+   --  Given each fixture file, when the reader reads it, then it gives the
+   --  rows of the Go reader (the Go test data holds the same files).
+   procedure Check_Row_Counts (T : in out Test);
+   procedure Check_Row_Counts (T : in out Test) is
+      pragma Unreferenced (T);
+      procedure One (Name : String);
+      procedure One (Name : String) is
+         Rust : constant Table := Load ("tests/fixtures/" & Name);
+         Go   : constant Table := Load ("go/testdata/fixtures/" & Name);
+      begin
+         Assert (Row_Count (Rust) > 0, Name & ": no rows");
+         Assert (Row_Count (Rust) = Row_Count (Go), Name & ": rows");
+         Assert (Rust.Columns = Go.Columns, Name & ": columns");
+      end One;
+   begin
+      One ("cases.tsv");
+      One ("values.tsv");
+      One ("values_f32.tsv");
+   end Check_Row_Counts;
+
+   procedure Check_Parse (T : in out Test);
+   procedure Check_Parse (T : in out Test) is
+      pragma Unreferenced (T);
+      NaN : constant Float_Result := Parse_Float ("nan");
+   begin
+      Assert (NaN.Ok and then NaN.Value /= NaN.Value, "nan");
+      Assert (Parse_Float ("-inf").Value < -Long_Float'Last, "-inf");
+      Assert (Parse_Float ("1e-30").Value = 1.0e-30, "1e-30");
+      Assert (not Parse_Float ("1x").Ok, "bad text");
+   end Check_Parse;
+
+   --  A row with a wrong field count gives an error that names its line.
+   procedure Check_Bad_Row (T : in out Test);
+   procedure Check_Bad_Row (T : in out Test) is
+      pragma Unreferenced (T);
+      Bad : constant Read_Result :=
+        Read_Text
+          ("# comment"
+           & ASCII.LF
+           & "a"
+           & ASCII.HT
+           & "b"
+           & ASCII.LF
+           & "1"
+           & ASCII.HT
+           & "2"
+           & ASCII.LF
+           & "3"
+           & ASCII.LF);
+   begin
+      Assert (not Bad.Ok, "bad row is an error");
+      Assert (Bad.Line = 4, "error names line 4");
+      Assert (not Read ("tests/fixtures/missing.tsv").Ok, "missing file");
+   end Check_Bad_Row;
+
+   --  The helpers agree with the Go helpers within the fixture tolerance.
+   procedure Check_Helpers (T : in out Test);
+   procedure Check_Helpers (T : in out Test) is
+      pragma Unreferenced (T);
+      E64 : constant Long_Float := Replay64.Epsilon;
+   begin
+      Assert (not Ops32.Is_Finite (Ops32.From_F64 (1.0e300)), "overflow");
+      Assert
+        (Replay64.Within (Ops64.Exp (1.0), 2.718_281_828_459_045, 12.0 * E64),
+         "exp");
+      Assert
+        (Replay64.Within
+           (Ops64.Log (300.0), 5.703_782_474_656_201, 24.0 * E64),
+         "log");
+      Assert
+        (Replay64.Within (Ops64.Pow (16.0, 0.75), 8.0, 32.0 * E64), "pow");
+   end Check_Helpers;
+
+   package Caller is new AUnit.Test_Caller (Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("row counts", Check_Row_Counts'Access));
+      Result.Add_Test (Caller.Create ("parse", Check_Parse'Access));
+      Result.Add_Test (Caller.Create ("bad row", Check_Bad_Row'Access));
+      Result.Add_Test (Caller.Create ("float helpers", Check_Helpers'Access));
+      return Result;
+   end Suite;
+end Fixture_Tests;
