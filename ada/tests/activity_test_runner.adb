@@ -9,6 +9,7 @@ with AUnit.Test_Fixtures;
 with Fixture_Tests;
 with Binary_Tests;
 with Model_Tests;
+with Unifac_Support_Tests;
 with Ricemath_Activity;
 
 procedure Activity_Test_Runner is
@@ -45,6 +46,7 @@ procedure Activity_Test_Runner is
          pragma Unreferenced (T);
       begin
          Model_Tests.Run;
+         Unifac_Support_Tests.Run;
       end Check_Models;
       --  Given Cargo.toml, when Version is read, then both versions agree.
       procedure Check_Version (T : in out Test) is
