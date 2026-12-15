@@ -75,7 +75,6 @@ package body Binary_Tests is
       function P (Id, Name : String) return Real;
       function P (Id, Name : String) return Real
       is (Ops.From_F64 (Parameter (Id, Name)));
-      type Inputs is array (Positive range <>) of Real;
       procedure Properties (A, D, X : Real);
       procedure Replay (Path : String; Dx : Boolean);
       procedure Replay (Path : String; Dx : Boolean) is
@@ -108,6 +107,23 @@ package body Binary_Tests is
             Counts (Op) := Counts (Op) + 1;
             if F (6) /= "-" then
                Assert (not G.Ok, "expected error");
+               if G.Kind = Invalid_Input then
+                  declare
+                     NaN : constant Real := Ops.From_F64 (Ops.NaN_64);
+                     A   : constant Real := P (F (2), "a12");
+                     D   : constant Real := P (F (2), "a21");
+                     H   : constant Pair_Result :=
+                       Call
+                         (Op,
+                          A,
+                          (if G.Fault.Name = "a12" then NaN else D),
+                          NaN);
+                  begin
+                     Assert
+                       (not H.Ok and then H.Fault.Name = G.Fault.Name,
+                        "signature order");
+                  end;
+               end if;
                Assert
                  ((if F (6) = "NoValue"
                    then G.Kind = No_Value
@@ -194,17 +210,7 @@ package body Binary_Tests is
             <= 8.0 * Real (R.Epsilon),
             "symmetry");
       end Properties;
-      --  Given invalid inputs, when called, then the first error and text win.
-      procedure Invalid (Op : Operation; A, D, X : Real; Name : String);
-      procedure Invalid (Op : Operation; A, D, X : Real; Name : String) is
-         G : constant Pair_Result := Call (Op, A, D, X);
-      begin
-         Assert (not G.Ok and then G.Kind = Invalid_Input, "invalid");
-         Assert (G.Fault.Name = Name, "error text");
-      end Invalid;
       procedure Run is
-         NaN : constant Real := Ops.From_F64 (Ops.NaN_64);
-         Inf : constant Real := Ops.From_F64 (Ops.Infinity_64);
       begin
          if Real'Machine_Mantissa = 24 then
             Replay ("tests/fixtures/values_f32.tsv", False);
@@ -213,22 +219,6 @@ package body Binary_Tests is
             Replay ("tests/fixtures/values.tsv", False);
             Replay ("tests/data/binary_dx.tsv", True);
          end if;
-         for Op in Operation loop
-            for V of Inputs'[NaN, Inf, -Inf] loop
-               Invalid (Op, V, V, V, "a12");
-               Invalid (Op, 1.0, V, V, "a21");
-               Invalid (Op, 1.0, 2.0, V, "x1");
-            end loop;
-            for V of Inputs'[-0.1, 1.1] loop
-               Invalid (Op, 1.0, 2.0, V, "x1");
-            end loop;
-            if Op in VG | VE | VD | VS then
-               Invalid (Op, 0.0, 1.0, NaN, "a21");
-               Invalid (Op, 1.0, 0.0, NaN, "a21");
-               Invalid (Op, 1.0, -1.0, NaN, "a21");
-               Invalid (Op, -1.0, 1.0, NaN, "a21");
-            end if;
-         end loop;
       end Run;
    end Checks;
    package Small is new Checks (Float);
