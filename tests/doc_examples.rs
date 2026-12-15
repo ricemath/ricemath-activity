@@ -107,6 +107,8 @@ fn layout_free(text: &str) -> String {
         .replace(",)", ")")
         .replace(",}", "}")
         .replace(",]", "]")
+        .replace("|{wilson_ln_gamma(", "|wilson_ln_gamma(")
+        .replace("out)};", "out);")
 }
 
 type Run = fn() -> Result<(), ricemath_activity::Error>;
