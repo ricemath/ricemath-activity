@@ -64,7 +64,10 @@ unsafe fn arith(op: Op, a12: float64x2_t, a21: float64x2_t, x1: float64x2_t) -> 
             } else {
                 let u = vdivq_f64(vmulq_f64(a21, x2), d);
                 let w = vdivq_f64(vmulq_f64(a12, x1), d);
-                [vmulq_f64(a12, vmulq_f64(u, u)), vmulq_f64(a21, vmulq_f64(w, w))]
+                [
+                    vmulq_f64(a12, vmulq_f64(u, u)),
+                    vmulq_f64(a21, vmulq_f64(w, w)),
+                ]
             }
         }
     }
