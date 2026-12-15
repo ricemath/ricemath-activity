@@ -8,6 +8,7 @@ with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Fixture_Tests;
 with Binary_Tests;
+with Model_Tests;
 with Ricemath_Activity;
 
 procedure Activity_Test_Runner is
@@ -31,6 +32,7 @@ procedure Activity_Test_Runner is
       procedure Check_Errors (T : in out Test);
       procedure Check_Constants (T : in out Test);
       procedure Check_Binary (T : in out Test);
+      procedure Check_Models (T : in out Test);
    end Activity_Tests;
 
    package body Activity_Tests is
@@ -39,6 +41,11 @@ procedure Activity_Test_Runner is
       begin
          Binary_Tests.Run;
       end Check_Binary;
+      procedure Check_Models (T : in out Test) is
+         pragma Unreferenced (T);
+      begin
+         Model_Tests.Run;
+      end Check_Models;
       --  Given Cargo.toml, when Version is read, then both versions agree.
       procedure Check_Version (T : in out Test) is
          pragma Unreferenced (T);
@@ -131,6 +138,9 @@ procedure Activity_Test_Runner is
         (Caller.Create
            ("binary replay and properties",
             Activity_Tests.Check_Binary'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("nrtl and regular replay", Activity_Tests.Check_Models'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

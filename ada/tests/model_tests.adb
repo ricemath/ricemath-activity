@@ -1,0 +1,320 @@
+with AUnit.Assertions;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
+with Fixture_Reader;
+with Replay_Support;
+with Ricemath_Activity.Model_Support;
+with Ricemath_Activity.Nrtl;
+with Ricemath_Activity.Regular;
+
+package body Model_Tests is
+   use AUnit.Assertions;
+   use Fixture_Reader;
+   use Ricemath_Activity;
+   use Ada.Strings.Unbounded;
+
+   Cases : constant Table := Read ("tests/fixtures/cases.tsv").Value;
+
+   --  The text of a field of a case; a dash when the case has no such field.
+   function Case_Text (Id, Name : String) return String;
+   function Case_Text (Id, Name : String) return String is
+   begin
+      for I in 1 .. Row_Count (Cases) loop
+         if Field (Cases, I, 1) = Id and then Field (Cases, I, 2) = Name then
+            return Field (Cases, I, 3);
+         end if;
+      end loop;
+      return "-";
+   end Case_Text;
+
+   function Split_Count (Text : String) return Natural
+   is (if Text = "-" or else Text = ""
+       then 0
+       else 1 + Ada.Strings.Fixed.Count (Text, ","));
+
+   generic
+      type Real is digits <>;
+   package Checks is
+      procedure Run;
+   end Checks;
+
+   package body Checks is
+      package Support is new Model_Support (Real);
+      package Nrtl_Model is new Nrtl (Real, Support);
+      package Regular_Model is new Regular (Real, Support);
+      package R is new Replay_Support (Real);
+      use Support;
+      use Nrtl_Model;
+      use Regular_Model;
+
+      type Out_Row is record
+         Kind : Status_Kind;
+         Name : Unbounded_String;
+         Data : Support.Values.Real_Array_View;
+      end record;
+
+      function View (A : Real_Array) return Support.Values.Real_Array_View
+      is (new Real_Array'(A));
+
+      function Parse_Array (Text : String) return Real_Array;
+      function Parse_Array (Text : String) return Real_Array is
+         Result : Real_Array (0 .. Split_Count (Text) - 1);
+         First  : Positive := Text'First;
+         Slot   : Natural := 0;
+      begin
+         for I in Text'Range loop
+            if I = Text'Last or else Text (I) = ',' then
+               declare
+                  Last : constant Natural :=
+                    (if Text (I) = ',' then I - 1 else I);
+               begin
+                  Result (Slot) :=
+                    Ops.From_F64 (Parse_Float (Text (First .. Last)).Value);
+                  Slot := Slot + 1;
+                  First := I + 1;
+               end;
+            end if;
+         end loop;
+         return Result;
+      end Parse_Array;
+
+      function Table_Of (Id, Name : String) return Real_Array
+      is (if Case_Text (Id, Name) = "-"
+          then Real_Array'(1 .. 0 => 0.0)
+          else Parse_Array (Case_Text (Id, Name)));
+
+      function Override (Id, Name : String; Default : Integer) return Integer
+      is (if Case_Text (Id, Name) = "-"
+          then Default
+          else Integer (Parse_Float (Case_Text (Id, Name)).Value));
+
+      function Out_Of (S : Status; Data : Real_Array) return Out_Row
+      is (S.Kind,
+          To_Unbounded_String (if S.Kind = Invalid_Input then S.Name else ""),
+          View (Data));
+
+      function Scalar_Out (V : Scalar_Result) return Out_Row
+      is (if V.Ok
+          then Out_Of (Good, [V.Value])
+          else Out_Of (V.Fault, Real_Array'(1 .. 0 => 0.0)));
+
+      function Mutate (A : Real_Array; Mut : String) return Real_Array;
+      function Mutate (A : Real_Array; Mut : String) return Real_Array is
+         Result : Real_Array := A;
+      begin
+         if Mut = "alpha_short" then
+            return A (A'First .. A'Last - 1);
+         elsif Mut = "alpha_negative" then
+            Result (Result'First + 1) := -1.0;
+         elsif Mut = "alpha_nan" then
+            Result (Result'First + 1) := Ops.From_F64 (Ops.NaN_64);
+         end if;
+         return Result;
+      end Mutate;
+
+      function Run_Nrtl
+        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
+         return Out_Row;
+      function Run_Nrtl
+        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
+         return Out_Row
+      is
+         Dn    : constant Boolean := Fn = "nrtl_ln_gamma_dn";
+         N     : constant Natural := Override (Id, "n", 0);
+         Made  : constant Interaction_Result :=
+           New_Interaction
+             (N,
+              View (Table_Of (Id, "a")),
+              View (Table_Of (Id, "b")),
+              View (Table_Of (Id, "e")),
+              View (Table_Of (Id, "f")));
+         Alpha : constant Real_Array :=
+           Mutate (Table_Of (Id, "alpha"), Mut);
+         Wlen  : constant Natural :=
+           Override (Id, "work", (if Mut = "work" then 0 else 2 * N));
+         Olen  : constant Natural :=
+           Override
+             (Id,
+              "out",
+              (if Dn then N * N else N) - (if Mut = "out" then 1 else 0));
+         Work  : Work_Array (0 .. Wlen - 1) := [others => 0.0];
+         Data  : Real_Array (0 .. Olen - 1) := [others => 0.0];
+      begin
+         if not Made.Ok then
+            return Out_Of (Made.Fault, Data);
+         elsif Fn = "nrtl_gibbs_excess" then
+            return Scalar_Out (Nrtl_Gibbs_Excess (Made.Value, Alpha, T, X));
+         end if;
+         declare
+            S : constant Status :=
+              (if Dn
+               then Nrtl_Ln_Gamma_Dn (Made.Value, Alpha, T, X, Work, Data)
+               else Nrtl_Ln_Gamma (Made.Value, Alpha, T, X, Work, Data));
+         begin
+            return Out_Of (S, Data);
+         end;
+      end Run_Nrtl;
+
+      function Run_Regular
+        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
+         return Out_Row;
+      function Run_Regular
+        (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
+         return Out_Row
+      is
+         Dn    : constant Boolean := Fn (Fn'Last - 1 .. Fn'Last) = "dn";
+         Flory : constant Boolean :=
+           Ada.Strings.Fixed.Index (Fn, "flory") > 0;
+         Bad   : constant Real := Ops.From_F64 (Ops.NaN_64);
+         V     : Real_Array := Table_Of (Id, "v");
+         D     : Real_Array := Table_Of (Id, "delta");
+         Xs    : Real_Array := X;
+         Ts    : Real := T;
+         N     : constant Natural := V'Length;
+         Olen  : constant Natural :=
+           Override
+             (Id, "out", (if Mut = "out" then 0 elsif Dn then N * N else N));
+         Data  : Real_Array (0 .. Olen - 1) := [others => 0.0];
+      begin
+         if Mut = "v" then
+            V (V'First) := Bad;
+         elsif Mut = "delta" then
+            D (D'First) := Bad;
+         elsif Mut = "t" then
+            Ts := Bad;
+         elsif Mut = "x" then
+            Xs (Xs'First) := Bad;
+         end if;
+         if Ada.Strings.Fixed.Index (Fn, "gibbs") > 0 then
+            return
+              Scalar_Out
+                ((if Flory
+                  then Regular_Flory_Huggins_Gibbs_Excess (V, D, Ts, Xs)
+                  else Regular_Gibbs_Excess (V, D, Ts, Xs)));
+         end if;
+         declare
+            S : constant Status :=
+              (if Dn and Flory
+               then Regular_Flory_Huggins_Ln_Gamma_Dn (V, D, Ts, Xs, Data)
+               elsif Dn
+               then Regular_Ln_Gamma_Dn (V, D, Ts, Xs, Data)
+               elsif Flory
+               then Regular_Flory_Huggins_Ln_Gamma (V, D, Ts, Xs, Data)
+               else Regular_Ln_Gamma (V, D, Ts, Xs, Data));
+         begin
+            return Out_Of (S, Data);
+         end;
+      end Run_Regular;
+
+      --  Replays the rows of one function; returns (rows, error rows).
+      procedure Replay
+        (Rows, Fn : String; Dn : Boolean; Want_Rows, Want_Errors : Natural);
+      procedure Replay
+        (Rows, Fn : String; Dn : Boolean; Want_Rows, Want_Errors : Natural)
+      is
+         Table  : constant Fixture_Reader.Table := Read (Rows).Value;
+         Seen   : Natural := 0;
+         Errors : Natural := 0;
+      begin
+         for I in 1 .. Row_Count (Table) loop
+            if Field (Table, I, 1) = Fn then
+               declare
+                  function F (J : Positive) return String
+                  is (Field (Table, I, J));
+                  Id     : constant String := F (2);
+                  Mut    : constant String := (if Dn then F (5) else "-");
+                  Xs     : constant Real_Array :=
+                    (if F (4) = "-"
+                     then Real_Array'(1 .. 0 => 0.0)
+                     else Parse_Array (F (4)));
+                  T      : constant Real :=
+                    Ops.From_F64 (Parse_Float (F (3)).Value);
+                  Got    : constant Out_Row :=
+                    (if Fn (Fn'First) = 'n'
+                     then Run_Nrtl (Fn, Id, T, Xs, Mut)
+                     else Run_Regular (Fn, Id, T, Xs, Mut));
+                  Want   : constant String := F (6);
+                  Prefix : constant String := "InvalidInput:";
+               begin
+                  Seen := Seen + 1;
+                  if Want /= "-" then
+                     Errors := Errors + 1;
+                     Assert
+                       ((if Want = "NoValue"
+                         then Got.Kind = No_Value
+                         else
+                           Got.Kind = Invalid_Input
+                           and then Want = Prefix & To_String (Got.Name)),
+                        Fn & " row" & Positive'Image (I) & ": " & Want);
+                  else
+                     Assert (Got.Kind = Success, Fn & " row" & I'Image);
+                     declare
+                        Oracle : constant Real_Array := Parse_Array (F (7));
+                        Scale  : constant Long_Float :=
+                          Parse_Float (F (8)).Value;
+                        K      : constant Long_Float :=
+                          Parse_Float (F (9)).Value;
+                        Index  : constant Natural :=
+                          (if Dn then 0 else Natural'Value (F (5)));
+                     begin
+                        for J in Oracle'Range loop
+                           Assert
+                             (R.Row_Passes
+                                (Got.Data (Index + J),
+                                 Long_Float (Oracle (J)),
+                                 K,
+                                 Scale),
+                              Fn & " row" & I'Image & " value" & J'Image);
+                        end loop;
+                     end;
+                  end if;
+               end;
+            end if;
+         end loop;
+         Assert (Seen = Want_Rows, Fn & ": row count" & Seen'Image);
+         Assert (Errors = Want_Errors, Fn & ": error rows" & Errors'Image);
+      end Replay;
+
+      procedure Run is
+         Suffix : constant String :=
+           (if Real'Machine_Mantissa = 24 then "_f32" else "");
+         Path   : constant String := "tests/fixtures/values" & Suffix & ".tsv";
+         Data   : constant String := "tests/data/";
+      begin
+         Replay (Path, "nrtl_ln_gamma", False, 286, 22);
+         Replay (Path, "nrtl_gibbs_excess", False, 136, 19);
+         Replay (Path, "regular_ln_gamma", False, 152, 14);
+         Replay (Path, "regular_gibbs_excess", False, 74, 13);
+         Replay (Path, "regular_flory_huggins_ln_gamma", False, 152, 14);
+         Replay
+           (Path, "regular_flory_huggins_gibbs_excess", False, 74, 13);
+         Replay
+           (Data & "nrtl_dn" & Suffix & ".tsv",
+            "nrtl_ln_gamma_dn",
+            True,
+            21,
+            8);
+         Replay
+           (Data & "regular_dn" & Suffix & ".tsv",
+            "regular_ln_gamma_dn",
+            True,
+            14,
+            5);
+         Replay
+           (Data & "regular_dn" & Suffix & ".tsv",
+            "regular_flory_huggins_ln_gamma_dn",
+            True,
+            14,
+            5);
+      end Run;
+   end Checks;
+
+   package Small is new Checks (Float);
+   package Wide is new Checks (Long_Float);
+
+   procedure Run is
+   begin
+      Small.Run;
+      Wide.Run;
+   end Run;
+end Model_Tests;
