@@ -247,6 +247,130 @@ package body Vle_Wilson_Tests is
       Assert (abs (Y (0) + Y (1) + Y (2) - 1.0) < 1.0e-15, "ideal vapor");
    end Ideal_Limit;
 
+   --  Given a permutation of the components, when Wilson runs,
+   --  then the activity logarithms have the same permutation.
+   procedure Permutation;
+   procedure Permutation is
+      P        : constant array (0 .. 2) of Natural := [1, 0, 2];
+      A, B     : Real_Array (0 .. 8);
+      Work     : Work_Array (0 .. 2) := [others => 0.0];
+      Out_Data : Real_Array (0 .. 2) := [others => 0.0];
+      Base     : constant Model_Result := Eval ([0.2, 0.3, 0.5]);
+   begin
+      for I in 0 .. 2 loop
+         for J in 0 .. 2 loop
+            A (I * 3 + J) := Table.Value.A (P (I) * 3 + P (J));
+            B (I * 3 + J) := Table.Value.B (P (I) * 3 + P (J));
+         end loop;
+      end loop;
+      declare
+         Tau : constant Interaction_Result :=
+           New_Interaction (3, View (A), View (B), Empty, Empty);
+         F   : constant Status :=
+           W.Wilson_Ln_Gamma
+             (Tau.Value, 330.0, [0.3, 0.2, 0.5], Work, Out_Data);
+      begin
+         Assert (F.Kind = Success, "permutation success");
+         for I in 0 .. 2 loop
+            Assert
+              (abs (Out_Data (I) - Base.Lg (P (I))) < 1.0e-15,
+               "permuted logarithms");
+         end loop;
+      end;
+   end Permutation;
+
+   --  Given f32 inputs, when both instances run with those exact inputs,
+   --  then the f32 result equals the rounded f64 result.
+   procedure Rounding;
+   procedure Rounding is
+      package S32 is new Model_Support (Float);
+      package W32 is new Wilson (Float, S32);
+      A, B     : Real_Array (0 .. 8);
+      A32, B32 : S32.Real_Array (0 .. 8);
+      L32      : S32.Real_Array (0 .. 2) := [others => 0.0];
+      L64      : Real_Array (0 .. 2) := [others => 0.0];
+      Work     : Work_Array (0 .. 2) := [others => 0.0];
+      Work32   : S32.Work_Array (0 .. 2) := [others => 0.0];
+   begin
+      for I in A'Range loop
+         A32 (I) := Float (Table.Value.A (I));
+         B32 (I) := Float (Table.Value.B (I));
+         A (I) := Long_Float (A32 (I));
+         B (I) := Long_Float (B32 (I));
+      end loop;
+      declare
+         E32 : constant S32.Values.Real_Array_View :=
+           new S32.Real_Array'(1 .. 0 => 0.0);
+         T32 : constant S32.Interaction_Result :=
+           S32.New_Interaction
+             (3, new S32.Real_Array'(A32), new S32.Real_Array'(B32), E32, E32);
+         T64 : constant Interaction_Result :=
+           New_Interaction (3, View (A), View (B), Empty, Empty);
+         F32 : constant Status :=
+           W32.Wilson_Ln_Gamma
+             (T32.Value, 330.0, [0.25, 0.25, 0.5], Work32, L32);
+         F64 : constant Status :=
+           W.Wilson_Ln_Gamma (T64.Value, 330.0, [0.25, 0.25, 0.5], Work, L64);
+      begin
+         Assert
+           (F32.Kind = Success and F64.Kind = Success, "rounding success");
+         for I in L32'Range loop
+            Assert (L32 (I) = Float (L64 (I)), "rounded Wilson logarithm");
+         end loop;
+      end;
+   end Rounding;
+
+   --  Given invalid buffers, when called, then the first input is named.
+   procedure Buffer_Checks;
+   procedure Buffer_Checks is
+      Work            : Work_Array (0 .. 2) := [others => 0.0];
+      Out_Data, Spare : Real_Array (0 .. 2) := [others => 0.0];
+      function Gamma (X : Real_Array; Lg : in out Real_Array) return Status
+      is (W.Wilson_Ln_Gamma (Table.Value, 330.0, X, Work, Lg));
+      procedure Expect (F : Status; Name : String);
+      procedure Expect (F : Status; Name : String) is
+      begin
+         Assert
+           (F.Kind = Invalid_Input and then F.Name = Name,
+            "first invalid input: " & Name);
+      end Expect;
+      X               : constant Real_Array := [1.0, 1.0, 1.0];
+   begin
+      Expect
+        (W.Wilson_Ln_Gamma
+           (Table.Value,
+            0.0,
+            [-1.0, 1.0, 1.0],
+            Work (1 .. 0),
+            Out_Data (1 .. 0)),
+         "t");
+      Expect
+        (W.Wilson_Ln_Gamma
+           (Table.Value,
+            300.0,
+            [-1.0, 1.0, 1.0],
+            Work (1 .. 0),
+            Out_Data (1 .. 0)),
+         "x");
+      Expect
+        (W.Wilson_Ln_Gamma
+           (Table.Value, 300.0, X, Work (0 .. 1), Out_Data (1 .. 0)),
+         "work");
+      Expect
+        (W.Wilson_Ln_Gamma (Table.Value, 300.0, X, Work, Out_Data (0 .. 1)),
+         "out");
+      Expect (W.Wilson_Gibbs_Excess (Table.Value, Ops.NaN_64, X).Fault, "t");
+      Expect
+        (V.Bubble_Pressure (X, X, Gamma'Access, Out_Data (1 .. 0)).Fault, "y");
+      Expect
+        (V.Dew_Pressure (X, X, Gamma'Access, Spare (1 .. 0), Out_Data (1 .. 0))
+           .Fault,
+         "work");
+      Expect
+        (V.Dew_Pressure (X, X, Gamma'Access, Spare, Out_Data (1 .. 0)).Fault,
+         "x");
+   end Buffer_Checks;
+
    procedure Run is
    begin
       Input_Order;
@@ -254,5 +378,8 @@ package body Vle_Wilson_Tests is
       Callback_Limits;
       Wilson_Properties;
       Ideal_Limit;
+      Permutation;
+      Rounding;
+      Buffer_Checks;
    end Run;
 end Vle_Wilson_Tests;
