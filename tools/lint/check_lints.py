@@ -387,7 +387,7 @@ def self_test() -> list[str]:
                 (
                     "src/lib.rs",
                     lambda text: text.replace(
-                        '#[cfg(feature = "simd")]\n#[cfg_attr(any', "#[cfg_attr(any"
+                        '#[cfg(feature = "simd")]\n#[cfg_attr(', "#[cfg_attr("
                     ),
                 ),
                 ("src/lint_probe.rs", lambda text: text + '#[expect(unsafe_code, reason = "x")]\n'),
