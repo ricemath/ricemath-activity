@@ -10,3 +10,4 @@ The full Rust workspace tests and doc tests passed, and the generated validation
 The gate continues compiling the no_std Rust test target without reporting any failure; I am waiting for this required check rather than changing unrelated files.
 The no_std tests, documentation build, microcontroller build, generated C header checks and C smoke test passed (229 checks, zero failures). Remaining binding and packaging checks are still running.
 The first full gate stopped at Go staticcheck because its default cache is on a read-only filesystem. I will rerun the unchanged gate with XDG_CACHE_HOME under target/ so tool caches are writable.
+The rerun with a writable cache has passed the release regressions, Rust workspace/no_std/doc checks and C checks again, and reached Go static analysis without the previous read-only cache error.
