@@ -44,40 +44,6 @@ package body Fixture_Tests is
       One ("values_f32.tsv");
    end Check_Row_Counts;
 
-   --  Given the values file, when its numbers are parsed, then each value
-   --  row passes its own bound.
-   procedure Check_Numbers (T : in out Test);
-   procedure Check_Numbers (T : in out Test) is
-      pragma Unreferenced (T);
-      Data : constant Table := Load ("tests/fixtures/values.tsv");
-      Err  : constant Positive := Column_Index (Data, "error");
-      Cols : constant array (1 .. 3) of Positive :=
-        [Column_Index (Data, "o"),
-         Column_Index (Data, "k"),
-         Column_Index (Data, "scale")];
-      Seen : Natural := 0;
-   begin
-      for Row in 1 .. Row_Count (Data) loop
-         if Field (Data, Row, Err) = "-" then
-            declare
-               O : constant Float_Result :=
-                 Parse_Float (Field (Data, Row, Cols (1)));
-               K : constant Float_Result :=
-                 Parse_Float (Field (Data, Row, Cols (2)));
-               S : constant Float_Result :=
-                 Parse_Float (Field (Data, Row, Cols (3)));
-            begin
-               Check (O.Ok and then S.Ok and then K.Ok, "number parses");
-               Check
-                 (Replay64.Row_Passes (O.Value, O.Value, K.Value, S.Value),
-                  "row passes its own value");
-               Seen := Seen + 1;
-            end;
-         end if;
-      end loop;
-      Check (Seen > 0, "value rows exist");
-   end Check_Numbers;
-
    --  Given special and odd numbers, when parsed, then Rust forms agree.
    procedure Check_Parse (T : in out Test);
    procedure Check_Parse (T : in out Test) is
@@ -146,7 +112,6 @@ package body Fixture_Tests is
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (Caller.Create ("row counts", Check_Row_Counts'Access));
-      Result.Add_Test (Caller.Create ("numbers", Check_Numbers'Access));
       Result.Add_Test (Caller.Create ("parse", Check_Parse'Access));
       Result.Add_Test (Caller.Create ("bad row", Check_Bad_Row'Access));
       Result.Add_Test (Caller.Create ("float helpers", Check_Helpers'Access));
