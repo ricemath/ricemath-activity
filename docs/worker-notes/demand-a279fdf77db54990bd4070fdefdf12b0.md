@@ -8,3 +8,4 @@ The offline gate has passed release validation, package checks, fixtures, specs,
 All focused regression tests remain green. The full gate is compiling the Rust test workspace after passing language lint checks; no gate failure has appeared.
 The full Rust workspace tests and doc tests passed, and the generated validation report matches. The gate is now checking no_std mode and the binding builds.
 The gate continues compiling the no_std Rust test target without reporting any failure; I am waiting for this required check rather than changing unrelated files.
+The no_std tests, documentation build, microcontroller build, generated C header checks and C smoke test passed (229 checks, zero failures). Remaining binding and packaging checks are still running.
