@@ -34,7 +34,7 @@ is
       end if;
       for V of Alpha loop
          declare
-            R : constant Wide_Result := Non_Negative ("alpha", V);
+            R : constant Wide_Result := Support.Non_Negative ("alpha", V);
          begin
             if not R.Ok then
                return Failed (R.Fault);
@@ -42,7 +42,7 @@ is
          end;
       end loop;
       declare
-         Tr : constant Wide_Result := Positive ("t", T);
+         Tr : constant Wide_Result := Support.Positive ("t", T);
          Sr : constant Wide_Result :=
            (if Tr.Ok then Composition ("x", X, N) else Tr);
       begin

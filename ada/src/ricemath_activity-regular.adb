@@ -37,7 +37,7 @@ is
       if Fault.Kind = Success then
          for E of V loop
             declare
-               R : constant Wide_Result := Positive ("v", E);
+               R : constant Wide_Result := Support.Positive ("v", E);
             begin
                if not R.Ok then
                   return Failed (R.Fault);
@@ -51,7 +51,7 @@ is
       end if;
       for E of Solub loop
          declare
-            R : constant Wide_Result := Non_Negative ("delta", E);
+            R : constant Wide_Result := Support.Non_Negative ("delta", E);
          begin
             if not R.Ok then
                return Failed (R.Fault);
@@ -59,7 +59,7 @@ is
          end;
       end loop;
       declare
-         Tr : constant Wide_Result := Positive ("t", T);
+         Tr : constant Wide_Result := Support.Positive ("t", T);
          Sr : constant Wide_Result :=
            (if Tr.Ok then Composition ("x", X, V'Length) else Tr);
       begin
