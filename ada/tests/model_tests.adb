@@ -6,6 +6,7 @@ with Fixture_Reader;
 with Replay_Support;
 with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
+with Ricemath_Activity.Uniquac;
 with Ricemath_Activity.Regular;
 
 package body Model_Tests is
@@ -42,6 +43,7 @@ package body Model_Tests is
    package body Checks is
       package Support is new Model_Support (Real);
       package Nrtl_Model is new Nrtl (Real, Support);
+      package U is new Uniquac (Real, Support);
       package Regular_Model is new Regular (Real, Support);
       package R is new Replay_Support (Real);
       use Support;
@@ -135,14 +137,14 @@ package body Model_Tests is
          return Result;
       end Mutate;
 
-      function Run_Nrtl
+      function Run_Mixture
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
          return Out_Row;
-      function Run_Nrtl
+      function Run_Mixture
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
          return Out_Row
       is
-         Dn    : constant Boolean := Fn = "nrtl_ln_gamma_dn";
+         Dn    : constant Boolean := Fn (Fn'Last - 1 .. Fn'Last) = "dn";
          N     : constant Natural := Override (Id, "n", 0);
          Made  : constant Interaction_Result :=
            New_Interaction
@@ -151,9 +153,15 @@ package body Model_Tests is
               View (Table_Of (Id, "b")),
               View (Table_Of (Id, "e")),
               View (Table_Of (Id, "f")));
+         Uniq  : constant Boolean := Fn (Fn'First) = 'u';
+         Vol   : constant Real_Array := Table_Of (Id, "r");
+         Area  : constant Real_Array := Table_Of (Id, "q");
          Alpha : constant Real_Array := Mutate (Table_Of (Id, "alpha"), Mut);
          Wlen  : constant Natural :=
-           Override (Id, "work", (if Mut = "work" then 0 else 2 * N));
+           Override
+             (Id,
+              "work",
+              (if Mut = "work" then 0 else (if Uniq then N else 2 * N)));
          Olen  : constant Natural :=
            Override
              (Id,
@@ -164,18 +172,31 @@ package body Model_Tests is
       begin
          if not Made.Ok then
             return Out_Of (Made.Fault, Data);
+         elsif Fn = "uniquac_gibbs_excess" then
+            return
+              Scalar_Out
+                (U.Uniquac_Gibbs_Excess (Vol, Area, Made.Value, T, X));
          elsif Fn = "nrtl_gibbs_excess" then
             return Scalar_Out (Nrtl_Gibbs_Excess (Made.Value, Alpha, T, X));
          end if;
          declare
             S : constant Status :=
-              (if Dn
+              (if Uniq
+               then
+                 (if Dn
+                  then
+                    U.Uniquac_Ln_Gamma_Dn
+                      (Vol, Area, Made.Value, T, X, Work, Data)
+                  else
+                    U.Uniquac_Ln_Gamma
+                      (Vol, Area, Made.Value, T, X, Work, Data))
+               elsif Dn
                then Nrtl_Ln_Gamma_Dn (Made.Value, Alpha, T, X, Work, Data)
                else Nrtl_Ln_Gamma (Made.Value, Alpha, T, X, Work, Data));
          begin
             return Out_Of (S, Data);
          end;
-      end Run_Nrtl;
+      end Run_Mixture;
 
       function Run_Regular
         (Fn, Id : String; T : Real; X : Real_Array; Mut : String)
@@ -248,8 +269,8 @@ package body Model_Tests is
          end loop;
          declare
             Other : constant Out_Row :=
-              (if Fn (Fn'First) = 'n'
-               then Run_Nrtl (Fn, Id, T, Scaled, "-")
+              (if Fn (Fn'First) in 'n' | 'u'
+               then Run_Mixture (Fn, Id, T, Scaled, "-")
                else Run_Regular (Fn, Id, T, Scaled, "-"));
             Bound : constant Long_Float :=
               256.0 * Long_Float (Real'Model_Epsilon) * Max;
@@ -308,8 +329,8 @@ package body Model_Tests is
                   T      : constant Real :=
                     Ops.From_F64 (Parse_Float (F (3)).Value);
                   Got    : constant Out_Row :=
-                    (if Fn (Fn'First) = 'n'
-                     then Run_Nrtl (Fn, Id, T, Xs, Mut)
+                    (if Fn (Fn'First) in 'n' | 'u'
+                     then Run_Mixture (Fn, Id, T, Xs, Mut)
                      else Run_Regular (Fn, Id, T, Xs, Mut));
                   Want   : constant String := F (6);
                   Prefix : constant String := "InvalidInput:";
@@ -363,6 +384,14 @@ package body Model_Tests is
          Path   : constant String := "tests/fixtures/values" & Suffix & ".tsv";
          Data   : constant String := "tests/data/";
       begin
+         Replay (Path, "uniquac_ln_gamma", False, 269, 23);
+         Replay (Path, "uniquac_gibbs_excess", False, 129, 21);
+         Replay
+           (Data & "uniquac_dn" & Suffix & ".tsv",
+            "uniquac_ln_gamma_dn",
+            True,
+            18,
+            7);
          Replay (Path, "nrtl_ln_gamma", False, 286, 22);
          Replay (Path, "nrtl_gibbs_excess", False, 136, 19);
          Replay (Path, "regular_ln_gamma", False, 152, 14);

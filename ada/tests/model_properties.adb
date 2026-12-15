@@ -3,6 +3,7 @@ with Ada.Unchecked_Conversion;
 with Interfaces;
 with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
+with Ricemath_Activity.Uniquac;
 with Ricemath_Activity.Regular;
 
 package body Model_Properties is
@@ -14,12 +15,13 @@ package body Model_Properties is
    function Bits64 is new
      Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
    use Ricemath_Activity;
-   type Model is (Nrtl_Form, Regular_Form, Flory_Form);
+   type Model is (Nrtl_Form, Regular_Form, Flory_Form, Uniquac_Form);
    generic
       type Real is digits <>;
    package Evaluation is
       package S is new Model_Support (Real);
       package N is new Nrtl (Real, S);
+      package U is new Uniquac (Real, S);
       package R is new Regular (Real, S);
       use S;
       A     : constant Real_Array :=
@@ -28,6 +30,8 @@ package body Model_Properties is
         [0.0, -200.0, 100.0, -50.0, 0.0, -300.0, 150.0, -80.0, 0.0];
       Alpha : constant Real_Array :=
         [0.0, 0.3, 0.2, 0.3, 0.0, 0.25, 0.2, 0.3, 0.0];
+      Ur    : constant Real_Array := [1.2, 1.5, 1.8];
+      Uq    : constant Real_Array := [1.1, 1.3, 1.6];
       V     : constant Real_Array := [8.0E-5, 1.1E-4, 5.0E-5];
       D     : constant Real_Array := [18_000.0, 15_000.0, 22_000.0];
       type Result (Last : Natural) is record
@@ -67,6 +71,12 @@ package body Model_Properties is
          Ideal     : Boolean := False;
          Round_F32 : Boolean := False) return Result
       is
+         function Shape (A : Real_Array; Equal : Real) return Real_Array
+         is (if Ideal
+             then Real_Array'(A'Range => Equal)
+             elsif Round_F32
+             then Rounded (A)
+             else A);
          Work     : Work_Array (0 .. 5) := [others => 0.0];
          Out_Data : Real_Array (0 .. X'Length - 1) := [others => 0.0];
          Empty    : constant Values.Real_Array_View :=
@@ -86,6 +96,15 @@ package body Model_Properties is
          declare
             Fault : constant Status :=
               (case M is
+                 when Uniquac_Form =>
+                   U.Uniquac_Ln_Gamma
+                     (Shape (Ur, 1.4),
+                      Shape (Uq, 1.1),
+                      Tau.Value,
+                      330.0,
+                      X,
+                      Work,
+                      Out_Data),
                  when Nrtl_Form    =>
                    N.Nrtl_Ln_Gamma
                      (Tau.Value,
@@ -110,6 +129,9 @@ package body Model_Properties is
                       Out_Data));
             G     : constant Scalar_Result :=
               (case M is
+                 when Uniquac_Form =>
+                   U.Uniquac_Gibbs_Excess
+                     (Shape (Ur, 1.4), Shape (Uq, 1.1), Tau.Value, 330.0, X),
                  when Nrtl_Form    =>
                    N.Nrtl_Gibbs_Excess
                      (Tau.Value,
@@ -151,6 +173,15 @@ package body Model_Properties is
          Out_Data : Real_Array (0 .. 8) := [others => 0.0];
          Fault    : constant Status :=
            (case M is
+              when Uniquac_Form =>
+                U.Uniquac_Ln_Gamma_Dn
+                  ((if Round_F32 then Rounded (Ur) else Ur),
+                   (if Round_F32 then Rounded (Uq) else Uq),
+                   Tau.Value,
+                   330.0,
+                   X,
+                   Work,
+                   Out_Data),
               when Nrtl_Form    =>
                 N.Nrtl_Ln_Gamma_Dn
                   (Tau.Value,
@@ -334,7 +365,26 @@ package body Model_Properties is
 
       procedure Check_Flory_Inputs is
          Out_Data : Real_Array (0 .. 2) := [others => 0.0];
+         Empty    : constant Values.Real_Array_View :=
+           new Real_Array'(1 .. 0 => 0.0);
+         Tau      : constant Interaction_Result :=
+           New_Interaction (3, Empty, Empty, Empty, Empty);
+         W        : Work_Array (0 .. 2) := [others => 0.0];
+         Matrix   : Real_Array (0 .. 8) := [others => 1.0];
+         F        : constant Status :=
+           U.Uniquac_Ln_Gamma_Dn
+             ([1.0, 1.0, 1.0],
+              [1.0, 1.0, 1.0],
+              Tau.Value,
+              300.0,
+              [0.2, 0.3, 0.5],
+              W,
+              Matrix);
       begin
+         Assert (F.Kind = Success, "ideal derivative inputs");
+         for V of Matrix loop
+            Assert (abs Long_Float (V) < 1.0E-15, "ideal derivative");
+         end loop;
          Expect
            (R.Regular_Flory_Huggins_Ln_Gamma
               (V, D, -5.0, [1.0, 1.0, 1.0], Out_Data),
@@ -348,6 +398,17 @@ package body Model_Properties is
            (R.Regular_Flory_Huggins_Gibbs_Excess ([0.0], [1.0], 300.0, [1.0])
               .Fault,
             "v",
+            "must be finite and greater than 0");
+         Expect
+           (U.Uniquac_Ln_Gamma
+              ([1.0], [0.0], Tau.Value, 0.0, [-1.0], W, Out_Data),
+            "r",
+            "has the wrong length");
+         Expect
+           (U.Uniquac_Gibbs_Excess
+              (Ur, [0.0, 1.0, 1.0], Tau.Value, 0.0, [-1.0])
+              .Fault,
+            "q",
             "must be finite and greater than 0");
       end Check_Flory_Inputs;
    end Evaluation;
@@ -415,7 +476,7 @@ package body Model_Properties is
                Assert (abs Sum < 1.0E-8, "ternary Gibbs-Duhem");
             end;
          end loop;
-         if M /= Nrtl_Form then
+         if M /= Nrtl_Form and then M /= Uniquac_Form then
             for X0 of Samples'[0.2, 0.5, 0.8] loop
                declare
                   U   : constant Wide.Result :=
@@ -452,6 +513,8 @@ package body Model_Properties is
       Equal_V : constant Real_Array := [1.0E-4, 1.0E-4, 1.0E-4];
       Ideal   : constant Wide.Result :=
         Wide.Eval (Nrtl_Form, X, Ideal => True);
+      Uni     : constant Wide.Result :=
+        Wide.Eval (Uniquac_Form, X, Ideal => True);
       Reg     : constant Wide.Result :=
         Wide.Eval (Regular_Form, X, Solub => Equal_D);
       Fh      : constant Wide.Result :=
@@ -465,6 +528,7 @@ package body Model_Properties is
    begin
       for I in X'Range loop
          Vbar := Vbar + X (I) * Wide.V (I);
+         Assert (abs Uni.Lg (I) < 1.0E-15, "ideal UNIQUAC");
          Assert (abs Ideal.Lg (I) < 1.0E-15, "ideal NRTL");
          Assert (abs Reg.Lg (I) < 1.0E-14, "equal delta");
          Assert (abs (A.Lg (I) - B.Lg (I)) < 1.0E-12, "equal volumes");
@@ -480,6 +544,7 @@ package body Model_Properties is
             Extra := Extra + X (I) * Wide.S.Wide.Log (Ratio);
          end;
       end loop;
+      Assert (abs Uni.G < 1.0E-15, "ideal UNIQUAC energy");
       Assert (abs (Fh.G - Extra) < 1.0E-12, "Flory energy");
       Assert
         (abs Ideal.G < 1.0E-15 and then abs Reg.G < 1.0E-14, "ideal energies");
