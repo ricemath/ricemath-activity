@@ -147,14 +147,14 @@ mod simd {
         } else {
             "scalar"
         };
-        batch::force_scalar_kernel(false);
+        force_scalar_kernel(false);
         assert_eq!(batch_kernel(), fast);
         f64_bits_errors_and_lengths();
         f32_bits_errors_and_lengths();
-        batch::force_scalar_kernel(true);
+        force_scalar_kernel(true);
         assert_eq!(batch_kernel(), "scalar");
         f64_bits_errors_and_lengths();
         f32_bits_errors_and_lengths();
-        batch::force_scalar_kernel(false);
+        force_scalar_kernel(false);
     }
 }

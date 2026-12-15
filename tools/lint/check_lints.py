@@ -120,6 +120,13 @@ SIMD_MOD = (
     'scalar kernels are the reference"))]\n'
     "mod simd;"
 )
+
+
+def squeeze(text: str) -> str:
+    """Remove white space and trailing commas, so that rustfmt line breaks are accepted."""
+    return re.sub(r",\)", ")", re.sub(r"\s+", "", text))
+
+
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = {"target", ".git", "node_modules"}
 
@@ -214,12 +221,14 @@ def check_cargo(root: Path) -> list[str]:
                 name = path.relative_to(root).as_posix()
                 faults.append(f"check_lints: {name}: expected only [lints] workspace = true")
     lib = (root / "src/lib.rs").read_text(encoding="utf-8")
-    for line in UNSAFE_LINES:
-        if not re.search(f"^{re.escape(line)}$", lib, re.MULTILINE):
-            faults.append(f"check_lints: src/lib.rs: missing {line}")
+    faults.extend(
+        f"check_lints: src/lib.rs: missing {line}"
+        for line in UNSAFE_LINES
+        if not re.search(f"^{re.escape(line)}$", lib, re.MULTILINE)
+    )
     if re.search(r"^#!\[(forbid|deny)\(unsafe_code\)\]$", lib, re.MULTILINE):
         faults.append("check_lints: src/lib.rs: unconditional unsafe_code lint")
-    if SIMD_MOD not in lib:
+    if squeeze(SIMD_MOD) not in squeeze(lib):
         faults.append("check_lints: src/lib.rs: mod simd; needs its cfg and expect lines")
     holders = [
         path.relative_to(root).as_posix()

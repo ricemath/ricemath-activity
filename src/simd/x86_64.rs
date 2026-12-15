@@ -28,8 +28,12 @@ unsafe fn store(v: __m256d) -> [f64; 4] {
 
 #[target_feature(enable = "avx2")]
 unsafe fn kernel(op: Op, a: &[f64; 4], b: &[f64; 4], x: &[f64; 4]) -> [[f64; 4]; 2] {
-    // SAFETY: the function has the avx2 feature; the references are valid.
-    let (a12, a21, x1) = unsafe { (load(a), load(b), load(x)) };
+    // SAFETY: the function has the avx2 feature; the reference is valid.
+    let a12 = unsafe { load(a) };
+    // SAFETY: as above.
+    let a21 = unsafe { load(b) };
+    // SAFETY: as above.
+    let x1 = unsafe { load(x) };
     let one = _mm256_set1_pd(1.0);
     let two = _mm256_set1_pd(2.0);
     let x2 = _mm256_sub_pd(one, x1);
@@ -71,5 +75,8 @@ unsafe fn kernel(op: Op, a: &[f64; 4], b: &[f64; 4], x: &[f64; 4]) -> [[f64; 4];
         }
     };
     // SAFETY: the function has the avx2 feature.
-    unsafe { [store(r[0]), store(r[1])] }
+    let first = unsafe { store(r[0]) };
+    // SAFETY: as above.
+    let second = unsafe { store(r[1]) };
+    [first, second]
 }
