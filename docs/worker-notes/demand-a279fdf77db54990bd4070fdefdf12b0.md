@@ -22,3 +22,4 @@ Local wheel checks passed (9 tests), all 467 Perl repository tests passed, and t
 - 2026-12-15T01:42:43Z launcher: no commit for 60 s; 991 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
 MATLAB lint and Octave tests passed; Octave replay covered all 5700 rows with zero differences. The gate is now validating the Excel add-in.
 Excel formatting, metadata, all 15 Node tests and the add-in build passed. The gate is checking the Windows XLL cross build and C analysis.
+The third gate passed through the XLL build and analysis, then Wine could not create its runtime directory under read-only /run/user/1000. I will rerun with XDG_RUNTIME_DIR in target/ as well as the existing cache and read-only archive environment adjustments.
