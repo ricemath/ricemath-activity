@@ -85,6 +85,15 @@ It prints:
 error: invalid input t: must be finite and greater than 0
 ```
 
+## SIMD kernels
+
+The batch functions in `ricemath_activity::batch` can use SIMD kernels (AVX2 on x86-64, NEON on ARM64).
+
+- Turn the feature on: `cargo add ricemath-activity --features simd`, or `features = ["simd"]` in Cargo.toml.
+- The feature is off by default. Without it the crate has no `unsafe` code.
+- Results have the same bits as the scalar functions. Errors are the same too.
+- Speed gain depends on the function and the processor. See `docs/benchmarks.md` for measured values. Repeat them with `cargo bench --features simd --bench batch`.
+
 ## Functions
 
 Every function works with `f32` and `f64`. The type `T` in a call is `f32` or `f64`. Each section covers both types.
