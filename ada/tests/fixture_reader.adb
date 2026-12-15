@@ -36,7 +36,8 @@ package body Fixture_Reader is
             elsif Fields (Line) /= Result.Columns then
                return
                  Failure
-                   (Number, "line" & Natural'Image (Number) & ": wrong field count");
+                   (Number,
+                    "line" & Natural'Image (Number) & ": bad field count");
             else
                Result.Rows.Append (To_Unbounded_String (Line));
             end if;
@@ -67,6 +68,7 @@ package body Fixture_Reader is
    function Row_Count (T : Table) return Natural
    is (Natural (T.Rows.Length));
 
+   function Split (Line : String; Column : Positive) return String;
    function Split (Line : String; Column : Positive) return String is
       First : Positive := Line'First;
       Count : Positive := 1;
@@ -97,6 +99,7 @@ package body Fixture_Reader is
    end Column_Index;
 
    --  Ada needs a point in the mantissa: 1e-30 is read as 1.0e-30.
+   function Ada_Form (Text : String) return String;
    function Ada_Form (Text : String) return String is
       E_At : constant Natural := Ada.Strings.Fixed.Index (Text, "e");
       Head : constant String :=
@@ -104,8 +107,8 @@ package body Fixture_Reader is
       Tail : constant String :=
         (if E_At = 0 then "" else Text (E_At .. Text'Last));
    begin
-      return (if (for some C of Head => C = '.') then Head else Head & ".0")
-        & Tail;
+      return
+        (if (for some C of Head => C = '.') then Head else Head & ".0") & Tail;
    end Ada_Form;
 
    function Parse_Float (Field : String) return Float_Result is
@@ -124,7 +127,8 @@ package body Fixture_Reader is
       elsif Core in "inf" | "infinity" then
          return (True, True, Sign * Ops.Infinity_64);
       elsif Core'Length = 0
-        or else not (for all C of Core => C in '0' .. '9' | '.' | 'e' | '+' | '-')
+        or else not (for all C of Core =>
+                       C in '0' .. '9' | '.' | 'e' | '+' | '-')
         or else Core (Core'Last) = 'e'
         or else Core (Core'First) not in '0' .. '9' | '.'
       then

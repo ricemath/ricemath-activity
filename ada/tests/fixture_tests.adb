@@ -61,8 +61,18 @@ package body Fixture_Tests is
       pragma Unreferenced (T);
       Bad : constant Read_Result :=
         Read_Text
-          ("# comment" & ASCII.LF & "a" & ASCII.HT & "b" & ASCII.LF
-           & "1" & ASCII.HT & "2" & ASCII.LF & "3" & ASCII.LF);
+          ("# comment"
+           & ASCII.LF
+           & "a"
+           & ASCII.HT
+           & "b"
+           & ASCII.LF
+           & "1"
+           & ASCII.HT
+           & "2"
+           & ASCII.LF
+           & "3"
+           & ASCII.LF);
    begin
       Assert (not Bad.Ok, "bad row is an error");
       Assert (Bad.Line = 4, "error names line 4");
@@ -81,7 +91,8 @@ package body Fixture_Tests is
         (Replay64.Within (Ops64.Exp (1.0), 2.718_281_828_459_045, 12.0 * E64),
          "exp");
       Assert
-        (Replay64.Within (Ops64.Log (300.0), 5.703_782_474_656_201, 24.0 * E64),
+        (Replay64.Within
+           (Ops64.Log (300.0), 5.703_782_474_656_201, 24.0 * E64),
          "log");
       Assert
         (Replay64.Within (Ops64.Pow (16.0, 0.75), 8.0, 32.0 * E64), "pow");
