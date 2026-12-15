@@ -75,16 +75,19 @@ is
       for I in 0 .. N - 1 loop
          declare
             Acc : Long_Float := 0.0;
-            V   : Scalar_Result;
          begin
             for K in 0 .. N - 1 loop
                Acc := Acc + Weight (Tau, U, X, K, I) / Work (Work'First + K);
             end loop;
-            V := Value ((1.0 - Wide.Log (Work (Work'First + I))) - Acc);
-            if not V.Ok then
-               return V.Fault;
-            end if;
-            Out_Values (Out_Values'First + I) := V.Value;
+            declare
+               V : constant Scalar_Result :=
+                 Value ((1.0 - Wide.Log (Work (Work'First + I))) - Acc);
+            begin
+               if not V.Ok then
+                  return V.Fault;
+               end if;
+               Out_Values (Out_Values'First + I) := V.Value;
+            end;
          end;
       end loop;
       return Good;

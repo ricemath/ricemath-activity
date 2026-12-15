@@ -213,8 +213,10 @@ package body Model_Tests is
 
       --  Bubble and dew rows: the model is Wilson; the value is p, then
       --  the vapor (bubble) or liquid (dew) fractions.
-      function Run_Vle (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row;
-      function Run_Vle (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row
+      function Run_Vle
+        (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row;
+      function Run_Vle
+        (Fn, Id : String; T : Real; Z : Real_Array) return Out_Row
       is
          N     : constant Natural := Override (Id, "n", 0);
          Made  : constant Interaction_Result :=
