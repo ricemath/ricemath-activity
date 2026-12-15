@@ -42,7 +42,7 @@ impl core::error::Error for BatchError {}
 /// Use this to identify the kernel used by the batch functions.
 /// # Examples
 /// ```
-/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2"));
+/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2" | "neon"));
 /// ```
 /// # See also
 /// [`margules_ln_gamma_batch`].
@@ -52,13 +52,13 @@ pub const fn batch_kernel() -> &'static str {
     "scalar"
 }
 
-/// Return the active batch kernel name: `"avx2"` or `"scalar"`.
+/// Return the active batch kernel name: `"avx2"`, `"neon"` or `"scalar"`.
 ///
 /// # Usage
 /// Use this to identify the kernel used by the batch functions.
 /// # Examples
 /// ```
-/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2"));
+/// assert!(matches!(ricemath_activity::batch::batch_kernel(), "scalar" | "avx2" | "neon"));
 /// ```
 /// # See also
 /// [`margules_ln_gamma_batch`].
