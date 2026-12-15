@@ -107,14 +107,10 @@ is
       is (Long_Float (Groups.Nu (Groups.Nu'First + I * G + K)));
       function Q (K : Natural) return Long_Float
       is (Long_Float (Groups.Q (Groups.Q'First + K)));
+      function Main (K : Natural) return Natural
+      is (Groups.Main (Groups.Main'First + K));
       function Interaction (I, J : Natural) return Long_Float
-      is (Wide.Exp
-            (Eval
-               (Psi,
-                Groups.Main (Groups.Main'First + I),
-                Groups.Main (Groups.Main'First + J),
-                T,
-                Ln_T)));
+      is (Wide.Exp (Eval (Psi, Main (I), Main (J), T, Ln_T)));
       procedure Group_Sums (Component : Natural);
       procedure Group_Sums (Component : Natural) is
          Den, Acc : Long_Float := 0.0;
