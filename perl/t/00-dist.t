@@ -55,25 +55,33 @@ sub check_cpan_workflow {
     close $wf or croak "close: $!";
 
     # Given cpan.yml, when read, then it triggers on v*, perl-v* and workflow_dispatch.
-    ok( $yml =~ m{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}xms, 'cpan.yml triggers on v* and perl-v* tags' );
+    ok( $yml =~ m{tags:\s*\[\s*'v\*',\s*'perl-v\*'\s*\]}xms,
+        'cpan.yml triggers on v* and perl-v* tags'
+    );
     ok( $yml =~ m{^\s+workflow_dispatch:}xms, 'cpan.yml has workflow_dispatch' );
 
     # Given cpan.yml, when read, then it builds the C library and tests the unpacked tarball.
-    my $build_re = qr{cargo\s+build\s+--locked\s+--release}xms
-        . qr{\s+-p\s+ricemath-activity-capi}xms;
+    my $build_re
+        = qr{cargo\s+build\s+--locked\s+--release}xms . qr{\s+-p\s+ricemath-activity-capi}xms;
     ok( $yml =~ $build_re, 'cpan.yml builds ricemath-activity-capi' );
-    ok( $yml =~ m{tar\s+-xzf}xms && $yml =~ m{make\s+test}xms, 'cpan.yml tests the unpacked tarball' );
+    ok( $yml =~ m{tar\s+-xzf}xms && $yml =~ m{make\s+test}xms,
+        'cpan.yml tests the unpacked tarball' );
 
     # Given cpan.yml, when read, then it checks MetaCPAN for duplicates.
-    ok( $yml =~ m{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Activity-}xms, 'cpan.yml checks MetaCPAN for duplicates' );
+    ok( $yml =~ m{fastapi\.metacpan\.org/v1/release/Math-RiceMath-Activity-}xms,
+        'cpan.yml checks MetaCPAN for duplicates' );
 
     # Given cpan.yml, when read, then cpan-upload runs in environment cpan, on tag pushes only.
     ok( $yml =~ m{environment:\s*cpan}xms, 'cpan.yml uses environment cpan' );
     my ($publish) = $yml =~ m{^[ ]{2}publish:\n(.*?)(?=^[ ]{2}\S|\z)}xms;
-    ok( defined $publish && $publish =~ m{github\.event_name\s*==\s*'push'}xms, 'publish runs only on push events' );
-    ok( defined $publish && $publish =~ m{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms, 'publish runs only on v tags or perl-v tags' );
-    ok( defined $publish && $publish =~ m{cpan-upload\s}xms, 'cpan-upload runs in the publish job' );
-    ok( defined $publish && $publish =~ m{environment:\s*cpan}xms, 'publish job uses environment cpan' );
+    ok( defined $publish && $publish =~ m{github\.event_name\s*==\s*'push'}xms,
+        'publish runs only on push events' );
+    ok( defined $publish && $publish =~ m{startsWith\(github\.ref,\s*'refs/tags/v'\)}xms,
+        'publish runs only on v tags or perl-v tags' );
+    ok( defined $publish && $publish =~ m{cpan-upload\s}xms,
+        'cpan-upload runs in the publish job' );
+    ok( defined $publish && $publish =~ m{environment:\s*cpan}xms,
+        'publish job uses environment cpan' );
     return;
 }
 
