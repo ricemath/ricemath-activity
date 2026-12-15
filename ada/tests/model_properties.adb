@@ -1,10 +1,18 @@
 with AUnit.Assertions;
+with Ada.Unchecked_Conversion;
+with Interfaces;
 with Ricemath_Activity.Model_Support;
 with Ricemath_Activity.Nrtl;
 with Ricemath_Activity.Regular;
 
 package body Model_Properties is
    use AUnit.Assertions;
+   use type Interfaces.Unsigned_32;
+   use type Interfaces.Unsigned_64;
+   function Bits32 is new
+     Ada.Unchecked_Conversion (Float, Interfaces.Unsigned_32);
+   function Bits64 is new
+     Ada.Unchecked_Conversion (Long_Float, Interfaces.Unsigned_64);
    use Ricemath_Activity;
    type Model is (Nrtl_Form, Regular_Form, Flory_Form);
    generic
@@ -374,7 +382,11 @@ package body Model_Properties is
                   Mean := Mean + X (I) * A.Lg (I);
                end loop;
                Assert (abs (Mean - A.G) <= 1.0E-14, "Gibbs mean");
-               Assert (A.Lg = B.Lg and then A.G = B.G, "amount scale");
+               for I in X'Range loop
+                  Assert
+                    (Bits64 (A.Lg (I)) = Bits64 (B.Lg (I)), "amount scale");
+               end loop;
+               Assert (Bits64 (A.G) = Bits64 (B.G), "energy scale");
             end;
          end loop;
       end loop;
@@ -546,11 +558,15 @@ package body Model_Properties is
               Wide.Dn (M, [0.25, 0.25, 0.5], Round_F32 => True);
          begin
             for I in A.Lg'Range loop
-               Assert (A.Lg (I) = Float (B.Lg (I)), "rounded activity");
+               Assert
+                 (Bits32 (A.Lg (I)) = Bits32 (Float (B.Lg (I))),
+                  "rounded activity");
             end loop;
-            Assert (A.G = Float (B.G), "rounded energy");
+            Assert (Bits32 (A.G) = Bits32 (Float (B.G)), "rounded energy");
             for I in D32'Range loop
-               Assert (D32 (I) = Float (D64 (I)), "rounded derivative");
+               Assert
+                 (Bits32 (D32 (I)) = Bits32 (Float (D64 (I))),
+                  "rounded derivative");
             end loop;
          end;
       end loop;
