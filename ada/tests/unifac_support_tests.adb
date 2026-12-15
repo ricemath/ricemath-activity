@@ -73,15 +73,7 @@ package body Unifac_Support_Tests is
          Assert (Unifac_Work_Len (2, 2) = 8, "scratch length");
          Bad
            (0, 0, Empty, Empty, Main, Nu, "n", "needs at least one component");
-         Bad
-           (2,
-            0,
-            Empty,
-            Empty,
-            Main,
-            Nu,
-            "m",
-            "needs at least one main group");
+         Bad (2, 0, R, Empty, Main, Nu, "m", "needs at least one main group");
          Bad
            (2, 2, Empty, Empty, Main, Nu, "r", "needs at least one subgroup");
          for Name of String'("rq") loop
