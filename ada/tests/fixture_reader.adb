@@ -8,23 +8,14 @@ package body Fixture_Reader is
 
    package Ops is new Ricemath_Activity.Float_Ops (Long_Float);
 
-   function Tab_Count (Line : String) return Natural;
-   function Tab_Count (Line : String) return Natural is
-      Count : Natural := 0;
-   begin
-      for C of Line loop
-         if C = ASCII.HT then
-            Count := Count + 1;
-         end if;
-      end loop;
-      return Count;
-   end Tab_Count;
+   function Image (N : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+
+   function Fields (Line : String) return Positive
+   is (1 + Ada.Strings.Fixed.Count (Line, [1 => ASCII.HT]));
 
    function Failure (Line : Natural; Text : String) return Read_Result
    is (Ok => False, Line => Line, Message => To_Unbounded_String (Text));
-
-   function Image (N : Natural) return String
-   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
    function Read_Text (Text : String) return Read_Result is
       Result : Table;
@@ -33,36 +24,29 @@ package body Fixture_Reader is
    begin
       while Start <= Text'Last loop
          declare
-            Stop : Natural := Start;
+            Stop : constant Natural :=
+              Ada.Strings.Fixed.Index (Text, [1 => ASCII.LF], Start);
+            Last : constant Natural :=
+              (if Stop = 0 then Text'Last else Stop - 1);
+            Line : constant String := Text (Start .. Last);
          begin
-            while Stop <= Text'Last and then Text (Stop) /= ASCII.LF loop
-               Stop := Stop + 1;
-            end loop;
             Number := Number + 1;
-            declare
-               Line : constant String := Text (Start .. Stop - 1);
-            begin
-               if Line'Length > 0 and then Line (Line'First) = '#' then
-                  null;
-               elsif Result.Columns = 0 then
-                  Result.Columns := Tab_Count (Line) + 1;
-                  Result.Header := To_Unbounded_String (Line);
-               elsif Tab_Count (Line) + 1 /= Result.Columns then
-                  return
-                    Failure
-                      (Number,
-                       "line "
-                       & Image (Number)
-                       & ": fixture row has "
-                       & Image (Tab_Count (Line) + 1)
-                       & " fields; want "
-                       & Image (Result.Columns));
-               else
-                  Result.Rows.Append (To_Unbounded_String (Line));
-                  Result.Lines.Append (Number);
-               end if;
-            end;
-            Start := Stop + 1;
+            if Line'Length > 0 and then Line (Line'First) = '#' then
+               null;
+            elsif Result.Columns = 0 then
+               Result.Columns := Fields (Line);
+               Result.Header := To_Unbounded_String (Line);
+            elsif Fields (Line) /= Result.Columns then
+               return
+                 Failure
+                   (Number,
+                    "line " & Image (Number) & ": fixture row has "
+                    & Image (Fields (Line)) & " fields; want "
+                    & Image (Result.Columns));
+            else
+               Result.Rows.Append (To_Unbounded_String (Line));
+            end if;
+            Start := Last + 2;
          end;
       end loop;
       if Result.Columns = 0 then
@@ -89,7 +73,6 @@ package body Fixture_Reader is
    function Row_Count (T : Table) return Natural
    is (Natural (T.Rows.Length));
 
-   function Split (Line : String; Column : Positive) return String;
    function Split (Line : String; Column : Positive) return String is
       First : Positive := Line'First;
       Count : Positive := 1;
@@ -119,94 +102,43 @@ package body Fixture_Reader is
       return 0;
    end Column_Index;
 
-   function Valid_Number (Text : String) return Boolean;
-   function Valid_Number (Text : String) return Boolean is
-      Seen_Digit : Boolean := False;
-      Seen_Dot   : Boolean := False;
-      Seen_E     : Boolean := False;
-      Exp_Digit  : Boolean := False;
-   begin
-      for I in Text'Range loop
-         declare
-            C : constant Character := Text (I);
-         begin
-            if C in '0' .. '9' then
-               if Seen_E then
-                  Exp_Digit := True;
-               else
-                  Seen_Digit := True;
-               end if;
-            elsif C = '.' and then not Seen_Dot and then not Seen_E then
-               Seen_Dot := True;
-            elsif C = 'e' and then Seen_Digit and then not Seen_E then
-               Seen_E := True;
-            elsif C in '-' | '+'
-              and then Seen_E
-              and then not Exp_Digit
-              and then Text (I - 1) = 'e'
-            then
-               null;
-            else
-               return False;
-            end if;
-         end;
-      end loop;
-      return Seen_Digit and then (not Seen_E or else Exp_Digit);
-   end Valid_Number;
-
    --  Ada needs a point in the mantissa: 1e-30 is read as 1.0e-30.
-   function Ada_Form (Text : String) return String;
    function Ada_Form (Text : String) return String is
-      E_At : Natural := 0;
+      E_At : constant Natural := Ada.Strings.Fixed.Index (Text, "e");
+      Head : constant String :=
+        (if E_At = 0 then Text else Text (Text'First .. E_At - 1));
+      Tail : constant String :=
+        (if E_At = 0 then "" else Text (E_At .. Text'Last));
    begin
-      for I in Text'Range loop
-         if Text (I) = 'e' then
-            E_At := I;
-         end if;
-      end loop;
-      declare
-         Mantissa : constant String :=
-           (if E_At = 0 then Text else Text (Text'First .. E_At - 1));
-         Tail     : constant String :=
-           (if E_At = 0 then "" else Text (E_At .. Text'Last));
-         Pointed  : constant Boolean := (for some C of Mantissa => C = '.');
-      begin
-         return (if Pointed then Mantissa else Mantissa & ".0") & Tail;
-      end;
+      return (if (for some C of Head => C = '.') then Head else Head & ".0")
+        & Tail;
    end Ada_Form;
 
    function Parse_Float (Field : String) return Float_Result is
-      Lower    : constant String := Ada.Characters.Handling.To_Lower (Field);
-      Negative : constant Boolean :=
-        Lower'Length > 0 and then Lower (Lower'First) = '-';
-      Signed   : constant Boolean :=
-        Lower'Length > 0 and then Lower (Lower'First) in '-' | '+';
+      Lower  : constant String := Ada.Characters.Handling.To_Lower (Field);
+      Neg    : constant Boolean := Lower'Length > 0 and then Lower (1) = '-';
+      Signed : constant Boolean :=
+        Lower'Length > 0 and then Lower (1) in '-' | '+';
+      Core   : constant String :=
+        (if Signed then Lower (2 .. Lower'Last) else Lower);
+      Sign   : constant Long_Float := (if Neg then -1.0 else 1.0);
    begin
       if Field = "-" then
          return (Ok => True, Present => False, Value => 0.0);
-      elsif Lower'Length = 0 then
-         return (Ok => False);
+      elsif Core = "nan" then
+         return (True, True, Ops.NaN_64);
+      elsif Core in "inf" | "infinity" then
+         return (True, True, Sign * Ops.Infinity_64);
+      elsif Core'Length = 0
+        or else not (for all C of Core => C in '0' .. '9' | '.' | 'e' | '+' | '-')
+        or else Core (Core'Last) = 'e'
+        or else Core (Core'First) not in '0' .. '9' | '.'
+      then
+         return (Ok => False, Present => False, Value => 0.0);
       end if;
-      declare
-         Core : constant String :=
-           (if Signed then Lower (Lower'First + 1 .. Lower'Last) else Lower);
-      begin
-         if Core = "nan" then
-            return (True, True, Ops.NaN_64);
-         elsif Core in "inf" | "infinity" then
-            return
-              (True,
-               True,
-               (if Negative then -Ops.Infinity_64 else Ops.Infinity_64));
-         elsif not Valid_Number (Core) then
-            return (Ok => False);
-         end if;
-         declare
-            Magnitude : constant Long_Float :=
-              Long_Float'Value (Ada_Form (Core));
-         begin
-            return (True, True, (if Negative then -Magnitude else Magnitude));
-         end;
-      end;
+      return (True, True, Sign * Long_Float'Value (Ada_Form (Core)));
+   exception
+      when Constraint_Error =>
+         return (Ok => False, Present => False, Value => 0.0);
    end Parse_Float;
 end Fixture_Reader;
