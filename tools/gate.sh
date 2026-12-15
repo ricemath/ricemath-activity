@@ -225,6 +225,14 @@ step "cargo test --features simd (AVX2 kernels)"
 cargo test --offline --locked $J --features simd
 cargo clippy --offline --locked $J --features simd --all-targets -- -D warnings
 
+step "ARM64 (NEON) kernels: clippy and batch tests under qemu-aarch64"
+A64=aarch64-unknown-linux-gnu
+if command -v qemu-aarch64 >/dev/null && command -v aarch64-linux-gnu-gcc >/dev/null && [ -d "$(rustc --print target-libdir --target $A64 2>/dev/null)" ]; then
+  cargo clippy --offline --locked $J --features simd --target $A64 --all-targets -- -D warnings
+  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J --features simd --target $A64 --test batch
+else echo "SKIPPED: no qemu-aarch64 or aarch64 cross compiler"
+fi
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
