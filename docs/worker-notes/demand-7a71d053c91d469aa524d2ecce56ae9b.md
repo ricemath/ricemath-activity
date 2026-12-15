@@ -21,3 +21,4 @@ The final rerun is progressing with writable cache and runtime directories. A sh
 The final gate rerun passed Ada proof and all AUnit tests with the current files and has reached the binding checks.
 Python checks passed again; the gate is now checking Perl and the final desktop bindings with the writable runtime directory.
 - 2026-12-15T08:56:49Z launcher: no commit for 60 s; 1181 s elapsed. Files changed so far: ada/src/ricemath_activity-unifac_support.adb, ada/src/ricemath_activity-unifac_support.ads, ada/tests/activity_test_runner.adb, ada/tests/unifac_support_tests.adb, ada/tests/unifac_support_tests.ads, docs/worker-notes/demand-7a71d053c91d469aa524d2ecce56ae9b.md.
+Python and Perl passed in the final rerun; MATLAB and XLL checks remain before the final gate result.
