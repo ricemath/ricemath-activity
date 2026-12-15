@@ -7,3 +7,4 @@ Plan: fix cpan.yml action pinning (full SHA + tag comment), run tools/gate.sh, c
 - fixed perlcritic in 00-dist.t (sub + qr split); running gate
 - 2026-12-15T05:06:36Z launcher: no commit for 62 s; 439 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
 - 2026-12-15T05:07:40Z launcher: no commit for 60 s; 503 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
+- 2026-12-15T05:08:40Z launcher: no commit for 60 s; 564 s elapsed. Files changed so far: docs/worker-notes/demand-cbea3a3bf02f476a96cffc7b681fe21c.md, perl/t/00-dist.t.
