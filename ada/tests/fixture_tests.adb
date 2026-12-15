@@ -10,7 +10,6 @@ package body Fixture_Tests is
 
    package Ops32 is new Ricemath_Activity.Float_Ops (Float);
    package Ops64 is new Ricemath_Activity.Float_Ops (Long_Float);
-   package Replay32 is new Replay_Support (Float);
    package Replay64 is new Replay_Support (Long_Float);
 
    type Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
