@@ -113,7 +113,7 @@ Temperature C<t> is in kelvin and must be finite and above zero. Composition arr
 
 Interaction hashes C<lambda>, C<tau> and C<psi> have a component count C<n> and optional arrays C<a>, C<b>, C<e>, C<f>. Each array is empty or has C<n*n> finite entries in row order. Diagonal entries are zero. Missing arrays mean zero terms. The temperature form is C<E = ((a + b/t) + e ln(t)) + f t>. Wilson uses C<E = ln Lambda>. NRTL uses C<E = tau>. UNIQUAC uses C<E = ln tau>. UNIFAC uses C<E = ln psi> over main groups.
 
-A C<groups> hash has C<n> components and C<m> main groups. Arrays C<r> and C<q> contain positive finite subgroup size and surface values. Their common length is C<g>. C<main> has C<g> zero-based integer main-group indices below C<m>. C<nu> has C<n*g> finite, nonnegative whole counts in row order. Each component must have a group. C<psi-E<gt>{n}> equals C<m>.
+A C<groups> hash has C<n> components and C<m> main groups. Both counts and the subgroup count C<g> must be positive. Arrays C<r> and C<q> contain positive finite subgroup size and surface values. Their common length is C<g>. C<main> has C<g> zero-based integer main-group indices below C<m>. C<nu> has C<n*g> finite, nonnegative whole counts in row order. Each component must have a group. C<psi-E<gt>{n}> equals C<m>.
 
 For pressure functions, C<ln_gamma> is a code reference. It receives composition and output array references. Fill the output with natural logarithms of activity coefficients. Negative infinity is allowed. Positive infinity and NaN are invalid. The callback runs synchronously. It may call model bindings. Do not retain native pointers. An exception from the callback is caught before C returns. It is then rethrown unchanged. Changing the callback output length throws a Perl exception.
 
@@ -133,7 +133,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 wilson_ln_gamma_f32
 
-Single precision form of L</wilson_ln_gamma>. Call: C<< wilson_ln_gamma_f32($lambda, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</wilson_ln_gamma>.
+Single precision form of L</wilson_ln_gamma>. Call: C<< wilson_ln_gamma_f32($lambda, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_ln_gamma>.
 
     use Math::RiceMath::Activity qw(wilson_ln_gamma_f32); my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; wilson_ln_gamma_f32( $lambda, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -151,7 +151,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 wilson_gibbs_excess_f32
 
-Single precision form of L</wilson_gibbs_excess>. Call: C<< wilson_gibbs_excess_f32($lambda, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</wilson_gibbs_excess>.
+Single precision form of L</wilson_gibbs_excess>. Call: C<< wilson_gibbs_excess_f32($lambda, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</wilson_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(wilson_gibbs_excess_f32); my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", wilson_gibbs_excess_f32( $lambda, 330, $x );
 
@@ -169,7 +169,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 nrtl_ln_gamma_f32
 
-Single precision form of L</nrtl_ln_gamma>. Call: C<< nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma>.
+Single precision form of L</nrtl_ln_gamma>. Call: C<< nrtl_ln_gamma_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma>.
 
     use Math::RiceMath::Activity qw(nrtl_ln_gamma_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; nrtl_ln_gamma_f32( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -187,7 +187,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 nrtl_ln_gamma_dn_f32
 
-Single precision form of L</nrtl_ln_gamma_dn>. Call: C<< nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma_dn>.
+Single precision form of L</nrtl_ln_gamma_dn>. Call: C<< nrtl_ln_gamma_dn_f32($tau, $alpha, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_ln_gamma_dn>.
 
     use Math::RiceMath::Activity qw(nrtl_ln_gamma_dn_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; nrtl_ln_gamma_dn_f32( $tau, $alpha, 330, $x, [ (0) x 4 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -205,7 +205,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 nrtl_gibbs_excess_f32
 
-Single precision form of L</nrtl_gibbs_excess>. Call: C<< nrtl_gibbs_excess_f32($tau, $alpha, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</nrtl_gibbs_excess>.
+Single precision form of L</nrtl_gibbs_excess>. Call: C<< nrtl_gibbs_excess_f32($tau, $alpha, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</nrtl_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(nrtl_gibbs_excess_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $alpha = [ 0, 0.3, 0.3, 0 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", nrtl_gibbs_excess_f32( $tau, $alpha, 330, $x );
 
@@ -223,7 +223,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 uniquac_ln_gamma_f32
 
-Single precision form of L</uniquac_ln_gamma>. Call: C<< uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma>.
+Single precision form of L</uniquac_ln_gamma>. Call: C<< uniquac_ln_gamma_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma>.
 
     use Math::RiceMath::Activity qw(uniquac_ln_gamma_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; uniquac_ln_gamma_f32( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -241,7 +241,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 uniquac_ln_gamma_dn_f32
 
-Single precision form of L</uniquac_ln_gamma_dn>. Call: C<< uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma_dn>.
+Single precision form of L</uniquac_ln_gamma_dn>. Call: C<< uniquac_ln_gamma_dn_f32($r, $q, $tau, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_ln_gamma_dn>.
 
     use Math::RiceMath::Activity qw(uniquac_ln_gamma_dn_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; uniquac_ln_gamma_dn_f32( $r, $q, $tau, 330, $x, [ (0) x 2 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -259,7 +259,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 uniquac_gibbs_excess_f32
 
-Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</uniquac_gibbs_excess>.
+Single precision form of L</uniquac_gibbs_excess>. Call: C<< uniquac_gibbs_excess_f32($r, $q, $tau, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</uniquac_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(uniquac_gibbs_excess_f32); my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] }; my $r = [ 1.2, 0.9 ]; my $q = [ 1.1, 0.8 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", uniquac_gibbs_excess_f32( $r, $q, $tau, 330, $x );
 
@@ -295,7 +295,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 unifac_ln_gamma_f32
 
-Single precision form of L</unifac_ln_gamma>. Call: C<< unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</unifac_ln_gamma>.
+Single precision form of L</unifac_ln_gamma>. Call: C<< unifac_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_ln_gamma>.
 
     use Math::RiceMath::Activity qw(unifac_ln_gamma_f32); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_ln_gamma_f32( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -313,7 +313,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 unifac_gibbs_excess_f32
 
-Single precision form of L</unifac_gibbs_excess>. Call: C<< unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</unifac_gibbs_excess>.
+Single precision form of L</unifac_gibbs_excess>. Call: C<< unifac_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(unifac_gibbs_excess_f32); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_gibbs_excess_f32( $groups, $psi, 330, $x, [ (0) x 11 ] );
 
@@ -331,7 +331,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 unifac_dortmund_ln_gamma_f32
 
-Single precision form of L</unifac_dortmund_ln_gamma>. Call: C<< unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</unifac_dortmund_ln_gamma>.
+Single precision form of L</unifac_dortmund_ln_gamma>. Call: C<< unifac_dortmund_ln_gamma_f32($groups, $psi, $t, $x, $work, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_ln_gamma>.
 
     use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma_f32); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; unifac_dortmund_ln_gamma_f32( $groups, $psi, 330, $x, [ (0) x 11 ], $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -349,7 +349,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 unifac_dortmund_gibbs_excess_f32
 
-Single precision form of L</unifac_dortmund_gibbs_excess>. Call: C<< unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</unifac_dortmund_gibbs_excess>.
+Single precision form of L</unifac_dortmund_gibbs_excess>. Call: C<< unifac_dortmund_gibbs_excess_f32($groups, $psi, $t, $x, $work) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</unifac_dortmund_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(unifac_dortmund_gibbs_excess_f32); my $groups = { n    => 2, m    => 2, r    => [ 1.0, 0.8, 0.6 ], q    => [ 1.1, 0.9, 0.7 ], main => [ 0, 0, 1 ], nu   => [ 1, 1, 0, 0, 1, 2 ], }; my $psi = { n => 2, a => [ 0, -0.2, 0.3, 0 ] }; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", unifac_dortmund_gibbs_excess_f32( $groups, $psi, 330, $x, [ (0) x 11 ] );
 
@@ -367,7 +367,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 regular_ln_gamma_f32
 
-Single precision form of L</regular_ln_gamma>. Call: C<< regular_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_ln_gamma>.
+Single precision form of L</regular_ln_gamma>. Call: C<< regular_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma>.
 
     use Math::RiceMath::Activity qw(regular_ln_gamma_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_ln_gamma_f32( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -385,7 +385,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 regular_ln_gamma_dn_f32
 
-Single precision form of L</regular_ln_gamma_dn>. Call: C<< regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_ln_gamma_dn>.
+Single precision form of L</regular_ln_gamma_dn>. Call: C<< regular_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_ln_gamma_dn>.
 
     use Math::RiceMath::Activity qw(regular_ln_gamma_dn_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_ln_gamma_dn_f32( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -403,7 +403,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 regular_gibbs_excess_f32
 
-Single precision form of L</regular_gibbs_excess>. Call: C<< regular_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_gibbs_excess>.
+Single precision form of L</regular_gibbs_excess>. Call: C<< regular_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(regular_gibbs_excess_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_gibbs_excess_f32( $v, $delta, 300, $x );
 
@@ -421,7 +421,7 @@ Result: It returns the C<< out >> array reference. Writes one number for each co
 
 =head2 regular_flory_huggins_ln_gamma_f32
 
-Single precision form of L</regular_flory_huggins_ln_gamma>. Call: C<< regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma>.
+Single precision form of L</regular_flory_huggins_ln_gamma>. Call: C<< regular_flory_huggins_ln_gamma_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma>.
 
     use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 2 ]; regular_flory_huggins_ln_gamma_f32( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -439,7 +439,7 @@ Result: It returns the C<< out >> array reference. C<< n * n >> numbers in C<< o
 
 =head2 regular_flory_huggins_ln_gamma_dn_f32
 
-Single precision form of L</regular_flory_huggins_ln_gamma_dn>. Call: C<< regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma_dn>.
+Single precision form of L</regular_flory_huggins_ln_gamma_dn>. Call: C<< regular_flory_huggins_ln_gamma_dn_f32($v, $delta, $t, $x, $out) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_ln_gamma_dn>.
 
     use Math::RiceMath::Activity qw(regular_flory_huggins_ln_gamma_dn_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; my $out = [ (0) x 4 ]; regular_flory_huggins_ln_gamma_dn_f32( $v, $delta, 300, $x, $out ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$out} ), "\n";
 
@@ -457,7 +457,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 regular_flory_huggins_gibbs_excess_f32
 
-Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</regular_flory_huggins_gibbs_excess>.
+Single precision form of L</regular_flory_huggins_gibbs_excess>. Call: C<< regular_flory_huggins_gibbs_excess_f32($v, $delta, $t, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</regular_flory_huggins_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(regular_flory_huggins_gibbs_excess_f32); my $v = [ 5.8e-5, 1.8e-5 ]; my $delta = [ 1.5e4, 2.3e4 ]; my $x = [ 0.3, 0.7 ]; printf "%.6f\n", regular_flory_huggins_gibbs_excess_f32( $v, $delta, 300, $x );
 
@@ -475,7 +475,7 @@ Result: It returns an array reference with two numbers. An array of two numbers:
 
 =head2 margules_ln_gamma_f32
 
-Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</margules_ln_gamma>.
+Single precision form of L</margules_ln_gamma>. Call: C<< margules_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma>.
 
     use Math::RiceMath::Activity qw(margules_ln_gamma_f32); my $r = margules_ln_gamma_f32( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
@@ -493,7 +493,7 @@ Result: It returns an array reference with two numbers. Two numbers: the change 
 
 =head2 margules_ln_gamma_dx_f32
 
-Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</margules_ln_gamma_dx>.
+Single precision form of L</margules_ln_gamma_dx>. Call: C<< margules_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_ln_gamma_dx>.
 
     use Math::RiceMath::Activity qw(margules_ln_gamma_dx_f32); my $r = margules_ln_gamma_dx_f32( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
@@ -511,7 +511,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 margules_gibbs_excess_f32
 
-Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</margules_gibbs_excess>.
+Single precision form of L</margules_gibbs_excess>. Call: C<< margules_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(margules_gibbs_excess_f32); printf "%.6f\n", margules_gibbs_excess_f32( 1.0, 1.5, 0.4 );
 
@@ -529,7 +529,7 @@ Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 *
 
 =head2 margules_stability_f32
 
-Single precision form of L</margules_stability>. Call: C<< margules_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</margules_stability>.
+Single precision form of L</margules_stability>. Call: C<< margules_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</margules_stability>.
 
     use Math::RiceMath::Activity qw(margules_stability_f32); printf "%.6f\n", margules_stability_f32( 1.0, 1.5, 0.4 );
 
@@ -547,7 +547,7 @@ Result: It returns an array reference with two numbers. An array of two numbers:
 
 =head2 van_laar_ln_gamma_f32
 
-Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma>.
+Single precision form of L</van_laar_ln_gamma>. Call: C<< van_laar_ln_gamma_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma>.
 
     use Math::RiceMath::Activity qw(van_laar_ln_gamma_f32); my $r = van_laar_ln_gamma_f32( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
@@ -565,7 +565,7 @@ Result: It returns an array reference with two numbers. Two numbers: the change 
 
 =head2 van_laar_ln_gamma_dx_f32
 
-Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma_dx>.
+Single precision form of L</van_laar_ln_gamma_dx>. Call: C<< van_laar_ln_gamma_dx_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_ln_gamma_dx>.
 
     use Math::RiceMath::Activity qw(van_laar_ln_gamma_dx_f32); my $r = van_laar_ln_gamma_dx_f32( 1.0, 1.5, 0.4 ); print join( q{ }, map { sprintf q{%.6f}, $_ } @{$r} ), "\n";
 
@@ -583,7 +583,7 @@ Result: It returns a number. One number with no unit: the excess Gibbs energy of
 
 =head2 van_laar_gibbs_excess_f32
 
-Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</van_laar_gibbs_excess>.
+Single precision form of L</van_laar_gibbs_excess>. Call: C<< van_laar_gibbs_excess_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_gibbs_excess>.
 
     use Math::RiceMath::Activity qw(van_laar_gibbs_excess_f32); printf "%.6f\n", van_laar_gibbs_excess_f32( 1.0, 1.5, 0.4 );
 
@@ -601,7 +601,7 @@ Result: It returns a number. One number C<< D >>, with no unit. C<< D = 1 + x1 *
 
 =head2 van_laar_stability_f32
 
-Single precision form of L</van_laar_stability>. Call: C<< van_laar_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</van_laar_stability>.
+Single precision form of L</van_laar_stability>. Call: C<< van_laar_stability_f32($a12, $a21, $x1) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</van_laar_stability>.
 
     use Math::RiceMath::Activity qw(van_laar_stability_f32); printf "%.6f\n", van_laar_stability_f32( 1.0, 1.5, 0.4 );
 
@@ -619,7 +619,7 @@ Result: It returns a number. The bubble pressure, in the unit of C<< psat >>. It
 
 =head2 bubble_pressure_f32
 
-Single precision form of L</bubble_pressure>. Call: C<< bubble_pressure_f32($psat, $x, $ln_gamma, $y) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</bubble_pressure>.
+Single precision form of L</bubble_pressure>. Call: C<< bubble_pressure_f32($psat, $x, $ln_gamma, $y) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</bubble_pressure>.
 
     use Math::RiceMath::Activity qw(bubble_pressure_f32 margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $y    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = bubble_pressure_f32( $psat, [ 0.3, 0.7 ], $ln_gamma, $y ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$y} ), "\n";
 
@@ -631,13 +631,13 @@ Call: C<< dew_pressure($psat, $y, $ln_gamma, $work, $x) >>.
 
 Inputs: C<< psat >> (array ref; one pressure unit (for example Pa)): The saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit. C<< ln_gamma >> (code ref; as the model): A function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call C<< wilson_ln_gamma >> at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not. C<< y >> (array ref; one amount unit): The amount of each component in the vapour. The same length as C<< psat >>. Each must be finite and at least 0. The sum must be above 0. C<< work >> (array ref; count of double entries): Spare memory of the number type. It must be at least as long as C<< psat >>. C<< x >> (array ref; one amount unit (for example mol)): The place for the liquid fractions. It must have exactly one entry for each component.
 
-Result: It returns a number. The dew pressure, in the unit of C<< psat >>. It also writes the liquid fractions into C<< x >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< y >> has the wrong length or a bad number, or C<< work >> is too short, or C<< x >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error. Or the pressure or a fraction is not finite (C<< NoValue >>). Or the search does not settle within C<< the limit of 200 steps >> (200) steps (C<< NotConverged >>).
+Result: It returns a number. The dew pressure, in the unit of C<< psat >>. It also writes the liquid fractions into C<< x >>. Errors: C<< psat >> is empty or has an entry that is not above 0, or C<< y >> has the wrong length or a bad number, or C<< work >> is too short, or C<< x >> has the wrong length (C<< InvalidInput >>, checked in this order). Or your function C<< ln_gamma >> returns an error. Or the pressure or a fraction is not finite (C<< NoValue >>). Or the search does not settle within 200 steps (C<< NotConverged >>).
 
     use Math::RiceMath::Activity qw(dew_pressure margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $x    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = dew_pressure( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
 
 =head2 dew_pressure_f32
 
-Single precision form of L</dew_pressure>. Call: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x) >>. Inputs and outputs use native float. Calculations use double precision. Model scratch stays double. Dew scratch uses native float. Input domains, return structure and errors are as documented for L</dew_pressure>.
+Single precision form of L</dew_pressure>. Call: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x) >>. Inputs and outputs use native float. Calculations use double precision. Scratch uses the same rules as the double form. Input domains, return structure and errors are as documented for L</dew_pressure>.
 
     use Math::RiceMath::Activity qw(dew_pressure_f32 margules_ln_gamma); my $psat = [ 8.0e4, 3.0e4 ]; my $x    = [ 0, 0 ]; my $ln_gamma = sub { my ( $x, $out ) = @_; @{$out} = @{ margules_ln_gamma( 1.0, 1.5, $x->[0] ) }; return; }; my $p = dew_pressure_f32( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x ); printf "%.2f ", $p; print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
 
