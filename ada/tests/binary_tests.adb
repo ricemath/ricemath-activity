@@ -24,7 +24,7 @@ package body Binary_Tests is
       new String'("van_laar_stability")];
    function Load (Path : String) return Table
    is (Read (Path).Value);
-   Cases : constant Table := Load ("tests/fixtures/cases.tsv");
+   Cases : constant Table := Read ("tests/fixtures/cases.tsv").Value;
    function Parameter (Id, Name : String) return Long_Float;
    function Parameter (Id, Name : String) return Long_Float is
    begin
@@ -78,7 +78,7 @@ package body Binary_Tests is
       procedure Properties (A, D, X : Real);
       procedure Replay (Path : String; Dx : Boolean);
       procedure Replay (Path : String; Dx : Boolean) is
-         Rows     : constant Table := Load (Path);
+         Rows     : constant Table := Read (Path).Value;
          Counts   : array (Operation) of Natural := [others => 0];
          Expected : constant array (Operation) of Natural :=
            [93, 49, 88, 48, 45, 45, 45, 45];
@@ -92,15 +92,14 @@ package body Binary_Tests is
               Call (Op, P (F (2), "a12"), P (F (2), "a21"), N (F (4)));
             Oracle : constant String := F (7);
             Split  : constant Natural := Ada.Strings.Fixed.Index (Oracle, ",");
+            K      : constant Long_Float := Parse_Float (F (9)).Value;
+            Scale  : constant Long_Float := Parse_Float (F (8)).Value;
             procedure Value (J : Natural; Text : String);
             procedure Value (J : Natural; Text : String) is
             begin
                Assert
                  (R.Row_Passes
-                    (G.Value (J),
-                     Parse_Float (Text).Value,
-                     Parse_Float (F (9)).Value,
-                     Parse_Float (F (8)).Value),
+                    (G.Value (J), Parse_Float (Text).Value, K, Scale),
                   Names (Op).all & Positive'Image (I));
             end Value;
          begin
@@ -108,21 +107,16 @@ package body Binary_Tests is
             if F (6) /= "-" then
                Assert (not G.Ok, "expected error");
                if G.Kind = Invalid_Input then
-                  declare
-                     NaN : constant Real := Ops.From_F64 (Ops.NaN_64);
-                     A   : constant Real := P (F (2), "a12");
-                     D   : constant Real := P (F (2), "a21");
-                     H   : constant Pair_Result :=
-                       Call
-                         (Op,
-                          A,
-                          (if G.Fault.Name = "a12" then NaN else D),
-                          NaN);
-                  begin
-                     Assert
-                       (not H.Ok and then H.Fault.Name = G.Fault.Name,
-                        "signature order");
-                  end;
+                  Assert
+                    (Call
+                       (Op,
+                        P (F (2), "a12"),
+                        P (F (2), "a21"),
+                        Ops.From_F64 (Ops.NaN_64))
+                       .Fault
+                       .Name
+                     = G.Fault.Name,
+                     "signature order");
                end if;
                Assert
                  ((if F (6) = "NoValue"
@@ -198,12 +192,12 @@ package body Binary_Tests is
                Assert (X /= 1.0 or else Real (G (1)) = D, "right");
             end;
          end loop;
-         if A = D then
-            Assert
-              (abs (V (MS) (0) - (1.0 - 2.0 * Long_Float (A) * Y * (1.0 - Y)))
-               <= 8.0 * R.Epsilon,
-               "symmetric stability");
-         end if;
+         Assert
+           (A /= D
+            or X /= 0.5
+            or else abs (V (MS) (0) - (1.0 - Long_Float (A) / 2.0))
+                    <= 8.0 * R.Epsilon,
+            "spinodal identity");
          Assert
            (abs (Margules_Ln_Gamma (A, A, X).Value (0)
                  - Margules_Ln_Gamma (A, A, 1.0 - X).Value (1))

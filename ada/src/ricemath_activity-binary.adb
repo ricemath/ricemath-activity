@@ -19,7 +19,6 @@ is
    function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair is
       Y                         : constant Long_Float := 1.0 - X;
       D, U, W, DD, DU, DW, P, Q : Long_Float;
-      V                         : Wide_Pair;
    begin
       if Van then
          if A = 0.0 and B = 0.0 then
@@ -32,22 +31,21 @@ is
             DD := A - B;
             DU := (-B - U * DD) / D;
             DW := (A - W * DD) / D;
-            V := [(2.0 * A) * (U * DU), (2.0 * B) * (W * DW)];
+            return [(2.0 * A) * (U * DU), (2.0 * B) * (W * DW)];
          else
-            V := [A * (U * U), B * (W * W)];
+            return [A * (U * U), B * (W * W)];
          end if;
       elsif Dx then
          P := 2.0 * (B - A);
          Q := 2.0 * (A - B);
-         V :=
+         return
            [(-2.0 * Y) * (A + P * X) + (Y * Y) * P,
             (2.0 * X) * (B + Q * Y) - (X * X) * Q];
       else
-         V :=
+         return
            [(Y * Y) * (A + (2.0 * (B - A)) * X),
             (X * X) * (B + (2.0 * (A - B)) * Y)];
       end if;
-      return V;
    end Gamma;
 
    function Run
