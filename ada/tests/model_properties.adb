@@ -354,7 +354,8 @@ package body Model_Properties is
       end loop;
    end Derivatives;
 
-   --  Given f32 inputs, when evaluated in f64, then rounding gives f32 results.
+   --  Given f32 inputs, when evaluated in f64,
+   --  then rounding gives f32 results.
    procedure Rounding;
    procedure Rounding is
    begin
