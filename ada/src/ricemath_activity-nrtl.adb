@@ -289,9 +289,9 @@ is
             Weight : constant Long_Float := (Xn * Eg (1)) / Den;
             D      : constant Pair :=
               Derivative (Tau, Alpha, K, J, Ctx.T, Ln_T, Work);
-            Delta  : constant Long_Float := (if J = K then 1.0 else 0.0);
+            Kron  : constant Long_Float := (if J = K then 1.0 else 0.0);
             Dw     : constant Long_Float :=
-              ((Delta - Xn) * Eg (1) - Weight * D (0)) / Den;
+              ((Kron - Xn) * Eg (1) - Weight * D (0)) / Den;
          begin
             Acc :=
               Acc

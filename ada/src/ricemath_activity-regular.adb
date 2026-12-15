@@ -28,9 +28,9 @@ is
 
    --  Checks v, delta, t, x in the order of the Rust function.
    function Read_Inputs
-     (V, Delta : Real_Array; T : Real; X : Real_Array) return Inputs;
+     (V, Solub : Real_Array; T : Real; X : Real_Array) return Inputs;
    function Read_Inputs
-     (V, Delta : Real_Array; T : Real; X : Real_Array) return Inputs
+     (V, Solub : Real_Array; T : Real; X : Real_Array) return Inputs
    is
       Fault : Status := Length ("v", V'Length, 1, False);
    begin
@@ -44,12 +44,12 @@ is
                end if;
             end;
          end loop;
-         Fault := Length ("delta", Delta'Length, V'Length, True);
+         Fault := Length ("delta", Solub'Length, V'Length, True);
       end if;
       if Fault.Kind /= Success then
          return Failed (Fault);
       end if;
-      for E of Delta loop
+      for E of Solub loop
          declare
             R : constant Wide_Result := Non_Negative ("delta", E);
          begin
@@ -74,9 +74,9 @@ is
 
    --  vbar, dbar and rt; every sum starts at 0 and adds in index order.
    function Mean_Values
-     (V, Delta : Real_Array; X : Real_Array; C : Inputs) return Means;
+     (V, Solub : Real_Array; X : Real_Array; C : Inputs) return Means;
    function Mean_Values
-     (V, Delta : Real_Array; X : Real_Array; C : Inputs) return Means
+     (V, Solub : Real_Array; X : Real_Array; C : Inputs) return Means
    is
       Vbar : Long_Float := 0.0;
       Vd   : Long_Float := 0.0;
@@ -87,21 +87,21 @@ is
             Vol : constant Long_Float := At_Index (V, J);
          begin
             Vbar := Vbar + Xn * Vol;
-            Vd := Vd + (Xn * Vol) * At_Index (Delta, J);
+            Vd := Vd + (Xn * Vol) * At_Index (Solub, J);
          end;
       end loop;
       return (Vbar, Vd / Vbar, Values.Gas_Constant_64 * C.T);
    end Mean_Values;
 
    function Ln_Gamma_Value
-     (V, Delta : Real_Array; I : Natural; M : Means; Flory : Boolean)
+     (V, Solub : Real_Array; I : Natural; M : Means; Flory : Boolean)
       return Long_Float;
    function Ln_Gamma_Value
-     (V, Delta : Real_Array; I : Natural; M : Means; Flory : Boolean)
+     (V, Solub : Real_Array; I : Natural; M : Means; Flory : Boolean)
       return Long_Float
    is
       Vol   : constant Long_Float := At_Index (V, I);
-      Dd    : constant Long_Float := At_Index (Delta, I) - M.Dbar;
+      Dd    : constant Long_Float := At_Index (Solub, I) - M.Dbar;
       Ratio : constant Long_Float := Vol / M.Vbar;
       Lg    : constant Long_Float := (Vol * (Dd * Dd)) / M.Rt;
    begin
@@ -110,26 +110,26 @@ is
    end Ln_Gamma_Value;
 
    function Write_Ln_Gamma
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array;
       Flory    : Boolean) return Status;
    function Write_Ln_Gamma
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array;
       Flory    : Boolean) return Status
    is
-      C : constant Inputs := Read_Inputs (V, Delta, T, X);
+      C : constant Inputs := Read_Inputs (V, Solub, T, X);
    begin
       if not C.Ok then
          return C.Fault;
       end if;
       declare
          Fault : constant Status := Length ("out", Out_Data'Length, V'Length, True);
-         M     : constant Means := Mean_Values (V, Delta, X, C);
+         M     : constant Means := Mean_Values (V, Solub, X, C);
       begin
          if Fault.Kind /= Success then
             return Fault;
@@ -137,7 +137,7 @@ is
          for I in 0 .. V'Length - 1 loop
             declare
                R : constant Scalar_Result :=
-                 Value (Ln_Gamma_Value (V, Delta, I, M, Flory));
+                 Value (Ln_Gamma_Value (V, Solub, I, M, Flory));
             begin
                if not R.Ok then
                   return R.Fault;
@@ -150,13 +150,13 @@ is
    end Write_Ln_Gamma;
 
    function Excess
-     (V, Delta : Real_Array; T : Real; X : Real_Array; Flory : Boolean)
+     (V, Solub : Real_Array; T : Real; X : Real_Array; Flory : Boolean)
       return Scalar_Result;
    function Excess
-     (V, Delta : Real_Array; T : Real; X : Real_Array; Flory : Boolean)
+     (V, Solub : Real_Array; T : Real; X : Real_Array; Flory : Boolean)
       return Scalar_Result
    is
-      C     : constant Inputs := Read_Inputs (V, Delta, T, X);
+      C     : constant Inputs := Read_Inputs (V, Solub, T, X);
       Acc   : Long_Float := 0.0;
       Extra : Long_Float := 0.0;
    begin
@@ -164,13 +164,13 @@ is
          return Scalar_Fail (C.Fault);
       end if;
       declare
-         M : constant Means := Mean_Values (V, Delta, X, C);
+         M : constant Means := Mean_Values (V, Solub, X, C);
       begin
          for I in 0 .. V'Length - 1 loop
             declare
                Xn  : constant Long_Float := At_Index (X, I) / C.S;
                Vol : constant Long_Float := At_Index (V, I);
-               Dd  : constant Long_Float := At_Index (Delta, I) - M.Dbar;
+               Dd  : constant Long_Float := At_Index (Solub, I) - M.Dbar;
             begin
                Acc := Acc + (Xn * Vol) * (Dd * Dd);
             end;
@@ -188,16 +188,16 @@ is
    end Excess;
 
    function Dn_Entry
-     (V, Delta : Real_Array; I, J : Natural; M : Means; Flory : Boolean)
+     (V, Solub : Real_Array; I, J : Natural; M : Means; Flory : Boolean)
       return Long_Float;
    function Dn_Entry
-     (V, Delta : Real_Array; I, J : Natural; M : Means; Flory : Boolean)
+     (V, Solub : Real_Array; I, J : Natural; M : Means; Flory : Boolean)
       return Long_Float
    is
       Vi     : constant Long_Float := At_Index (V, I);
       Vj     : constant Long_Float := At_Index (V, J);
-      Ddi    : constant Long_Float := At_Index (Delta, I) - M.Dbar;
-      Ddj    : constant Long_Float := At_Index (Delta, J) - M.Dbar;
+      Ddi    : constant Long_Float := At_Index (Solub, I) - M.Dbar;
+      Ddj    : constant Long_Float := At_Index (Solub, J) - M.Dbar;
       Result : constant Long_Float :=
         (((-2.0 * Vi) * Vj) * (Ddi * Ddj)) / (M.Rt * M.Vbar);
    begin
@@ -208,19 +208,19 @@ is
    end Dn_Entry;
 
    function Write_Dn
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array;
       Flory    : Boolean) return Status;
    function Write_Dn
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array;
       Flory    : Boolean) return Status
    is
-      C : constant Inputs := Read_Inputs (V, Delta, T, X);
+      C : constant Inputs := Read_Inputs (V, Solub, T, X);
    begin
       if not C.Ok then
          return C.Fault;
@@ -228,7 +228,7 @@ is
       declare
          N     : constant Natural := V'Length;
          Fault : constant Status := Length ("out", Out_Data'Length, N * N, True);
-         M     : constant Means := Mean_Values (V, Delta, X, C);
+         M     : constant Means := Mean_Values (V, Solub, X, C);
          Den   : constant Wide_Result := Finite_Value (M.Rt * M.Vbar);
       begin
          if Fault.Kind /= Success then
@@ -239,7 +239,7 @@ is
          for Index in 0 .. N * N - 1 loop
             declare
                R : constant Scalar_Result :=
-                 Value (Dn_Entry (V, Delta, Index / N, Index mod N, M, Flory));
+                 Value (Dn_Entry (V, Solub, Index / N, Index mod N, M, Flory));
             begin
                if not R.Ok then
                   return R.Fault;
@@ -252,38 +252,38 @@ is
    end Write_Dn;
 
    function Regular_Ln_Gamma
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array) return Status
-   is (Write_Ln_Gamma (V, Delta, T, X, Out_Data, False));
+   is (Write_Ln_Gamma (V, Solub, T, X, Out_Data, False));
 
    function Regular_Gibbs_Excess
-     (V, Delta : Real_Array; T : Real; X : Real_Array) return Scalar_Result
-   is (Excess (V, Delta, T, X, False));
+     (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result
+   is (Excess (V, Solub, T, X, False));
 
    function Regular_Flory_Huggins_Ln_Gamma
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array) return Status
-   is (Write_Ln_Gamma (V, Delta, T, X, Out_Data, True));
+   is (Write_Ln_Gamma (V, Solub, T, X, Out_Data, True));
 
    function Regular_Flory_Huggins_Gibbs_Excess
-     (V, Delta : Real_Array; T : Real; X : Real_Array) return Scalar_Result
-   is (Excess (V, Delta, T, X, True));
+     (V, Solub : Real_Array; T : Real; X : Real_Array) return Scalar_Result
+   is (Excess (V, Solub, T, X, True));
 
    function Regular_Ln_Gamma_Dn
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array) return Status
-   is (Write_Dn (V, Delta, T, X, Out_Data, False));
+   is (Write_Dn (V, Solub, T, X, Out_Data, False));
 
    function Regular_Flory_Huggins_Ln_Gamma_Dn
-     (V, Delta : Real_Array;
+     (V, Solub : Real_Array;
       T        : Real;
       X        : Real_Array;
       Out_Data : in out Real_Array) return Status
-   is (Write_Dn (V, Delta, T, X, Out_Data, True));
+   is (Write_Dn (V, Solub, T, X, Out_Data, True));
 end Ricemath_Activity.Regular;
