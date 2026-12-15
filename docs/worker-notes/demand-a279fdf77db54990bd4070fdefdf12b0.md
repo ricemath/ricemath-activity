@@ -28,3 +28,4 @@ The fourth run has passed release, Rust and C checks again and reached Go checks
 The fourth run passed Go standalone/cross/race checks, WebAssembly replay and Python ctypes tests again. It is continuing through pyo3 and the remaining binding checks with no new failure.
 The fourth run passed pyo3 tests and local wheel install/replay again. Perl checks are in progress; the requested workflow and checker changes remain complete and unchanged.
 - 2026-12-15T01:49:39Z launcher: no commit for 60 s; 1406 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, .github/workflows/release.yml, docs/worker-notes/demand-a279fdf77db54990bd4070fdefdf12b0.md.
+The fourth run has passed Perl and MATLAB/Octave, including the complete fixture replay, and returned to Excel/XLL validation. No further environment failure has appeared.
