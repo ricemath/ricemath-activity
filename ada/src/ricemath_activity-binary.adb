@@ -52,8 +52,7 @@ is
    end Value;
 
    function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair;
-   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair
-   is
+   function Gamma (A, B, X : Long_Float; Van, Dx : Boolean) return Wide_Pair is
       Y                         : constant Long_Float := 1.0 - X;
       D, U, W, DD, DU, DW, P, Q : Long_Float;
       V                         : Wide_Pair;
