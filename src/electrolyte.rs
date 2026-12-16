@@ -1,22 +1,14 @@
-//! Electrolyte models: Debye-Hueckel limiting law, extended Debye-Hueckel, Davies and
-//! Pitzer (one salt). Every parameter is a caller input. `ln` is natural, molality is in
-//! mol per kg of solvent, `I = (1/2) sum(m_i z_i^2)`, and the slope `a` is on the natural
-//! logarithm basis. No source text was read (`read: none`, `locator: missing`).
+//! Electrolyte models: Debye-Hueckel limiting law and extended form, Davies and Pitzer (one
+//! salt). Parameters are caller inputs. `ln` is natural, molality is mol per kg of solvent,
+//! `I = (1/2) sum(m_i z_i^2)`, `a` is on the `ln` basis. Sources `read: none`, `locator: missing`.
 
 use libm::{exp, expm1, log1p, sqrt};
 
 use crate::error::{Error, finite, non_negative, positive, value};
 use crate::float::Float;
 
-/// The Pitzer constant `b`, in `(kg/mol)^(1/2)`; no range applies.
-/// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
-///
-/// # Examples
-///
-/// ```
-/// assert_eq!(ricemath_activity::electrolyte::PITZER_B, 1.2);
-/// ```
-pub const PITZER_B: f64 = 1.2;
+/// The Pitzer constant `b`, in `(kg/mol)^(1/2)`.
+const PITZER_B: f64 = 1.2;
 
 /// The Pitzer parameters of one salt `M_(nu_m) X_(nu_x)`.
 ///
@@ -25,13 +17,10 @@ pub const PITZER_B: f64 = 1.2;
 /// `alpha > 0`, the others finite, each charge and count at least 1, `nu_m z_m = nu_x z_x`.
 /// There is no `beta2` term (usual for 2-2 salts).
 /// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
-///
 /// # Examples
-///
 /// ```
-/// use ricemath_activity::electrolyte::PitzerSalt;
-/// let salt = PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0,
-///     alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }; // invented values
+/// let salt = ricemath_activity::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1,
+///     beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }; // invented
 /// assert_eq!(salt.z_m, 1);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,26 +62,18 @@ fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f
 }
 
 /// `ln gamma` by the Debye-Hueckel limiting law: `-a z+ z- sqrt(I)`.
-///
 /// # Usage
-///
 /// For very dilute solutions (about `I < 0.001` mol/kg). Valid range: `a > 0` in
 /// `(kg/mol)^(1/2)`, charge magnitudes at least 1, `I >= 0` in mol/kg. No unit.
 /// Source: P. Debye and E. Hueckel (1923) (`read: none`, `locator: missing`).
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] outside the range; [`Error::NoValue`] if the result is not finite.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::electrolyte::dhll_ln_gamma;
 /// assert_eq!(dhll_ln_gamma(1.0_f64, 1, 1, 0.25).unwrap(), -0.5);
 /// ```
-///
 /// # See also
-///
 /// [`edh_ln_gamma`], [`davies_ln_gamma`] and [`pitzer_ln_gamma`].
 pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
@@ -100,26 +81,18 @@ pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<
 }
 
 /// `ln gamma` by extended Debye-Hueckel: `-a z+ z- sqrt(I) / (1 + ba sqrt(I))`.
-///
 /// # Usage
-///
 /// For dilute solutions (about `I < 0.1` mol/kg). `ba >= 0`, in `(kg/mol)^(1/2)`, is the
 /// Debye-Hueckel `B` times the ion size. Other inputs: see [`dhll_ln_gamma`]. No unit.
 /// Source: textbook form of the Debye-Hueckel theory (`read: none`, `locator: missing`).
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] outside the range; [`Error::NoValue`] if the result is not finite.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::electrolyte::edh_ln_gamma;
 /// assert_eq!(edh_ln_gamma(1.0_f64, 2.0, 1, 1, 0.25).unwrap(), -0.25);
 /// ```
-///
 /// # See also
-///
 /// [`dhll_ln_gamma`] and [`davies_ln_gamma`].
 pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
@@ -129,26 +102,18 @@ pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> R
 }
 
 /// `ln gamma` by the Davies equation: `-a z+ z- (sqrt(I) / (1 + sqrt(I)) - 0.3 I)`.
-///
 /// # Usage
-///
 /// Without ion-specific parameters, up to about `I = 0.5` mol/kg (`I` relative to
 /// 1 mol/kg). Some texts use 0.2 for 0.3. Inputs: see [`dhll_ln_gamma`]. No unit.
 /// Source: C. W. Davies, *Ion Association* (1962) (`read: none`, `locator: missing`).
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] outside the range; [`Error::NoValue`] if the result is not finite.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::electrolyte::davies_ln_gamma;
 /// assert_eq!(davies_ln_gamma(1.0_f64, 1, 1, 0.0).unwrap(), 0.0);
 /// ```
-///
 /// # See also
-///
 /// [`dhll_ln_gamma`] and [`edh_ln_gamma`].
 pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
@@ -194,55 +159,39 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
 }
 
 /// `ln` of the mean molal activity coefficient of one salt by the Pitzer equation.
-///
 /// # Usage
-///
-/// For one salt in one solvent with fitted parameters, in the range of their fit. Valid
-/// range: see [`PitzerSalt`]; `molality >= 0` in mol/kg. No unit.
+/// For one salt in one solvent with fitted parameters, in the range of their fit (`b` is
+/// 1.2). Valid range: see [`PitzerSalt`]; `molality >= 0` in mol/kg. No unit.
 /// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] outside the range; [`Error::NoValue`] if the result is not finite.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::electrolyte::{PitzerSalt, pitzer_ln_gamma};
 /// let salt = PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0,
 ///     alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 };
 /// assert_eq!(pitzer_ln_gamma(&salt, 0.0).unwrap(), 0.0);
 /// ```
-///
 /// # See also
-///
 /// [`pitzer_osmotic_coefficient`] and [`davies_ln_gamma`].
 pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.0)
 }
 
 /// The osmotic coefficient of the solution of one salt by the Pitzer equation.
-///
 /// # Usage
-///
 /// Inputs and range: see [`pitzer_ln_gamma`]. No unit; 1 at zero molality.
 /// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
-///
 /// # Errors
-///
 /// [`Error::InvalidInput`] outside the range; [`Error::NoValue`] if the result is not finite.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_activity::electrolyte::{PitzerSalt, pitzer_osmotic_coefficient};
 /// let salt = PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0,
 ///     alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 };
 /// assert_eq!(pitzer_osmotic_coefficient(&salt, 0.0).unwrap(), 1.0);
 /// ```
-///
 /// # See also
-///
 /// [`pitzer_ln_gamma`] gives the mean activity coefficient.
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.1)

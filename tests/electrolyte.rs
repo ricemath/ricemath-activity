@@ -2,20 +2,19 @@
 
 use ricemath_activity::Error;
 use ricemath_activity::electrolyte::{
-    PITZER_B, PitzerSalt, davies_ln_gamma, dhll_ln_gamma, edh_ln_gamma, pitzer_ln_gamma,
+    PitzerSalt, davies_ln_gamma, dhll_ln_gamma, edh_ln_gamma, pitzer_ln_gamma,
     pitzer_osmotic_coefficient,
 };
 
 const TABLE: &str = include_str!("data/electrolyte.tsv");
 /// `a_phi, beta0, beta1, c_phi, alpha, b, z_m, z_x, nu_m, nu_x` of an invented 1-1 salt.
-const GOOD: [f64; 10] = [0.39, 0.1, 0.2, 0.0, 2.0, PITZER_B, 1.0, 1.0, 1.0, 1.0];
+const GOOD: [f64; 10] = [0.39, 0.1, 0.2, 0.0, 2.0, 1.2, 1.0, 1.0, 1.0, 1.0];
 
 fn charge(v: f64) -> u32 {
     format!("{v}").parse().unwrap()
 }
 
 fn salt(a: &[f64]) -> PitzerSalt<f64> {
-    assert!((a[5] - PITZER_B).abs() < 1e-15);
     let [z_m, z_x, nu_m, nu_x] = [a[6], a[7], a[8], a[9]].map(charge);
     let [a_phi, beta0, beta1, c_phi, alpha] = [a[0], a[1], a[2], a[3], a[4]];
     PitzerSalt {
