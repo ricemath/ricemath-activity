@@ -10,7 +10,7 @@
 #include "mex.h"
 #include "ricemath_activity.h"
 
-#define RM_MEX_MAX_IN 8
+#define RM_MEX_MAX_IN 16
 #define RM_MEX_MAX_OUT 2
 #define RM_MEX_INVALID "ricemath:activity:invalid_input"
 
