@@ -14,7 +14,7 @@ func modelInputs[T Float](n int, names []string, fields ...[]T) (float64, error)
 	for i, values := range fields {
 		name := names[i]
 		need := map[string]int{"v": max(n, 1), "delta": n, "x": n, "alpha": n * n, "t": 1}[name]
-		if e = modelLength(name, len(values), need, name != "v"); e != nil {
+		if e := modelLength(name, len(values), need, name != "v"); e != nil {
 			return 0, e
 		}
 		if name == "v" || name == "t" {

@@ -8,13 +8,13 @@ func UnifacWorkLen(n, g int) int { return 3*g + n }
 
 // unifacChecked checks psi, t, x and work in this order and returns t and sum(x).
 func unifacChecked[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, work []float64) (temperature, amountSum float64, err error) {
-	if e = modelLength("psi", psi.Count(), groups.MainGroups(), true); e != nil {
+	if e := modelLength("psi", psi.Count(), groups.MainGroups(), true); e != nil {
 		return 0, 0, e
 	}
 	if e := positiveSlice("t", []T{t}); e != nil {
 		return 0, 0, e
 	}
-	if e = modelLength("x", len(x), groups.Components(), true); e != nil {
+	if e := modelLength("x", len(x), groups.Components(), true); e != nil {
 		return 0, 0, e
 	}
 	s := 0.0
@@ -27,7 +27,7 @@ func unifacChecked[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, 
 	if !isFinite(s) || s <= 0 {
 		return 0, 0, invalid("x", "the sum must be finite and greater than 0")
 	}
-	if e = modelLength("work", len(work), UnifacWorkLen(groups.Components(), groups.Subgroups()), false); e != nil {
+	if e := modelLength("work", len(work), UnifacWorkLen(groups.Components(), groups.Subgroups()), false); e != nil {
 		return 0, 0, e
 	}
 	return toF64(t), s, nil

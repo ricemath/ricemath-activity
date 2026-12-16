@@ -9,7 +9,7 @@ import (
 const DewSteps uint32 = 200
 
 func vleInputs[T Float](name string, psat, x []T) (float64, error) {
-	if err = modelLength("psat", len(psat), 1, false); err != nil {
+	if err := modelLength("psat", len(psat), 1, false); err != nil {
 		return 0, err
 	}
 	if err := positiveSlice("psat", psat); err != nil {
