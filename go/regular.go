@@ -22,7 +22,7 @@ func regularGamma[T Float](v, d []T, t T, x, out []T, flory, dn, energy bool) er
 		size *= n
 	}
 	if !energy {
-		if e := modelLength("out", len(out), size, true); e != nil {
+		if e = modelLength("out", len(out), size, true); e != nil {
 			return e
 		}
 	}
