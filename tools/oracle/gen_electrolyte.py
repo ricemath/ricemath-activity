@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import functools
 import pathlib
 import platform
 from typing import Any
@@ -57,7 +56,7 @@ def rows() -> list[str]:
         nu = p["nu_m"] + p["nu_x"]
         for molality in MOLALITIES:
             m = mpmath.mpf(molality)
-            slope = mpmath.diff(functools.partial(gibbs, p=p), m) if m else 0
+            slope = mpmath.diff(lambda v, p=p: gibbs(v, p), m) if m else 0
             phi = 1 + (m * slope - gibbs(m, p)) / (m * nu) if m else 1
             add("pitzer_ln_gamma", [*salt, molality], mpmath.mpf(slope / nu))
             add("pitzer_osmotic_coefficient", [*salt, molality], mpmath.mpf(phi))
