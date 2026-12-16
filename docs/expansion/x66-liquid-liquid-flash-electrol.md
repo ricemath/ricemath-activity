@@ -7,7 +7,7 @@ equilibrium is not covered. No function exists for any of the six.
 | Function | Result | Evidence |
 |---|---|---|
 | Liquid-liquid flash | missing, left out | no code in `src/`; `PLAN.md` scope cut 3 ("Not in 0.1") and "Later" list |
-| Electrolyte models | missing, left out (not in task step 2) | `PLAN.md` scope cut 3 and "Later" list |
+| Electrolyte models | missing at the search; built 2026-12-16 (row ...-RS-3), see below | `src/electrolyte.rs`, `tests/electrolyte.rs` |
 | Lyngby UNIFAC | missing, left out (not in task step 2) | `PLAN.md` scope cut 3; also needs a parameter table, licence not checked (`AGENTS.md` 1.4) |
 | PSRK | missing, left out (not in task step 2) | same as Lyngby UNIFAC |
 | Gamma-phi with non-ideal vapor | missing, left out | `PLAN.md` scope cut 3 |
