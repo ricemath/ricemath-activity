@@ -1,6 +1,5 @@
-//! Electrolyte models: Debye-Hueckel limiting law and extended form, Davies and Pitzer (one
-//! salt). Parameters are caller inputs. `ln` is natural, molality is mol per kg of solvent,
-//! `I = (1/2) sum(m_i z_i^2)`, `a` is on the `ln` basis. Sources `read: none`, `locator: missing`.
+//! Electrolyte models (Debye-Hueckel, Davies, one-salt Pitzer). Parameters are caller inputs.
+//! `ln` is natural, molality is mol/kg of solvent, `I = (1/2) sum(m_i z_i^2)`.
 
 use libm::{exp, expm1, log1p, sqrt};
 
@@ -45,19 +44,10 @@ pub struct PitzerSalt<T: Float> {
     pub nu_x: u32,
 }
 
-fn count(name: &'static str, v: u32) -> Result<f64, Error> {
-    let reason = "must be at least 1";
-    if v == 0 {
-        Err(Error::InvalidInput { name, reason })
-    } else {
-        Ok(f64::from(v))
-    }
-}
-
 /// Checks the inputs of a Debye-Hueckel form; returns `(a, z_plus z_minus, I)`.
 fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f64), Error> {
     let a = positive("a", a)?;
-    let zz = count("z_plus", z_plus)? * count("z_minus", z_minus)?;
+    let zz = positive("z_plus", f64::from(z_plus))? * positive("z_minus", f64::from(z_minus))?;
     Ok((a, zz, non_negative("ionic_strength", i)?))
 }
 
@@ -128,16 +118,13 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
     let beta1 = finite("beta1", salt.beta1)?;
     let c_phi = finite("c_phi", salt.c_phi)?;
     let alpha = positive("alpha", salt.alpha)?;
-    let z_m = count("z_m", salt.z_m)?;
-    let z_x = count("z_x", salt.z_x)?;
-    let nu_m = count("nu_m", salt.nu_m)?;
-    let nu_x = count("nu_x", salt.nu_x)?;
+    let z_m = positive("z_m", f64::from(salt.z_m))?;
+    let z_x = positive("z_x", f64::from(salt.z_x))?;
+    let nu_m = positive("nu_m", f64::from(salt.nu_m))?;
+    let nu_x = positive("nu_x", f64::from(salt.nu_x))?;
     if u64::from(salt.nu_m) * u64::from(salt.z_m) != u64::from(salt.nu_x) * u64::from(salt.z_x) {
-        let reason = "the salt must be neutral: nu_m z_m = nu_x z_x";
-        return Err(Error::InvalidInput {
-            name: "nu_x",
-            reason,
-        });
+        let (name, reason) = ("nu_x", "the salt must be neutral: nu_m z_m = nu_x z_x");
+        return Err(Error::InvalidInput { name, reason });
     }
     let m = non_negative("molality", molality)?;
     if m == 0.0 {

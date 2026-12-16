@@ -30,8 +30,8 @@ def gibbs(m: Num, p: dict[str, Num]) -> Num:
     long_range = -p["a_phi"] * (4 * ionic / p["b"]) * mpmath.log(1 + p["b"] * mpmath.sqrt(ionic))
     second = p["beta0"] + 2 * p["beta1"] * (1 - (1 + x) * mpmath.exp(-x)) / x**2
     third = p["c_phi"] / (2 * mpmath.sqrt(p["z_m"] * p["z_x"]))
-    pairs = p["nu_m"] * p["nu_x"]
-    return long_range + 2 * m**2 * pairs * (second + m * p["nu_m"] * p["z_m"] * third)
+    virial = second + m * p["nu_m"] * p["z_m"] * third
+    return long_range + 2 * m**2 * p["nu_m"] * p["nu_x"] * virial
 
 
 def rows() -> list[str]:
@@ -50,8 +50,7 @@ def rows() -> list[str]:
             add("dhll_ln_gamma", head, limit * root)
             for ba in ("0", "1.5"):
                 add("edh_ln_gamma", [a, ba, *head[1:]], limit * root / (1 + mpmath.mpf(ba) * root))
-            linear = mpmath.mpf("0.3") * mpmath.mpf(ionic)
-            add("davies_ln_gamma", head, limit * (root / (1 + root) - linear))
+            add("davies_ln_gamma", head, limit * (root / (1 + root) - mpmath.mpf("0.3") * root**2))
     for text in SALTS:
         salt = text.split()
         p = {k: mpmath.mpf(v) for k, v in zip(NAMES, salt, strict=True)}

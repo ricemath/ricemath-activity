@@ -58,10 +58,8 @@ fn matches_the_mpmath_values() {
 }
 
 fn invalid(r: Result<f64, Error>, want: &str) {
-    match r {
-        Err(Error::InvalidInput { name, .. }) => assert_eq!(name, want),
-        other => panic!("expected InvalidInput {want}, got {other:?}"),
-    }
+    let ok = matches!(r, Err(Error::InvalidInput { name, .. }) if name == want);
+    assert!(ok, "expected InvalidInput {want}, got {r:?}");
 }
 
 #[test]
