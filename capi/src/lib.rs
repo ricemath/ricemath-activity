@@ -766,18 +766,14 @@ export!("Dew pressure and liquid fractions, in the caller pressure unit.", rm_ac
 /// Whole number in `0..=u32::MAX`. Charges travel as the call's float type.
 fn count_u32<T: Float>(name: &'static str, value: T) -> Result<u32, Error> {
     let v = value.to_f64();
-    let whole = v.trunc().to_bits() == v.to_bits();
-    if v.is_finite() && v >= 0.0 && v <= f64::from(u32::MAX) && whole {
-        // The range check shows `v` is an integer from 0 to `u32::MAX` (exact in f64).
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "v is an integer in 0..=u32::MAX"
-        )]
-        #[expect(clippy::cast_sign_loss, reason = "v is at least 0")]
-        let n = v as u32;
-        if f64::from(n).to_bits() == v.to_bits() {
-            return Ok(n);
-        }
+    // Set the bits from high to low: `n` ends as the largest `u32` that is not above `v`.
+    let n = (0..u32::BITS).rev().fold(0_u32, |n, bit| {
+        let next = n | (1 << bit);
+        if f64::from(next) <= v { next } else { n }
+    });
+    // Equal bits only if `v` is that whole number. NaN, -0.0, fractions and out of range differ.
+    if f64::from(n).to_bits() == v.to_bits() {
+        return Ok(n);
     }
     Err(Error::InvalidInput {
         name,
