@@ -13,8 +13,7 @@ const PITZER_B: f64 = 1.2;
 ///
 /// Units: `a_phi`, `alpha` in `(kg/mol)^(1/2)`, `beta0`, `beta1` in kg/mol, `c_phi` in
 /// `(kg/mol)^2`; charge magnitudes and ion counts have none. Valid range: `a_phi > 0`,
-/// `alpha > 0`, the others finite, each charge and count at least 1, `nu_m z_m = nu_x z_x`.
-/// There is no `beta2` term (usual for 2-2 salts).
+/// `alpha > 0`, others finite, charges and counts at least 1, `nu_m z_m = nu_x z_x`. No `beta2`.
 /// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
 /// # Examples
 /// ```
@@ -132,7 +131,6 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
     }
     let root = sqrt(0.5 * m * (nu_m * z_m * z_m + nu_x * z_x * z_x));
     let (zz, pairs, nu) = (z_m * z_x, nu_m * nu_x, nu_m + nu_x);
-    // factors of the second and third virial terms
     let second = m * (2.0 * pairs / nu);
     let third = m * m * (2.0 * pairs * sqrt(pairs) / nu);
     let x = alpha * root;

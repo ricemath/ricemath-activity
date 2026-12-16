@@ -13,9 +13,7 @@ equilibrium is not covered. No function exists for any of the six.
 | Gamma-phi with non-ideal vapor | missing, left out | `PLAN.md` scope cut 3 |
 | t^2 interaction form | missing, left out | `PLAN.md` scope cut 4: "a form with `t^2` or `1/t^2` terms is later" |
 
-## Why liquid-liquid flash, gamma-phi and the t^2 form are not built
-
-The reasons below are those of row ...-RS-1. They cover these three functions only.
+## Why liquid-liquid flash, gamma-phi and the t^2 form are not built (row ...-RS-1)
 
 1. Each needs a new public function exported from `src/lib.rs` and a new module; `AGENTS.md` section 3.1
    forbids a row to edit `src/lib.rs`, `src/interaction.rs`, `tests/common/` and `tools/`.
@@ -58,10 +56,4 @@ pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -
 Units: `ln` is natural; molality and ionic strength `i` in mol/kg; `a` and `a_phi` in (kg/mol)^(1/2); the Pitzer `b` is fixed at 1.2. Ranges and errors are in the item docs. An invalid input gives `Error::InvalidInput`; a result that is not finite gives `Error::NoValue`.
 Reference values: `tests/data/electrolyte.tsv`, made by `tools/oracle/gen_electrolyte.py` with mpmath 1.3.0 at 50 digits (the version in `PROVENANCE.md` for the other fixtures is 1.4.1). The Pitzer values are numerical derivatives of the excess Gibbs energy, not the closed forms of the crate. The inputs are invented. No source text was read (`read: none`, `locator: missing`); the equations were recalled.
 No data table was added: every parameter is a caller input, so there is no table source or licence to state.
-Left out:
-
-- Electrolyte NRTL (Chen) and extended UNIQUAC: they need mixed-solvent and species parameters and a source text that was not available offline.
-- Pitzer mixtures of salts (theta, psi terms) and the `beta2` term for 2-2 salts: a later task; the one-salt form is the base.
-- Bromley and Meissner correlations: a later task.
-- A function for the slope `a` or `a_phi` from temperature, density and permittivity: it needs water property data.
-- A `spec/electrolyte.yaml` file and entries in `tests/fixtures/`: `tools/check_specs.py` accepts only its listed modules and the fixture set is a seed task. So `AGENTS.md` section 6.3 (spec with routes O, S, P) is not met for this module.
+Left out: electrolyte NRTL (Chen) and extended UNIQUAC (they need species parameters and a source text that was not available offline); Pitzer salt mixtures, the `beta2` term for 2-2 salts, Bromley and Meissner (later tasks); a function for the slope `a` or `a_phi` (needs water property data). No `spec/electrolyte.yaml` and no `tests/fixtures/` entry: `tools/check_specs.py` accepts only its listed modules and the fixture set is a seed task, so `AGENTS.md` section 6.3 is not met for this module.

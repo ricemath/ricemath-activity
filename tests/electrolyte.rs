@@ -44,8 +44,7 @@ fn call(name: &str, a: &[f64]) -> Result<f64, Error> {
 #[test]
 fn matches_the_mpmath_values() {
     let mut seen = std::collections::BTreeSet::new();
-    let skip = |l: &&str| !l.starts_with('#') && !l.starts_with("function");
-    for line in TABLE.lines().filter(skip) {
+    for line in TABLE.lines().filter(|l| !l.starts_with(['#', 'f'])) {
         let f: Vec<&str> = line.split('\t').collect();
         let args: Vec<f64> = f[1].split(',').map(|v| v.parse().unwrap()).collect();
         let want: f64 = f[2].parse().unwrap();

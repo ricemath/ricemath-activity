@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import pathlib
 import platform
 from typing import Any
 
 import mpmath
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 Num = Any
 MOLALITIES = ("0", "0.000001", "0.001", "0.1", "1", "3", "6")
 NAMES = ("a_phi", "beta0", "beta1", "c_phi", "alpha", "b", "z_m", "z_x", "nu_m", "nu_x")
@@ -57,7 +57,7 @@ def rows() -> list[str]:
         nu = p["nu_m"] + p["nu_x"]
         for molality in MOLALITIES:
             m = mpmath.mpf(molality)
-            slope = mpmath.diff(lambda v: gibbs(v, p), m) if m else 0
+            slope = mpmath.diff(functools.partial(gibbs, p=p), m) if m else 0
             phi = 1 + (m * slope - gibbs(m, p)) / (m * nu) if m else 1
             add("pitzer_ln_gamma", [*salt, molality], mpmath.mpf(slope / nu))
             add("pitzer_osmotic_coefficient", [*salt, molality], mpmath.mpf(phi))
@@ -75,4 +75,5 @@ if __name__ == "__main__":
         "function\targs\tvalue",
     ]
     with mpmath.workdps(50):
-        (ROOT / "tests/data/electrolyte.tsv").write_text("\n".join(head + rows()) + "\n")
+        dest = pathlib.Path(__file__).resolve().parents[2] / "tests/data/electrolyte.tsv"
+        dest.write_text("\n".join(head + rows()) + "\n")
