@@ -7,6 +7,8 @@ use ricemath_activity::electrolyte::{
 };
 
 const TABLE: &str = include_str!("data/electrolyte.tsv");
+/// `a_phi, beta0, beta1, c_phi, alpha, b, z_m, z_x, nu_m, nu_x` of an invented 1-1 salt.
+const GOOD: [f64; 10] = [0.39, 0.1, 0.2, 0.0, 2.0, PITZER_B, 1.0, 1.0, 1.0, 1.0];
 
 fn charge(v: f64) -> u32 {
     format!("{v}").parse().unwrap()
@@ -14,16 +16,18 @@ fn charge(v: f64) -> u32 {
 
 fn salt(a: &[f64]) -> PitzerSalt<f64> {
     assert!((a[5] - PITZER_B).abs() < 1e-15);
+    let [z_m, z_x, nu_m, nu_x] = [a[6], a[7], a[8], a[9]].map(charge);
+    let [a_phi, beta0, beta1, c_phi, alpha] = [a[0], a[1], a[2], a[3], a[4]];
     PitzerSalt {
-        a_phi: a[0],
-        beta0: a[1],
-        beta1: a[2],
-        c_phi: a[3],
-        alpha: a[4],
-        z_m: charge(a[6]),
-        z_x: charge(a[7]),
-        nu_m: charge(a[8]),
-        nu_x: charge(a[9]),
+        a_phi,
+        beta0,
+        beta1,
+        c_phi,
+        alpha,
+        z_m,
+        z_x,
+        nu_m,
+        nu_x,
     }
 }
 
@@ -40,50 +44,18 @@ fn call(name: &str, a: &[f64]) -> Result<f64, Error> {
 
 #[test]
 fn matches_the_mpmath_values() {
-    let mut seen = [0_usize; 5];
-    let names = [
-        "dhll_ln_gamma",
-        "edh_ln_gamma",
-        "davies_ln_gamma",
-        "pitzer_ln_gamma",
-        "pitzer_osmotic_coefficient",
-    ];
-    for line in TABLE.lines() {
-        if line.starts_with('#') || line.starts_with("function") {
-            continue;
-        }
-        let mut f = line.split('\t');
-        let name = f.next().unwrap();
-        let args: Vec<f64> = f
-            .next()
-            .unwrap()
-            .split(',')
-            .map(|v| v.parse().unwrap())
-            .collect();
-        let want: f64 = f.next().unwrap().parse().unwrap();
-        let got = call(name, &args).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    let skip = |l: &&str| !l.starts_with('#') && !l.starts_with("function");
+    for line in TABLE.lines().filter(skip) {
+        let f: Vec<&str> = line.split('\t').collect();
+        let args: Vec<f64> = f[1].split(',').map(|v| v.parse().unwrap()).collect();
+        let want: f64 = f[2].parse().unwrap();
+        let got = call(f[0], &args).unwrap();
         let tol = 1e-12 * want.abs().max(1.0);
-        assert!(
-            (got - want).abs() <= tol,
-            "{name} {args:?}: {got} != {want}"
-        );
-        seen[names.iter().position(|&n| n == name).unwrap()] += 1;
+        assert!((got - want).abs() <= tol, "{line}: got {got}");
+        seen.insert(f[0]);
     }
-    assert!(seen.iter().all(|&n| n > 0), "{seen:?}");
-}
-
-fn nacl_like() -> PitzerSalt<f64> {
-    PitzerSalt {
-        a_phi: 0.39,
-        beta0: 0.1,
-        beta1: 0.2,
-        c_phi: 0.0,
-        alpha: 2.0,
-        z_m: 1,
-        z_x: 1,
-        nu_m: 1,
-        nu_x: 1,
-    }
+    assert_eq!(seen.len(), 5, "{seen:?}");
 }
 
 fn invalid(r: Result<f64, Error>, want: &str) {
@@ -101,68 +73,47 @@ fn invalid_inputs_give_the_crate_error() {
     invalid(dhll_ln_gamma(1.0, 1, 0, 0.1), "z_minus");
     invalid(dhll_ln_gamma(1.0, 1, 1, -0.1), "ionic_strength");
     invalid(edh_ln_gamma(1.0, -1.0, 1, 1, 0.1), "ba");
-    invalid(
-        edh_ln_gamma(1.0, 1.0, 1, 1, f64::INFINITY),
-        "ionic_strength",
-    );
+    let infinite = edh_ln_gamma(1.0, 1.0, 1, 1, f64::INFINITY);
+    invalid(infinite, "ionic_strength");
     invalid(davies_ln_gamma(-1.0, 1, 1, 0.1), "a");
     invalid(davies_ln_gamma(1.0, 1, 1, f64::NAN), "ionic_strength");
 
-    let good = nacl_like();
+    // (position in GOOD, bad value, name in the error)
     let cases = [
-        (PitzerSalt { a_phi: 0.0, ..good }, "a_phi"),
-        (
-            PitzerSalt {
-                beta0: f64::NAN,
-                ..good
-            },
-            "beta0",
-        ),
-        (
-            PitzerSalt {
-                beta1: f64::INFINITY,
-                ..good
-            },
-            "beta1",
-        ),
-        (
-            PitzerSalt {
-                c_phi: f64::NAN,
-                ..good
-            },
-            "c_phi",
-        ),
-        (PitzerSalt { alpha: 0.0, ..good }, "alpha"),
-        (PitzerSalt { z_m: 0, ..good }, "z_m"),
-        (PitzerSalt { z_x: 0, ..good }, "z_x"),
-        (PitzerSalt { nu_m: 0, ..good }, "nu_m"),
-        (PitzerSalt { nu_x: 0, ..good }, "nu_x"),
-        (PitzerSalt { nu_x: 2, ..good }, "nu_x"),
+        (0, 0.0, "a_phi"),
+        (1, f64::NAN, "beta0"),
+        (2, f64::INFINITY, "beta1"),
+        (3, f64::NAN, "c_phi"),
+        (4, 0.0, "alpha"),
+        (6, 0.0, "z_m"),
+        (7, 0.0, "z_x"),
+        (8, 0.0, "nu_m"),
+        (9, 0.0, "nu_x"),
+        (9, 2.0, "nu_x"),
     ];
-    for (bad, name) in cases {
-        invalid(pitzer_ln_gamma(&bad, 1.0), name);
-        invalid(pitzer_osmotic_coefficient(&bad, 1.0), name);
+    for (at, v, name) in cases {
+        let mut a = GOOD;
+        a[at] = v;
+        invalid(pitzer_ln_gamma(&salt(&a), 1.0), name);
+        invalid(pitzer_osmotic_coefficient(&salt(&a), 1.0), name);
     }
-    invalid(pitzer_ln_gamma(&good, -1.0), "molality");
-    invalid(pitzer_osmotic_coefficient(&good, f64::NAN), "molality");
+    invalid(pitzer_ln_gamma(&salt(&GOOD), -1.0), "molality");
+    let nan = pitzer_osmotic_coefficient(&salt(&GOOD), f64::NAN);
+    invalid(nan, "molality");
 }
 
 #[test]
 fn overflow_is_no_value_and_extremes_do_not_panic() {
-    assert!(matches!(
+    let overflows = [
         dhll_ln_gamma(f64::MAX, 3, 3, 4.0),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        dhll_ln_gamma(1e30_f32, 3, 3, 1e30),
-        Err(Error::NoValue { .. })
-    ));
-    assert!(matches!(
-        pitzer_ln_gamma(&nacl_like(), f64::MAX),
-        Err(Error::NoValue { .. })
-    ));
+        dhll_ln_gamma(1e30_f32, 3, 3, 1e30).map(f64::from),
+        pitzer_ln_gamma(&salt(&GOOD), f64::MAX),
+    ];
+    for r in overflows {
+        assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
+    }
     let _ = dhll_ln_gamma(1.0, u32::MAX, u32::MAX, f64::MAX);
-    let _ = pitzer_osmotic_coefficient(&nacl_like(), f64::MIN_POSITIVE);
+    let _ = pitzer_osmotic_coefficient(&salt(&GOOD), f64::MIN_POSITIVE);
 }
 
 #[test]
