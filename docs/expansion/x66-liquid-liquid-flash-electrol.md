@@ -42,7 +42,7 @@ Planned names (carry the method abbreviation): `unifac_lyngby_gamma`, `unifac_ps
 
 ## Electrolyte models (row ...-RS-3, 2026-12-16)
 
-Module `ricemath_activity::electrolyte` (module path only, no root re-export). Generic over `f32` and `f64`, computed in `f64` with `libm`, `no_std`, no allocation. The C library (`capi/`, `docs/c-api.md`) and the wasm/TypeScript package have these functions (task ...-C); the other bindings do not.
+Module `ricemath_activity::electrolyte` (module path only, no root re-export). Generic over `f32` and `f64`, computed in `f64` with `libm`, `no_std`, no allocation. The C library (`capi/`, `docs/c-api.md`) has these functions (task ...-C). The wasm/TypeScript package and the other bindings do not yet have them. A C-to-Rust agreement test is not yet written.
 
 ```text
 pub struct PitzerSalt<T: Float> { a_phi: T, beta0: T, beta1: T, c_phi: T, alpha: T, z_m: u32, z_x: u32, nu_m: u32, nu_x: u32 }  // all fields pub
