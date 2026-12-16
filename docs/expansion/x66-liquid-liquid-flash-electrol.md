@@ -49,15 +49,14 @@ Module `ricemath_activity::electrolyte` (module path only, no root re-export). G
 ```text
 pub const PITZER_B: f64 = 1.2
 pub struct PitzerSalt<T: Float> { a_phi: T, beta0: T, beta1: T, c_phi: T, alpha: T, z_m: u32, z_x: u32, nu_m: u32, nu_x: u32 }  // all fields pub
-pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
-pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
-pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
+pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
+pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
+pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
 pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
 ```
 
-Units: `ln` is natural; molality and ionic strength in mol/kg; `a` and `a_phi` in (kg/mol)^(1/2). Ranges and errors are in the item docs. An invalid input gives `Error::InvalidInput`; a result that is not finite gives `Error::NoValue`.
-
+Units: `ln` is natural; molality and ionic strength `i` in mol/kg; `a` and `a_phi` in (kg/mol)^(1/2). Ranges and errors are in the item docs. An invalid input gives `Error::InvalidInput`; a result that is not finite gives `Error::NoValue`.
 Reference values: `tests/data/electrolyte.tsv`, made by `tools/oracle/gen_electrolyte.py` with mpmath 1.3.0 at 50 digits (the version in `PROVENANCE.md` for the other fixtures is 1.4.1). The Pitzer values are numerical derivatives of the excess Gibbs energy, not the closed forms of the crate. The inputs are invented. No source text was read (`read: none`, `locator: missing`); the equations were recalled.
 
 No data table was added: every parameter is a caller input, so there is no table source or licence to state.
