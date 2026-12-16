@@ -789,13 +789,18 @@ fn davies_c<T: Float>(a: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<
 }
 fn pitzer_salt<T: Float>(coeff: [T; 5], counts: [T; 4]) -> Result<electrolyte::PitzerSalt<T>, Error> {
     let [a_phi, beta0, beta1, c_phi, alpha] = coeff;
-    let names = ["z_m", "z_x", "nu_m", "nu_x"];
-    let mut n = [0_u32; 4];
-    for (slot, (value, name)) in n.iter_mut().zip(counts.into_iter().zip(names)) {
-        *slot = count_u32(name, value)?;
-    }
-    let [z_m, z_x, nu_m, nu_x] = n;
-    Ok(electrolyte::PitzerSalt { a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x })
+    let [z_m, z_x, nu_m, nu_x] = counts;
+    Ok(electrolyte::PitzerSalt {
+        a_phi,
+        beta0,
+        beta1,
+        c_phi,
+        alpha,
+        z_m: count_u32("z_m", z_m)?,
+        z_x: count_u32("z_x", z_x)?,
+        nu_m: count_u32("nu_m", nu_m)?,
+        nu_x: count_u32("nu_x", nu_x)?,
+    })
 }
 fn pitzer_c<T: Float>(coeff: [T; 5], counts: [T; 4], molality: T, osmotic: bool) -> Result<T, Error> {
     let salt = pitzer_salt(coeff, counts)?;

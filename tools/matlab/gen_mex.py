@@ -66,6 +66,8 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
 
 def outputs(fn: Fn) -> int:
     """Return two values for a binary activity logarithm result, otherwise one."""
+    if fn.name.startswith(("dhll_", "edh_", "davies_", "pitzer_")):
+        return 1
     if fn.complex:
         return 2 if "pressure" in fn.name else 1
     return 2 if fn.name.endswith(("ln_gamma", "ln_gamma_dx")) else 1
