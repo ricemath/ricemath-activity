@@ -29,3 +29,7 @@ Reasons:
 
 A row that first adds the oracle definitions (`tools/oracle/formulas.py`, regenerated fixtures,
 MANIFEST) and then the Rust functions. No public function signature was added by this task.
+
+## C and wasm/TypeScript support
+
+Nothing is listed as built, so this part adds no new C ABI (`capi/`) or wasm/TypeScript (`wasm/`) export; the functions under "Already present" are already exported by both.
