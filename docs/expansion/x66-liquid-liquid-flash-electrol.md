@@ -29,3 +29,13 @@ No public function was added.
 A seed row that adds oracle definitions (LLE flash, gamma-phi with a virial vapor, `t^2` term of the
 interaction form), regenerates fixtures and MANIFEST, and exports the modules in `src/lib.rs`; then one
 function row per item.
+
+## Lyngby UNIFAC and PSRK (row ...-RS-2, 2026-12-16)
+
+Not built. Both stay missing. Reasons:
+
+- A public function needs a new module and an export in `src/lib.rs`, and a test needs an mpmath fixture from `tools/oracle` and a MANIFEST entry. A function row may edit none of these (`AGENTS.md` section 3.1, section 2).
+- Both methods need a group-interaction parameter table (Lyngby: temperature-dependent a, b, c; PSRK: its own a, b, c and group volumes). No table with a clear licence is in the repository, and this run is offline. No table is added; a caller must supply the parameters.
+- Owner decision: the owner adds a seed row (oracle definitions, fixtures, MANIFEST, `lib.rs` exports); a function row then builds them with caller-supplied parameters.
+
+Planned names (carry the method abbreviation): `unifac_lyngby_gamma`, `unifac_psrk_gamma`. No signature exists yet.
