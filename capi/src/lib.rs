@@ -6,8 +6,8 @@ use core::ffi::c_char;
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std;
 use ricemath_activity::{
-    Error, Float, Groups, Interaction, binary, electrolyte, nrtl, regular, unifac,
-    unifac_dortmund, uniquac, vle, wilson,
+    Error, Float, Groups, Interaction, binary, electrolyte, nrtl, regular, unifac, unifac_dortmund,
+    uniquac, vle, wilson,
 };
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -769,25 +769,50 @@ fn count_u32<T: Float>(name: &'static str, value: T) -> Result<u32, Error> {
     let whole = v.trunc().to_bits() == v.to_bits();
     if v.is_finite() && v >= 0.0 && v <= f64::from(u32::MAX) && whole {
         // The range check shows `v` is an integer from 0 to `u32::MAX` (exact in f64).
-        #[expect(clippy::cast_possible_truncation, reason = "v is an integer in 0..=u32::MAX")]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "v is an integer in 0..=u32::MAX"
+        )]
         #[expect(clippy::cast_sign_loss, reason = "v is at least 0")]
         let n = v as u32;
         if f64::from(n).to_bits() == v.to_bits() {
             return Ok(n);
         }
     }
-    Err(Error::InvalidInput { name, reason: "a whole number from 0 to 4294967295" })
+    Err(Error::InvalidInput {
+        name,
+        reason: "a whole number from 0 to 4294967295",
+    })
 }
 fn dhll_c<T: Float>(a: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
-    electrolyte::dhll_ln_gamma(a, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+    electrolyte::dhll_ln_gamma(
+        a,
+        count_u32("z_plus", z_plus)?,
+        count_u32("z_minus", z_minus)?,
+        ionic_strength,
+    )
 }
 fn edh_c<T: Float>(a: T, ba: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
-    electrolyte::edh_ln_gamma(a, ba, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+    electrolyte::edh_ln_gamma(
+        a,
+        ba,
+        count_u32("z_plus", z_plus)?,
+        count_u32("z_minus", z_minus)?,
+        ionic_strength,
+    )
 }
 fn davies_c<T: Float>(a: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
-    electrolyte::davies_ln_gamma(a, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+    electrolyte::davies_ln_gamma(
+        a,
+        count_u32("z_plus", z_plus)?,
+        count_u32("z_minus", z_minus)?,
+        ionic_strength,
+    )
 }
-fn pitzer_salt<T: Float>(coeff: [T; 5], counts: [T; 4]) -> Result<electrolyte::PitzerSalt<T>, Error> {
+fn pitzer_salt<T: Float>(
+    coeff: [T; 5],
+    counts: [T; 4],
+) -> Result<electrolyte::PitzerSalt<T>, Error> {
     let [a_phi, beta0, beta1, c_phi, alpha] = coeff;
     let [z_m, z_x, nu_m, nu_x] = counts;
     Ok(electrolyte::PitzerSalt {
@@ -802,7 +827,12 @@ fn pitzer_salt<T: Float>(coeff: [T; 5], counts: [T; 4]) -> Result<electrolyte::P
         nu_x: count_u32("nu_x", nu_x)?,
     })
 }
-fn pitzer_c<T: Float>(coeff: [T; 5], counts: [T; 4], molality: T, osmotic: bool) -> Result<T, Error> {
+fn pitzer_c<T: Float>(
+    coeff: [T; 5],
+    counts: [T; 4],
+    molality: T,
+    osmotic: bool,
+) -> Result<T, Error> {
     let salt = pitzer_salt(coeff, counts)?;
     if osmotic {
         electrolyte::pitzer_osmotic_coefficient(&salt, molality)
