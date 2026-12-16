@@ -54,11 +54,19 @@ fn matches_the_mpmath_values() {
         }
         let mut f = line.split('\t');
         let name = f.next().unwrap();
-        let args: Vec<f64> = f.next().unwrap().split(',').map(|v| v.parse().unwrap()).collect();
+        let args: Vec<f64> = f
+            .next()
+            .unwrap()
+            .split(',')
+            .map(|v| v.parse().unwrap())
+            .collect();
         let want: f64 = f.next().unwrap().parse().unwrap();
         let got = call(name, &args).unwrap();
         let tol = 1e-12 * want.abs().max(1.0);
-        assert!((got - want).abs() <= tol, "{name} {args:?}: {got} != {want}");
+        assert!(
+            (got - want).abs() <= tol,
+            "{name} {args:?}: {got} != {want}"
+        );
         seen[names.iter().position(|&n| n == name).unwrap()] += 1;
     }
     assert!(seen.iter().all(|&n| n > 0), "{seen:?}");
@@ -93,16 +101,37 @@ fn invalid_inputs_give_the_crate_error() {
     invalid(dhll_ln_gamma(1.0, 1, 0, 0.1), "z_minus");
     invalid(dhll_ln_gamma(1.0, 1, 1, -0.1), "ionic_strength");
     invalid(edh_ln_gamma(1.0, -1.0, 1, 1, 0.1), "ba");
-    invalid(edh_ln_gamma(1.0, 1.0, 1, 1, f64::INFINITY), "ionic_strength");
+    invalid(
+        edh_ln_gamma(1.0, 1.0, 1, 1, f64::INFINITY),
+        "ionic_strength",
+    );
     invalid(davies_ln_gamma(-1.0, 1, 1, 0.1), "a");
     invalid(davies_ln_gamma(1.0, 1, 1, f64::NAN), "ionic_strength");
 
     let good = nacl_like();
     let cases = [
         (PitzerSalt { a_phi: 0.0, ..good }, "a_phi"),
-        (PitzerSalt { beta0: f64::NAN, ..good }, "beta0"),
-        (PitzerSalt { beta1: f64::INFINITY, ..good }, "beta1"),
-        (PitzerSalt { c_phi: f64::NAN, ..good }, "c_phi"),
+        (
+            PitzerSalt {
+                beta0: f64::NAN,
+                ..good
+            },
+            "beta0",
+        ),
+        (
+            PitzerSalt {
+                beta1: f64::INFINITY,
+                ..good
+            },
+            "beta1",
+        ),
+        (
+            PitzerSalt {
+                c_phi: f64::NAN,
+                ..good
+            },
+            "c_phi",
+        ),
         (PitzerSalt { alpha: 0.0, ..good }, "alpha"),
         (PitzerSalt { z_m: 0, ..good }, "z_m"),
         (PitzerSalt { z_x: 0, ..good }, "z_x"),
@@ -120,9 +149,18 @@ fn invalid_inputs_give_the_crate_error() {
 
 #[test]
 fn overflow_is_no_value_and_extremes_do_not_panic() {
-    assert!(matches!(dhll_ln_gamma(f64::MAX, 3, 3, 4.0), Err(Error::NoValue { .. })));
-    assert!(matches!(dhll_ln_gamma(1e30_f32, 3, 3, 1e30), Err(Error::NoValue { .. })));
-    assert!(matches!(pitzer_ln_gamma(&nacl_like(), f64::MAX), Err(Error::NoValue { .. })));
+    assert!(matches!(
+        dhll_ln_gamma(f64::MAX, 3, 3, 4.0),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        dhll_ln_gamma(1e30_f32, 3, 3, 1e30),
+        Err(Error::NoValue { .. })
+    ));
+    assert!(matches!(
+        pitzer_ln_gamma(&nacl_like(), f64::MAX),
+        Err(Error::NoValue { .. })
+    ));
     let _ = dhll_ln_gamma(1.0, u32::MAX, u32::MAX, f64::MAX);
     let _ = pitzer_osmotic_coefficient(&nacl_like(), f64::MIN_POSITIVE);
 }

@@ -317,10 +317,7 @@ pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T,
 /// # See also
 ///
 /// [`pitzer_ln_gamma`] gives the mean activity coefficient.
-pub fn pitzer_osmotic_coefficient<T: Float>(
-    salt: &PitzerSalt<T>,
-    molality: T,
-) -> Result<T, Error> {
+pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     let t = terms(salt, molality)?;
     if t.m == 0.0 {
         return value(1.0);

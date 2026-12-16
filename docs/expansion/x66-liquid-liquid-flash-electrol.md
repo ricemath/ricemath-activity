@@ -13,7 +13,9 @@ equilibrium is not covered. No function exists for any of the six.
 | Gamma-phi with non-ideal vapor | missing, left out | `PLAN.md` scope cut 3 |
 | t^2 interaction form | missing, left out | `PLAN.md` scope cut 4: "a form with `t^2` or `1/t^2` terms is later" |
 
-## Why the three buildable ones are not built here
+## Why liquid-liquid flash, gamma-phi and the t^2 form are not built
+
+The reasons below are those of row ...-RS-1. They cover these three functions only.
 
 1. Each needs a new public function exported from `src/lib.rs` and a new module; `AGENTS.md` section 3.1
    forbids a row to edit `src/lib.rs`, `src/interaction.rs`, `tests/common/` and `tools/`.
@@ -22,7 +24,7 @@ equilibrium is not covered. No function exists for any of the six.
    (`AGENTS.md` section 2). This offline run has no mpmath.
 3. The task scope lists `src/` and this doc only; the fixture and `tools/` changes are outside it.
 
-No public function was added. 
+Row ...-RS-1 added no public function.
 
 ## Next step for the owner
 
@@ -39,3 +41,31 @@ Not built. Both stay missing. Reasons:
 - Owner decision: the owner adds a seed row (oracle definitions, fixtures, MANIFEST, `lib.rs` exports); a function row then builds them with caller-supplied parameters.
 
 Planned names (carry the method abbreviation): `unifac_lyngby_gamma`, `unifac_psrk_gamma`. No signature exists yet.
+
+## Electrolyte models (row ...-RS-3, 2026-12-16)
+
+Module `ricemath_activity::electrolyte` (module path only, no root re-export). Generic over `f32` and `f64`, computed in `f64` with `libm`, `no_std`, no allocation. Bindings (C, Go, Python and others) do not have these functions.
+
+```text
+pub const PITZER_B: f64 = 1.2
+pub struct PitzerSalt<T: Float> { a_phi: T, beta0: T, beta1: T, c_phi: T, alpha: T, z_m: u32, z_x: u32, nu_m: u32, nu_x: u32 }  // all fields pub
+pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
+pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
+pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, ionic_strength: T) -> Result<T, Error>
+pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
+pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
+```
+
+Units: `ln` is natural; molality and ionic strength in mol/kg; `a` and `a_phi` in (kg/mol)^(1/2). Ranges and errors are in the item docs. An invalid input gives `Error::InvalidInput`; a result that is not finite gives `Error::NoValue`.
+
+Reference values: `tests/data/electrolyte.tsv`, made by `tools/oracle/gen_electrolyte.py` with mpmath 1.3.0 at 50 digits (the version in `PROVENANCE.md` for the other fixtures is 1.4.1). The Pitzer values are numerical derivatives of the excess Gibbs energy, not the closed forms of the crate. The inputs are invented. No source text was read (`read: none`, `locator: missing`); the equations were recalled.
+
+No data table was added: every parameter is a caller input, so there is no table source or licence to state.
+
+Left out:
+
+- Electrolyte NRTL (Chen) and extended UNIQUAC: they need mixed-solvent and species parameters and a source text that was not available offline.
+- Pitzer mixtures of salts (theta, psi terms) and the `beta2` term for 2-2 salts: a later task; the one-salt form is the base.
+- Bromley and Meissner correlations: a later task.
+- A function for the slope `a` or `a_phi` from temperature, density and permittivity: it needs water property data.
+- A `spec/electrolyte.yaml` file and entries in `tests/fixtures/`: `tools/check_specs.py` accepts only its listed modules and the fixture set is a seed task. So `AGENTS.md` section 6.3 (spec with routes O, S, P) is not met for this module.
