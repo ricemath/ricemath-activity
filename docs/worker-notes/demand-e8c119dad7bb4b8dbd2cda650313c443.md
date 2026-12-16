@@ -1,2 +1,0 @@
-- Read the X66 doc. Lyngby UNIFAC and PSRK need oracle definitions, fixtures, MANIFEST and lib.rs exports (AGENTS.md 3.1 forbids a row to edit these).
-- Owner answer (R13): the owner adds a seed row first; a function row then builds them. This row builds nothing and records the block in the doc.
