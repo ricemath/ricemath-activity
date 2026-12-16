@@ -6,8 +6,8 @@ use core::ffi::c_char;
 #[cfg(all(not(feature = "std"), not(target_os = "none")))]
 extern crate std;
 use ricemath_activity::{
-    Error, Float, Groups, Interaction, binary, nrtl, regular, unifac, unifac_dortmund, uniquac,
-    vle, wilson,
+    Error, Float, Groups, Interaction, binary, electrolyte, nrtl, regular, unifac,
+    unifac_dortmund, uniquac, vle, wilson,
 };
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -762,6 +762,59 @@ export!("UNIQUAC composition derivatives (no unit), t in K.", rm_activity_uniqua
 export!("Bubble pressure and vapor fractions, in the caller pressure unit.", rm_activity_bubble_pressure, rm_activity_bubble_pressure_f32, (psat: arr, psat_len: len, x: arr, x_len: len, ln_gamma: callback, y: buf, y_len: len, out: out), phase((psat, psat_len), (x, x_len), ln_gamma, (core::ptr::null_mut(), 0), (y, y_len), out));
 #[rustfmt::skip]
 export!("Dew pressure and liquid fractions, in the caller pressure unit.", rm_activity_dew_pressure, rm_activity_dew_pressure_f32, (psat: arr, psat_len: len, y: arr, y_len: len, ln_gamma: callback, work: scratch, work_len: len, x: buf, x_len: len, out: out), phase((psat, psat_len), (y, y_len), ln_gamma, (work, work_len), (x, x_len), out));
+
+/// Whole number in `0..=u32::MAX`. Charges travel as the call's float type.
+fn count_u32<T: Float>(name: &'static str, value: T) -> Result<u32, Error> {
+    let v = value.to_f64();
+    let whole = v.trunc().to_bits() == v.to_bits();
+    if v.is_finite() && v >= 0.0 && v <= f64::from(u32::MAX) && whole {
+        // The range check shows `v` is an integer from 0 to `u32::MAX` (exact in f64).
+        #[expect(clippy::cast_possible_truncation, reason = "v is an integer in 0..=u32::MAX")]
+        #[expect(clippy::cast_sign_loss, reason = "v is at least 0")]
+        let n = v as u32;
+        if f64::from(n).to_bits() == v.to_bits() {
+            return Ok(n);
+        }
+    }
+    Err(Error::InvalidInput { name, reason: "a whole number from 0 to 4294967295" })
+}
+fn dhll_c<T: Float>(a: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
+    electrolyte::dhll_ln_gamma(a, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+}
+fn edh_c<T: Float>(a: T, ba: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
+    electrolyte::edh_ln_gamma(a, ba, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+}
+fn davies_c<T: Float>(a: T, z_plus: T, z_minus: T, ionic_strength: T) -> Result<T, Error> {
+    electrolyte::davies_ln_gamma(a, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, ionic_strength)
+}
+fn pitzer_salt<T: Float>(coeff: [T; 5], counts: [T; 4]) -> Result<electrolyte::PitzerSalt<T>, Error> {
+    let [a_phi, beta0, beta1, c_phi, alpha] = coeff;
+    let names = ["z_m", "z_x", "nu_m", "nu_x"];
+    let mut n = [0_u32; 4];
+    for (slot, (value, name)) in n.iter_mut().zip(counts.into_iter().zip(names)) {
+        *slot = count_u32(name, value)?;
+    }
+    let [z_m, z_x, nu_m, nu_x] = n;
+    Ok(electrolyte::PitzerSalt { a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x })
+}
+fn pitzer_c<T: Float>(coeff: [T; 5], counts: [T; 4], molality: T, osmotic: bool) -> Result<T, Error> {
+    let salt = pitzer_salt(coeff, counts)?;
+    if osmotic {
+        electrolyte::pitzer_osmotic_coefficient(&salt, molality)
+    } else {
+        electrolyte::pitzer_ln_gamma(&salt, molality)
+    }
+}
+#[rustfmt::skip]
+export!("Debye-Hueckel limiting-law ln gamma (no unit).", rm_activity_dhll_ln_gamma, rm_activity_dhll_ln_gamma_f32, (a: val, z_plus: val, z_minus: val, ionic_strength: val, out: out), put(out, dhll_c(a, z_plus, z_minus, ionic_strength)));
+#[rustfmt::skip]
+export!("Extended Debye-Hueckel ln gamma (no unit).", rm_activity_edh_ln_gamma, rm_activity_edh_ln_gamma_f32, (a: val, ba: val, z_plus: val, z_minus: val, ionic_strength: val, out: out), put(out, edh_c(a, ba, z_plus, z_minus, ionic_strength)));
+#[rustfmt::skip]
+export!("Davies ln gamma (no unit).", rm_activity_davies_ln_gamma, rm_activity_davies_ln_gamma_f32, (a: val, z_plus: val, z_minus: val, ionic_strength: val, out: out), put(out, davies_c(a, z_plus, z_minus, ionic_strength)));
+#[rustfmt::skip]
+export!("Pitzer mean ionic ln gamma of one salt (no unit).", rm_activity_pitzer_ln_gamma, rm_activity_pitzer_ln_gamma_f32, (a_phi: val, beta0: val, beta1: val, c_phi: val, alpha: val, z_m: val, z_x: val, nu_m: val, nu_x: val, molality: val, out: out), put(out, pitzer_c([a_phi, beta0, beta1, c_phi, alpha], [z_m, z_x, nu_m, nu_x], molality, false)));
+#[rustfmt::skip]
+export!("Pitzer osmotic coefficient of one salt (no unit).", rm_activity_pitzer_osmotic_coefficient, rm_activity_pitzer_osmotic_coefficient_f32, (a_phi: val, beta0: val, beta1: val, c_phi: val, alpha: val, z_m: val, z_x: val, nu_m: val, nu_x: val, molality: val, out: out), put(out, pitzer_c([a_phi, beta0, beta1, c_phi, alpha], [z_m, z_x, nu_m, nu_x], molality, true)));
 
 #[cfg(test)]
 #[rustfmt::skip]
