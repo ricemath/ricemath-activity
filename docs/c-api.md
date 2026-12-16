@@ -1498,6 +1498,168 @@ printf("%d %.15g %.15g %.15g %.15g\n", (int)code, out[0], out[1], out[2], out[3]
 
 - **Method:** It differentiates the model equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
 
+### dhll_ln_gamma
+
+- **In plain words:** The mean ionic activity logarithm of a dilute salt, by the Debye-Hueckel limiting law.
+
+- **Call:** `rm_activity_dhll_ln_gamma`. The `float` form is `rm_activity_dhll_ln_gamma_f32` (same arguments with `float`). The declaration is:
+
+```c
+int32_t rm_activity_dhll_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double` | (kg/mol)^(1/2) | Debye-Hueckel slope for `ln`. | As in the Rust documentation. |
+| `z_plus` | `double` | none | Cation charge number. | A whole number from 0 to 4294967295, then the Rust limits. |
+| `z_minus` | `double` | none | Anion charge number, without sign. | As `z_plus`. |
+| `ionic_strength` | `double` | mol/kg | Ionic strength. | As in the Rust documentation. |
+| `out` | `double *` | none | Place for the result. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. | May be null. |
+
+- **Result:** `out` receives the natural logarithm. The function returns 0 on success.
+
+- **Errors:** `1` `RM_ACTIVITY_INVALID_INPUT`, `2` `RM_ACTIVITY_NO_VALUE`, `4` `RM_ACTIVITY_NULL_POINTER`.
+
+- **Example:** this example calls all five electrolyte functions with invented inputs.
+
+```c
+double v[5] = {0};
+rm_activity_dhll_ln_gamma(1.17, 1, 1, 0.01, &v[0], NULL);
+rm_activity_edh_ln_gamma(1.17, 3.28, 1, 1, 0.1, &v[1], NULL);
+rm_activity_davies_ln_gamma(1.17, 1, 1, 0.1, &v[2], NULL);
+rm_activity_pitzer_ln_gamma(0.39, 0.08, 0.27, 0.001, 2, 1, 1, 1, 1, 0.5, &v[3], NULL);
+rm_activity_pitzer_osmotic_coefficient(0.39, 0.08, 0.27, 0.001, 2, 1, 1, 1, 1, 0.5, &v[4], NULL);
+printf("%.10g %.10g %.10g %.10g %.10g\n", v[0], v[1], v[2], v[3], v[4]);
+```
+
+```text
+-0.117 -0.1816127869 -0.2459960958 -0.3795783266 0.9238863139
+```
+
+- **Method:** The Debye-Hueckel limiting law.
+
+### edh_ln_gamma
+
+- **In plain words:** The mean ionic activity logarithm by the extended Debye-Hueckel equation, which adds an ion size term.
+
+- **Call:** `rm_activity_edh_ln_gamma`. The `float` form is `rm_activity_edh_ln_gamma_f32`. The declaration is:
+
+```c
+int32_t rm_activity_edh_ln_gamma(double a, double ba, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double` | (kg/mol)^(1/2) | Debye-Hueckel slope for `ln`. | As in the Rust documentation. |
+| `ba` | `double` | (kg/mol)^(1/2) | Product of the slope B and the ion size. | As in the Rust documentation. |
+| `z_plus` | `double` | none | Cation charge number. | A whole number from 0 to 4294967295, then the Rust limits. |
+| `z_minus` | `double` | none | Anion charge number, without sign. | As `z_plus`. |
+| `ionic_strength` | `double` | mol/kg | Ionic strength. | As in the Rust documentation. |
+| `out` | `double *` | none | Place for the result. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. | May be null. |
+
+- **Result:** `out` receives the natural logarithm. The function returns 0 on success.
+
+- **Errors:** `1` `RM_ACTIVITY_INVALID_INPUT`, `2` `RM_ACTIVITY_NO_VALUE`, `4` `RM_ACTIVITY_NULL_POINTER`.
+
+- **Example:** see the example of `dhll_ln_gamma`.
+
+- **Method:** The extended Debye-Hueckel equation.
+
+### davies_ln_gamma
+
+- **In plain words:** The mean ionic activity logarithm by the Davies equation.
+
+- **Call:** `rm_activity_davies_ln_gamma`. The `float` form is `rm_activity_davies_ln_gamma_f32`. The declaration is:
+
+```c
+int32_t rm_activity_davies_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double` | (kg/mol)^(1/2) | Debye-Hueckel slope for `ln`. | As in the Rust documentation. |
+| `z_plus` | `double` | none | Cation charge number. | A whole number from 0 to 4294967295, then the Rust limits. |
+| `z_minus` | `double` | none | Anion charge number, without sign. | As `z_plus`. |
+| `ionic_strength` | `double` | mol/kg | Ionic strength. | As in the Rust documentation. |
+| `out` | `double *` | none | Place for the result. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. | May be null. |
+
+- **Result:** `out` receives the natural logarithm. The function returns 0 on success.
+
+- **Errors:** `1` `RM_ACTIVITY_INVALID_INPUT`, `2` `RM_ACTIVITY_NO_VALUE`, `4` `RM_ACTIVITY_NULL_POINTER`.
+
+- **Example:** see the example of `dhll_ln_gamma`.
+
+- **Method:** The Davies equation.
+
+### pitzer_ln_gamma
+
+- **In plain words:** The mean ionic activity logarithm of one salt in water, by the Pitzer equation.
+
+- **Call:** `rm_activity_pitzer_ln_gamma`. The `float` form is `rm_activity_pitzer_ln_gamma_f32`. The declaration is:
+
+```c
+int32_t rm_activity_pitzer_ln_gamma(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi` | `double` | (kg/mol)^(1/2) | Debye-Hueckel slope of the osmotic coefficient. | As in the Rust documentation. |
+| `beta0`, `beta1`, `c_phi`, `alpha` | `double` | as in Rust | Parameters of the salt. The caller supplies them. | As in the Rust documentation. |
+| `z_m`, `z_x` | `double` | none | Charge numbers of cation and anion, without sign. | Whole numbers from 0 to 4294967295, then the Rust limits. |
+| `nu_m`, `nu_x` | `double` | none | Ions of each kind in one formula unit. | As `z_m`. |
+| `molality` | `double` | mol/kg | Molality of the salt. | As in the Rust documentation. |
+| `out` | `double *` | none | Place for the result. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. | May be null. |
+
+- **Result:** `out` receives the natural logarithm. The function returns 0 on success.
+
+- **Errors:** `1` `RM_ACTIVITY_INVALID_INPUT`, `2` `RM_ACTIVITY_NO_VALUE`, `4` `RM_ACTIVITY_NULL_POINTER`.
+
+- **Example:** see the example of `dhll_ln_gamma`.
+
+- **Method:** The Pitzer equation for one salt, with `b` fixed at 1.2.
+
+### pitzer_osmotic_coefficient
+
+- **In plain words:** The osmotic coefficient of one salt in water, by the Pitzer equation.
+
+- **Call:** `rm_activity_pitzer_osmotic_coefficient`. The `float` form is `rm_activity_pitzer_osmotic_coefficient_f32`. The declaration is:
+
+```c
+int32_t rm_activity_pitzer_osmotic_coefficient(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+```
+
+- **Inputs:** the table lists each parameter in order.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi` | `double` | (kg/mol)^(1/2) | Debye-Hueckel slope of the osmotic coefficient. | As in the Rust documentation. |
+| `beta0`, `beta1`, `c_phi`, `alpha` | `double` | as in Rust | Parameters of the salt. The caller supplies them. | As in the Rust documentation. |
+| `z_m`, `z_x` | `double` | none | Charge numbers of cation and anion, without sign. | Whole numbers from 0 to 4294967295, then the Rust limits. |
+| `nu_m`, `nu_x` | `double` | none | Ions of each kind in one formula unit. | As `z_m`. |
+| `molality` | `double` | mol/kg | Molality of the salt. | As in the Rust documentation. |
+| `out` | `double *` | none | Place for the result. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. | May be null. |
+
+- **Result:** `out` receives the osmotic coefficient. No unit. The function returns 0 on success.
+
+- **Errors:** `1` `RM_ACTIVITY_INVALID_INPUT`, `2` `RM_ACTIVITY_NO_VALUE`, `4` `RM_ACTIVITY_NULL_POINTER`.
+
+- **Example:** see the example of `dhll_ln_gamma`.
+
+- **Method:** The Pitzer equation for one salt, with `b` fixed at 1.2.
+
 ### bubble_pressure
 
 - **In plain words:** Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds. You need it to design a still or to check a boiling point.
