@@ -132,6 +132,11 @@ The name rule is `rm_activity_<function>` for `double`, and `rm_activity_<functi
 | [`regular_ln_gamma_dn`](#regular_ln_gamma_dn) | `out`: `n * n` derivatives |
 | [`regular_flory_huggins_ln_gamma_dn`](#regular_flory_huggins_ln_gamma_dn) | `out`: `n * n` derivatives |
 | [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn) | `out`: `n * n` derivatives |
+| [`dhll_ln_gamma`](#dhll_ln_gamma) | `out`: ln gamma |
+| [`edh_ln_gamma`](#edh_ln_gamma) | `out`: ln gamma |
+| [`davies_ln_gamma`](#davies_ln_gamma) | `out`: ln gamma |
+| [`pitzer_ln_gamma`](#pitzer_ln_gamma) | `out`: ln gamma |
+| [`pitzer_osmotic_coefficient`](#pitzer_osmotic_coefficient) | `out`: osmotic coefficient |
 | [`bubble_pressure`](#bubble_pressure) | `out`: pressure, `y`: vapour fractions |
 | [`dew_pressure`](#dew_pressure) | `out`: pressure, `x`: liquid fractions |
 
