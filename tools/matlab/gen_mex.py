@@ -54,7 +54,9 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
-        if name.endswith("_f32") or name == "error_kind":
+        # The electrolyte functions are in the C and wasm packages only (x66 doc).
+        electrolyte = name.startswith(("dhll_", "edh_", "davies_", "pitzer_"))
+        if name.endswith("_f32") or name == "error_kind" or electrolyte:
             continue
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])
