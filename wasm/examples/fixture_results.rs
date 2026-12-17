@@ -32,6 +32,7 @@ const FILES: [(&str, &str); 10] = [
     data!("f32", "data/uniquac_dn_f32.tsv"),
 ];
 const CASES: &str = include_str!("../../tests/fixtures/cases.tsv");
+const ELECTROLYTE: &str = include_str!("../../tests/data/electrolyte.tsv");
 
 fn note(text: &str) {
     let _ = writeln!(std::io::stderr(), "{text}");
@@ -196,6 +197,59 @@ fn own_rows(text: &mut String) -> Result<(), String> {
     Ok(())
 }
 
+/// Functions 29 to 33: the rows of `electrolyte.tsv` and two invalid inputs each, checked
+/// against the mpmath values with the tolerance of `tests/electrolyte.rs`. Returns the row count.
+fn electrolyte_rows(text: &mut String) -> Result<usize, String> {
+    let mut calls: Vec<(usize, Vec<f64>, Option<f64>)> = Vec::new();
+    for line in rows(ELECTROLYTE) {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [name, args, value] = f[..] else {
+            return Err(format!("bad electrolyte row {line:?}"));
+        };
+        let function = FUNCTION_NAMES.iter().position(|n| n.to_str() == Ok(name));
+        let function = function.ok_or_else(|| format!("unknown function in {line:?}"))?;
+        let mut args = list(args)?;
+        // The table states the fixed Pitzer `b` at position 5; the wire does not.
+        if function >= 32 && args.len() > 5 {
+            args.remove(5);
+        }
+        calls.push((function, args, Some(num(value)?)));
+    }
+    for function in 29..=33 {
+        let valid = calls.iter().find(|c| c.0 == function);
+        let valid = valid.ok_or_else(|| format!("no row for function {function}"))?;
+        let (mut first, mut last) = (valid.1.clone(), valid.1.clone());
+        if let Some(v) = first.first_mut() {
+            *v = f64::NAN;
+        }
+        if let Some(v) = last.last_mut() {
+            *v = -1.0;
+        }
+        calls.push((function, first, None));
+        calls.push((function, last, None));
+    }
+    for (function, args, want) in &calls {
+        let number = u32::try_from(*function).map_err(|e| e.to_string())?;
+        let mut out = Vec::new();
+        let (code, detail) = match one_call("f64", number, args, &mut out) {
+            Ok(()) => (0, "-".to_string()),
+            Err(Fault::Core(e)) => status(&e),
+            Err(Fault::BadCall(why)) => return Err(format!("BadCall ({why}): {args:?}")),
+        };
+        let close = match (want, out.first()) {
+            (Some(w), Some(got)) => (got - w).abs() <= 1e-12 * w.abs().max(1.0),
+            (None, None) => code == 1,
+            _ => false,
+        };
+        if !close {
+            return Err(format!("function {function} differs for {args:?}"));
+        }
+        let (a, r) = (hex(args), hex(&out));
+        let _ = writeln!(text, "R\tf64\t{function}\t0\t{a}\t{r}\t{code}\t{detail}");
+    }
+    Ok(calls.len())
+}
+
 fn run() -> Result<(), String> {
     let all = cases()?;
     let mut text = String::new();
@@ -253,6 +307,10 @@ fn run() -> Result<(), String> {
     }
     own_rows(&mut text)?;
     count += 6;
+    // Opt-in: the Python, Perl and R replays read this output and do not have these functions.
+    if std::env::args().any(|a| a == "electrolyte") {
+        count += electrolyte_rows(&mut text)?;
+    }
     if bad > 0 {
         return Err(format!("{bad} rows with a wrong status"));
     }
