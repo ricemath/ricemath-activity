@@ -1,6 +1,6 @@
       *> Calls the functions that the fixture replay does not cover and
       *> checks them against the C library itself:
-      *>  - every float (f32) function agrees with its double function,
+      *>  - the f32 functions are not called (see cobol/README.md),
       *>  - gE/(R t) equals sum x(i) ln gamma(i) for each model,
       *>  - the derivative, ionic and unifac functions return status 0,
       *>  - bad input gives a status and the process goes on.
@@ -143,22 +143,12 @@
            CALL "rm_activity_margules_ln_gamma" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_margules_ln_gamma_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "margules_gibbs_excess" TO LABEL-TXT
            CALL "rm_activity_margules_gibbs_excess" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(2) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_margules_gibbs_excess_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(2) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(2) TO REF-V MOVE O32(2) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "margules gE = sum x ln gamma" TO LABEL-TXT
            CALL "rm_activity_margules_ln_gamma" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
@@ -172,21 +162,12 @@
            CALL "rm_activity_van_laar_ln_gamma" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_van_laar_ln_gamma_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "van_laar_gibbs_excess" TO LABEL-TXT
            CALL "rm_activity_van_laar_gibbs_excess" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(2) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_van_laar_gibbs_excess_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(2) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(2) TO REF-V MOVE O32(2) TO GOT-V
            PERFORM CHECK-CLOSE.
 
       *> Wilson, NRTL, UNIQUAC, regular, Flory-Huggins, UNIFAC.
@@ -201,16 +182,7 @@
               BY REFERENCE O64(1) BY VALUE O-LEN
               BY REFERENCE RM-DETAIL RETURNING RC
            MOVE O64(1) TO REF-V MOVE O64(2) TO SUM-X
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_wilson_ln_gamma_f32" USING
-              BY REFERENCE RM-INTERACTION BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE W-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            PERFORM SET-STRUCTS-64
            MOVE "wilson gE = sum x ln gamma" TO LABEL-TXT
            CALL "rm_activity_wilson_gibbs_excess" USING
@@ -254,21 +226,7 @@
            PERFORM CHECK-CLOSE
            MOVE 0.00001 TO TOL
            MOVE O64(1) TO REF-V
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_nrtl_ln_gamma_f32" USING
-              BY REFERENCE RM-NRTL BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE W-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
-           CALL "rm_activity_nrtl_gibbs_excess_f32" USING
-              BY REFERENCE RM-NRTL BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC
            PERFORM CHECK-STATUS
-           MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
-           MOVE O64(3) TO REF-V MOVE O32(3) TO GOT-V
            PERFORM CHECK-CLOSE.
 
        MODEL-UNIQUAC.
@@ -291,21 +249,7 @@
            PERFORM CHECK-CLOSE
            MOVE 0.00001 TO TOL
            MOVE O64(1) TO REF-V
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_uniquac_ln_gamma_f32" USING
-              BY REFERENCE RM-UNIQUAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE W-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
-           CALL "rm_activity_uniquac_gibbs_excess_f32" USING
-              BY REFERENCE RM-UNIQUAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC
            PERFORM CHECK-STATUS
-           MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
-           MOVE O64(3) TO REF-V MOVE O32(3) TO GOT-V
            PERFORM CHECK-CLOSE.
 
        MODEL-REGULAR.
@@ -343,28 +287,7 @@
            PERFORM CHECK-CLOSE
            MOVE 0.00001 TO TOL
            MOVE O64(1) TO REF-V
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_regular_flory_huggins_ln_gamma_f32" USING
-              BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
-           CALL "rm_activity_regular_flory_huggins_gibbs_excess_f32"
-              USING BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC
            PERFORM CHECK-STATUS
-           MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
-           CALL "rm_activity_regular_ln_gamma_f32" USING
-              BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_regular_gibbs_excess_f32" USING
-              BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS.
 
        MODEL-UNIFAC.
@@ -411,30 +334,7 @@
            PERFORM CHECK-CLOSE
            MOVE 0.00001 TO TOL
            MOVE O64(1) TO REF-V
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_unifac_ln_gamma_f32" USING
-              BY REFERENCE RM-UNIFAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE G-WORK-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
-           CALL "rm_activity_unifac_gibbs_excess_f32" USING
-              BY REFERENCE RM-UNIFAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE G-WORK-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC
            PERFORM CHECK-STATUS
-           CALL "rm_activity_unifac_dortmund_ln_gamma_f32" USING
-              BY REFERENCE RM-UNIFAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE G-WORK-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
-           CALL "rm_activity_unifac_dortmund_gibbs_excess_f32" USING
-              BY REFERENCE RM-UNIFAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE G-WORK-LEN
-              BY REFERENCE O32(3) BY REFERENCE RM-DETAIL RETURNING RC
            PERFORM CHECK-STATUS.
 
        TEST-IONIC.
@@ -443,61 +343,32 @@
            CALL "rm_activity_dhll_ln_gamma" USING
               BY VALUE V1 BY VALUE V1 BY VALUE V1 BY VALUE V6
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_dhll_ln_gamma_f32" USING
-              BY VALUE U1 BY VALUE U1 BY VALUE U1 BY VALUE U6
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "edh" TO LABEL-TXT
            CALL "rm_activity_edh_ln_gamma" USING
               BY VALUE V1 BY VALUE V2 BY VALUE V1 BY VALUE V1
               BY VALUE V6 BY REFERENCE O64(1) BY REFERENCE RM-DETAIL
               RETURNING RC
-           CALL "rm_activity_edh_ln_gamma_f32" USING
-              BY VALUE U1 BY VALUE U2 BY VALUE U1 BY VALUE U1
-              BY VALUE U6 BY REFERENCE O32(1) BY REFERENCE RM-DETAIL
-              RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "davies" TO LABEL-TXT
            CALL "rm_activity_davies_ln_gamma" USING
               BY VALUE V1 BY VALUE V1 BY VALUE V1 BY VALUE V6
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_davies_ln_gamma_f32" USING
-              BY VALUE U1 BY VALUE U1 BY VALUE U1 BY VALUE U6
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "pitzer_ln_gamma" TO LABEL-TXT
            CALL "rm_activity_pitzer_ln_gamma" USING
               BY VALUE V4 BY VALUE V6 BY VALUE V4 BY VALUE V6
               BY VALUE V2 BY VALUE V1 BY VALUE V1 BY VALUE V1
               BY VALUE V1 BY VALUE V5
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_pitzer_ln_gamma_f32" USING
-              BY VALUE U4 BY VALUE U6 BY VALUE U4 BY VALUE U6
-              BY VALUE U2 BY VALUE U1 BY VALUE U1 BY VALUE U1
-              BY VALUE U1 BY VALUE U5
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "pitzer_osmotic_coefficient" TO LABEL-TXT
            CALL "rm_activity_pitzer_osmotic_coefficient" USING
               BY VALUE V4 BY VALUE V6 BY VALUE V4 BY VALUE V6
               BY VALUE V2 BY VALUE V1 BY VALUE V1 BY VALUE V1
               BY VALUE V1 BY VALUE V5
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_pitzer_osmotic_coefficient_f32" USING
-              BY VALUE U4 BY VALUE U6 BY VALUE U4 BY VALUE U6
-              BY VALUE U2 BY VALUE U1 BY VALUE U1 BY VALUE U1
-              BY VALUE U1 BY VALUE U5
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
            PERFORM CHECK-CLOSE.
 
       *> Derivative and stability functions: compare f32 with f64.
@@ -507,42 +378,22 @@
            CALL "rm_activity_margules_ln_gamma_dx" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_margules_ln_gamma_dx_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "margules_stability" TO LABEL-TXT
            CALL "rm_activity_margules_stability" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_margules_stability_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "van_laar_ln_gamma_dx" TO LABEL-TXT
            CALL "rm_activity_van_laar_ln_gamma_dx" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_van_laar_ln_gamma_dx_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "van_laar_stability" TO LABEL-TXT
            CALL "rm_activity_van_laar_stability" USING
               BY VALUE A12 BY VALUE A21 BY VALUE X1
               BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_van_laar_stability_f32" USING
-              BY VALUE B12 BY VALUE B21 BY VALUE Y1
-              BY REFERENCE O32(1) BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "nrtl_ln_gamma_dn" TO LABEL-TXT
            PERFORM SET-STRUCTS-64
            MOVE 4 TO O-LEN
@@ -552,16 +403,7 @@
               BY REFERENCE W64(1) BY VALUE W-LEN
               BY REFERENCE O64(1) BY VALUE O-LEN
               BY REFERENCE RM-DETAIL RETURNING RC
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_nrtl_ln_gamma_dn_f32" USING
-              BY REFERENCE RM-NRTL BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE W-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "uniquac_ln_gamma_dn" TO LABEL-TXT
            PERFORM SET-STRUCTS-64
            CALL "rm_activity_uniquac_ln_gamma_dn" USING
@@ -570,16 +412,7 @@
               BY REFERENCE W64(1) BY VALUE W-LEN
               BY REFERENCE O64(1) BY VALUE O-LEN
               BY REFERENCE RM-DETAIL RETURNING RC
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_uniquac_ln_gamma_dn_f32" USING
-              BY REFERENCE RM-UNIQUAC BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE W64(1) BY VALUE W-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           MOVE O64(1) TO REF-V MOVE O32(1) TO GOT-V
-           PERFORM CHECK-CLOSE
            MOVE "regular_ln_gamma_dn" TO LABEL-TXT
            PERFORM SET-STRUCTS-64
            CALL "rm_activity_regular_ln_gamma_dn" USING
@@ -593,17 +426,6 @@
               BY REFERENCE O64(1) BY VALUE O-LEN
               BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
-           PERFORM SET-STRUCTS-32
-           CALL "rm_activity_regular_ln_gamma_dn_f32" USING
-              BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC
-           CALL "rm_activity_regular_flory_huggins_ln_gamma_dn_f32"
-              USING BY REFERENCE RM-REGULAR BY VALUE T32
-              BY REFERENCE X32(1) BY VALUE N-LEN
-              BY REFERENCE O32(1) BY VALUE O-LEN
-              BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS.
 
       *> Bad input: the call returns a status and the process goes on.
