@@ -14,7 +14,7 @@ LANGUAGES = (
     f" | [JavaScript and TypeScript]({B}wasm/js/README.md) | [C]({B}docs/c-api.md)"
     f" | [R]({B}r/README.md) | [Perl]({B}docs/perl.md)"
     f" | [Java (under construction)]({U}java) | [Ada (under construction)]({U}ada)"
-    f" | [Kotlin (under construction)]({U}kotlin) | [Fortran (under construction)]({U}fortran)"
+    f" | [Kotlin (under construction)]({U}kotlin) | [Fortran]({B}fortran/README.md)"
     f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET (under construction)]({U}csharp)"
     f" | [Excel]({B}docs/excel.md) | [PHP (under construction)]({U}php)"
     f" | [Swift (under construction)]({U}swift) | [Visual Basic (under construction)]({U}vb)"
@@ -31,7 +31,7 @@ BAD += "|not yet published|names no overlap"
 BANNED = BAD.split("|")
 PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**")
 SKIP = ("functions.md", "under-construction.md")
-EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md")
+EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md")
 
 
 def norm(name: str) -> str:
