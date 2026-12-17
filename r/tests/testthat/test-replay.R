@@ -32,7 +32,10 @@ arguments <- function(name, slots) {
     pos <<- pos + count
     out
   }
-  vec <- function() take(take())
+  vec <- function() {
+    count <- take()
+    take(count)
+  }
   table <- function() {
     n <- take()
     interaction_table(n, vec(), vec(), vec(), vec())
