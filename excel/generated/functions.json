@@ -834,6 +834,259 @@
       }
     },
     {
+      "id": "DHLL_LN_GAMMA",
+      "name": "DHLL_LN_GAMMA",
+      "description": "Debye-Hueckel limiting law.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EDH_LN_GAMMA",
+      "name": "EDH_LN_GAMMA",
+      "description": "Extended Debye-Hueckel equation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ba",
+          "description": "Finite nonnegative ion size term, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DAVIES_LN_GAMMA",
+      "name": "DAVIES_LN_GAMMA",
+      "description": "Davies equation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PITZER_LN_GAMMA",
+      "name": "PITZER_LN_GAMMA",
+      "description": "Pitzer mean ionic activity logarithm of one salt.",
+      "parameters": [
+        {
+          "name": "a_phi",
+          "description": "Finite positive osmotic slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi",
+          "description": "Finite salt parameter, (kg/mol)^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite positive salt parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_m",
+          "description": "Whole cation charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_x",
+          "description": "Whole size of the anion charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_m",
+          "description": "Whole cation count, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_x",
+          "description": "Whole anion count, 1 or more; the salt is neutral.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality",
+          "description": "Finite nonnegative molality, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "PITZER_OSMOTIC_COEFFICIENT",
+      "name": "PITZER_OSMOTIC_COEFFICIENT",
+      "description": "Pitzer osmotic coefficient of one salt.",
+      "parameters": [
+        {
+          "name": "a_phi",
+          "description": "Finite positive osmotic slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi",
+          "description": "Finite salt parameter, (kg/mol)^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite positive salt parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_m",
+          "description": "Whole cation charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_x",
+          "description": "Whole size of the anion charge, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_m",
+          "description": "Whole cation count, 1 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_x",
+          "description": "Whole anion count, 1 or more; the salt is neutral.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality",
+          "description": "Finite nonnegative molality, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "WILSON_LN_GAMMA",
       "name": "WILSON_LN_GAMMA",
       "description": "Wilson activity logarithms.",

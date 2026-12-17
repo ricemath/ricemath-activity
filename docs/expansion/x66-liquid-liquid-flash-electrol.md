@@ -42,7 +42,7 @@ Planned names (carry the method abbreviation): `unifac_lyngby_gamma`, `unifac_ps
 
 ## Electrolyte models (row ...-RS-3, 2026-12-16)
 
-Module `ricemath_activity::electrolyte` (module path only, no root re-export). Generic over `f32` and `f64`, computed in `f64` with `libm`, `no_std`, no allocation. The C library (`capi/`, `docs/c-api.md`) has these functions (task ...-C). The Go module `go/` has them (task ...-GO; `go/electrolyte.go`, checked against `tests/data/electrolyte.tsv` with the Rust tolerance). The wasm/TypeScript package and the other bindings do not yet have them. A C-to-Rust agreement test is not yet written.
+Module `ricemath_activity::electrolyte` (module path only, no root re-export). Generic over `f32` and `f64`, computed in `f64` with `libm`, `no_std`, no allocation. The C library (`capi/`, `docs/c-api.md`) has these functions (task ...-C). The Go module `go/` has them (task ...-GO; `go/electrolyte.go`, checked against `tests/data/electrolyte.tsv` with the Rust tolerance). The wasm/TypeScript package has them (see the MATLAB/Octave and Excel section); the other bindings are stated in their own sections. A C-to-Rust agreement test is not yet written.
 
 ```text
 pub struct PitzerSalt<T: Float> { a_phi: T, beta0: T, beta1: T, c_phi: T, alpha: T, z_m: u32, z_x: u32, nu_m: u32, nu_x: u32 }  // all fields pub
@@ -63,7 +63,7 @@ Not built. The Python bindings (ctypes and pyo3) have none of the electrolyte fu
 
 ## MATLAB/Octave and Excel support (row ...-MLXL, 2026-12-16)
 
-The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, `matlab/tests/test_electrolyte.m`) and in the XLL (`ACTIVITY.<ID>`, `excel-xll/tests/electrolyte.c`). Both are checked against `tests/data/electrolyte.tsv` with the Rust tolerance. The other five items do not exist in Rust, so there is nothing to bind. Office.js is not built: it calls the WebAssembly module, which does not have these functions, and `AGENTS.md` section 3.10 limits Excel work to `excel/`.
+The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, `matlab/tests/test_electrolyte.m`) and in the XLL (`ACTIVITY.<ID>`, `excel-xll/tests/electrolyte.c`). Both are checked against `tests/data/electrolyte.tsv` with the Rust tolerance. The other five items do not exist in Rust, so there is nothing to bind. By the owner's answer, the five are also in the WebAssembly module and JavaScript wrapper (numbers 29 to 33) and in Office.js (`ACTIVITY.<ID>`, `excel/`). The native example `fixture_results -- electrolyte` checks the wire results against `tests/data/electrolyte.tsv`; the wasm and Office.js replays compare their bits with it.
 
 ## Ada and Perl support (row ...-ADAPL, 2026-12-16)
 

@@ -38,7 +38,7 @@ jobs:
       - run: bash wasm/build-npm.sh
       - name: Replay the recorded fixture results through the module
         run: |
-          cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results > fixture_results.tsv
+          cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > fixture_results.tsv
           node wasm/tests/replay.mjs wasm/js/activity.wasm fixture_results.tsv
       - name: Package test
         run: RICEMATH_ACTIVITY_RESULTS="$PWD/fixture_results.tsv" node --test wasm/tests/package.mjs
@@ -78,7 +78,7 @@ jobs:
       - run: bash wasm/build-npm.sh
       - name: Replay the recorded fixture results through the module
         run: |
-          cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results > fixture_results.tsv
+          cargo run --locked --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > fixture_results.tsv
           node wasm/tests/replay.mjs wasm/js/activity.wasm fixture_results.tsv
       - name: Package test
         run: RICEMATH_ACTIVITY_RESULTS="$PWD/fixture_results.tsv" node --test wasm/tests/package.mjs

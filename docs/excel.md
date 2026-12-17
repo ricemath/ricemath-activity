@@ -32,7 +32,7 @@ The checked example program runs more formulas. It is in the technical notes at 
 
 ## Functions
 
-All calls use double precision. Excel has no single-precision form. There are 27 functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
+All calls use double precision. Excel has no single-precision form. There are 32 functions; the XLL and the add-in both have the electrolyte functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
 
 Not in this language: bubble_pressure, dew_pressure
 
@@ -925,7 +925,7 @@ Excel uses the f64 results of the same core. A test replays the example formulas
 
 Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 27 functions. They are in this repository only.
+- **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 32 functions. They are in this repository only.
 
 ## Help
 
@@ -1015,6 +1015,18 @@ Regular solution v and delta each have n entries: positive m³/mol and nonnegati
 Pa½ respectively. Binary x1 is a mole fraction in [0,1]. These numerical checks do
 not establish that caller parameters suit a physical mixture or temperature.
 
+### Electrolyte models
+
+Each gives one number. The charges and ion counts are whole numbers of 1 or more. The limits are those of the [JavaScript functions](wasm.md); an input outside them gives `#NUM!`. You supply the Debye-Hueckel slope and the salt parameters.
+
+| Formula | Result |
+|---|---|
+| `ACTIVITY.DHLL_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | ln of the mean ionic activity coefficient, limiting law |
+| `ACTIVITY.EDH_LN_GAMMA(a, ba, z_plus, z_minus, ionic_strength)` | the same, extended Debye-Hueckel |
+| `ACTIVITY.DAVIES_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | the same, Davies |
+| `ACTIVITY.PITZER_LN_GAMMA(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | the same, Pitzer for one salt |
+| `ACTIVITY.PITZER_OSMOTIC_COEFFICIENT(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | osmotic coefficient, Pitzer for one salt |
+
 The callback functions `bubble_pressure` and `dew_pressure` have no Excel form.
 They remain available through the [JavaScript wasm wrapper](wasm.md), where a host
 callback supplies activity logarithms; worksheet formulas cannot supply that callback.
@@ -1039,7 +1051,7 @@ an uninitialized engine or a wasm trap does not pass through this mapping.
 
 `excel/src/functions.html` is the shared runtime page. It loads Office.js and
 `register.js`. After Office is ready, registration loads `activity.wasm`, sets
-the engine and the Office error factory, then associates all 27 function IDs.
+the engine and the Office error factory, then associates all 32 function IDs.
 The manifest gives the script, shared page and metadata URLs and the `ACTIVITY`
 namespace. Its long-lived runtime serves all worksheet calls.
 
