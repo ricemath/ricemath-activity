@@ -7,6 +7,11 @@
 #include <libloaderapi.h>
 typedef XLOPER12 *(WINAPI *docs_binary_example)(double, double, double);
 static XLOPER12 replay_slice(XLOPER12 *cells_in, size_t start, size_t n);
+#define UDF(name, id, shape, help) #id,
+static const char *const docs_names[] = {
+#include "udf_list.h"
+};
+#undef UDF
 static int docs_line(FILE *file, char *line, size_t capacity_in) {
     if (fgets(line, (int)capacity_in, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0';
@@ -64,18 +69,18 @@ static int docs_examples(HMODULE dll, char lines[4][256]) {
     return 1;
 }
 static unsigned docs_table(FILE *file) {
-    unsigned documented[sizeof names / sizeof names[0]] = {0};
+    unsigned documented[sizeof docs_names / sizeof docs_names[0]] = {0};
     int marker = 0; char line[1024];
     while (docs_line(file, line, sizeof line)) {
-        for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
-            char prefix[128]; (void)snprintf(prefix, sizeof prefix, "| `ACTIVITY.%s(", names[i]);
+        for (size_t i = 0; i < sizeof docs_names / sizeof docs_names[0]; ++i) {
+            char prefix[128]; (void)snprintf(prefix, sizeof prefix, "| `ACTIVITY.%s(", docs_names[i]);
             if (strncmp(line, prefix, strlen(prefix)) == 0) { ++documented[i]; }
         }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) { marker = 1; break; }
     }
     unsigned bad = 0;
-    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
-        if (documented[i] != 1) { (void)fprintf(stderr, "XLL document: ACTIVITY.%s has %u table rows\n", names[i], documented[i]); ++bad; }
+    for (size_t i = 0; i < sizeof docs_names / sizeof docs_names[0]; ++i) {
+        if (documented[i] != 1) { (void)fprintf(stderr, "XLL document: ACTIVITY.%s has %u table rows\n", docs_names[i], documented[i]); ++bad; }
     }
     if (!marker) { (void)fprintf(stderr, "XLL document: missing example marker\n"); ++bad; }
     return bad;
