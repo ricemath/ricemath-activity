@@ -6,7 +6,6 @@
 #include <minwindef.h>
 #include <libloaderapi.h>
 typedef XLOPER12 *(WINAPI *docs_binary_example)(double, double, double);
-static XLOPER12 replay_slice(XLOPER12 *cells_in, size_t start, size_t n);
 #define UDF(name, id, shape, help) #id,
 static const char *const docs_names[] = {
 #include "udf_list.h"
