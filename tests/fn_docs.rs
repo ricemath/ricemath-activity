@@ -4,6 +4,15 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+/// True when `python3` runs; otherwise prints the reason a repository-tool test is skipped.
+fn python_available() -> bool {
+    let found = Command::new("python3").arg("--version").output().is_ok();
+    if !found {
+        eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
+    }
+    found
+}
+
 fn check(source: &str) -> Output {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint/check_fn_docs.py");
     let mut child = Command::new("python3")
@@ -28,6 +37,9 @@ const DOCS: &str =
 
 #[test]
 fn given_missing_sections_when_checked_then_reports_path_line_and_all_sections() {
+    if !python_available() {
+        return;
+    }
     let result = check("// summary\npub fn missing() {}\n");
     assert_eq!(result.status.code(), Some(1));
     assert_eq!(
@@ -38,6 +50,9 @@ fn given_missing_sections_when_checked_then_reports_path_line_and_all_sections()
 
 #[test]
 fn given_one_missing_section_when_checked_then_names_that_section() {
+    if !python_available() {
+        return;
+    }
     for heading in ["# Usage", "# Examples", "# See also"] {
         let source = format!("{}pub fn incomplete() {{}}", DOCS.replace(heading, "Other"));
         let result = check(&source);
@@ -52,6 +67,9 @@ fn given_one_missing_section_when_checked_then_names_that_section() {
 
 #[test]
 fn given_documented_functions_when_checked_then_accepts_attributes_and_const() {
+    if !python_available() {
+        return;
+    }
     let source = format!(
         "{DOCS}#[must_use]\npub const fn count() -> usize {{ 0 }}\n\
         {DOCS}#[cfg_attr(\n    feature = \"std\", inline\n)]\n\
@@ -66,6 +84,9 @@ fn given_documented_functions_when_checked_then_accepts_attributes_and_const() {
 
 #[test]
 fn given_result_types_when_checked_then_errors_required_only_for_result_return() {
+    if !python_available() {
+        return;
+    }
     for signature in [
         "pub fn fallible() -> Result<(), ()> { Ok(()) }",
         "pub fn fallible()\n -> std::result::Result<(), ()> { Ok(()) }",
@@ -87,6 +108,9 @@ fn given_result_types_when_checked_then_errors_required_only_for_result_return()
 
 #[test]
 fn given_comments_strings_and_private_functions_when_checked_then_ignores_them() {
+    if !python_available() {
+        return;
+    }
     let result = check(
         "// pub fn comment() {}\n\
         /* outer /* nested */ pub fn comment() {} */\n\
@@ -100,6 +124,9 @@ fn given_comments_strings_and_private_functions_when_checked_then_ignores_them()
 
 #[test]
 fn given_unrelated_or_example_headings_when_checked_then_cannot_satisfy_sections() {
+    if !python_available() {
+        return;
+    }
     for prefix in [
         format!("{DOCS}pub struct Other;\n"),
         "//! # Usage\n//! # Examples\n//! # See also\n".to_owned(),
@@ -118,6 +145,9 @@ fn given_unrelated_or_example_headings_when_checked_then_cannot_satisfy_sections
 
 #[test]
 fn given_crate_when_checker_runs_then_docs_pass_and_gate_enforces_both_checks() {
+    if !python_available() {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let result = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])

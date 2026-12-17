@@ -26,7 +26,7 @@ require_target() {
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
   python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier \
-  R Rscript; do
+  R Rscript gfortran fpm; do
   require_tool "$tool"
 done
 for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -258,6 +258,9 @@ echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pe
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
+step "Fortran binding: build and test with fpm"
+FORTRAN_LIB="$PWD/target/release"
+(cd fortran && LD_LIBRARY_PATH="$FORTRAN_LIB" fpm test --compiler gfortran --c-flag "-I$PWD/../capi/include" --link-flag "-L$FORTRAN_LIB")
 step "C library: no_std static library for thumbv7em-none-eabihf"
 cargo rustc --offline --locked $J --release -p ricemath-activity-capi --lib --crate-type staticlib --no-default-features --target thumbv7em-none-eabihf -- -D warnings
 test -s target/thumbv7em-none-eabihf/release/libricemath_activity_capi.a
