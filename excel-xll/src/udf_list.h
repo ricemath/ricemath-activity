@@ -26,3 +26,8 @@ UDF(uniquac_ln_gamma_dn, UNIQUAC_LN_GAMMA_DN, QD, "Dimensionless result; t in K;
 UDF(uniquac_gibbs_excess, UNIQUAC_GIBBS_EXCESS, QG, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
 UDF(wilson_ln_gamma, WILSON_LN_GAMMA, WN, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
 UDF(wilson_gibbs_excess, WILSON_GIBBS_EXCESS, WG, "Dimensionless result; t in K; interaction b in K, f in 1/K.")
+UDF(dhll_ln_gamma, DHLL_LN_GAMMA, DH, "Debye-Hueckel limiting-law ln gamma; a in (kg/mol)^(1/2), ionic strength in mol/kg.")
+UDF(edh_ln_gamma, EDH_LN_GAMMA, EH, "Extended Debye-Hueckel ln gamma; a, ba in (kg/mol)^(1/2), ionic strength in mol/kg.")
+UDF(davies_ln_gamma, DAVIES_LN_GAMMA, DH, "Davies ln gamma; a in (kg/mol)^(1/2), ionic strength in mol/kg.")
+UDF(pitzer_ln_gamma, PITZER_LN_GAMMA, PZ, "Pitzer mean ionic ln gamma of one salt; a_phi in (kg/mol)^(1/2), molality in mol/kg.")
+UDF(pitzer_osmotic_coefficient, PITZER_OSMOTIC_COEFFICIENT, PZ, "Pitzer osmotic coefficient of one salt; a_phi in (kg/mol)^(1/2), molality in mol/kg.")

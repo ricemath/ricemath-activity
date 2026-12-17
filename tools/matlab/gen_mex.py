@@ -25,6 +25,21 @@ UNITS = {
     "x1": "mole fraction of component 1, dimensionless",
     "n": "number of components, a nonnegative whole number",
     "g": "number of groups, a nonnegative whole number",
+    "a": "Debye-Hueckel slope in (kg/mol)^(1/2)",
+    "ba": "Debye-Hueckel B times ion size in (kg/mol)^(1/2)",
+    "a_phi": "Pitzer osmotic slope in (kg/mol)^(1/2)",
+    "beta0": "Pitzer beta0 parameter",
+    "beta1": "Pitzer beta1 parameter",
+    "c_phi": "Pitzer C^phi parameter",
+    "alpha": "Pitzer alpha parameter",
+    "z_plus": "cation charge number, a positive whole number",
+    "z_minus": "anion charge magnitude, a positive whole number",
+    "z_m": "cation charge number, a positive whole number",
+    "z_x": "anion charge magnitude, a positive whole number",
+    "nu_m": "cations per formula unit, a positive whole number",
+    "nu_x": "anions per formula unit, a positive whole number",
+    "ionic_strength": "ionic strength in mol/kg",
+    "molality": "salt molality in mol/kg",
 }
 
 
@@ -54,9 +69,7 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
-        # The electrolyte functions are in the C and wasm packages only (x66 doc).
-        electrolyte = name.startswith(("dhll_", "edh_", "davies_", "pitzer_"))
-        if name.endswith("_f32") or name == "error_kind" or electrolyte:
+        if name.endswith("_f32") or name == "error_kind":
             continue
         fn.f32 = f"{name}_f32" in found
         ok = len(fn.params) >= 2 and fn.params[-1] == DETAIL and OUTPUT.match(fn.params[-2])

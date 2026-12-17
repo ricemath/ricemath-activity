@@ -40,6 +40,9 @@ static metadata shape_info(char kind) {
         case 'Q': return (metadata){"QQQQBQ$", "r,q,tau,t,x"};
         case 'N': return (metadata){"QQQBQ$", "tau,alpha,t,x"};
         case 'R': return (metadata){"QQQBQ$", "v,delta,t,x"};
+        case 'D': return (metadata){"QBBBB$", "a,z_plus,z_minus,ionic_strength"};
+        case 'E': return (metadata){"QBBBBB$", "a,ba,z_plus,z_minus,ionic_strength"};
+        case 'P': return (metadata){"QBBBBBBBBBB$", "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality"};
         default: return (metadata){"QQQBQ$", "groups,psi,t,x"};
     }
 }
@@ -61,7 +64,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count < 12 || count > 15) { ++failures; return 1; }
+    if (fn != xlfRegister || count < 12 || count > 20) { ++failures; return 1; }
     if (reject_registration) { return 1; }
     registration(count, args); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
 }
@@ -119,6 +122,7 @@ static void test_manager(HMODULE dll) {
 #define XLL_TEST_SOURCE(name) #name // NOLINT(bugprone-suspicious-include): The fixed gate builds the harness as one translation unit.
 #include XLL_TEST_SOURCE(replay.c)
 #include XLL_TEST_SOURCE(docs.c)
+#include XLL_TEST_SOURCE(electrolyte.c)
 #undef XLL_TEST_SOURCE
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
@@ -140,6 +144,7 @@ int main(int argc, char **argv) {
     test_functions(dll);
     failures += replay(dll, argc > 2 ? argv[2] : NULL);
     failures += docs_check(dll);
+    failures += electrolyte_check(dll);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);

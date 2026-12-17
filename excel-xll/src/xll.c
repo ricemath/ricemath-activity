@@ -146,9 +146,25 @@ XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1) { double v[2] = {
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n, double g); \
 XLOPER12 *WINAPI xll_##name(double n, double g) { size_t nn = 0; size_t gg = 0; size_t v = 0; \
 int32_t code = integer(n,&nn) && integer(g,&gg) ? rm_activity_##name(nn,gg,&v,NULL) : RM_ACTIVITY_INVALID_INPUT; double value = (double)v; return binary_result(code,&value,0); }
+#define SHAPE_DH(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double zp, double zm, double i); \
+XLOPER12 *WINAPI xll_##name(double a, double zp, double zm, double i) { double v = 0; int32_t code = rm_activity_##name(a,zp,zm,i,&v,NULL); return binary_result(code,&v,0); }
+#define SHAPE_EH(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double ba, double zp, double zm, double i); \
+XLOPER12 *WINAPI xll_##name(double a, double ba, double zp, double zm, double i) { double v = 0; int32_t code = rm_activity_##name(a,ba,zp,zm,i,&v,NULL); return binary_result(code,&v,0); }
+#define SHAPE_PZ(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m); \
+XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m) { double v = 0; \
+int32_t code = rm_activity_##name(a_phi,b0,b1,c_phi,alpha,z_m,z_x,nu_m,nu_x,m,&v,NULL); return binary_result(code,&v,0); }
 #define UDF(name, id, shape, help) SHAPE_##shape(name)
 #include "udf_list.h"
 #undef UDF
+#define TYPE_DH "QBBBB$"
+#define PARAM_DH "a,z_plus,z_minus,ionic_strength"
+#define TYPE_EH "QBBBBB$"
+#define PARAM_EH "a,ba,z_plus,z_minus,ionic_strength"
+#define TYPE_PZ "QBBBBBBBBBB$"
+#define PARAM_PZ "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality"
 #define TYPE_B1 "QBBB$"
 #define PARAM_B1 "a12,a21,x1"
 #define TYPE_B2 "QBBB$"
@@ -188,8 +204,8 @@ static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
 }
 static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *type, const char *parameters, const char *help) {
     const char *const texts[] = {procedure, type, name, parameters, "", "ricemath activity", "", "", help};
-    XLOPER12 operands[15] = {0}; XLOPER12 *args[15] = {0}; XLOPER12 registration = {0}; XCHAR buffers[14][256] = {{0}};
-    size_t length = strlen(type); if (length < 4 || length > 7) { return 0; }
+    XLOPER12 operands[20] = {0}; XLOPER12 *args[20] = {0}; XLOPER12 registration = {0}; XCHAR buffers[19][256] = {{0}};
+    size_t length = strlen(type); if (length < 4 || length > 12) { return 0; }
     int count = (int)length + 8; args[0] = module;
     for (int i = 0; i < count - 1; ++i) { text_operand(&operands[i + 1], buffers[i], i < 9 ? texts[i] : help); args[i + 1] = &operands[i + 1]; }
     args[5] = &operands[5]; args[5]->xltype = xltypeNum; args[5]->val.num = 1;
