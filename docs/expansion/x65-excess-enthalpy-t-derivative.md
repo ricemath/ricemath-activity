@@ -41,3 +41,7 @@ Nothing is listed as built under "Left out", so this part adds no Python (ctypes
 ## Go support
 
 Nothing is listed as built, so this part adds no new Go (`go/`) function; `go/` already has the functions under "Already present" (`NrtlLnGammaDn`, `UniquacLnGammaDn`, `RegularLnGammaDn`, `RegularFloryHugginsLnGammaDn`).
+
+## Ada and Perl support
+
+Nothing is listed as built, so this part adds no new Ada (`ada/`) function and no new Perl (`perl/`) binding; the functions under "Already present" keep the Ada and Perl support they already have.
