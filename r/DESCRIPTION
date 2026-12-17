@@ -13,4 +13,5 @@ Encoding: UTF-8
 Depends: R (>= 3.5)
 Suggests: testthat (>= 3.0.0)
 SystemRequirements: the ricemath-activity C library, built with Cargo
+Config/testthat/edition: 3
 NeedsCompilation: yes
