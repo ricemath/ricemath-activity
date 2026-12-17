@@ -1,0 +1,3 @@
+useDynLib(ricemathactivity, .registration = TRUE)
+exportPattern("^(margules|van_laar|wilson|nrtl|uniquac|unifac|regular|dhll|edh|davies|pitzer|bubble|dew)_")
+export(interaction_table, library_version)
