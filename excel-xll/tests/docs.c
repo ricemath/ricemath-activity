@@ -5,6 +5,8 @@
 #include "xll_abi.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
+typedef XLOPER12 *(WINAPI *docs_binary_example)(double, double, double);
+static XLOPER12 replay_slice(XLOPER12 *cells_in, size_t start, size_t n);
 static int docs_line(FILE *file, char *line, size_t capacity_in) {
     if (fgets(line, (int)capacity_in, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0';
@@ -29,7 +31,7 @@ static int docs_number(char *line, size_t length, const char *label, const XLOPE
 static int docs_examples(HMODULE dll, char lines[4][256]) {
     typedef XLOPER12 *(WINAPI *wilson_example)(XLOPER12 *, double, XLOPER12 *);
     typedef XLOPER12 *(WINAPI *regular_example)(XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
-    udf binary_call = NULL;
+    docs_binary_example binary_call = NULL;
     wilson_example wilson_call = NULL;
     regular_example regular_call = NULL;
     FARPROC address = GetProcAddress(dll, "xll_margules_gibbs_excess");
