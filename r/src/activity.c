@@ -141,7 +141,7 @@ static SEXP C_scalar(SEXP id_, SEXP f32_, SEXP args) {
   double out[2] = {0.0, 0.0};
   float small[2] = {0.0f, 0.0f};
   int32_t code = 0;
-  size_t len = (id == 0 || id == 2) ? 2 : 1;
+  size_t len = (id == 0 || id == 2 || id == 4 || id == 6) ? 2 : 1;
 #define SCALAR3(fn)                                                  \
   code = f32 ? fn##_f32(s[0], s[1], s[2], small, &d)                 \
              : fn(a[0], a[1], a[2], out, &d)
