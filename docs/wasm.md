@@ -2,7 +2,7 @@
 ## Status
 | Part | Status |
 |---|---|
-| 1: numbered module calls | done; native tests cover all 29 functions in both types |
+| 1: numbered module calls | done; native tests cover functions 0 to 28 in both types; the fixture replay covers 29 to 33 in f64 |
 | 2: JavaScript wrapper | done |
 | 3: gate, types and fixture replay | done |
 | 4: wrapper documentation and example | done |
@@ -21,7 +21,7 @@ All export names below start with `rm_activity_wasm_`; addresses and counts are 
 | `call`, `call_f32` | function number → i32 status |
 | `result_ptr`, `result_len` | none → f64 result address, number of slots |
 | `error_ptr` | none → detail record address |
-| `function_count` | none → 29 |
+| `function_count` | none → 34 |
 | `function_name` | function number → static nul-terminated name address, or 0 |
 | `status_name` | status → static nul-terminated kind name address |
 | `version` | none → static nul-terminated version address |
@@ -82,6 +82,11 @@ at 16777216. On native builds, VLE calls need the unit-test host or return NoVal
 | 26 | uniquac_ln_gamma_dn | [r],[q],I,t,x | derivatives[n*n] |
 | 27 | bubble_pressure | [psat],[x],slot | pressure,y[n] |
 | 28 | dew_pressure | [psat],[y],slot | pressure,x[n] |
+| 29 | dhll_ln_gamma | a,z_plus,z_minus,ionic_strength | ln_gamma |
+| 30 | edh_ln_gamma | a,ba,z_plus,z_minus,ionic_strength | ln_gamma |
+| 31 | davies_ln_gamma | a,z_plus,z_minus,ionic_strength | ln_gamma |
+| 32 | pitzer_ln_gamma | a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality | ln_gamma |
+| 33 | pitzer_osmotic_coefficient | as 32 | osmotic_coefficient |
 
 Numbers 0–18 follow the current C export declarations, including work_len; the remaining
 requested functions are present in core but have no current C export, so are appended in
@@ -183,7 +188,7 @@ Every number comes from the module.
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
-version 0.1.2 functions 29
+version 0.1.1 functions 34
 margules ln_gamma f64 0.5194 0.04139999999999999
 margules ln_gamma f32 0.5194000005722046 0.0414000041782856
 van Laar G^E 0.170625

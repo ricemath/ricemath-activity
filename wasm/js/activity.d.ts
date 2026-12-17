@@ -33,6 +33,15 @@ export interface WorkLenArgs { n: number; g: number }
 export interface BubbleArgs { psat: List; x: List; slot: number }
 export interface DewArgs { psat: List; y: List; slot: number }
 
+export interface DhllArgs { a: number; z_plus: number; z_minus: number; ionic_strength: number }
+export interface EdhArgs extends DhllArgs { ba: number }
+export interface PitzerArgs {
+  a_phi: number; beta0: number; beta1: number; c_phi: number; alpha: number;
+  z_m: number; z_x: number; nu_m: number; nu_x: number; molality: number;
+}
+
+export interface IonLnGammaResult { readonly ln_gamma: number }
+export interface OsmoticResult { readonly osmotic_coefficient: number }
 export interface LnGammaResult { readonly ln_gamma: readonly number[] }
 export interface GibbsExcessResult { readonly gibbs_excess: number }
 export interface DerivativesResult { readonly derivatives: readonly number[] }
@@ -42,7 +51,7 @@ export interface BubbleResult { readonly pressure: number; readonly y: readonly 
 export interface DewResult { readonly pressure: number; readonly x: readonly number[] }
 export type AnyResult =
   | LnGammaResult | GibbsExcessResult | DerivativesResult | StabilityResult
-  | WorkLenResult | BubbleResult | DewResult;
+  | WorkLenResult | BubbleResult | DewResult | IonLnGammaResult | OsmoticResult;
 
 export interface Functions {
   margulesLnGamma(args: BinaryArgs): LnGammaResult;
@@ -74,6 +83,11 @@ export interface Functions {
   uniquacLnGammaDn(args: UniquacArgs): DerivativesResult;
   bubblePressure(args: BubbleArgs): BubbleResult;
   dewPressure(args: DewArgs): DewResult;
+  dhllLnGamma(args: DhllArgs): IonLnGammaResult;
+  edhLnGamma(args: EdhArgs): IonLnGammaResult;
+  daviesLnGamma(args: DhllArgs): IonLnGammaResult;
+  pitzerLnGamma(args: PitzerArgs): IonLnGammaResult;
+  pitzerOsmoticCoefficient(args: PitzerArgs): OsmoticResult;
 }
 
 export interface Precision extends Functions {

@@ -2,8 +2,8 @@
 use core::cell::RefCell;
 use core::ffi::CStr;
 use ricemath_activity::{
-    Error, Float, Groups, Interaction, binary, nrtl, regular, unifac, unifac_dortmund, uniquac,
-    vle, wilson,
+    Error, Float, Groups, Interaction, binary, electrolyte, nrtl, regular, unifac, unifac_dortmund,
+    uniquac, vle, wilson,
 };
 use ricemath_activity_capi::{self as capi, RmActivityErrorDetail};
 /// Malformed wire call.
@@ -11,7 +11,7 @@ pub const RM_ACTIVITY_WASM_BAD_CALL: i32 = 100;
 const MAX: usize = 16_777_216;
 /// Stable function numbers, preserving the current C export order first.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 29] = [
+pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"margules_ln_gamma", c"margules_gibbs_excess", c"van_laar_ln_gamma",
     c"van_laar_gibbs_excess", c"wilson_ln_gamma", c"wilson_gibbs_excess",
     c"nrtl_ln_gamma", c"nrtl_gibbs_excess", c"uniquac_ln_gamma",
@@ -21,7 +21,8 @@ pub const FUNCTION_NAMES: [&CStr; 29] = [
     c"unifac_work_len", c"margules_ln_gamma_dx", c"margules_stability",
     c"van_laar_ln_gamma_dx", c"van_laar_stability", c"nrtl_ln_gamma_dn",
     c"regular_ln_gamma_dn", c"regular_flory_huggins_ln_gamma_dn", c"uniquac_ln_gamma_dn",
-    c"bubble_pressure", c"dew_pressure",
+    c"bubble_pressure", c"dew_pressure", c"dhll_ln_gamma", c"edh_ln_gamma",
+    c"davies_ln_gamma", c"pitzer_ln_gamma", c"pitzer_osmotic_coefficient",
 ];
 /// Wire error or unchanged core error.
 #[derive(Debug)]
@@ -102,9 +103,34 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> 
         26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
         27 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
         28 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
+        29..=33 => out.push(electrolyte_call::<T>(function, r)?.to_f64()),
         _ => return Err(bad()),
     }
     Ok(())
+}
+/// A charge or ion count: a whole `u32`, with the error of the C library.
+fn count<T: Float>(name: &'static str, r: &mut Reader<'_>) -> Result<u32, Fault> {
+    let value = r.scalar::<T>()?.to_f64().to_string();
+    value.parse::<u32>().map_err(|_| {
+        Fault::Core(Error::InvalidInput {
+            name,
+            reason: "a whole number from 0 to 4294967295",
+        })
+    })
+}
+/// Functions 29 to 33: one scalar result each.
+#[rustfmt::skip]
+fn electrolyte_call<T: Float>(function: u32, r: &mut Reader<'_>) -> Result<T, Fault> {
+    Ok(match function {
+        29 | 31 => { let a = r.scalar::<T>()?; let (zp, zm) = (count::<T>("z_plus", r)?, count::<T>("z_minus", r)?); let i = r.scalar::<T>()?; if function == 29 { electrolyte::dhll_ln_gamma(a, zp, zm, i)? } else { electrolyte::davies_ln_gamma(a, zp, zm, i)? } }
+        30 => { let (a, ba) = (r.scalar::<T>()?, r.scalar::<T>()?); let (zp, zm) = (count::<T>("z_plus", r)?, count::<T>("z_minus", r)?); electrolyte::edh_ln_gamma(a, ba, zp, zm, r.scalar::<T>()?)? }
+        _ => {
+            let (a_phi, beta0, beta1, c_phi, alpha) = (r.scalar::<T>()?, r.scalar::<T>()?, r.scalar::<T>()?, r.scalar::<T>()?, r.scalar::<T>()?);
+            let salt = electrolyte::PitzerSalt { a_phi, beta0, beta1, c_phi, alpha, z_m: count::<T>("z_m", r)?, z_x: count::<T>("z_x", r)?, nu_m: count::<T>("nu_m", r)?, nu_x: count::<T>("nu_x", r)? };
+            let molality = r.scalar::<T>()?;
+            if function == 32 { electrolyte::pitzer_ln_gamma(&salt, molality)? } else { electrolyte::pitzer_osmotic_coefficient(&salt, molality)? }
+        }
+    })
 }
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
@@ -125,7 +151,7 @@ const ZERO: RmActivityErrorDetail = RmActivityErrorDetail { code: 0, set: 0, exp
 struct State { args: Vec<f64>, out: Vec<f64>, detail: RmActivityErrorDetail, }
 std::thread_local! { static STATE: RefCell<State> = const { RefCell::new(State { args:Vec::new(), out:Vec::new(), detail:ZERO }) }; }
 #[rustfmt::skip]
-fn parameters(function: u32) -> &'static [&'static [&'static str]] { match function { 0..=3 | 19..=22 => &[&["a12"], &["a21"], &["x1"], &["out"]], 4..=9 | 14..=17 | 23 | 26 => &[ &[ "lambda", "model", "n", "m", "a", "b", "e", "f", "alpha", "r", "q", "main", "nu", "psi", ], &["t"], &["x"], &["x_len"], &["work"], &["work_len"], &["out"], ], 10..=13 | 24..=25 => &[ &["model", "v", "delta"], &["t"], &["x"], &["x_len"], &["out"], ], _ => &[&["psat"], &["x", "y"], &["ln_gamma"], &["work"], &["out"]], } }
+fn parameters(function: u32) -> &'static [&'static [&'static str]] { match function { 0..=3 | 19..=22 => &[&["a12"], &["a21"], &["x1"], &["out"]], 4..=9 | 14..=17 | 23 | 26 => &[ &[ "lambda", "model", "n", "m", "a", "b", "e", "f", "alpha", "r", "q", "main", "nu", "psi", ], &["t"], &["x"], &["x_len"], &["work"], &["work_len"], &["out"], ], 10..=13 | 24..=25 => &[ &["model", "v", "delta"], &["t"], &["x"], &["x_len"], &["out"], ], 29 | 31 => &[&["a"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 30 => &[&["a"], &["ba"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 32 | 33 => &[&["a_phi"], &["beta0"], &["beta1"], &["c_phi"], &["alpha"], &["z_m"], &["z_x"], &["nu_m"], &["nu_x"], &["molality"], &["out"]], _ =>&[&["psat"], &["x", "y"], &["ln_gamma"], &["work"], &["out"]], } }
 #[rustfmt::skip]
 fn run<T: Float>(function: u32) -> i32 { let args = STATE.with(|s| core::mem::take(&mut s.borrow_mut().args)); let mut out = Vec::new(); let detail = match call::<T>(function, &args, &mut out) { Ok(()) => ZERO, Err(Fault::Core(e)) => capi::fault_of(&e, parameters(function)).detail(), Err(Fault::BadCall(_)) => RmActivityErrorDetail { code: RM_ACTIVITY_WASM_BAD_CALL, ..ZERO }, }; let code = detail.code; STATE.with(|s| *s.borrow_mut() = State { args, out, detail }); code }
 fn address<T>(ptr: *const T) -> u32 {
@@ -152,7 +178,7 @@ export!(rm_activity_wasm_result_len() -> u32, STATE.with(|s| u32::try_from(s.bor
 #[rustfmt::skip]
 export!(rm_activity_wasm_error_ptr() -> u32, STATE.with(|s| address(core::ptr::from_ref(&s.borrow().detail))));
 #[rustfmt::skip]
-export!(rm_activity_wasm_function_count() -> u32, 29);
+export!(rm_activity_wasm_function_count() -> u32, 34);
 #[rustfmt::skip]
 export!( rm_activity_wasm_function_name(function: u32) -> u32, FUNCTION_NAMES .get(usize::try_from(function).unwrap_or(usize::MAX)) .map_or(0, |s| address(s.as_ptr())) );
 #[rustfmt::skip]
@@ -165,14 +191,14 @@ mod tests {
     use super::*;
     #[test]
     fn bad_calls_clear_results() {
-        for (f, a) in [(0, vec![]), (29, vec![1.0; 3]), (0, vec![1.0; 4])] {
+        for (f, a) in [(0, vec![]), (34, vec![1.0; 3]), (0, vec![1.0; 4])] {
             STATE.with(|s| s.borrow_mut().args = a);
             assert_eq!(run::<f64>(f), RM_ACTIVITY_WASM_BAD_CALL);
             STATE.with(|s| assert_eq!(s.borrow().out.len(), 0));
         }
     }
     #[test]
-    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .take(18).map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 29); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
+    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .take(18).map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 34); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
     fn check<T: Float>(function: u32, args: &[f64], expected: &[T]) { let mut actual = vec![]; call::<T>(function, args, &mut actual).unwrap(); assert_eq!( actual.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected .iter() .map(|v| v.to_f64().to_bits()) .collect::<Vec<_>>(), "function {function}" ); }
     fn bits<T: Float>() {
         let cv = |v: &[f64]| v.iter().copied().map(T::from_f64).collect::<Vec<_>>();

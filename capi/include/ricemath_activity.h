@@ -160,6 +160,21 @@ int32_t rm_activity_bubble_pressure_f32(const float *psat, size_t psat_len, cons
 /* Dew pressure and liquid fractions, in the caller pressure unit. */
 int32_t rm_activity_dew_pressure(const double *psat, size_t psat_len, const double *y, size_t y_len, rm_activity_callback ln_gamma, double *work, size_t work_len, double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_dew_pressure_f32(const float *psat, size_t psat_len, const float *y, size_t y_len, rm_activity_callback_f32 ln_gamma, float *work, size_t work_len, float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+/* Debye-Hueckel limiting-law ln gamma (no unit). */
+int32_t rm_activity_dhll_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_dhll_ln_gamma_f32(float a, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+/* Extended Debye-Hueckel ln gamma (no unit). */
+int32_t rm_activity_edh_ln_gamma(double a, double ba, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_edh_ln_gamma_f32(float a, float ba, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+/* Davies ln gamma (no unit). */
+int32_t rm_activity_davies_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_davies_ln_gamma_f32(float a, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+/* Pitzer mean ionic ln gamma of one salt (no unit). */
+int32_t rm_activity_pitzer_ln_gamma(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_ln_gamma_f32(float a_phi, float beta0, float beta1, float c_phi, float alpha, float z_m, float z_x, float nu_m, float nu_x, float molality, float *out, rm_activity_error_detail *detail);
+/* Pitzer osmotic coefficient of one salt (no unit). */
+int32_t rm_activity_pitzer_osmotic_coefficient(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_osmotic_coefficient_f32(float a_phi, float beta0, float beta1, float c_phi, float alpha, float z_m, float z_x, float nu_m, float nu_x, float molality, float *out, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif

@@ -122,6 +122,7 @@ macro_rules! precision {
                 one,
                 |v| vec![v],
             );
+            #[cfg(not(feature = "simd"))]
             assert_eq!(batch_kernel(), "scalar");
         }
     };
@@ -130,3 +131,33 @@ precision!(f64_bits_errors_and_lengths, f64, |v: f64| v.to_bits());
 precision!(f32_bits_errors_and_lengths, f32, |v: f32| u64::from(
     v.to_bits()
 ));
+
+#[cfg(feature = "simd")]
+mod simd {
+    use super::*;
+    use std::sync::Mutex;
+    static HOOK: Mutex<()> = Mutex::new(());
+
+    // Given the feature, when the kernel is forced scalar or not, then the cases pass and the name follows.
+    #[test]
+    fn both_kernels_equal_bits() {
+        let _guard = HOOK.lock().unwrap();
+        #[cfg(target_arch = "aarch64")]
+        let fast = "neon";
+        #[cfg(not(target_arch = "aarch64"))]
+        let fast = if cfg!(target_arch = "x86_64") && std::is_x86_feature_detected!("avx2") {
+            "avx2"
+        } else {
+            "scalar"
+        };
+        force_scalar_kernel(false);
+        assert_eq!(batch_kernel(), fast);
+        f64_bits_errors_and_lengths();
+        f32_bits_errors_and_lengths();
+        force_scalar_kernel(true);
+        assert_eq!(batch_kernel(), "scalar");
+        f64_bits_errors_and_lengths();
+        f32_bits_errors_and_lengths();
+        force_scalar_kernel(false);
+    }
+}

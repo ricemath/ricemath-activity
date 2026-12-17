@@ -321,6 +321,109 @@ export function uniquac_ln_gamma_dn(r: R, q: R, tau: R, t: number, x: R): R {
 export function uniquac_gibbs_excess(r: R, q: R, tau: R, t: number, x: R): number {
   return call(() => engine().f64.uniquacGibbsExcess(uniquac(r, q, tau, t, x)).gibbs_excess);
 }
+/** Debye-Hueckel limiting law.
+ * @customfunction DHLL_LN_GAMMA
+ * @param a Finite positive slope, (kg/mol)^(1/2).
+ * @param z_plus Whole cation charge, 1 or more.
+ * @param z_minus Whole size of the anion charge, 1 or more.
+ * @param ionic_strength Finite nonnegative ionic strength, mol/kg.
+ * @returns Dimensionless natural logarithm of the mean ionic activity coefficient. */
+export function dhll_ln_gamma(
+  a: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+): number {
+  return call(() => engine().f64.dhllLnGamma({ a, z_plus, z_minus, ionic_strength }).ln_gamma);
+}
+/** Extended Debye-Hueckel equation.
+ * @customfunction EDH_LN_GAMMA
+ * @param a Finite positive slope, (kg/mol)^(1/2).
+ * @param ba Finite nonnegative ion size term, (kg/mol)^(1/2).
+ * @param z_plus Whole cation charge, 1 or more.
+ * @param z_minus Whole size of the anion charge, 1 or more.
+ * @param ionic_strength Finite nonnegative ionic strength, mol/kg.
+ * @returns Dimensionless natural logarithm of the mean ionic activity coefficient. */
+export function edh_ln_gamma(
+  a: number,
+  ba: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+): number {
+  return call(() => engine().f64.edhLnGamma({ a, ba, z_plus, z_minus, ionic_strength }).ln_gamma);
+}
+/** Davies equation.
+ * @customfunction DAVIES_LN_GAMMA
+ * @param a Finite positive slope, (kg/mol)^(1/2).
+ * @param z_plus Whole cation charge, 1 or more.
+ * @param z_minus Whole size of the anion charge, 1 or more.
+ * @param ionic_strength Finite nonnegative ionic strength, mol/kg.
+ * @returns Dimensionless natural logarithm of the mean ionic activity coefficient. */
+export function davies_ln_gamma(
+  a: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+): number {
+  return call(() => engine().f64.daviesLnGamma({ a, z_plus, z_minus, ionic_strength }).ln_gamma);
+}
+/** Pitzer mean ionic activity logarithm of one salt.
+ * @customfunction PITZER_LN_GAMMA
+ * @param a_phi Finite positive osmotic slope, (kg/mol)^(1/2).
+ * @param beta0 Finite salt parameter, kg/mol.
+ * @param beta1 Finite salt parameter, kg/mol.
+ * @param c_phi Finite salt parameter, (kg/mol)^2.
+ * @param alpha Finite positive salt parameter, (kg/mol)^(1/2).
+ * @param z_m Whole cation charge, 1 or more.
+ * @param z_x Whole size of the anion charge, 1 or more.
+ * @param nu_m Whole cation count, 1 or more.
+ * @param nu_x Whole anion count, 1 or more; the salt is neutral.
+ * @param molality Finite nonnegative molality, mol/kg.
+ * @returns Dimensionless natural logarithm of the mean ionic activity coefficient. */
+export function pitzer_ln_gamma(
+  a_phi: number,
+  beta0: number,
+  beta1: number,
+  c_phi: number,
+  alpha: number,
+  z_m: number,
+  z_x: number,
+  nu_m: number,
+  nu_x: number,
+  molality: number,
+): number {
+  const salt = { a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality };
+  return call(() => engine().f64.pitzerLnGamma(salt).ln_gamma);
+}
+/** Pitzer osmotic coefficient of one salt.
+ * @customfunction PITZER_OSMOTIC_COEFFICIENT
+ * @param a_phi Finite positive osmotic slope, (kg/mol)^(1/2).
+ * @param beta0 Finite salt parameter, kg/mol.
+ * @param beta1 Finite salt parameter, kg/mol.
+ * @param c_phi Finite salt parameter, (kg/mol)^2.
+ * @param alpha Finite positive salt parameter, (kg/mol)^(1/2).
+ * @param z_m Whole cation charge, 1 or more.
+ * @param z_x Whole size of the anion charge, 1 or more.
+ * @param nu_m Whole cation count, 1 or more.
+ * @param nu_x Whole anion count, 1 or more; the salt is neutral.
+ * @param molality Finite nonnegative molality, mol/kg.
+ * @returns Dimensionless osmotic coefficient. */
+export function pitzer_osmotic_coefficient(
+  a_phi: number,
+  beta0: number,
+  beta1: number,
+  c_phi: number,
+  alpha: number,
+  z_m: number,
+  z_x: number,
+  nu_m: number,
+  nu_x: number,
+  molality: number,
+): number {
+  const salt = { a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality };
+  return call(() => engine().f64.pitzerOsmoticCoefficient(salt).osmotic_coefficient);
+}
 /** Wilson activity logarithms.
  * @customfunction WILSON_LN_GAMMA
  * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.

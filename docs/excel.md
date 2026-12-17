@@ -1,6 +1,6 @@
 # ACTIVITY, for Excel
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-activity/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
 
 Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
@@ -32,7 +32,7 @@ The checked example program runs more formulas. It is in the technical notes at 
 
 ## Functions
 
-All calls use double precision. Excel has no single-precision form. There are 27 functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
+All calls use double precision. Excel has no single-precision form. There are 32 functions; the XLL and the add-in both have the electrolyte functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
 
 Not in this language: bubble_pressure, dew_pressure
 
@@ -925,7 +925,7 @@ Excel uses the f64 results of the same core. A test replays the example formulas
 
 Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
 
-- **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 27 functions. They are in this repository only.
+- **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 32 functions. They are in this repository only.
 
 ## Help
 
@@ -1015,6 +1015,18 @@ Regular solution v and delta each have n entries: positive m³/mol and nonnegati
 Pa½ respectively. Binary x1 is a mole fraction in [0,1]. These numerical checks do
 not establish that caller parameters suit a physical mixture or temperature.
 
+### Electrolyte models
+
+Each gives one number. The charges and ion counts are whole numbers of 1 or more. The limits are those of the [JavaScript functions](wasm.md); an input outside them gives `#NUM!`. You supply the Debye-Hueckel slope and the salt parameters.
+
+| Formula | Result |
+|---|---|
+| `ACTIVITY.DHLL_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | ln of the mean ionic activity coefficient, limiting law |
+| `ACTIVITY.EDH_LN_GAMMA(a, ba, z_plus, z_minus, ionic_strength)` | the same, extended Debye-Hueckel |
+| `ACTIVITY.DAVIES_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | the same, Davies |
+| `ACTIVITY.PITZER_LN_GAMMA(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | the same, Pitzer for one salt |
+| `ACTIVITY.PITZER_OSMOTIC_COEFFICIENT(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | osmotic coefficient, Pitzer for one salt |
+
 The callback functions `bubble_pressure` and `dew_pressure` have no Excel form.
 They remain available through the [JavaScript wasm wrapper](wasm.md), where a host
 callback supplies activity logarithms; worksheet formulas cannot supply that callback.
@@ -1039,7 +1051,7 @@ an uninitialized engine or a wasm trap does not pass through this mapping.
 
 `excel/src/functions.html` is the shared runtime page. It loads Office.js and
 `register.js`. After Office is ready, registration loads `activity.wasm`, sets
-the engine and the Office error factory, then associates all 27 function IDs.
+the engine and the Office error factory, then associates all 32 function IDs.
 The manifest gives the script, shared page and metadata URLs and the `ACTIVITY`
 namespace. Its long-lived runtime serves all worksheet calls.
 

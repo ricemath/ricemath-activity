@@ -20,9 +20,15 @@ include = [
 [lib]
 name = "ricemath_activity"
 
+[[bench]]
+name = "batch"
+harness = false
+
 [features]
 default = ["std"]
 std = []
+# AVX2 kernels of the batch functions (needs unsafe code, so it is off by default).
+simd = []
 
 # The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
 # results are bit-identical on every platform). No dev-dependency.

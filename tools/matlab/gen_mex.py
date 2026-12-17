@@ -25,6 +25,21 @@ UNITS = {
     "x1": "mole fraction of component 1, dimensionless",
     "n": "number of components, a nonnegative whole number",
     "g": "number of groups, a nonnegative whole number",
+    "a": "Debye-Hueckel slope in (kg/mol)^(1/2)",
+    "ba": "Debye-Hueckel B times ion size in (kg/mol)^(1/2)",
+    "a_phi": "Pitzer osmotic slope in (kg/mol)^(1/2)",
+    "beta0": "Pitzer beta0 parameter",
+    "beta1": "Pitzer beta1 parameter",
+    "c_phi": "Pitzer C^phi parameter",
+    "alpha": "Pitzer alpha parameter",
+    "z_plus": "cation charge number, a positive whole number",
+    "z_minus": "anion charge magnitude, a positive whole number",
+    "z_m": "cation charge number, a positive whole number",
+    "z_x": "anion charge magnitude, a positive whole number",
+    "nu_m": "cations per formula unit, a positive whole number",
+    "nu_x": "anions per formula unit, a positive whole number",
+    "ionic_strength": "ionic strength in mol/kg",
+    "molality": "salt molality in mol/kg",
 }
 
 
@@ -66,6 +81,8 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
 
 def outputs(fn: Fn) -> int:
     """Return two values for a binary activity logarithm result, otherwise one."""
+    if fn.name.startswith(("dhll_", "edh_", "davies_", "pitzer_")):
+        return 1
     if fn.complex:
         return 2 if "pressure" in fn.name else 1
     return 2 if fn.name.endswith(("ln_gamma", "ln_gamma_dx")) else 1

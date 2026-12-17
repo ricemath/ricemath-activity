@@ -4,7 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -25,15 +25,17 @@ require_target() {
 
 for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint \
   mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove \
-  python3 ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier; do
+  python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier \
+  R Rscript; do
   require_tool "$tool"
 done
-for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
+for target in aarch64-unknown-linux-gnu thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
   require_target "$target"
 done
 perl -MFFI::Platypus -e1 2>/dev/null || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 2>/dev/null || fail "required Perl module Test2::V0 is missing"
 python3 -c 'import pytest' 2>/dev/null || fail "required Python module pytest is missing"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is missing"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
 for package in @types/node typescript-eslint; do
@@ -221,6 +223,15 @@ step "validation report equals docs/validation-report.json"
 cargo run --offline --locked $J --example validation_report -- target/validation-report.json
 cmp target/validation-report.json docs/validation-report.json
 
+step "cargo test --features simd (AVX2 kernels)"
+cargo test --offline --locked $J --features simd
+cargo clippy --offline --locked $J --features simd --all-targets -- -D warnings
+
+step "ARM64 (NEON) kernels: clippy and batch tests under qemu-aarch64"
+A64=aarch64-unknown-linux-gnu
+cargo clippy --offline --locked $J --features simd --target $A64 --all-targets -- -D warnings
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="qemu-aarch64 -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J --features simd --target $A64 --test batch
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -289,7 +300,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 tmp=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$tmp"
+git archive --format=tar --output="$tmp/go.tar" HEAD go
+tar -xf "$tmp/go.tar" -C "$tmp"
 (
   cd "$tmp/go"
   unset RICEMATH_REPO_TESTS
@@ -302,12 +314,51 @@ git archive --format=tar HEAD go | tar -xf - -C "$tmp"
 )
 rm -rf "$tmp"
 
+# All Ada products, including proof data, stay outside the source tree.
+ADA_TREE_BEFORE=$(find ada -type f -print | sort)
+export ACTIVITY_ADA_BUILD="$PWD/target/ada"
+mkdir -p "$ACTIVITY_ADA_BUILD"
+step "Ada: build with warnings as errors"
+if command -v gprbuild >/dev/null 2>&1; then
+  nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
+else
+  echo "SKIPPED: gprbuild"
+fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+else
+  echo "SKIPPED: gnatformat"
+fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -P ada/ricemath_activity.gpr -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+step "Ada: SPARK silver proof, level 2"
+if command -v gnatprove >/dev/null 2>&1; then
+  nice -n 10 gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
+    --checks-as-errors=on --warnings=error
+else
+  echo "SKIPPED: gnatprove"
+fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && command -v gprls >/dev/null 2>&1 &&
+  gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1; then
+  nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
+  timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
+else
+  echo "SKIPPED: AUnit"
+fi
+[ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-activity-wasm
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/activity.wasm
 node wasm/tests/check-types.mjs target/wasm/activity.wasm
-cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/wasm/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 node wasm/tests/named-generic.mjs target/wasm/activity.wasm
 RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" node --test wasm/tests/readme.mjs
@@ -510,5 +561,9 @@ cppcheck --platform=win64 --enable=warning,style,performance,portability --error
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_activity.xll target/xll/fixture_results.tsv tests/fixtures
+
+step "R: package install and testthat (r/)"
+cargo build --offline --locked $J --release -p ricemath-activity-capi
+bash tools/r/check.sh
 
 printf '\nGATE GREEN\n'

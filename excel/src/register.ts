@@ -36,6 +36,11 @@ const registrations = {
   UNIQUAC_GIBBS_EXCESS: functions.uniquac_gibbs_excess,
   WILSON_LN_GAMMA: functions.wilson_ln_gamma,
   WILSON_GIBBS_EXCESS: functions.wilson_gibbs_excess,
+  DHLL_LN_GAMMA: functions.dhll_ln_gamma,
+  EDH_LN_GAMMA: functions.edh_ln_gamma,
+  DAVIES_LN_GAMMA: functions.davies_ln_gamma,
+  PITZER_LN_GAMMA: functions.pitzer_ln_gamma,
+  PITZER_OSMOTIC_COEFFICIENT: functions.pitzer_osmotic_coefficient,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./activity.wasm", import.meta.url));

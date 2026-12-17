@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cargo feature `simd` (off by default): AVX2 kernels of the four batch functions with a run-time processor check, bit-identical to the scalar kernels; `batch::force_scalar_kernel` test hook.
+- Cargo feature `simd`: NEON kernels (ARM64, 2 lanes of f64, no fused multiply-add), bit-identical to the scalar kernels; gate step runs clippy and the batch tests under qemu-aarch64, or prints one SKIPPED line.
 - pyo3 package `python/pyo3/` (module `pyrmathactivity._native_pyo3`, abi3-py311, pinned pyo3, exception classes equal to `_errors.py`, gate build and tests, not published).
 - Python package `python/` (ctypes, equal-bit fixture replay and thread tests, checked example, `docs/python.md`, not published; no wheel).
 - C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).

@@ -1055,6 +1055,56 @@ static int32_t rm_mex_dew_pressure_f32_array(mxArray **res, const mxArray *const
     rm_mex_free(&arena);
     return code;
 }
+static int32_t rm_mex_dhll_ln_gamma_f64(const double *in, double *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_dhll_ln_gamma(in[0], in[1], in[2], in[3], out, detail);
+}
+static int32_t rm_mex_dhll_ln_gamma_f32(const float *in, float *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_dhll_ln_gamma_f32(in[0], in[1], in[2], in[3], out, detail);
+}
+static int32_t rm_mex_edh_ln_gamma_f64(const double *in, double *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_edh_ln_gamma(in[0], in[1], in[2], in[3], in[4], out, detail);
+}
+static int32_t rm_mex_edh_ln_gamma_f32(const float *in, float *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_edh_ln_gamma_f32(in[0], in[1], in[2], in[3], in[4], out, detail);
+}
+static int32_t rm_mex_davies_ln_gamma_f64(const double *in, double *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_davies_ln_gamma(in[0], in[1], in[2], in[3], out, detail);
+}
+static int32_t rm_mex_davies_ln_gamma_f32(const float *in, float *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_davies_ln_gamma_f32(in[0], in[1], in[2], in[3], out, detail);
+}
+static int32_t rm_mex_pitzer_ln_gamma_f64(const double *in, double *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_pitzer_ln_gamma(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], in[8], in[9], out, detail);
+}
+static int32_t rm_mex_pitzer_ln_gamma_f32(const float *in, float *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_pitzer_ln_gamma_f32(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], in[8], in[9], out, detail);
+}
+static int32_t rm_mex_pitzer_osmotic_coefficient_f64(const double *in, double *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_pitzer_osmotic_coefficient(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], in[8], in[9], out, detail);
+}
+static int32_t rm_mex_pitzer_osmotic_coefficient_f32(const float *in, float *out,
+    rm_activity_error_detail *detail)
+{
+    return rm_activity_pitzer_osmotic_coefficient_f32(in[0], in[1], in[2], in[3], in[4], in[5], in[6], in[7], in[8], in[9], out, detail);
+}
 static const rm_mex_entry rm_mex_table[] = {
     {"margules_ln_gamma", 3, 2, rm_mex_margules_ln_gamma_f64, rm_mex_margules_ln_gamma_f32, NULL, NULL},
     {"margules_gibbs_excess", 3, 1, rm_mex_margules_gibbs_excess_f64, rm_mex_margules_gibbs_excess_f32, NULL, NULL},
@@ -1085,6 +1135,11 @@ static const rm_mex_entry rm_mex_table[] = {
     {"uniquac_ln_gamma_dn", 3, 1, NULL, NULL, rm_mex_uniquac_ln_gamma_dn_array, rm_mex_uniquac_ln_gamma_dn_f32_array},
     {"bubble_pressure", 3, 2, NULL, NULL, rm_mex_bubble_pressure_array, rm_mex_bubble_pressure_f32_array},
     {"dew_pressure", 3, 2, NULL, NULL, rm_mex_dew_pressure_array, rm_mex_dew_pressure_f32_array},
+    {"dhll_ln_gamma", 4, 1, rm_mex_dhll_ln_gamma_f64, rm_mex_dhll_ln_gamma_f32, NULL, NULL},
+    {"edh_ln_gamma", 5, 1, rm_mex_edh_ln_gamma_f64, rm_mex_edh_ln_gamma_f32, NULL, NULL},
+    {"davies_ln_gamma", 4, 1, rm_mex_davies_ln_gamma_f64, rm_mex_davies_ln_gamma_f32, NULL, NULL},
+    {"pitzer_ln_gamma", 10, 1, rm_mex_pitzer_ln_gamma_f64, rm_mex_pitzer_ln_gamma_f32, NULL, NULL},
+    {"pitzer_osmotic_coefficient", 10, 1, rm_mex_pitzer_osmotic_coefficient_f64, rm_mex_pitzer_osmotic_coefficient_f32, NULL, NULL},
 };
 #define RM_MEX_COUNT (sizeof rm_mex_table / sizeof rm_mex_table[0])
 #endif

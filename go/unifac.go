@@ -126,7 +126,7 @@ func unifacRun[T Float](groups *Groups[T], psi *Interaction[T], t T, x []T, work
 		return 0, e
 	}
 	if out != nil {
-		if e := modelLength("out", len(out), groups.Components(), true); e != nil {
+		if e = modelLength("out", len(out), groups.Components(), true); e != nil {
 			return 0, e
 		}
 	}

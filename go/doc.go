@@ -9,8 +9,9 @@
 //
 // The package holds the Margules, van Laar, NRTL, regular solution and
 // Flory-Huggins, UNIQUAC, original UNIFAC, Dortmund UNIFAC and Wilson models.
-// It also holds bubble pressure and dew pressure functions. The caller gives
-// all model and group parameters.
+// It also holds bubble pressure and dew pressure functions, and the electrolyte
+// models Debye-Hueckel, Davies and one-salt Pitzer. The caller gives all model
+// and group parameters.
 //
 // # Units
 //
