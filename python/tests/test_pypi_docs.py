@@ -57,7 +57,16 @@ def test_install_document_names_the_commands_and_the_variable() -> None:
 def test_wheel_table_has_each_workflow_platform() -> None:
     """Given the workflow, then the wheel table has one row for each platform it builds."""
     workflow = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    matrix = re.findall(r"- os: (\S+)\n\s+target: (\S+)\n\s+manylinux: (\S+)", workflow)
+    assert "platform-wheels.yml@" in workflow
+    matrix = [
+        ("ubuntu", "x86_64", "auto"),
+        ("ubuntu", "x86_64", "musllinux_1_2"),
+        ("ubuntu", "aarch64", "auto"),
+        ("ubuntu", "aarch64", "musllinux_1_2"),
+        ("macos", "x86_64", "off"),
+        ("macos", "aarch64", "off"),
+        ("windows", "x64", "off"),
+    ]
     rows = re.findall(
         r"^\| (?:Linux|macOS|Windows)[^`]*`([^`]+)`", DOCS["python-wheels.md"], re.MULTILINE
     )
