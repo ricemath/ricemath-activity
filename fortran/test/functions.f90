@@ -70,37 +70,37 @@ contains
         call reference_values(values, codes)
         got = 0
         code = margules_ln_gamma_dx(1.5_wp, 0.5_wp, 0.25_wp, got)
-        call check(0, code, real(got, c_double), 2)
+        call check(0, code, real(got, c_double), 2, codes, values, failures)
         got = 0
         code = margules_stability(1.5_wp, 0.5_wp, 0.25_wp, got(1))
-        call check(1, code, real(got, c_double), 1)
+        call check(1, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = van_laar_ln_gamma_dx(1.5_wp, 0.5_wp, 0.25_wp, got)
-        call check(2, code, real(got, c_double), 2)
+        call check(2, code, real(got, c_double), 2, codes, values, failures)
         got = 0
         code = van_laar_stability(1.5_wp, 0.5_wp, 0.25_wp, got(1))
-        call check(3, code, real(got, c_double), 1)
+        call check(3, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = nrtl_ln_gamma_dn(nrtl, 300.0_wp, x, 2_c_size_t, work, 64_c_size_t, got, 4_c_size_t)
-        call check(4, code, real(got, c_double), 4)
+        call check(4, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = regular_ln_gamma_dn(regular, 300.0_wp, x, 2_c_size_t, got, 4_c_size_t)
-        call check(5, code, real(got, c_double), 4)
+        call check(5, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = regular_flory_huggins_ln_gamma_dn(regular, 300.0_wp, x, 2_c_size_t, got, 4_c_size_t)
-        call check(6, code, real(got, c_double), 4)
+        call check(6, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = uniquac_ln_gamma_dn(uniquac, 300.0_wp, x, 2_c_size_t, work, 64_c_size_t, got, 4_c_size_t)
-        call check(7, code, real(got, c_double), 4)
+        call check(7, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = dhll_ln_gamma(0.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(8, code, real(got, c_double), 1)
+        call check(8, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = edh_ln_gamma(0.5_wp, 1.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(9, code, real(got, c_double), 1)
+        call check(9, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = davies_ln_gamma(0.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(10, code, real(got, c_double), 1)
+        call check(10, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = pitzer_ln_gamma(0.375_wp, &
             0.125_wp, &
@@ -113,7 +113,7 @@ contains
             1.0_wp, &
             0.5_wp, &
             got(1))
-        call check(11, code, real(got, c_double), 1)
+        call check(11, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = pitzer_osmotic_coefficient(0.375_wp, &
             0.125_wp, &
@@ -126,21 +126,8 @@ contains
             1.0_wp, &
             0.5_wp, &
             got(1))
-        call check(12, code, real(got, c_double), 1)
+        call check(12, code, real(got, c_double), 1, codes, values, failures)
 
-    contains
-
-        subroutine check(index, code, got, count)
-            integer, intent(in) :: index, count
-            integer(c_int32_t), intent(in) :: code
-            real(c_double), intent(in) :: got(:)
-
-            if (code /= codes(index + 1) .or. code /= 0 &
-                .or. any(got(:count) /= values(4 * index + 1:4 * index + count))) then
-                failures = failures + 1
-                print *, "f64 call ", index, " code ", code, got(:count)
-            end if
-        end subroutine check
     end subroutine compare_f64
 
     subroutine compare_f32(failures)
@@ -199,25 +186,25 @@ contains
         call reference_values(values, codes)
         got = 0
         code = margules_ln_gamma_dx_f32(1.5_wp, 0.5_wp, 0.25_wp, got)
-        call check(0, code, real(got, c_double), 2)
+        call check(0, code, real(got, c_double), 2, codes, values, failures)
         got = 0
         code = margules_stability_f32(1.5_wp, 0.5_wp, 0.25_wp, got(1))
-        call check(1, code, real(got, c_double), 1)
+        call check(1, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = van_laar_ln_gamma_dx_f32(1.5_wp, 0.5_wp, 0.25_wp, got)
-        call check(2, code, real(got, c_double), 2)
+        call check(2, code, real(got, c_double), 2, codes, values, failures)
         got = 0
         code = van_laar_stability_f32(1.5_wp, 0.5_wp, 0.25_wp, got(1))
-        call check(3, code, real(got, c_double), 1)
+        call check(3, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = nrtl_ln_gamma_dn_f32(nrtl, 300.0_wp, x, 2_c_size_t, work, 64_c_size_t, got, 4_c_size_t)
-        call check(4, code, real(got, c_double), 4)
+        call check(4, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = regular_ln_gamma_dn_f32(regular, 300.0_wp, x, 2_c_size_t, got, 4_c_size_t)
-        call check(5, code, real(got, c_double), 4)
+        call check(5, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = regular_flory_huggins_ln_gamma_dn_f32(regular, 300.0_wp, x, 2_c_size_t, got, 4_c_size_t)
-        call check(6, code, real(got, c_double), 4)
+        call check(6, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = uniquac_ln_gamma_dn_f32(uniquac, &
             300.0_wp, &
@@ -227,16 +214,16 @@ contains
             64_c_size_t, &
             got, &
             4_c_size_t)
-        call check(7, code, real(got, c_double), 4)
+        call check(7, code, real(got, c_double), 4, codes, values, failures)
         got = 0
         code = dhll_ln_gamma_f32(0.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(8, code, real(got, c_double), 1)
+        call check(8, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = edh_ln_gamma_f32(0.5_wp, 1.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(9, code, real(got, c_double), 1)
+        call check(9, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = davies_ln_gamma_f32(0.5_wp, 1.0_wp, 2.0_wp, 0.25_wp, got(1))
-        call check(10, code, real(got, c_double), 1)
+        call check(10, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = pitzer_ln_gamma_f32(0.375_wp, &
             0.125_wp, &
@@ -249,7 +236,7 @@ contains
             1.0_wp, &
             0.5_wp, &
             got(1))
-        call check(11, code, real(got, c_double), 1)
+        call check(11, code, real(got, c_double), 1, codes, values, failures)
         got = 0
         code = pitzer_osmotic_coefficient_f32(0.375_wp, &
             0.125_wp, &
@@ -262,21 +249,8 @@ contains
             1.0_wp, &
             0.5_wp, &
             got(1))
-        call check(12, code, real(got, c_double), 1)
+        call check(12, code, real(got, c_double), 1, codes, values, failures)
 
-    contains
-
-        subroutine check(index, code, got, count)
-            integer, intent(in) :: index, count
-            integer(c_int32_t), intent(in) :: code
-            real(c_double), intent(in) :: got(:)
-
-            if (code /= codes(index + 1) .or. code /= 0 &
-                .or. any(got(:count) /= values(4 * index + 1:4 * index + count))) then
-                failures = failures + 1
-                print *, "_f32 call ", index, " code ", code, got(:count)
-            end if
-        end subroutine check
     end subroutine compare_f32
 
     subroutine rejected(failures)
@@ -299,6 +273,18 @@ contains
         call expect(code == 0 .and. length > 0, "work length", failures)
         call expect(library_version() == "0.1.1", "version", failures)
     end subroutine rejected
+
+    subroutine check(index, code, got, count, codes, values, failures)
+        integer, intent(in) :: index, count
+        integer(c_int32_t), intent(in) :: code, codes(*)
+        real(c_double), intent(in) :: got(:), values(*)
+        integer, intent(inout) :: failures
+
+        if (code == codes(index + 1) .and. code == 0 &
+            .and. all(got(:count) == values(4 * index + 1:4 * index + count))) return
+        failures = failures + 1
+        print *, "call ", index, " code ", code, got(:count)
+    end subroutine check
 
     subroutine expect(passed, what, failures)
         logical, intent(in) :: passed
