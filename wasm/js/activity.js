@@ -48,6 +48,7 @@ export class ActivityError extends Error {
 const I = 'n a[] b[] e[] f[]';
 const G = 'n m r[] q[] main[] nu[] psiN a[] b[] e[] f[]';
 const B = 'a12 a21 x1';
+const SALT = 'a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality';
 /** Member, function name, argument names, result fields. */
 const TABLE = [
   ['margulesLnGamma', 'margules_ln_gamma', B, 'ln_gamma[]'],
@@ -79,6 +80,11 @@ const TABLE = [
   ['uniquacLnGammaDn', 'uniquac_ln_gamma_dn', `r[] q[] ${I} t x...`, 'derivatives[]'],
   ['bubblePressure', 'bubble_pressure', 'psat[] x[] slot', 'pressure y[]'],
   ['dewPressure', 'dew_pressure', 'psat[] y[] slot', 'pressure x[]'],
+  ['dhllLnGamma', 'dhll_ln_gamma', 'a z_plus z_minus ionic_strength', 'ln_gamma'],
+  ['edhLnGamma', 'edh_ln_gamma', 'a ba z_plus z_minus ionic_strength', 'ln_gamma'],
+  ['daviesLnGamma', 'davies_ln_gamma', 'a z_plus z_minus ionic_strength', 'ln_gamma'],
+  ['pitzerLnGamma', 'pitzer_ln_gamma', SALT, 'ln_gamma'],
+  ['pitzerOsmoticCoefficient', 'pitzer_osmotic_coefficient', SALT, 'osmotic_coefficient'],
 ].map(([member, name, args, results]) => ({
   member,
   name,
