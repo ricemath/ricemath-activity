@@ -33,7 +33,9 @@ function test_replay()
         fprintf('%s\n', differences{k});
     end
     assert(rows == last, 'row count differs from END');
-    assert(all(seen), 'a bound function has no replay line');
+    % The native records have no electrolyte lines; test_electrolyte.m checks those.
+    wired = cellfun(@isempty, regexp(names, '^(dhll|edh|davies|pitzer)_'));
+    assert(all(seen(wired)), 'a bound function has no replay line');
     assert(isempty(differences), 'native replay differs');
 end
 

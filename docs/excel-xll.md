@@ -18,7 +18,7 @@ The XLL does not support Excel on the web, Mac Excel or 32-bit Excel.
 
 ## Functions
 
-Enter `=ACTIVITY.<ID>(...)` in a worksheet. The table lists all 27 registered UDFs
+Enter `=ACTIVITY.<ID>(...)` in a worksheet. The table lists all 32 registered UDFs
 and the double-precision C functions they call. There is no Excel f32 variant.
 Ranges flatten in row-major order. Unlike the Office.js route, XLL array results
 are **one horizontal row**: n activity logarithms, two binary derivatives, or
@@ -83,6 +83,11 @@ coefficients follow the packed-range definition above.
 | `ACTIVITY.UNIQUAC_GIBBS_EXCESS(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `rm_activity_uniquac_gibbs_excess` |
 | `ACTIVITY.WILSON_LN_GAMMA(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `rm_activity_wilson_ln_gamma` |
 | `ACTIVITY.WILSON_GIBBS_EXCESS(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `rm_activity_wilson_gibbs_excess` |
+| `ACTIVITY.DHLL_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | **a**: slope in (kg/mol)^(1/2).<br>**z_plus, z_minus**: positive whole charge numbers.<br>**ionic_strength**: mol/kg, nonnegative. | `rm_activity_dhll_ln_gamma` |
+| `ACTIVITY.EDH_LN_GAMMA(a, ba, z_plus, z_minus, ionic_strength)` | **a**: slope in (kg/mol)^(1/2).<br>**z_plus, z_minus**: positive whole charge numbers.<br>**ionic_strength**: mol/kg, nonnegative.<br>**ba**: (kg/mol)^(1/2), nonnegative. | `rm_activity_edh_ln_gamma` |
+| `ACTIVITY.DAVIES_LN_GAMMA(a, z_plus, z_minus, ionic_strength)` | **a**: slope in (kg/mol)^(1/2).<br>**z_plus, z_minus**: positive whole charge numbers.<br>**ionic_strength**: mol/kg, nonnegative. | `rm_activity_davies_ln_gamma` |
+| `ACTIVITY.PITZER_LN_GAMMA(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | **a_phi, beta0, beta1, c_phi, alpha**: Pitzer parameters.<br>**z_m, z_x, nu_m, nu_x**: positive whole charges and ion counts.<br>**molality**: mol/kg, nonnegative. | `rm_activity_pitzer_ln_gamma` |
+| `ACTIVITY.PITZER_OSMOTIC_COEFFICIENT(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)` | **a_phi, beta0, beta1, c_phi, alpha**: Pitzer parameters.<br>**z_m, z_x, nu_m, nu_x**: positive whole charges and ion counts.<br>**molality**: mol/kg, nonnegative. | `rm_activity_pitzer_osmotic_coefficient` |
 
 The C status-kind enum numbers are: success 0, invalid input 1, no value 2,
 not converged 3, null pointer 4 and panic 5. They are status kinds, not worksheet

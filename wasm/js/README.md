@@ -1268,6 +1268,169 @@ console.log(r.pressure, r.x.join(' '));
 
 - **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
+### `dhllLnGamma`
+
+- **In plain words:** Estimates how far a dilute salt solution is from ideal. Use it only at very low concentration.
+
+- **Call:** `m.f64.dhllLnGamma(args)` or `m.f32.dhllLnGamma(args)`.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | Debye-Hueckel slope. | Finite and above 0. |
+| `z_plus` | number | none | Charge of the cation. | Whole number, 1 or more. |
+| `z_minus` | number | none | Size of the charge of the anion. | Whole number, 1 or more. |
+| `ionic_strength` | number | mol/kg | Ionic strength. | Finite and 0 or more. |
+
+- **Result:** `ln_gamma`, the natural logarithm of the mean ionic activity coefficient.
+
+- **Errors:** `INVALID_INPUT` if an input is outside its limits; `NO_VALUE` if the result is not finite.
+
+- **Example:**
+
+```js
+console.log(m.f64.dhllLnGamma({ a: 1.1743, z_plus: 1, z_minus: 1, ionic_strength: 0.001 }).ln_gamma.toFixed(9));
+```
+
+```text
+-0.037134627
+```
+
+- **Method:** Debye-Hueckel limiting law.
+
+### `edhLnGamma`
+
+- **In plain words:** Like `dhllLnGamma`, with a correction for the size of the ions.
+
+- **Call:** `m.f64.edhLnGamma(args)` or `m.f32.edhLnGamma(args)`.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | Debye-Hueckel slope. | Finite and above 0. |
+| `ba` | number | (kg/mol)^(1/2) | Ion size term. | Finite and 0 or more. |
+| `z_plus` | number | none | Charge of the cation. | Whole number, 1 or more. |
+| `z_minus` | number | none | Size of the charge of the anion. | Whole number, 1 or more. |
+| `ionic_strength` | number | mol/kg | Ionic strength. | Finite and 0 or more. |
+
+- **Result:** `ln_gamma`, the natural logarithm of the mean ionic activity coefficient.
+
+- **Errors:** `INVALID_INPUT` if an input is outside its limits; `NO_VALUE` if the result is not finite.
+
+- **Example:**
+
+```js
+console.log(m.f64.edhLnGamma({ a: 1.1743, ba: 1.5, z_plus: 1, z_minus: 1, ionic_strength: 0.001 }).ln_gamma.toFixed(9));
+```
+
+```text
+-0.035452946
+```
+
+- **Method:** Extended Debye-Hueckel equation.
+
+### `daviesLnGamma`
+
+- **In plain words:** An estimate for moderately dilute salt solutions that needs no ion size.
+
+- **Call:** `m.f64.daviesLnGamma(args)` or `m.f32.daviesLnGamma(args)`.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | Debye-Hueckel slope. | Finite and above 0. |
+| `z_plus` | number | none | Charge of the cation. | Whole number, 1 or more. |
+| `z_minus` | number | none | Size of the charge of the anion. | Whole number, 1 or more. |
+| `ionic_strength` | number | mol/kg | Ionic strength. | Finite and 0 or more. |
+
+- **Result:** `ln_gamma`, the natural logarithm of the mean ionic activity coefficient.
+
+- **Errors:** `INVALID_INPUT` if an input is outside its limits; `NO_VALUE` if the result is not finite.
+
+- **Example:**
+
+```js
+console.log(m.f64.daviesLnGamma({ a: 1.1743, z_plus: 1, z_minus: 1, ionic_strength: 0.001 }).ln_gamma.toFixed(9));
+```
+
+```text
+-0.035644033
+```
+
+- **Method:** Davies equation.
+
+### `pitzerLnGamma`
+
+- **In plain words:** Gives the mean activity coefficient of one salt in water, also at higher concentration. You supply the salt parameters.
+
+- **Call:** `m.f64.pitzerLnGamma(args)` or `m.f32.pitzerLnGamma(args)`.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi` | number | (kg/mol)^(1/2) | Debye-Hueckel slope of the osmotic coefficient. | Finite and above 0. |
+| `beta0` | number | kg/mol | Salt parameter. | Finite. |
+| `beta1` | number | kg/mol | Salt parameter. | Finite. |
+| `c_phi` | number | (kg/mol)^2 | Salt parameter. | Finite. |
+| `alpha` | number | (kg/mol)^(1/2) | Salt parameter. | Finite and above 0. |
+| `z_m` | number | none | Charge of the cation. | Whole number, 1 or more. |
+| `z_x` | number | none | Size of the charge of the anion. | Whole number, 1 or more. |
+| `nu_m` | number | none | Cations in one formula unit. | Whole number, 1 or more. |
+| `nu_x` | number | none | Anions in one formula unit. | Whole number, 1 or more; the salt is neutral. |
+| `molality` | number | mol/kg | Molality of the salt. | Finite and 0 or more. |
+
+- **Result:** `ln_gamma`, the natural logarithm of the mean ionic activity coefficient.
+
+- **Errors:** `INVALID_INPUT` if an input is outside its limits; `NO_VALUE` if the result is not finite.
+
+- **Example:**
+
+```js
+const salt = { a_phi: 0.3915, beta0: 0.08, beta1: 0.27, c_phi: 0.001, alpha: 2, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 };
+console.log(m.f64.pitzerLnGamma({ ...salt, molality: 1 }).ln_gamma.toFixed(9));
+```
+
+```text
+-0.414193236
+```
+
+- **Method:** Pitzer equations for a single salt, with b fixed at 1.2.
+
+### `pitzerOsmoticCoefficient`
+
+- **In plain words:** Gives the osmotic coefficient of one salt in water. You supply the salt parameters.
+
+- **Call:** `m.f64.pitzerOsmoticCoefficient(args)` or `m.f32.pitzerOsmoticCoefficient(args)`.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi`, `beta0`, `beta1`, `c_phi`, `alpha` | number | as for `pitzerLnGamma` | Salt parameters. | As for `pitzerLnGamma`. |
+| `z_m`, `z_x`, `nu_m`, `nu_x` | number | none | Charges and ion counts. | Whole numbers, 1 or more; the salt is neutral. |
+| `molality` | number | mol/kg | Molality of the salt. | Finite and 0 or more. |
+
+- **Result:** `osmotic_coefficient`, a number without unit.
+
+- **Errors:** `INVALID_INPUT` if an input is outside its limits; `NO_VALUE` if the result is not finite.
+
+- **Example:**
+
+```js
+const salt = { a_phi: 0.3915, beta0: 0.08, beta1: 0.27, c_phi: 0.001, alpha: 2, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 };
+console.log(m.f64.pitzerOsmoticCoefficient({ ...salt, molality: 1 }).osmotic_coefficient.toFixed(9));
+```
+
+```text
+0.939585981
+```
+
+- **Method:** Pitzer equations for a single salt, with b fixed at 1.2.
+
 ## Errors
 
 A failed call throws `ActivityError`. It extends `Error`. It has `status` (a number), `code` (the name), `input` (the name of the input that failed) and `reason` (a sentence).

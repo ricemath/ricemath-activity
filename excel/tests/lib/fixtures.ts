@@ -28,7 +28,8 @@ export function argumentsFor(name: string, slots: number[]): (number | number[][
     for (let i = 0; i < 4; i++) list();
     return [slots.slice(start, slots.length - data.length)];
   };
-  if (/^(margules|van_laar)_/.test(name) || name === "unifac_work_len") return data;
+  if (/^(margules|van_laar|dhll|edh|davies|pitzer)_/.test(name) || name === "unifac_work_len")
+    return data;
   if (name.startsWith("regular")) return [[list()], [list()], data.shift() ?? NaN, [data]];
   const prefix = name.startsWith("uniquac") ? [[list()], [list()]] : [];
   if (name.startsWith("unifac")) prefix.push(packed(2));
