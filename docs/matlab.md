@@ -1286,3 +1286,15 @@ Bubble pressure: 2.6; vapor: 0.307692307692 0.692307692308
 Error: 513 invalid_input (t); empty result: 1
 ```
 
+
+## Electrolyte functions
+
+`ricemath.activity` also has `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`. Inputs are real numbers or arrays (a scalar is broadcast); any `single` input gives a `single` result. The result is dimensionless and `ln` is natural. An extra final output returns the error struct instead of throwing. Molality and ionic strength are in mol/kg; `a`, `ba` and `a_phi` are in (kg/mol)^(1/2). The Pitzer `b` is fixed at 1.2. You supply every parameter.
+
+```text
+ln_g = ricemath.activity.dhll_ln_gamma(a, z_plus, z_minus, ionic_strength)
+ln_g = ricemath.activity.edh_ln_gamma(a, ba, z_plus, z_minus, ionic_strength)
+ln_g = ricemath.activity.davies_ln_gamma(a, z_plus, z_minus, ionic_strength)
+ln_g = ricemath.activity.pitzer_ln_gamma(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)
+phi = ricemath.activity.pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)
+```
