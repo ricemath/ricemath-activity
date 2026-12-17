@@ -4,6 +4,15 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
+/// True when `python3` runs; otherwise prints the reason a repository-tool test is skipped.
+fn python_available() -> bool {
+    let found = Command::new("python3").arg("--version").output().is_ok();
+    if !found {
+        eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
+    }
+    found
+}
+
 fn check(source: &str) -> Output {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint/check_fn_docs.py");
     let mut child = Command::new("python3")
