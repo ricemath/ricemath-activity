@@ -169,19 +169,13 @@ module ricemath_activity
             integer(c_size_t) :: length
         end function c_strlen
 
-        function error_kind(code) result(code) bind(c, name="rm_activity_error_kind")
-            import
-            integer(c_int32_t), value :: code
-            integer(c_int32_t) :: code
-        end function error_kind
-
         function margules_ln_gamma(a12, a21, x1, out, detail) result(code) bind(c, &
             name="rm_activity_margules_ln_gamma")
             import
             real(c_double), value :: a12
             real(c_double), value :: a21
             real(c_double), value :: x1
-            real(c_double), intent(inout) :: out
+            real(c_double), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function margules_ln_gamma
@@ -192,7 +186,7 @@ module ricemath_activity
             real(c_float), value :: a12
             real(c_float), value :: a21
             real(c_float), value :: x1
-            real(c_float), intent(inout) :: out
+            real(c_float), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function margules_ln_gamma_f32
@@ -225,7 +219,7 @@ module ricemath_activity
             real(c_double), value :: a12
             real(c_double), value :: a21
             real(c_double), value :: x1
-            real(c_double), intent(inout) :: out
+            real(c_double), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function van_laar_ln_gamma
@@ -236,7 +230,7 @@ module ricemath_activity
             real(c_float), value :: a12
             real(c_float), value :: a21
             real(c_float), value :: x1
-            real(c_float), intent(inout) :: out
+            real(c_float), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function van_laar_ln_gamma_f32
@@ -657,7 +651,7 @@ module ricemath_activity
             real(c_double), value :: a12
             real(c_double), value :: a21
             real(c_double), value :: x1
-            real(c_double), intent(inout) :: out
+            real(c_double), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function margules_ln_gamma_dx
@@ -668,7 +662,7 @@ module ricemath_activity
             real(c_float), value :: a12
             real(c_float), value :: a21
             real(c_float), value :: x1
-            real(c_float), intent(inout) :: out
+            real(c_float), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function margules_ln_gamma_dx_f32
@@ -701,7 +695,7 @@ module ricemath_activity
             real(c_double), value :: a12
             real(c_double), value :: a21
             real(c_double), value :: x1
-            real(c_double), intent(inout) :: out
+            real(c_double), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function van_laar_ln_gamma_dx
@@ -712,7 +706,7 @@ module ricemath_activity
             real(c_float), value :: a12
             real(c_float), value :: a21
             real(c_float), value :: x1
-            real(c_float), intent(inout) :: out
+            real(c_float), intent(inout) :: out(*)
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function van_laar_ln_gamma_dx_f32
