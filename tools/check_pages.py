@@ -32,7 +32,8 @@ BAD += "|not yet published|names no overlap"
 BANNED = BAD.split("|")
 PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**")
 SKIP = ("functions.md", "under-construction.md")
-EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md")
+EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
+EXTRA_PAGES += ("r/README.md", "fortran/README.md")
 
 
 def norm(name: str) -> str:
