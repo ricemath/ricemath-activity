@@ -19,19 +19,22 @@ static const XLOPER12 *electrolyte_call(HMODULE dll, const char *name, const dou
     memcpy((void *)&f, (const void *)&address, sizeof f);
     return f(a[0], a[1], a[2], a[3], a[4], a[6], a[7], a[8], a[9], a[10]);
 }
-static int electrolyte_row(HMODULE dll, char *line) {
-    char *args = strchr(line, '\t');
+static int electrolyte_row(HMODULE dll, const char *line) {
+    const char *args = strchr(line, '\t');
     if (args == NULL) { return 0; }
-    *args++ = '\0';
+    char name[64] = {0};
+    (void)snprintf(name, sizeof name, "%.*s", (int)(args - line), line);
+    ++args;
     double a[11] = {0};
     size_t n = 0;
-    char *end = args;
+    char *end = NULL;
     do {
         if (n == 11) { return 0; }
-        a[n++] = strtod(end, &end);
+        a[n++] = strtod(args, &end);
+        args = end + 1;
     } while (*end++ == ',');
     const double want = strtod(end, NULL);
-    const XLOPER12 *out = electrolyte_call(dll, line, a, n);
+    const XLOPER12 *out = electrolyte_call(dll, name, a, n);
     return out != NULL && out->xltype == xltypeNum && fabs(out->val.num - want) <= 1e-12 * fmax(fabs(want), 1.0);
 }
 static unsigned electrolyte_check(HMODULE dll) {
