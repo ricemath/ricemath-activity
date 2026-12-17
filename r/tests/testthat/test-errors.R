@@ -10,6 +10,8 @@ test_that("the electrolyte functions agree with the table of the Rust test", {
     fn <- getExportedValue("ricemathactivity", row[1])
     args <- as.list(as.double(strsplit(row[2], "[ ,]+")[[1]]))
     want <- as.double(row[3])
+    # A Pitzer row of the table also lists b, which the C functions fix.
+    if (length(args) == 11) args <- args[-6]
     got <- do.call(fn, args)
     expect_lte(abs(got - want), 1e-12 * max(abs(want), 1))
     narrow <- getExportedValue("ricemathactivity", paste0(row[1], "_f32"))
