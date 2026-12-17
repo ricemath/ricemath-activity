@@ -1,0 +1,15 @@
+name = "ricemath_activity"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+copyright = "2026 Kevin J. Rice"
+description = "Fortran binding of the ricemath-activity C library"
+
+[build]
+# The C library: cargo build --release -p ricemath-activity-capi
+link = "ricemath_activity_capi"
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
