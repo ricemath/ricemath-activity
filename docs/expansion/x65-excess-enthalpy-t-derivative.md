@@ -34,6 +34,10 @@ MANIFEST) and then the Rust functions. No public function signature was added by
 
 Nothing is listed as built, so this part adds no new C ABI (`capi/`) or wasm/TypeScript (`wasm/`) export; the functions under "Already present" are already exported by both.
 
+## Python support (ctypes and pyo3)
+
+Nothing is listed as built under "Left out", so this part adds no Python (ctypes or pyo3) binding; the functions under "Already present" keep the Python support they already have.
+
 ## Go support
 
 Nothing is listed as built, so this part adds no new Go (`go/`) function; `go/` already has the functions under "Already present" (`NrtlLnGammaDn`, `UniquacLnGammaDn`, `RegularLnGammaDn`, `RegularFloryHugginsLnGammaDn`).
