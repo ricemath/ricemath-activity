@@ -60,3 +60,7 @@ Left out: electrolyte NRTL (Chen) and extended UNIQUAC (they need species parame
 ## Python support (row ...-PY, 2026-12-16)
 
 Not built. The Python bindings (ctypes and pyo3) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to bind. Owner decision: add this line only. A binding needs edits under `python/` (ctypes module, pyo3 source, tests), which is outside this row's scope; no follow-up row is scheduled by this answer.
+
+## Ada and Perl support (row ...-ADAPL, 2026-12-16)
+
+Not built. The Ada port (`ada/`) and the Perl binding (`perl/`) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to port. This row's scope allows only this doc, `AGENTS.md` and `tools/gate.sh`, so an edit under `ada/` or `perl/` is outside it. Owner decision needed: a follow-up row with `ada/` and `perl/` in its scope.
