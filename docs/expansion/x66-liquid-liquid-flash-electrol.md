@@ -60,3 +60,7 @@ Left out: electrolyte NRTL (Chen) and extended UNIQUAC (they need species parame
 ## Python support (row ...-PY, 2026-12-16)
 
 Not built. The Python bindings (ctypes and pyo3) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to bind. Owner decision: add this line only. A binding needs edits under `python/` (ctypes module, pyo3 source, tests), which is outside this row's scope; no follow-up row is scheduled by this answer.
+
+## MATLAB/Octave and Excel support (row ...-MLXL, 2026-12-16)
+
+The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, `matlab/tests/test_electrolyte.m`) and in the XLL (`ACTIVITY.<ID>`, `excel-xll/tests/electrolyte.c`). Both are checked against `tests/data/electrolyte.tsv` with the Rust tolerance. The other five items do not exist in Rust, so there is nothing to bind. Office.js is not built: it calls the WebAssembly module, which does not have these functions, and `AGENTS.md` section 3.10 limits Excel work to `excel/`.
