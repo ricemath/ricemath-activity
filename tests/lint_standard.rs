@@ -65,6 +65,10 @@ fn given_invalid_javascript_when_node_checks_it_then_gate_fails() {
 
 #[test]
 fn given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rejected() {
+    if Command::new("python3").arg("--version").output().is_err() {
+        eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_lints.py", "--self-test"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
