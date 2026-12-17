@@ -23,3 +23,4 @@ Gate hit the 590 s foreground limit in the Go lint step; rerunning in background
 - 2026-12-17T00:34:47Z launcher: no commit for 60 s; 1272 s elapsed. Files changed so far: docs/expansion/x65-excess-enthalpy-t-derivative.md, docs/worker-notes/demand-fff799aa71db42e48eba39e9ea3299a4.md.
 - 2026-12-17T00:35:54Z launcher: no commit for 61 s; 1339 s elapsed. Files changed so far: docs/expansion/x65-excess-enthalpy-t-derivative.md, docs/worker-notes/demand-fff799aa71db42e48eba39e9ea3299a4.md.
 - 2026-12-17T00:36:57Z launcher: no commit for 60 s; 1402 s elapsed. Files changed so far: docs/expansion/x65-excess-enthalpy-t-derivative.md, docs/worker-notes/demand-fff799aa71db42e48eba39e9ea3299a4.md.
+Final: tools/gate.sh ended GATE GREEN (gnatcheck and AUnit SKIPPED). Done.
