@@ -1,1 +1,0 @@
-Gate red from the sandbox only: golangci-lint cache dir not writable, wine XDG_RUNTIME_DIR unset, gate timeout. Rust tests, builds, perl and wheel steps in the log passed. No code change fits; gate not weakened.
