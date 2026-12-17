@@ -1,0 +1,4 @@
+# The C library is built first with Cargo. The two variables name its folders;
+# without them the folders of a checkout of the repository are used.
+PKG_CPPFLAGS = -I"$${RICEMATH_ACTIVITY_INCLUDE:-../../capi/include}"
+PKG_LIBS = "$${RICEMATH_ACTIVITY_LIB_DIR:-../../target/release}/libricemath_activity_capi.a" -ldl -lpthread -lm

@@ -1,0 +1,16 @@
+Package: ricemathactivity
+Type: Package
+Title: Activity Coefficients and Vapour-Liquid Equilibrium
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"),
+    email = "noreply@ricemath.com")
+Description: Activity coefficient models (Margules, Van Laar, Wilson, NRTL,
+    UNIQUAC, UNIFAC, regular solution, Debye-Hueckel, Davies, Pitzer) and
+    bubble and dew pressures, over the C library of ricemath-activity.
+License: Apache License 2.0 | MIT + file LICENSE
+URL: https://github.com/ricemath/ricemath-activity
+Encoding: UTF-8
+Depends: R (>= 3.5)
+Suggests: testthat (>= 3.0.0)
+SystemRequirements: the ricemath-activity C library, built with Cargo
+NeedsCompilation: yes
