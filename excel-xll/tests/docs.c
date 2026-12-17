@@ -1,4 +1,16 @@
 /* Included by harness.c so the fixed gate also builds the document checks. */
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
+typedef XLOPER12 *(WINAPI *docs_binary_example)(double, double, double);
+#define UDF(name, id, shape, help) #id,
+static const char *const docs_names[] = {
+#include "udf_list.h"
+};
+#undef UDF
 static int docs_line(FILE *file, char *line, size_t capacity_in) {
     if (fgets(line, (int)capacity_in, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0';
@@ -23,7 +35,7 @@ static int docs_number(char *line, size_t length, const char *label, const XLOPE
 static int docs_examples(HMODULE dll, char lines[4][256]) {
     typedef XLOPER12 *(WINAPI *wilson_example)(XLOPER12 *, double, XLOPER12 *);
     typedef XLOPER12 *(WINAPI *regular_example)(XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
-    udf binary_call = NULL;
+    docs_binary_example binary_call = NULL;
     wilson_example wilson_call = NULL;
     regular_example regular_call = NULL;
     FARPROC address = GetProcAddress(dll, "xll_margules_gibbs_excess");
@@ -56,18 +68,18 @@ static int docs_examples(HMODULE dll, char lines[4][256]) {
     return 1;
 }
 static unsigned docs_table(FILE *file) {
-    unsigned documented[sizeof names / sizeof names[0]] = {0};
+    unsigned documented[sizeof docs_names / sizeof docs_names[0]] = {0};
     int marker = 0; char line[1024];
     while (docs_line(file, line, sizeof line)) {
-        for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
-            char prefix[128]; (void)snprintf(prefix, sizeof prefix, "| `ACTIVITY.%s(", names[i]);
+        for (size_t i = 0; i < sizeof docs_names / sizeof docs_names[0]; ++i) {
+            char prefix[128]; (void)snprintf(prefix, sizeof prefix, "| `ACTIVITY.%s(", docs_names[i]);
             if (strncmp(line, prefix, strlen(prefix)) == 0) { ++documented[i]; }
         }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) { marker = 1; break; }
     }
     unsigned bad = 0;
-    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
-        if (documented[i] != 1) { (void)fprintf(stderr, "XLL document: ACTIVITY.%s has %u table rows\n", names[i], documented[i]); ++bad; }
+    for (size_t i = 0; i < sizeof docs_names / sizeof docs_names[0]; ++i) {
+        if (documented[i] != 1) { (void)fprintf(stderr, "XLL document: ACTIVITY.%s has %u table rows\n", docs_names[i], documented[i]); ++bad; }
     }
     if (!marker) { (void)fprintf(stderr, "XLL document: missing example marker\n"); ++bad; }
     return bad;
