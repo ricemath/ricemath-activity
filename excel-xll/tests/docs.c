@@ -1,4 +1,10 @@
 /* Included by harness.c so the fixed gate also builds the document checks. */
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include "xll_abi.h"
+#include <minwindef.h>
+#include <libloaderapi.h>
 static int docs_line(FILE *file, char *line, size_t capacity_in) {
     if (fgets(line, (int)capacity_in, file) == NULL) { return 0; }
     line[strcspn(line, "\r\n")] = '\0';
