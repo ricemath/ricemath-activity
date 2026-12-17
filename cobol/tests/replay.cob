@@ -48,6 +48,10 @@
        01 POS                      BINARY-LONG.
        01 LIM                      BINARY-LONG.
        01 NUM                      COMP-2.
+       01 MANT-TXT                 PIC X(60).
+       01 EXP-TXT                  PIC X(60).
+       01 EXP-N                    BINARY-LONG.
+       01 POW10                    COMP-2.
        01 NAN-BITS                 PIC X(8) VALUE X"000000000000F87F".
        01 NAN-VAL REDEFINES NAN-BITS COMP-2.
        01 INF-BITS                 PIC X(8) VALUE X"000000000000F07F".
@@ -168,9 +172,28 @@
               WHEN "inf"  MOVE INF-VAL TO NUM
               WHEN "-inf" MOVE NEG-INF-VAL TO NUM
               WHEN OTHER
-                 INSPECT TOKEN CONVERTING "e" TO "E"
-                 COMPUTE NUM = FUNCTION NUMVAL-F(TOKEN)
+                 PERFORM PARSE-DECIMAL
            END-EVALUATE.
+
+      *> A decimal with an optional exponent, exact to one rounding.
+       PARSE-DECIMAL.
+           MOVE SPACES TO MANT-TXT EXP-TXT
+           INSPECT TOKEN CONVERTING "e" TO "E"
+           UNSTRING TOKEN DELIMITED BY "E" INTO MANT-TXT EXP-TXT
+           COMPUTE NUM = FUNCTION NUMVAL-F(MANT-TXT)
+           IF EXP-TXT NOT = SPACES
+              COMPUTE EXP-N = FUNCTION NUMVAL(EXP-TXT)
+              MOVE 1 TO POW10
+              IF EXP-N < 0 COMPUTE EXP-N = 0 - EXP-N END-IF
+              PERFORM EXP-N TIMES
+                 COMPUTE POW10 = POW10 * 10
+              END-PERFORM
+              IF FUNCTION NUMVAL(EXP-TXT) < 0
+                 COMPUTE NUM = NUM / POW10
+              ELSE
+                 COMPUTE NUM = NUM * POW10
+              END-IF
+           END-IF.
 
       *> Finds field WANT-NAME of case WANT-CASE; FOUND-AT is 0 if none.
        FIND-FIELD.
@@ -234,7 +257,9 @@
            IF PARSED-N > 0 MOVE TBL-X(1) TO X1 END-IF
            MOVE 0 TO T-K
            IF C-T(1:1) NOT = "-"
-              COMPUTE T-K = FUNCTION NUMVAL-F(C-T)
+              MOVE C-T TO TOKEN
+              PERFORM PARSE-DECIMAL
+              MOVE NUM TO T-K
            END-IF
            MOVE "n" TO WANT-NAME
            PERFORM FIND-FIELD
@@ -251,6 +276,7 @@
            MOVE CASE-N TO RM-I-N RM-NT-N RM-UT-N
            PERFORM LOAD-TABLES
            MOVE CASE-N TO OUT-LEN
+           IF C-FUNCTION(1:7) = "regular" MOVE X-LEN TO OUT-LEN END-IF
            IF C-FUNCTION(1:4) = "nrtl"
               COMPUTE WORK-LEN = RM-NRTL-WORK * CASE-N
            ELSE
@@ -457,12 +483,18 @@
               EXIT PARAGRAPH
            END-IF
            COMPUTE ROW-I = FUNCTION NUMVAL(C-I) + 1
-           COMPUTE EXPECT = FUNCTION NUMVAL-F(C-O)
-           COMPUTE SCALE-V = FUNCTION NUMVAL-F(C-SCALE)
+           MOVE C-O TO TOKEN
+           PERFORM PARSE-DECIMAL
+           MOVE NUM TO EXPECT
+           MOVE C-SCALE TO TOKEN
+           PERFORM PARSE-DECIMAL
+           MOVE NUM TO SCALE-V
            COMPUTE K-V = FUNCTION NUMVAL(C-K)
            COMPUTE DIFF = FUNCTION ABS(TBL-OUT(ROW-I) - EXPECT)
            COMPUTE BOUND = K-V * EPS * SCALE-V
            IF DIFF > BOUND
+              DISPLAY "got " TBL-OUT(ROW-I) " want " EXPECT " diff "
+                      DIFF " bound " BOUND " x " X1
               MOVE "N" TO ROW-OK
            END-IF.
 
