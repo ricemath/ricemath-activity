@@ -1357,7 +1357,7 @@ console.log(m.f64.daviesLnGamma({ a: 1.1743, z_plus: 1, z_minus: 1, ionic_streng
 ```
 
 ```text
-PENDING_DAVIES
+-0.035644033
 ```
 
 - **Method:** Davies equation.
@@ -1395,7 +1395,7 @@ console.log(m.f64.pitzerLnGamma({ ...salt, molality: 1 }).ln_gamma.toFixed(9));
 ```
 
 ```text
-PENDING_PITZER
+-0.414193236
 ```
 
 - **Method:** Pitzer equations for a single salt, with b fixed at 1.2.
@@ -1426,7 +1426,7 @@ console.log(m.f64.pitzerOsmoticCoefficient({ ...salt, molality: 1 }).osmotic_coe
 ```
 
 ```text
-PENDING_OSMOTIC
+0.939585981
 ```
 
 - **Method:** Pitzer equations for a single salt, with b fixed at 1.2.

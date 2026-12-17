@@ -18,7 +18,7 @@ function run(...args: string[]): SpawnSyncReturns<string> {
     timeout: 10000,
   });
 }
-await test("Given JSDoc, when checked, then metadata has all 27 functions and range types", (): void => {
+await test("Given JSDoc, when checked, then metadata has all 32 functions and range types", (): void => {
   const result = run("functions-json", "--check");
   assert.equal(result.status, 0, result.stderr);
   const metadata = JSON.parse(read("generated/functions.json")) as {
@@ -28,7 +28,7 @@ await test("Given JSDoc, when checked, then metadata has all 27 functions and ra
       result: { dimensionality: string };
     }[];
   };
-  assert.equal(metadata.functions.length, 27);
+  assert.equal(metadata.functions.length, 32);
   assert.deepEqual(
     metadata.functions.map((f) => f.id).sort(),
     Object.keys(functions)
