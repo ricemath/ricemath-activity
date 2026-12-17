@@ -85,10 +85,13 @@
        01 WANT-KIND                BINARY-LONG.
        01 ROW-I                    BINARY-LONG.
        01 EXPECT                   COMP-2.
+       01 EXPECT-BITS REDEFINES EXPECT PIC X(8).
        01 SCALE-V                  COMP-2.
        01 K-V                      COMP-2.
        01 EPS                      COMP-2 VALUE 2.220446049250313E-16.
        01 DIFF                     COMP-2.
+       01 GOT                      COMP-2.
+       01 GOT-BITS REDEFINES GOT   PIC X(8).
        01 BOUND                    COMP-2.
        01 WANT-CASE                BINARY-LONG.
        01 WANT-NAME                PIC X(8).
@@ -490,10 +493,18 @@
            PERFORM PARSE-DECIMAL
            MOVE NUM TO SCALE-V
            COMPUTE K-V = FUNCTION NUMVAL(C-K)
-           COMPUTE DIFF = FUNCTION ABS(TBL-OUT(ROW-I) - EXPECT)
+           MOVE TBL-OUT(ROW-I) TO GOT
+      *> Normalise a negative zero before the decimal arithmetic.
+           IF GOT-BITS = X"0000000000000080"
+              MOVE X"0000000000000000" TO GOT-BITS
+           END-IF
+           IF EXPECT-BITS = X"0000000000000080"
+              MOVE X"0000000000000000" TO EXPECT-BITS
+           END-IF
+           COMPUTE DIFF = FUNCTION ABS(GOT - EXPECT)
            COMPUTE BOUND = K-V * EPS * SCALE-V
            IF DIFF > BOUND
-              DISPLAY "got " TBL-OUT(ROW-I) " want " EXPECT " diff "
+              DISPLAY "got " GOT " want " EXPECT " diff "
                       DIFF " bound " BOUND " x " X1
               MOVE "N" TO ROW-OK
            END-IF.
