@@ -8,7 +8,7 @@ import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
-const tools = "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier".split(" ");
+const tools = "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript".split(" ");
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 
 function sandbox(run) {
@@ -333,7 +333,7 @@ function checkSetup(content = setup) {
     'c++': 'build-essential', cc: 'build-essential', 'g++': 'build-essential', gcc: 'build-essential',
     'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils',
     mkoctfile: 'octave-dev', octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
-    perlcritic: 'libperl-critic-perl', perltidy: 'perltidy', wine: 'wine',
+    perlcritic: 'libperl-critic-perl', perltidy: 'perltidy', wine: 'wine', R: 'r-base-core', Rscript: 'r-base-core',
     'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', 'qemu-aarch64': 'qemu-user', 'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', python3: 'python3-dev',
   };
   const pinned = {

@@ -64,3 +64,7 @@ Not built. The Python bindings (ctypes and pyo3) have none of the electrolyte fu
 ## MATLAB/Octave and Excel support (row ...-MLXL, 2026-12-16)
 
 The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, `matlab/tests/test_electrolyte.m`) and in the XLL (`ACTIVITY.<ID>`, `excel-xll/tests/electrolyte.c`). Both are checked against `tests/data/electrolyte.tsv` with the Rust tolerance. The other five items do not exist in Rust, so there is nothing to bind. Office.js is not built: it calls the WebAssembly module, which does not have these functions, and `AGENTS.md` section 3.10 limits Excel work to `excel/`.
+
+## Ada and Perl support (row ...-ADAPL, 2026-12-16)
+
+Not built. The Ada port (`ada/`) and the Perl binding (`perl/`) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to port. This row's scope allows only this doc, `AGENTS.md` and `tools/gate.sh`, so an edit under `ada/` or `perl/` is outside it. Owner decision needed: a follow-up row with `ada/` and `perl/` in its scope.
