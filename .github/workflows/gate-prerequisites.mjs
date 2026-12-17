@@ -8,7 +8,7 @@ import test from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const gate = readFileSync(join(root, "tools/gate.sh"), "utf8");
-const tools = "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript".split(" ");
+const tools = "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile nm node octave perl perlcritic perltidy prove python3 qemu-aarch64 aarch64-linux-gnu-gcc ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier R Rscript gfortran fpm".split(" ");
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 
 function sandbox(run) {
@@ -330,7 +330,7 @@ function checkSetup(content = setup) {
   // These commands come with ubuntu-24.04. Other commands have explicit providers below.
   const image = new Set('bash git nice awk basename cat chmod cmp cp cut diff dirname echo find grep head mkdir mktemp readlink sed sort tar test timeout printf'.split(' '));
   const providers = {
-    'c++': 'build-essential', cc: 'build-essential', 'g++': 'build-essential', gcc: 'build-essential',
+    'c++': 'build-essential', cc: 'build-essential', gfortran: 'gfortran', 'g++': 'build-essential', gcc: 'build-essential',
     'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck', nm: 'binutils',
     mkoctfile: 'octave-dev', octave: 'octave', perl: 'perl', podchecker: 'perl', prove: 'perl',
     perlcritic: 'libperl-critic-perl', perltidy: 'perltidy', wine: 'wine', R: 'r-base-core', Rscript: 'r-base-core',
@@ -338,7 +338,7 @@ function checkSetup(content = setup) {
   };
   const pinned = {
     ruff: 'ruff==0.17.6', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44', mh_style: 'miss_hit==0.9.44',
-    maturin: 'maturin==1.16.0', pytest: 'pytest==9.2.0',
+    maturin: 'maturin==1.16.0', fpm: 'fpm==0.14.0', pytest: 'pytest==9.2.0',
     tsc: 'typescript@5.9.3', eslint: 'eslint@9.39.1', prettier: 'prettier@3.6.2',
     'typescript-eslint': 'typescript-eslint@8.46.2', '@types/node': '@types/node@22.15.30',
     gofumpt: 'mvdan.cc/gofumpt@v0.8.0', goimports: 'golang.org/x/tools/cmd/goimports@v0.31.0',
