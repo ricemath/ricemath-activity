@@ -9,7 +9,7 @@ typedef XLOPER12 *(WINAPI *pz_udf)(double, double, double, double, double, doubl
 /* a holds the table arguments; the Pitzer rows carry b in slot 5, which the UDF does not take. */
 static const XLOPER12 *electrolyte_call(HMODULE dll, const char *name, const double *a, size_t n) {
     char symbol[96];
-    (void)snprintf(symbol, sizeof symbol, "xll_%s", name);
+    (void)snprintf(symbol, sizeof symbol, "xll_%.80s", name);
     FARPROC address = GetProcAddress(dll, symbol);
     if (address == NULL) { return NULL; }
     if (n == 4) { dh_udf f = NULL; memcpy((void *)&f, (const void *)&address, sizeof f); return f(a[0], a[1], a[2], a[3]); }
