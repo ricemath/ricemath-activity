@@ -95,9 +95,18 @@ func TestElectrolyteInvalidSalt(t *testing.T) {
 		value float64
 		name  string
 	}{
-		{0, 0, "a_phi"}, {1, math.NaN(), "beta0"}, {2, math.Inf(1), "beta1"}, {3, math.NaN(), "c_phi"},
-		{4, 0, "alpha"}, {6, 0, "z_m"}, {7, 0, "z_x"}, {8, 0, "nu_m"}, {9, 0, "nu_x"}, {9, 2, "nu_x"},
-		{10, -1, "molality"}, {10, math.NaN(), "molality"},
+		{0, 0, "a_phi"},
+		{1, math.NaN(), "beta0"},
+		{2, math.Inf(1), "beta1"},
+		{3, math.NaN(), "c_phi"},
+		{4, 0, "alpha"},
+		{6, 0, "z_m"},
+		{7, 0, "z_x"},
+		{8, 0, "nu_m"},
+		{9, 0, "nu_x"},
+		{9, 2, "nu_x"},
+		{10, -1, "molality"},
+		{10, math.NaN(), "molality"},
 	} {
 		a := electrolyteGood()
 		a[c.at] = c.value

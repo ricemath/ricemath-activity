@@ -1428,6 +1428,32 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 - **Single precision:** pass `float32` values, and the function uses `T = float32`. The scratch slice `work` stays `[]float64`.
 
+### Electrolyte models
+
+`DhllLnGamma`, `EdhLnGamma`, `DaviesLnGamma`, `PitzerLnGamma` and `PitzerOsmoticCoefficient` port the Rust module `electrolyte`. Molality and ionic strength are in mol/kg. The caller gives all parameters; the values below are invented.
+
+```go
+salt := activity.PitzerSalt[float64]{APhi: 0.39, Beta0: 0.1, Beta1: 0.2, Alpha: 2, ZM: 1, ZX: 1, NuM: 1, NuX: 1}
+limiting, err := activity.DhllLnGamma(1.0, 1, 1, 0.25)
+fmt.Println(limiting, err)
+extended, err := activity.EdhLnGamma(1.0, 2.0, 1, 1, 0.25)
+fmt.Println(extended, err)
+davies, err := activity.DaviesLnGamma(1.0, 1, 1, 0.0)
+fmt.Println(davies == 0, err)
+lnGamma, err := activity.PitzerLnGamma(salt, 0.0)
+fmt.Println(lnGamma, err)
+phi, err := activity.PitzerOsmoticCoefficient(salt, 0.0)
+fmt.Println(phi, err)
+```
+
+```text
+-0.5 <nil>
+-0.25 <nil>
+true <nil>
+0 <nil>
+1 <nil>
+```
+
 ## Errors
 
 Each function that can fail returns an `error`. It is `nil` on success. Three error types exist:
