@@ -24,7 +24,8 @@ func WilsonLnGamma[T Float](lambda *Interaction[T], t T, x []T, work []float64, 
 	if err != nil {
 		return err
 	}
-	if err = modelLength("out", len(out), lambda.n, true); err != nil {
+	err = modelLength("out", len(out), lambda.n, true)
+	if err != nil {
 		return err
 	}
 	temp, lnT := float64(t), math.Log(float64(t))
