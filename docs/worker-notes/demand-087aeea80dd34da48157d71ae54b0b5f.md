@@ -1,1 +1,0 @@
-Removed NOLINT in harness.c by renaming included test sources replay/docs/electrolyte .c to .h (git mv) and including them directly; baseline harness line removed. clang-tidy, cppcheck, gcc, check_lints pass. docs/excel-xll.md still names docs.c/electrolyte.c (out of scope).
