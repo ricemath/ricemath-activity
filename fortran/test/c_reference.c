@@ -1,6 +1,9 @@
 /* The C results of the functions that have no fixture rows. */
 #include "ricemath_activity.h"
 
+void reference_values(double *values, int32_t *codes);
+void reference_values_f32(double *values, int32_t *codes);
+
 void reference_values(double *values, int32_t *codes)
 {
     static double a[4] = {0, -0.25, 0.5, 0};
