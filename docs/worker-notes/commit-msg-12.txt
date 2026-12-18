@@ -1,7 +1,0 @@
-Refactory 12: clear gocritic sloppyReassign sites in go and C missing prototypes
-
-Split `if err = f(); err != nil` into assignment plus `if` in vle, electrolyte,
-nrtl, uniquac, wilson, regular, unifac. Add prototypes in
-fortran/test/c_reference.c. No site left; no public signature changed.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
