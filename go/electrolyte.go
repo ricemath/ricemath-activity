@@ -39,10 +39,12 @@ func nonNegative(name string, v float64) error {
 // debye checks the inputs of a Debye-Hueckel form and returns a, z+ z- and I.
 func debye[T Float](a T, zPlus, zMinus uint32, i T) (a64, zz, i64 float64, err error) {
 	a64, i64 = toF64(a), toF64(i)
-	if err = positiveAll(check{"a", a64}, check{"z_plus", float64(zPlus)}, check{"z_minus", float64(zMinus)}); err != nil {
+	err = positiveAll(check{"a", a64}, check{"z_plus", float64(zPlus)}, check{"z_minus", float64(zMinus)})
+	if err != nil {
 		return 0, 0, 0, err
 	}
-	if err = nonNegative("ionic_strength", i64); err != nil {
+	err = nonNegative("ionic_strength", i64)
+	if err != nil {
 		return 0, 0, 0, err
 	}
 	return a64, float64(zPlus) * float64(zMinus), i64, nil
@@ -69,7 +71,8 @@ func EdhLnGamma[T Float](a, ba T, zPlus, zMinus uint32, i T) (T, error) {
 		return 0, err
 	}
 	ba64 := toF64(ba)
-	if err = nonNegative("ba", ba64); err != nil {
+	err = nonNegative("ba", ba64)
+	if err != nil {
 		return 0, err
 	}
 	root := math.Sqrt(i64)
@@ -110,7 +113,8 @@ func pitzerInputs[T Float](salt PitzerSalt[T], molality float64) error {
 // pitzer checks the inputs and returns ln gamma and the osmotic coefficient.
 func pitzer[T Float](salt PitzerSalt[T], molality T) (lnGamma, phi float64, err error) {
 	m := toF64(molality)
-	if err = pitzerInputs(salt, m); err != nil {
+	err = pitzerInputs(salt, m)
+	if err != nil {
 		return 0, 0, err
 	}
 	if m == 0 {
