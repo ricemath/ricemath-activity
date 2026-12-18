@@ -119,11 +119,9 @@ static void test_manager(HMODULE dll) {
     check(info(&action)->xltype == xltypeErr);
     check(info(NULL)->xltype == xltypeErr);
 }
-#define XLL_TEST_SOURCE(name) #name // NOLINT(bugprone-suspicious-include): The fixed gate builds the harness as one translation unit.
-#include XLL_TEST_SOURCE(replay.c)
-#include XLL_TEST_SOURCE(docs.c)
-#include XLL_TEST_SOURCE(electrolyte.c)
-#undef XLL_TEST_SOURCE
+#include "replay.h"
+#include "docs.h"
+#include "electrolyte.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
