@@ -417,10 +417,10 @@ echo "maturin: $("${MATURIN[@]}" --version)"
     cd python
     "${MATURIN[@]}" build --quiet --release --offline --locked --target-dir ../target/pyo3 --out ../target/wheels/maturin
   )
-  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.1-*.whl' | sort)
+  WHEELS=$(find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-0.1.2-*.whl' | sort)
   [ "$(printf '%s\n' "$WHEELS" | grep -c .)" = 1 ] || fail "expected exactly one pyrmathactivity wheel, found: $WHEELS"
   case "$WHEELS" in
-    target/wheels/maturin/pyrmathactivity-0.1.1-cp311-abi3-*.whl) ;;
+    target/wheels/maturin/pyrmathactivity-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -468,8 +468,8 @@ perl_work=$(mktemp -d)
 perl_unpack=$(mktemp -d)
 cp -R "$perl_src/." "$perl_work/"
 (cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$perl_work/Math-RiceMath-Activity-v0.1.1.tar.gz" -C "$perl_unpack"
-(cd "$perl_unpack/Math-RiceMath-Activity-v0.1.1" && unset RICEMATH_ACTIVITY_RESULTS && perl Makefile.PL && RICEMATH_ACTIVITY_LIB="$perl_lib" make test)
+tar -xzf "$perl_work/Math-RiceMath-Activity-v0.1.2.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-Activity-v0.1.2" && unset RICEMATH_ACTIVITY_RESULTS && perl Makefile.PL && RICEMATH_ACTIVITY_LIB="$perl_lib" make test)
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
