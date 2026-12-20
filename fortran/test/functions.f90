@@ -271,7 +271,7 @@ contains
         call expect(error_kind(code) == RM_ACTIVITY_INVALID_INPUT, "no detail", failures)
         code = unifac_work_len(2_c_size_t, 3_c_size_t, length, detail)
         call expect(code == 0 .and. length > 0, "work length", failures)
-        call expect(library_version() == "0.1.1", "version", failures)
+        call expect(library_version() == "0.1.2", "version", failures)
     end subroutine rejected
 
     subroutine check(index, code, got, count, codes, values, failures)
