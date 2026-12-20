@@ -53,7 +53,7 @@ chdir $copy or croak "chdir: $!";
 is( system( $^X,   'Makefile.PL' ), 0, 'perl Makefile.PL works' );
 is( system( $make, 'distcheck' ),   0, 'make distcheck works' );
 is( system( $make, 'distmeta' ),    0, 'make distmeta works' );
-my $meta = CPAN::Meta->load_file('Math-RiceMath-Activity-v0.1.1/META.json');
+my $meta = CPAN::Meta->load_file('Math-RiceMath-Activity-v0.1.2/META.json');
 my $data = $meta->as_struct;
 ok( CPAN::Meta::Validator->new($data)->is_valid, 'META.json validates against its specification' );
 is( $data->{'meta-spec'}{version}, 2,                                     'meta-spec 2' );
@@ -73,7 +73,7 @@ is( $data->{resources},
 );
 is( system( $make, 'dist' ), 0, 'make dist works' );
 my @tarballs = glob '*.tar.gz';
-is( \@tarballs, ['Math-RiceMath-Activity-v0.1.1.tar.gz'], 'make dist wrote the v0.1.1 tarball' );
+is( \@tarballs, ['Math-RiceMath-Activity-v0.1.2.tar.gz'], 'make dist wrote the v0.1.2 tarball' );
 chdir $start or croak "chdir: $!";
 
 done_testing;

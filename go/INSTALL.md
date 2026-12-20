@@ -11,7 +11,7 @@
 go get ricemath.com/activity@latest
 ```
 
-For a fixed version, use `go get ricemath.com/activity@v0.1.1`.
+For a fixed version, use `go get ricemath.com/activity@v0.1.2`.
 
 Import the package:
 

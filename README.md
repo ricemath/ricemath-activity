@@ -22,7 +22,7 @@ Or add this line to the `[dependencies]` section of Cargo.toml:
 ricemath-activity = "0.1"
 ```
 
-- Versions on crates.io: 0.1.0 (2026-12-07) and 0.1.1 (2026-12-08).
+- Versions on crates.io: 0.1.0 (2026-12-07), 0.1.1 (2026-12-08) and 0.1.2 (2026-12-14).
 - Rust 1.85 or newer (edition 2024).
 - Platforms: every platform that Rust supports. The results are the same bits on every platform, because all transcendental math uses `libm`.
 - `no_std`: add `default-features = false` to the dependency entry. The feature `std` is optional.
@@ -1326,6 +1326,10 @@ The crate has no table of published parameters. No code of another library was r
 
 ## Release notes
 
+- **0.1.2** (2026-12-14): new pages and batch functions.
+  - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+  - New module `batch`: `margules_ln_gamma_batch`, `margules_gibbs_excess_batch`, `van_laar_ln_gamma_batch` and `van_laar_gibbs_excess_batch` compute many mixtures in one call. Each result has the same bits and the same error as one call of the plain function. `batch_kernel` gives the name of the kernel. Slices of different lengths give the error `BatchError`.
+  - No change to the other functions or their results.
 - **0.1.1** (2026-12-08): published on crates.io. [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md) has no separate list of changes for this version.
 - **0.1.0** (2026-12-07): first release.
   - Shared types: `Float` for `f32` and `f64`, `Error`, `Interaction`, `Groups` and `GAS_CONSTANT`.
