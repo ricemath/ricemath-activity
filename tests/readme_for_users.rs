@@ -74,6 +74,7 @@ fn install_command_comes_before_quick_start() {
 // Given the README, when searched, then it has release notes with dates and the footer.
 #[test]
 fn has_release_dates_and_footer() {
+    assert!(README.contains("**0.1.2** (2026-12-14)"));
     assert!(README.contains("**0.1.1** (2026-12-08)"));
     assert!(README.contains("**0.1.0** (2026-12-07)"));
     assert!(README.contains("[justanyone.com](https://justanyone.com)"));
