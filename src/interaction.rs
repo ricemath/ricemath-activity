@@ -123,6 +123,12 @@ impl<'a, T: Float> Interaction<'a, T> {
         self.n
     }
 
+    /// Analytic temperature derivative of E, in 1/K: -b/t^2 + e/t + f.
+    pub(crate) fn eval_dt(&self, i: usize, j: usize, t: f64) -> f64 {
+        let idx = i * self.n + j;
+        (-entry(self.b, idx) / t) / t + entry(self.e, idx) / t + entry(self.f, idx)
+    }
+
     /// `E_ij(t)` in `f64`, in the operation order of the module doc. `ln_t` is `ln t`. An
     /// index outside the table counts as 0.
     pub(crate) fn eval(&self, i: usize, j: usize, t: f64, ln_t: f64) -> f64 {

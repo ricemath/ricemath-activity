@@ -1,51 +1,50 @@
-# X65: excess enthalpy, T-derivatives of ln gamma, composition derivatives
+# X65: excess enthalpy, temperature and composition derivatives
 
-Search of `src/` on 2026-12-15 (by name: `enthalpy`, `d_t`, `dt`, `derivative`, `_dn`).
+The Rust core now provides the signatures below, in addition to the existing NRTL,
+UNIQUAC, regular and Flory-Huggins composition derivatives. New functions are module-qualified.
+All are generic over Float (f32/f64), compute in f64, allocate nothing and support no_std.
 
-## Already present
+## New Rust signatures
 
-- Composition (mole-amount) derivatives `D_ij = s d(ln gamma_i)/d(N_j)` at `N = x`:
-  `nrtl_ln_gamma_dn` (`src/nrtl.rs`), `uniquac_ln_gamma_dn` (`src/uniquac.rs`),
-  `regular_ln_gamma_dn` and `regular_flory_huggins_ln_gamma_dn` (`src/regular.rs`).
-  Tests: `tests/nrtl_dn.rs`, `tests/uniquac_dn.rs`, `tests/regular_dn.rs`, `tests/binary_dx.rs`.
+```rust
+// ricemath_activity::derivatives_t
+pub fn wilson_ln_gamma_dt<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>;
+pub fn wilson_excess_enthalpy<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>;
+pub fn nrtl_ln_gamma_dt<T: Float>( p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>;
+pub fn nrtl_excess_enthalpy<T: Float>( p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>;
+pub fn uniquac_ln_gamma_dt<T: Float>( r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>;
+pub fn uniquac_excess_enthalpy<T: Float>( r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>;
+// ricemath_activity::derivatives_n
+pub fn wilson_ln_gamma_dn<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>;
+```
+
+Temperature derivatives are in 1/K; molar excess enthalpy is in J/mol. The matrix is
+D_ij = sum(x) d ln gamma_i/dN_j, dimensionless, row-major, matching nrtl_ln_gamma_dn.
+Interaction uses its documented a+b/T+e ln T+f T form. NRTL alpha is supplied at T;
+alpha_dt is its caller-supplied derivative in 1/K (n*n finite entries). UNIQUAC
+structural r and q are held fixed. Scratch lengths: Wilson temperature/enthalpy 2*n,
+NRTL temperature/enthalpy 4*n, UNIQUAC temperature/enthalpy 2*n, Wilson composition n.
+Outputs have n entries for temperature derivatives, n*n for the matrix; enthalpy is scalar.
+The signature parameter p is the existing checked Interaction type for each model.
 
 ## Left out, with the reason
 
-- Excess enthalpy `h^E = -R T^2 d(g^E/(R T))/dT`: not built.
-- Temperature derivatives `d(ln gamma_i)/dT`: not built.
-- Composition derivatives for Wilson, UNIFAC and Dortmund UNIFAC: not built.
+UNIFAC and Dortmund UNIFAC each still need ln_gamma_dt, excess_enthalpy and
+ln_gamma_dn. Their subgroup mixture and pure-component derivatives require a separate
+analytic kernel and independent group-model reference tests. They are deferred at a
+whole-function boundary to keep this change within its 1500-added-line budget and session
+limit. A continuation should implement all six, using the same amount-matrix convention,
+50-digit independent numerical temperature/composition differentiation, Gibbs-Duhem checks,
+invalid-input tests, f32 rounding, no_std and caller-owned scratch. No parameter tables.
 
-Reasons:
-1. `PLAN.md` scope cut 3 records that these are not in 0.1 and are "Later".
-2. The tests need independent reference values (mpmath). `AGENTS.md` section 2 says a row never
-   types a fixture value and never edits `tools/` or `tests/fixtures/`; the oracle
-   generator (`tools/oracle/formulas.py`) has no definition for these quantities. The generator
-   needs mpmath and numpy, which this offline run does not have. A value without a generator
-   would break the fixture rule.
-3. The rule on one file set per row (`AGENTS.md` section 3) forbids the edits to `src/lib.rs`,
-   `tools/` and `tests/common/` that new public functions need.
+## Bindings
 
-## Next step for the owner
+This change adds Rust APIs only. C, WebAssembly, Python, Go, MATLAB, Excel, Ada, Java,
+R, Fortran and Perl adapters are left for their language tasks; existing exports are unchanged.
 
-A row that first adds the oracle definitions (`tools/oracle/formulas.py`, regenerated fixtures,
-MANIFEST) and then the Rust functions. No public function signature was added by this task.
+## Validation
 
-## C and wasm/TypeScript support
-
-Nothing is listed as built, so this part adds no new C ABI (`capi/`) or wasm/TypeScript (`wasm/`) export; the functions under "Already present" are already exported by both.
-
-## Python support (ctypes and pyo3)
-
-Nothing is listed as built under "Left out", so this part adds no Python (ctypes or pyo3) binding; the functions under "Already present" keep the Python support they already have.
-
-## Go support
-
-Nothing is listed as built, so this part adds no new Go (`go/`) function; `go/` already has the functions under "Already present" (`NrtlLnGammaDn`, `UniquacLnGammaDn`, `RegularLnGammaDn`, `RegularFloryHugginsLnGammaDn`).
-
-## MATLAB/Octave and Excel support
-
-Nothing is listed as built, so this part adds no new MATLAB/Octave (`matlab/`) or Excel (`excel/`, `excel-xll/`) function; the functions under "Already present" keep the support they already have.
-
-## Ada and Perl support
-
-Nothing is listed as built, so this part adds no new Ada (`ada/`) function and no new Perl (`perl/`) binding; the functions under "Already present" keep the Ada and Perl support they already have.
+Tests: tests/derivatives_t.rs and tests/derivatives_n.rs. Independent generated data:
+tools/oracle/gen_derivatives.py, 50-digit activity derivatives and Gibbs-energy checks.
+The original fixtures and oracle formulas are unchanged. Citations: analytic differentiation
+of the crate module equations, read: none, locator: missing. No fitted constants are added.

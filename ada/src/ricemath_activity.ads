@@ -3,7 +3,7 @@ with Interfaces;
 package Ricemath_Activity
   with SPARK_Mode => On
 is
-   Version         : constant String := "0.1.1";
+   Version         : constant String := "0.1.2";
    Wilson_Work     : constant := 1;
    Nrtl_Work       : constant := 2;
    Nrtl_Dn_Work    : constant := 2;

@@ -21,6 +21,9 @@ is
 
    --  Math functions come from Ada.Numerics.Generic_Elementary_Functions,
    --  computed in Long_Float; a domain error gives NaN.
+   function Sqrt (V : Real) return Real;
+   function Expm1 (V : Real) return Real;
+   function Log1p (V : Real) return Real;
    function Exp (V : Real) return Real;
    function Log (V : Real) return Real;
    function Pow (X, Y : Real) return Real;

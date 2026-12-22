@@ -62,6 +62,14 @@ def main() -> int:
         for rel in NEEDED
         if ROOT / rel not in listed
     ]
+    derivative_manifest = ROOT / "tests/data/derivatives.MANIFEST"
+    derivative_paths: set[pathlib.Path] = set()
+    for line in derivative_manifest.read_text(encoding="utf-8").splitlines():
+        errors += check_line(line, derivative_paths)
+    expected = {ROOT / path for path in ("tools/oracle/gen_derivatives.py",
+                "tests/data/derivatives_t.tsv", "tests/data/derivatives_n.tsv")}
+    if derivative_paths != expected:
+        errors.append("derivatives.MANIFEST must list the generator and both reference files")
     for e in errors:
         print(f"check_fixtures: {e}", file=sys.stderr)
     if errors:
