@@ -721,6 +721,12 @@ assert_eq!(h, 0.0);
 | derivatives_t::uniquac_ln_gamma_dt | n derivatives, 1/K | 2*n |
 | derivatives_t::uniquac_excess_enthalpy | molar excess enthalpy, J/mol | 2*n |
 | derivatives_n::wilson_ln_gamma_dn | n*n scaled amount derivatives, no unit | n |
+| unifac_derivatives::unifac_ln_gamma_dt | n derivatives, 1/K | 7*g |
+| unifac_derivatives::unifac_excess_enthalpy | molar excess enthalpy, J/mol | 7*g |
+| unifac_derivatives::unifac_ln_gamma_dn | n*n scaled amount derivatives, no unit | 6*g |
+| unifac_derivatives::unifac_dortmund_ln_gamma_dt | n derivatives, 1/K | 7*g |
+| unifac_derivatives::unifac_dortmund_excess_enthalpy | molar excess enthalpy, J/mol | 7*g |
+| unifac_derivatives::unifac_dortmund_ln_gamma_dn | n*n scaled amount derivatives, no unit | 6*g |
 
 NRTL takes alpha at the specified temperature and alpha_dt in 1/K, both n*n entries;
 alpha is finite and nonnegative, alpha_dt finite. UNIQUAC r and q are finite and positive.
@@ -728,5 +734,5 @@ Each Interaction uses its documented temperature form. All scratch entries are f
 results support f32 and f64. Errors cover invalid parameters, nonpositive/nonfinite
 temperature, negative/nonfinite amounts or invalid sums, wrong slice lengths, and nonfinite
 calculations or results. Each public function has a complete Rust documentation example.
-Derivations, signatures and deferred group-model functions are in
+Derivations and signatures, with the UNIFAC functions (g subgroups), are in
 [the expansion note](../expansion/x65-excess-enthalpy-t-derivative.md).

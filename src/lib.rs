@@ -93,6 +93,7 @@ pub mod electrolyte;
 pub mod nrtl;
 pub mod regular;
 pub mod unifac;
+pub mod unifac_derivatives;
 pub mod unifac_dortmund;
 pub mod uniquac;
 pub mod vle;

@@ -1,0 +1,31 @@
+name: unifac_derivatives
+module: unifac_derivatives
+status: implemented
+row: ACTIVITY-UNIFAC-EXCESS-ENTHALPY-RS
+functions: [unifac_ln_gamma_dt, unifac_excess_enthalpy, unifac_ln_gamma_dn, unifac_dortmund_ln_gamma_dt, unifac_dortmund_excess_enthalpy, unifac_dortmund_ln_gamma_dn]
+signatures: |
+  pub fn unifac_ln_gamma_dt<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn unifac_excess_enthalpy<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>
+  pub fn unifac_ln_gamma_dn<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn unifac_dortmund_ln_gamma_dt<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn unifac_dortmund_excess_enthalpy<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>
+  pub fn unifac_dortmund_ln_gamma_dn<T: Float>( groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+summary: "UNIFAC and Dortmund UNIFAC temperature derivative in 1/K, molar excess enthalpy in J/mol and amount matrix"
+fixture: ../data/unifac_derivatives.tsv unifac_ln_gamma_dt
+formula: "Product and quotient rules on the group step (Theta, D, ln Gamma) and the combinatorial terms; hE=-R T^2 sum_i xn_i d ln gamma_i/dT. Derivations: src/unifac_derivatives.rs."
+range_note: "Same groups, psi, t and x rules as unifac_ln_gamma; work 7*g (temperature) or 6*g (amounts); out n or n*n; zero amounts allowed."
+citations:
+  - source: "Analytic chain rule on the crate module equations of unifac and unifac_dortmund; no external source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "60-digit mpmath differentiation of ln gamma in T and 250-digit central difference in amounts, independent of Rust; replay for both forms and both output types."
+    test: tests/unifac_derivatives.rs
+  - route: S
+    what: "Derivative of the closed Gibbs energy at 60 digits; the generator rejects disagreement above 1e-45 scale."
+    test: tests/unifac_derivatives.rs
+  - route: P
+    what: "Numerical temperature derivative of the Rust Gibbs energy against the enthalpy; Gibbs-Duhem null sums, amount scaling, named input errors; f32 rounding."
+    test: tests/unifac_derivatives.rs
+types: [f32, f64]
