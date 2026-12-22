@@ -1847,6 +1847,136 @@ Then run `sha256sum -c SHA256SUMS.txt` in the same folder.
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
 
+
+## Temperature derivatives and excess enthalpy
+
+### wilson_ln_gamma_dt
+
+`rm_activity_wilson_ln_gamma_dt`
+
+```c
+int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);
+```
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### wilson_excess_enthalpy
+
+`rm_activity_wilson_excess_enthalpy`
+
+```c
+int32_t status = rm_activity_wilson_excess_enthalpy(&lambda, 320.0, x, n, work, work_len, &result, &detail);
+```
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### nrtl_ln_gamma_dt
+
+`rm_activity_nrtl_ln_gamma_dt`
+
+```c
+int32_t status = rm_activity_nrtl_ln_gamma_dt(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, out, out_len, &detail);
+```
+
+Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 4 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### nrtl_excess_enthalpy
+
+`rm_activity_nrtl_excess_enthalpy`
+
+```c
+int32_t status = rm_activity_nrtl_excess_enthalpy(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, &result, &detail);
+```
+
+Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 4 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### uniquac_ln_gamma_dt
+
+`rm_activity_uniquac_ln_gamma_dt`
+
+```c
+int32_t status = rm_activity_uniquac_ln_gamma_dt(&model, 320.0, x, n, work, work_len, out, out_len, &detail);
+```
+
+Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### uniquac_excess_enthalpy
+
+`rm_activity_uniquac_excess_enthalpy`
+
+```c
+int32_t status = rm_activity_uniquac_excess_enthalpy(&model, 320.0, x, n, work, work_len, &result, &detail);
+```
+
+Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### wilson_ln_gamma_dn
+
+`rm_activity_wilson_ln_gamma_dn`
+
+```c
+int32_t status = rm_activity_wilson_ln_gamma_dn(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);
+```
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n by n entries in row-major order: sum(x) times d ln(gamma_i)/dN_j, dimensionless.
+
+Use at least 1 * n doubles of scratch. The output length must equal n * n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+For an ideal one-component model, this example prints `0`.
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[2], out[1];
+rm_activity_error_detail detail;
+int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 2, out, 1, &detail);
+if (status == 0) printf("%g\n", out[0]);
+```
+
+```text
+0
+```
+
 ## Technical notes
 
 For a microcontroller, install the `thumbv7em-none-eabihf` Rust target first, then:

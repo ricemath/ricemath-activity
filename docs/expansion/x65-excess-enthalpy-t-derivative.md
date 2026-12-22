@@ -39,8 +39,11 @@ invalid-input tests, f32 rounding, no_std and caller-owned scratch. No parameter
 
 ## Bindings
 
-This change adds Rust APIs only. C, WebAssembly, Python, Go, MATLAB, Excel, Ada, Java,
-R, Fortran and Perl adapters are left for their language tasks; existing exports are unchanged.
+All seven functions now have C exports in double and float precision and Java methods.
+C and Java tests read the independent derivative reference files in place and reject zero
+temperature. The MATLAB generator follows the new header and allocates the required
+scratch and scalar or vector output sizes. Other language adapters and their reference
+tests remain to be completed; existing exports are unchanged.
 
 ## Validation
 
