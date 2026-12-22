@@ -40,3 +40,22 @@ def test_threads_equal_serial_bits() -> None:
         concurrent = list(executor.map(outcome, rows * 4))
     assert concurrent == serial * 4
     assert monotonic() - started < 20
+
+
+def test_electrolyte_threads_equal_serial_bits() -> None:
+    """Given concurrent electrolyte calls, when both types run, then serial bits agree."""
+    from .test_electrolyte import reference_rows
+
+    calls = [
+        (name + suffix, args)
+        for name, args, _ in reference_rows()
+        for suffix in ("", "_f32")
+    ]
+
+    def run(call: tuple[str, list[float]]) -> bytes:
+        name, args = call
+        return struct.pack(">d", getattr(activity, name)(*args))
+
+    serial = [run(call) for call in calls]
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        assert list(executor.map(run, calls * 4)) == serial * 4

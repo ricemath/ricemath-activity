@@ -531,6 +531,16 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 
 **Method:** It evaluates the closed Van Laar formula for the mixture.
 
+## Electrolyte models in Python
+
+- [`dhll_ln_gamma`](../../python/README.md#dhll_ln_gamma): Tells you the mean salt activity logarithm in a very dilute solution with the Debye-Hueckel limiting law.
+- [`edh_ln_gamma`](../../python/README.md#edh_ln_gamma): Tells you the mean salt activity logarithm in a dilute solution with the extended Debye-Hueckel model.
+- [`davies_ln_gamma`](../../python/README.md#davies_ln_gamma): Tells you the mean salt activity logarithm with the Davies model.
+- [`pitzer_ln_gamma`](../../python/README.md#pitzer_ln_gamma): Tells you the mean activity logarithm of one salt with the Pitzer model.
+- [`pitzer_osmotic_coefficient`](../../python/README.md#pitzer_osmotic_coefficient): Tells you the osmotic coefficient of one salt with the Pitzer model.
+
+Each function also has an `_f32` form. The Python entries give the inputs, units, limits, errors and examples.
+
 ## Vapour-liquid equilibrium
 
 These functions use the modified Raoult law. The vapour is ideal. The liquid follows an activity model that you choose.
