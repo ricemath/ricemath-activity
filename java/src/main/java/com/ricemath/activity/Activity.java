@@ -51,9 +51,8 @@ public final class Activity {
      * @param e the e input (SI units as described in the user page)
      * @param f the f input (SI units as described in the user page)
      */
-    public record Interaction(long n, double[] a, double[] b, double[] e, double[] f) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Interaction(long n, double[] a, double[] b, double[] e, double[] f) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(72, 8);
             result.set(NativeSupport.SIZE, 0, n);
             result.set(NativeSupport.ADDRESS, 8, NativeSupport.array(arena, a));
@@ -75,9 +74,8 @@ public final class Activity {
      * @param e the e input (SI units as described in the user page)
      * @param f the f input (SI units as described in the user page)
      */
-    public record InteractionF32(long n, float[] a, float[] b, float[] e, float[] f) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record InteractionF32(long n, float[] a, float[] b, float[] e, float[] f) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(72, 8);
             result.set(NativeSupport.SIZE, 0, n);
             result.set(NativeSupport.ADDRESS, 8, NativeSupport.array(arena, a));
@@ -96,9 +94,8 @@ public final class Activity {
      * @param tau the tau input (SI units as described in the user page)
      * @param alpha the alpha input (SI units as described in the user page)
      */
-    public record Nrtl(Interaction tau, double[] alpha) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Nrtl(Interaction tau, double[] alpha) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(88, 8);
             MemorySegment.copy(tau.encode(arena), 0, result, 0, 72);
             result.set(NativeSupport.ADDRESS, 72, NativeSupport.array(arena, alpha));
@@ -111,9 +108,8 @@ public final class Activity {
      * @param tau the tau input (SI units as described in the user page)
      * @param alpha the alpha input (SI units as described in the user page)
      */
-    public record NrtlF32(InteractionF32 tau, float[] alpha) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record NrtlF32(InteractionF32 tau, float[] alpha) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(88, 8);
             MemorySegment.copy(tau.encode(arena), 0, result, 0, 72);
             result.set(NativeSupport.ADDRESS, 72, NativeSupport.array(arena, alpha));
@@ -127,9 +123,8 @@ public final class Activity {
      * @param r the r input (SI units as described in the user page)
      * @param q the q input (SI units as described in the user page)
      */
-    public record Uniquac(Interaction tau, double[] r, double[] q) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Uniquac(Interaction tau, double[] r, double[] q) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(104, 8);
             MemorySegment.copy(tau.encode(arena), 0, result, 0, 72);
             result.set(NativeSupport.ADDRESS, 72, NativeSupport.array(arena, r));
@@ -145,9 +140,8 @@ public final class Activity {
      * @param r the r input (SI units as described in the user page)
      * @param q the q input (SI units as described in the user page)
      */
-    public record UniquacF32(InteractionF32 tau, float[] r, float[] q) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record UniquacF32(InteractionF32 tau, float[] r, float[] q) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(104, 8);
             MemorySegment.copy(tau.encode(arena), 0, result, 0, 72);
             result.set(NativeSupport.ADDRESS, 72, NativeSupport.array(arena, r));
@@ -162,9 +156,8 @@ public final class Activity {
      * @param v the v input (SI units as described in the user page)
      * @param delta the delta input (SI units as described in the user page)
      */
-    public record Regular(double[] v, double[] delta) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Regular(double[] v, double[] delta) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(32, 8);
             result.set(NativeSupport.ADDRESS, 0, NativeSupport.array(arena, v));
             result.set(NativeSupport.SIZE, 8, v.length);
@@ -178,9 +171,8 @@ public final class Activity {
      * @param v the v input (SI units as described in the user page)
      * @param delta the delta input (SI units as described in the user page)
      */
-    public record RegularF32(float[] v, float[] delta) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record RegularF32(float[] v, float[] delta) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(32, 8);
             result.set(NativeSupport.ADDRESS, 0, NativeSupport.array(arena, v));
             result.set(NativeSupport.SIZE, 8, v.length);
@@ -198,9 +190,8 @@ public final class Activity {
      * @param main the main input (SI units as described in the user page)
      * @param nu the nu input (SI units as described in the user page)
      */
-    public record Groups(long n, long m, double[] r, double[] q, long[] main, double[] nu) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Groups(long n, long m, double[] r, double[] q, long[] main, double[] nu) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(80, 8);
             result.set(NativeSupport.SIZE, 0, n);
             result.set(NativeSupport.SIZE, 8, m);
@@ -224,9 +215,8 @@ public final class Activity {
      * @param main the main input (SI units as described in the user page)
      * @param nu the nu input (SI units as described in the user page)
      */
-    public record GroupsF32(long n, long m, float[] r, float[] q, long[] main, float[] nu) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record GroupsF32(long n, long m, float[] r, float[] q, long[] main, float[] nu) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(80, 8);
             result.set(NativeSupport.SIZE, 0, n);
             result.set(NativeSupport.SIZE, 8, m);
@@ -246,9 +236,8 @@ public final class Activity {
      * @param groups the groups input (SI units as described in the user page)
      * @param psi the psi input (SI units as described in the user page)
      */
-    public record Unifac(Groups groups, Interaction psi) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record Unifac(Groups groups, Interaction psi) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(152, 8);
             MemorySegment.copy(groups.encode(arena), 0, result, 0, 80);
             MemorySegment.copy(psi.encode(arena), 0, result, 80, 72);
@@ -260,9 +249,8 @@ public final class Activity {
      * @param groups the groups input (SI units as described in the user page)
      * @param psi the psi input (SI units as described in the user page)
      */
-    public record UnifacF32(GroupsF32 groups, InteractionF32 psi) implements NativeSupport.Model {
-        @Override
-        public MemorySegment encode(Arena arena) {
+    public record UnifacF32(GroupsF32 groups, InteractionF32 psi) {
+        MemorySegment encode(Arena arena) {
             var result = arena.allocate(152, 8);
             MemorySegment.copy(groups.encode(arena), 0, result, 0, 80);
             MemorySegment.copy(psi.encode(arena), 0, result, 80, 72);
@@ -278,7 +266,7 @@ public final class Activity {
      * @param code C status code
      * @return the error kind
      */
-    public static ActivityException.ErrorKind errorKind(int code) { return ActivityException.ErrorKind.from(code & 255); }
+    public static ActivityException.ErrorKind errorKind(int code) { return ActivityException.ErrorKind.from(NativeSupport.kindCode(code)); }
     /** Return the C spelling of an error kind.
      * @param kind error kind
      * @return the native name

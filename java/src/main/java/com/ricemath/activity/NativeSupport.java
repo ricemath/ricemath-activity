@@ -24,9 +24,6 @@ final class NativeSupport {
 
     private NativeSupport() {}
 
-    interface Model {
-        MemorySegment encode(Arena arena);
-    }
 
     private static SymbolLookup load() {
         if (ADDRESS.byteSize() != 8 || LINKER.canonicalLayouts().get("size_t").byteSize() != 8) {
@@ -76,6 +73,15 @@ final class NativeSupport {
         return text("version", FunctionDescriptor.of(ADDRESS));
     }
 
+    static int kindCode(int code) {
+        try {
+            return (int) LINKER.downcallHandle(symbol("error_kind"),
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT)).invokeExact(code);
+        } catch (Throwable ex) {
+            throw propagate(ex);
+        }
+    }
+
     static String kindName(int kind) {
         return text("error_kind_name", FunctionDescriptor.of(ADDRESS, ValueLayout.JAVA_INT), kind);
     }
@@ -122,7 +128,24 @@ final class NativeSupport {
 
         MemorySegment array(double[] values) { return NativeSupport.array(arena, values); }
         MemorySegment array(float[] values) { return NativeSupport.array(arena, values); }
-        MemorySegment model(Model value) { return value.encode(arena); }
+        MemorySegment model(Object value) {
+            return switch (value) {
+                case Activity.Interaction model -> model.encode(arena);
+                case Activity.InteractionF32 model -> model.encode(arena);
+                case Activity.Nrtl model -> model.encode(arena);
+                case Activity.NrtlF32 model -> model.encode(arena);
+                case Activity.Uniquac model -> model.encode(arena);
+                case Activity.UniquacF32 model -> model.encode(arena);
+                case Activity.Regular model -> model.encode(arena);
+                case Activity.RegularF32 model -> model.encode(arena);
+                case Activity.Groups model -> model.encode(arena);
+                case Activity.GroupsF32 model -> model.encode(arena);
+                case Activity.Unifac model -> model.encode(arena);
+                case Activity.UnifacF32 model -> model.encode(arena);
+                case null -> throw new NullPointerException("model");
+                default -> throw new IllegalArgumentException("Unknown model type");
+            };
+        }
 
         MemorySegment allocate(String type, long count) {
             int width = type.equals("float") ? 4 : 8;
