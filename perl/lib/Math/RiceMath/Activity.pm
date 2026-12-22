@@ -56,7 +56,8 @@ for my $row (@electrolyte) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name} = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base", scalar @arguments, $f32 );
+        *{$name} = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base",
+            scalar @arguments, $f32 );
     }
 }
 
