@@ -255,6 +255,18 @@ diff -u target/capi/exported target/capi/declared
 step "C library: header is valid C99 and C++11"
 echo '#include "ricemath_activity.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
 echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
+step "Java: required JDK tools"
+for tool in javac java javadoc; do require_tool "$tool"; done
+step "Java: release 22 strict compile, header coverage, replay and behavior"
+mkdir -p target/java/classes
+nice -n 10 javac --release 22 -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/activity/*.java java/src/test/java/com/ricemath/activity/*.java
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/java/fixture_results.tsv
+for test in CoverageTest ReplayTest PressureFixtureTest BehaviorTest LoaderTest; do
+  timeout 60 java --enable-native-access=ALL-UNNAMED -Dricemath.activity.lib="$PWD/target/release/libricemath_activity_capi.so" -cp target/java/classes "com.ricemath.activity.$test" target/java/fixture_results.tsv
+done
+step "Java: javadoc with full doclint and no warnings"
+nice -n 10 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/activity/*.java
+
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
