@@ -2248,7 +2248,7 @@ nrtl_dn * | replay_o_s_and_rounding | replay_o_s_and_rounding ideal_derivative
 regular - | replay_ln_gamma replay_gibbs_excess replay_flory_huggins_ln_gamma replay_flory_huggins_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem equal_delta_is_zero_for_the_regular_form equal_volumes_drop_the_flory_term scale_keeps_the_bits f32_is_the_rounded_f64
 regular_dn * | oracle_rows_and_errors | central_difference_and_rounding
 unifac - | replay_ln_gamma_f64 replay_ln_gamma_f32 replay_gibbs_excess_f64 replay_gibbs_excess_f32 | gibbs_is_the_mean_of_ln_gamma gibbs_duhem one_main_group_has_zero_residual f32_is_the_rounded_f64
-unifac_derivatives * | independent_references_for_both_forms_and_types | enthalpy_matches_numerical_derivative_of_gibbs_energy composition_matrix_obeys_gibbs_duhem_and_scaling invalid_inputs_are_named
+unifac_derivatives + | independent_references_for_both_forms_and_types | enthalpy_matches_numerical_derivative_of_gibbs_energy composition_matrix_obeys_gibbs_duhem_and_scaling invalid_inputs_are_named
 unifac_dortmund - | replay_ln_gamma_f64 replay_ln_gamma_f32 replay_gibbs_excess_f64 replay_gibbs_excess_f32 | gibbs_is_the_mean_of_ln_gamma gibbs_duhem residual_matches_original f32_is_the_rounded_f64
 uniquac - | replay_ln_gamma replay_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem amounts_scale ideal_limit f32_is_the_rounded_f64
 uniquac_dn * | replay_o_s_and_rounding | replay_o_s_and_rounding ideal_derivative
@@ -2377,7 +2377,7 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
 // Given all specs, when the map is audited, then each spec has executed O/S/P tests for both widths.
 fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
     let start = std::time::Instant::now();
-    assert_eq!(audit_route_map(), 35);
+    assert_eq!(audit_route_map(), 41);
     assert!(start.elapsed().as_secs_f64() < 5.0);
 }
 
