@@ -12,7 +12,12 @@ public final class PressureFixtureTest {
     private PressureFixtureTest() {}
 
     private static double[] numbers(String text) {
-        return text.equals("-") ? new double[0] : Arrays.stream(text.split(",")).mapToDouble(Double::parseDouble).toArray();
+        return text.equals("-") ? new double[0] : Arrays.stream(text.split(",")).mapToDouble(s -> switch (s) {
+            case "nan" -> Double.NaN;
+            case "inf" -> Double.POSITIVE_INFINITY;
+            case "-inf" -> Double.NEGATIVE_INFINITY;
+            default -> Double.parseDouble(s);
+        }).toArray();
     }
 
     private static float[] floats(double[] values) {
