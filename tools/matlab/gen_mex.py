@@ -197,7 +197,9 @@ def array_call(fn: Fn, suffix: str) -> str:
     if any(p.endswith("*work") for p in fn.params):
         length = lengths.get(fn.name.split("_")[0], count)
         if fn.name.endswith("_dt") or "excess_enthalpy" in fn.name:
-            length = "4 * model.tau.n" if fn.name.startswith("nrtl_") else "2 * " + ("lambda.n" if fn.name.startswith("wilson_") else "model.tau.n")
+            component_count = "lambda.n" if fn.name.startswith("wilson_") else "model.tau.n"
+            factor = "4" if fn.name.startswith("nrtl_") else "2"
+            length = f"{factor} * {component_count}"
         base = scalar if pressure else "double"
         body += [f"const size_t work_count = {length};",
                  f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
