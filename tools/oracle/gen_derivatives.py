@@ -86,7 +86,7 @@ def generate(date: str) -> None:
               "# O: mpmath differentiation, 50 digits; S: Gibbs derivative, 50 digits",
               "# invented inputs; alpha_dt=alpha/1024; |y-o|<=512 eps max(1,max|o|)",
               "function\tcase\tt\tx\to\tscale\tk"]
-    temp, amount = list(header), list(header)
+    temp, amount = header.copy(), header.copy()
     all_cases = cases()
     with mp.workdps(50):
         for model, ids in (("wilson", (1, 2, 3, 4, 5)), ("nrtl", (101, 102, 103, 104, 105)),
