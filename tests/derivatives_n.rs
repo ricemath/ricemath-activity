@@ -46,3 +46,38 @@ fn independent_composition_references_and_gibbs_duhem() {
         assert_eq!(out, eval(c, t, &doubled));
     }
 }
+
+#[test]
+fn original_wilson_references_and_invalid_inputs() {
+    let counts = common::replay::<f64, _>("wilson_ln_gamma", |c, t, x| {
+        let n = c.get::<usize>("n")[0];
+        let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| c.get::<f64>(key));
+        let p = Interaction::new(n, &a, &b, &e, &f)?;
+        let mut work = vec![0.0; c.get::<usize>("work").first().copied().unwrap_or(n)];
+        let mut out = vec![0.0; c.get::<usize>("out").first().copied().unwrap_or(n)];
+        ricemath_activity::wilson_ln_gamma(&p, t, x, &mut work, &mut out)?;
+        Ok(out)
+    })
+    .counts();
+    assert!(counts.0 > 100 && counts.1 > 0);
+    let p = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
+    for (t, x, w, o, name) in [
+        (0.0, &[1.0; 2][..], 2, 4, "t"),
+        (300.0, &[0.0; 2], 2, 4, "x"),
+        (300.0, &[-1.0, 2.0], 2, 4, "x"),
+        (300.0, &[f64::NAN, 2.0], 2, 4, "x"),
+        (300.0, &[1.0], 2, 4, "x"),
+        (300.0, &[1.0; 2], 1, 4, "work"),
+        (300.0, &[1.0; 2], 2, 2, "out"),
+    ] {
+        let error = wilson_ln_gamma_dn(&p, t, x, &mut vec![0.0; w], &mut vec![0.0; o]);
+        assert!(
+            matches!(error,Err(ricemath_activity::Error::InvalidInput{name:field,..}) if name==field)
+        );
+    }
+    let overflow = Interaction::new(2, &[0.0, 800.0, 0.0, 0.0], &[], &[], &[]).unwrap();
+    assert!(matches!(
+        wilson_ln_gamma_dn(&overflow, 300.0, &[1.0; 2], &mut [0.0; 2], &mut [0.0; 4]),
+        Err(ricemath_activity::Error::NoValue { .. })
+    ));
+}

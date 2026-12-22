@@ -78,3 +78,282 @@ fn independent_temperature_references_and_rounding() {
     replay::<f64>();
     replay::<f32>();
 }
+
+#[test]
+fn existing_references_are_unchanged() {
+    for name in ["wilson_ln_gamma", "nrtl_ln_gamma", "uniquac_ln_gamma"] {
+        let counts = common::replay::<f64, _>(name, |c, t, x| {
+            let n = c.get::<usize>("n")[0];
+            let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| c.get::<f64>(key));
+            let p = Interaction::new(n, &a, &b, &e, &f)?;
+            let mut work = vec![0.0; c.get::<usize>("work").first().copied().unwrap_or(4 * n)];
+            let mut out = vec![0.0; c.get::<usize>("out").first().copied().unwrap_or(n)];
+            match name {
+                "wilson_ln_gamma" => {
+                    ricemath_activity::wilson_ln_gamma(&p, t, x, &mut work, &mut out)?
+                }
+                "nrtl_ln_gamma" => ricemath_activity::nrtl_ln_gamma(
+                    &p,
+                    &c.get("alpha"),
+                    t,
+                    x,
+                    &mut work,
+                    &mut out,
+                )?,
+                "uniquac_ln_gamma" => ricemath_activity::uniquac_ln_gamma(
+                    &c.get("r"),
+                    &c.get("q"),
+                    &p,
+                    t,
+                    x,
+                    &mut work,
+                    &mut out,
+                )?,
+                _ => unreachable!(),
+            }
+            Ok(out)
+        })
+        .counts();
+        assert!(counts.0 > 100 && counts.1 > 0);
+    }
+}
+
+#[test]
+fn invalid_inputs_and_nonfinite_calculations() {
+    let p = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
+    let assert_name = |error: Result<(), Error>, want| {
+        assert!(
+            matches!(error,Err(Error::InvalidInput{name,..}) if name==want),
+            "{error:?}"
+        )
+    };
+    for t in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        assert_name(
+            wilson_ln_gamma_dt(&p, t, &[1.0, 1.0], &mut [0.0; 4], &mut [0.0; 2]),
+            "t",
+        );
+        assert!(wilson_excess_enthalpy(&p, t, &[1.0, 1.0], &mut [0.0; 4]).is_err());
+    }
+    for x in [
+        &[0.0, 0.0][..],
+        &[-1.0, 1.0],
+        &[f64::NAN, 1.0],
+        &[f64::INFINITY, 1.0],
+        &[f64::MAX, f64::MAX],
+        &[1.0],
+    ] {
+        assert_name(
+            wilson_ln_gamma_dt(&p, 300.0, x, &mut [0.0; 4], &mut [0.0; 2]),
+            "x",
+        );
+        assert!(nrtl_excess_enthalpy(&p, &[0.0; 4], &[0.0; 4], 300.0, x, &mut [0.0; 8]).is_err());
+        assert!(
+            uniquac_excess_enthalpy(&[1.0; 2], &[1.0; 2], &p, 300.0, x, &mut [0.0; 4]).is_err()
+        );
+    }
+    assert_name(
+        wilson_ln_gamma_dt(&p, 300.0, &[1.0; 2], &mut [0.0; 3], &mut [0.0; 2]),
+        "work",
+    );
+    assert_name(
+        wilson_ln_gamma_dt(&p, 300.0, &[1.0; 2], &mut [0.0; 4], &mut [0.0; 1]),
+        "out",
+    );
+    for bad in [&[0.0][..], &[-1.0; 4], &[f64::NAN; 4]] {
+        assert_name(
+            nrtl_ln_gamma_dt(
+                &p,
+                bad,
+                &[0.0; 4],
+                300.0,
+                &[1.0; 2],
+                &mut [0.0; 8],
+                &mut [0.0; 2],
+            ),
+            "alpha",
+        );
+    }
+    for bad in [&[0.0][..], &[f64::NAN; 4], &[f64::INFINITY; 4]] {
+        assert_name(
+            nrtl_ln_gamma_dt(
+                &p,
+                &[0.0; 4],
+                bad,
+                300.0,
+                &[1.0; 2],
+                &mut [0.0; 8],
+                &mut [0.0; 2],
+            ),
+            "alpha_dt",
+        );
+    }
+    assert_name(
+        nrtl_ln_gamma_dt(
+            &p,
+            &[0.0; 4],
+            &[0.0; 4],
+            0.0,
+            &[1.0; 2],
+            &mut [0.0; 8],
+            &mut [0.0; 2],
+        ),
+        "t",
+    );
+    assert_name(
+        nrtl_ln_gamma_dt(
+            &p,
+            &[0.0; 4],
+            &[0.0; 4],
+            300.0,
+            &[1.0; 2],
+            &mut [0.0; 7],
+            &mut [0.0; 2],
+        ),
+        "work",
+    );
+    assert_name(
+        nrtl_ln_gamma_dt(
+            &p,
+            &[0.0; 4],
+            &[0.0; 4],
+            300.0,
+            &[1.0; 2],
+            &mut [0.0; 8],
+            &mut [0.0; 1],
+        ),
+        "out",
+    );
+    for bad in [
+        &[1.0][..],
+        &[0.0; 2],
+        &[-1.0; 2],
+        &[f64::NAN; 2],
+        &[f64::INFINITY; 2],
+    ] {
+        assert_name(
+            uniquac_ln_gamma_dt(
+                bad,
+                &[1.0; 2],
+                &p,
+                300.0,
+                &[1.0; 2],
+                &mut [0.0; 4],
+                &mut [0.0; 2],
+            ),
+            "r",
+        );
+        assert_name(
+            uniquac_ln_gamma_dt(
+                &[1.0; 2],
+                bad,
+                &p,
+                300.0,
+                &[1.0; 2],
+                &mut [0.0; 4],
+                &mut [0.0; 2],
+            ),
+            "q",
+        );
+    }
+    assert_name(
+        uniquac_ln_gamma_dt(
+            &[1.0; 2],
+            &[1.0; 2],
+            &p,
+            0.0,
+            &[1.0; 2],
+            &mut [0.0; 4],
+            &mut [0.0; 2],
+        ),
+        "t",
+    );
+    assert_name(
+        uniquac_ln_gamma_dt(
+            &[1.0; 2],
+            &[1.0; 2],
+            &p,
+            300.0,
+            &[1.0; 2],
+            &mut [0.0; 3],
+            &mut [0.0; 2],
+        ),
+        "work",
+    );
+    assert_name(
+        uniquac_ln_gamma_dt(
+            &[1.0; 2],
+            &[1.0; 2],
+            &p,
+            300.0,
+            &[1.0; 2],
+            &mut [0.0; 4],
+            &mut [0.0; 1],
+        ),
+        "out",
+    );
+    let overflow = Interaction::new(2, &[0.0, 800.0, 0.0, 0.0], &[], &[], &[]).unwrap();
+    assert!(matches!(
+        wilson_excess_enthalpy(&overflow, 300.0, &[1.0; 2], &mut [0.0; 4]),
+        Err(Error::NoValue { .. })
+    ));
+}
+
+#[test]
+fn finite_difference_and_enthalpy_identity() {
+    let cases = common::cases();
+    for (model, cid) in [("wilson", 2), ("nrtl", 102), ("uniquac", 202)] {
+        let c = &cases[&cid];
+        let x = [1.0, 2.0, 3.0];
+        let t = 320.0;
+        let h = 0.001;
+        let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| c.get::<f64>(key));
+        let p = Interaction::new(3, &a, &b, &e, &f).unwrap();
+        let alpha = c.get::<f64>("alpha");
+        let base = |temp: f64| {
+            let mut out = [0.0; 3];
+            let mut work = [0.0; 6];
+            match model {
+                "wilson" => {
+                    ricemath_activity::wilson_ln_gamma(&p, temp, &x, &mut work, &mut out).unwrap()
+                }
+                "nrtl" => {
+                    let at: Vec<_> = alpha
+                        .iter()
+                        .map(|v| v * (1.0 + (temp - t) / 1024.0))
+                        .collect();
+                    ricemath_activity::nrtl_ln_gamma(&p, &at, temp, &x, &mut work, &mut out)
+                        .unwrap();
+                }
+                "uniquac" => ricemath_activity::uniquac_ln_gamma(
+                    &c.get("r"),
+                    &c.get("q"),
+                    &p,
+                    temp,
+                    &x,
+                    &mut work,
+                    &mut out,
+                )
+                .unwrap(),
+                _ => unreachable!(),
+            }
+            out
+        };
+        let u = base(t + h);
+        let d = base(t - h);
+        let analytic = eval(c, &format!("{model}_ln_gamma_dt"), t, &x).unwrap();
+        for i in 0..3 {
+            assert!(((u[i] - d[i]) / (2.0 * h) - analytic[i]).abs() < 1e-10);
+        }
+        let energy = eval(c, &format!("{model}_excess_enthalpy"), t, &x).unwrap()[0];
+        let identity = -ricemath_activity::GAS_CONSTANT
+            * t
+            * t
+            * x.iter()
+                .zip(&analytic)
+                .map(|(a, b)| a / 6.0 * b)
+                .sum::<f64>();
+        assert!((energy - identity).abs() < 1e-10);
+        let scaled = eval(c, &format!("{model}_ln_gamma_dt"), t, &[2.0, 4.0, 6.0]).unwrap();
+        assert_eq!(analytic, scaled);
+    }
+}
