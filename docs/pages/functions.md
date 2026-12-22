@@ -531,6 +531,16 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 
 **Method:** It evaluates the closed Van Laar formula for the mixture.
 
+## Electrolyte models
+
+These functions are for one salt in water. `ln gamma` is the natural logarithm of the mean activity coefficient. Molality is in mol per kg of solvent. They are in Rust, in the C library and in Perl (`Math::RiceMath::Activity`). In Perl each name also has a `_f32` form. The page `docs/perl.md` has the inputs, limits, errors and one checked example of each.
+
+- `dhll_ln_gamma(a, z_plus, z_minus, ionic_strength)`: the Debye-Hueckel limiting law.
+- `edh_ln_gamma(a, ba, z_plus, z_minus, ionic_strength)`: the extended Debye-Hueckel equation.
+- `davies_ln_gamma(a, z_plus, z_minus, ionic_strength)`: the Davies equation.
+- `pitzer_ln_gamma(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)`: the Pitzer equation for one salt.
+- `pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)`: the osmotic coefficient of one salt.
+
 ## Electrolyte models in Python
 
 - [`dhll_ln_gamma`](../../python/README.md#dhll_ln_gamma): Tells you the mean salt activity logarithm in a very dilute solution with the Debye-Hueckel limiting law.

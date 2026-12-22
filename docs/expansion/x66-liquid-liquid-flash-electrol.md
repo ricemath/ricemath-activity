@@ -67,4 +67,6 @@ The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, 
 
 ## Ada and Perl support (row ...-ADAPL, 2026-12-16)
 
-Ada now provides all five functions natively for `Float` and `Long_Float` in `ada/src/ricemath_activity-electrolyte.ads` and `.adb`. See `docs/ada.md` for calls, units and checked examples. `ada/tests/electrolyte_tests.adb` replays the reference values and checks errors. Perl electrolyte support remains not built. The other five expansion items do not exist in Rust.
+Ada now provides all five functions natively for `Float` and `Long_Float` in `ada/src/ricemath_activity-electrolyte.ads` and `.adb`. See `docs/ada.md` for calls, units and checked examples. `ada/tests/electrolyte_tests.adb` replays the reference values and checks errors. Perl is built too: see below. The other five expansion items do not exist in Rust.
+
+Perl: built. The five electrolyte functions are in `perl/lib/Math/RiceMath/Activity.pm` (bound in `perl/lib/Math/RiceMath/Activity/FFI.pm`, each also with `_f32`), tested in `perl/t/04-electrolyte.t` and described in `docs/perl.md`.

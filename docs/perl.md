@@ -144,6 +144,11 @@ Arrays are array references. Some inputs are hashes:
 | [`van_laar_stability`](#van_laar_stability) | Tells you if a two-component mixture is stable, with the Van Laar equation |
 | [`bubble_pressure`](#bubble_pressure) | Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour holds |
 | [`dew_pressure`](#dew_pressure) | Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds |
+| [`dhll_ln_gamma`](#dhll_ln_gamma) | Tells you how far the ions of a salt in water are from ideal behaviour, with the Debye-Hueckel limiting law |
+| [`edh_ln_gamma`](#edh_ln_gamma) | Tells you how far the ions of a salt in water are from ideal behaviour, with the extended Debye-Hueckel equation |
+| [`davies_ln_gamma`](#davies_ln_gamma) | Tells you how far the ions of a salt in water are from ideal behaviour, with the Davies equation |
+| [`pitzer_ln_gamma`](#pitzer_ln_gamma) | Tells you how far the ions of one salt in water are from ideal behaviour, with the Pitzer equation |
+| [`pitzer_osmotic_coefficient`](#pitzer_osmotic_coefficient) | Tells you the osmotic coefficient of one salt in water, with the Pitzer equation |
 
 ### `wilson_ln_gamma`
 
@@ -1276,6 +1281,189 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 <!-- user-page -->
 
 - **Single precision:** `dew_pressure_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `dhll_ln_gamma`
+
+- **In plain words:** Tells you how far the ions of a salt in water are from ideal behaviour, with the Debye-Hueckel limiting law. You need it for very dilute salt solutions.
+
+- **Call:** `dhll_ln_gamma($a, $z_plus, $z_minus, $ionic_strength)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | The Debye-Hueckel slope parameter A of the solvent. | It must be finite and above 0. |
+| `z_plus` | number | charge | The charge number of the cation. | A whole number of 1 or more. |
+| `z_minus` | number | charge | The size of the charge number of the anion. | A whole number of 1 or more. |
+| `ionic_strength` | number | mol/kg | The ionic strength of the solution. | It must be finite and at least 0. |
+
+- **Result:** It returns one number: the natural logarithm of the mean activity coefficient of the salt. It has no unit.
+
+- **Errors:** `a`, `z_plus`, `z_minus` or `ionic_strength` is outside its limits (`InvalidInput`, with the name of the argument). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(dhll_ln_gamma);
+printf "%.6f\n", dhll_ln_gamma(1.1743, 1, 1, 0.01);
+```
+
+```text
+-0.117430
+```
+
+- **Method:** It evaluates the limiting law, the product of `a`, the two charge numbers and the square root of the ionic strength, with a minus sign.
+
+- **Single precision:** `dhll_ln_gamma_f32` takes and gives native float values.
+
+### `edh_ln_gamma`
+
+- **In plain words:** Tells you how far the ions of a salt in water are from ideal behaviour, with the extended Debye-Hueckel equation. You need it for dilute salt solutions with an ion size.
+
+- **Call:** `edh_ln_gamma($a, $ba, $z_plus, $z_minus, $ionic_strength)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | The Debye-Hueckel slope parameter A of the solvent. | It must be finite and above 0. |
+| `ba` | number | (kg/mol)^(1/2) | The Debye-Hueckel B times the ion size. | It must be finite and at least 0. |
+| `z_plus` | number | charge | The charge number of the cation. | A whole number of 1 or more. |
+| `z_minus` | number | charge | The size of the charge number of the anion. | A whole number of 1 or more. |
+| `ionic_strength` | number | mol/kg | The ionic strength of the solution. | It must be finite and at least 0. |
+
+- **Result:** It returns one number: the natural logarithm of the mean activity coefficient of the salt. It has no unit.
+
+- **Errors:** An argument is outside its limits (`InvalidInput`, with the name of the argument). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(edh_ln_gamma);
+printf "%.6f\n", edh_ln_gamma(1.1743, 1.5, 1, 1, 0.01);
+```
+
+```text
+-0.102113
+```
+
+- **Method:** It divides the limiting law by one plus `ba` times the square root of the ionic strength.
+
+- **Single precision:** `edh_ln_gamma_f32` takes and gives native float values.
+
+### `davies_ln_gamma`
+
+- **In plain words:** Tells you how far the ions of a salt in water are from ideal behaviour, with the Davies equation. You need it for salt solutions up to about 0.5 mol/kg.
+
+- **Call:** `davies_ln_gamma($a, $z_plus, $z_minus, $ionic_strength)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | (kg/mol)^(1/2) | The Debye-Hueckel slope parameter A of the solvent. | It must be finite and above 0. |
+| `z_plus` | number | charge | The charge number of the cation. | A whole number of 1 or more. |
+| `z_minus` | number | charge | The size of the charge number of the anion. | A whole number of 1 or more. |
+| `ionic_strength` | number | mol/kg | The ionic strength of the solution. | It must be finite and at least 0. |
+
+- **Result:** It returns one number: the natural logarithm of the mean activity coefficient of the salt. It has no unit.
+
+- **Errors:** An argument is outside its limits (`InvalidInput`, with the name of the argument). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(davies_ln_gamma);
+printf "%.6f\n", davies_ln_gamma(1.1743, 1, 1, 0.01);
+```
+
+```text
+-0.103232
+```
+
+- **Method:** It evaluates the Davies equation with its fixed linear term.
+
+- **Single precision:** `davies_ln_gamma_f32` takes and gives native float values.
+
+### `pitzer_ln_gamma`
+
+- **In plain words:** Tells you how far the ions of one salt in water are from ideal behaviour, with the Pitzer equation. You need it for salt solutions at higher molality.
+
+- **Call:** `pitzer_ln_gamma($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi` | number | (kg/mol)^(1/2) | The Debye-Hueckel slope of the osmotic coefficient. | It must be finite and above 0. |
+| `beta0` | number | kg/mol | The Pitzer parameter beta 0 of the salt. | It must be finite. |
+| `beta1` | number | kg/mol | The Pitzer parameter beta 1 of the salt. | It must be finite. |
+| `c_phi` | number | (kg/mol)^2 | The Pitzer parameter C of the salt. | It must be finite. |
+| `alpha` | number | (kg/mol)^(1/2) | The decay constant of the beta 1 term, usually 2. | It must be finite and above 0. |
+| `z_m` | number | charge | The charge number of the cation. | A whole number of 1 or more. |
+| `z_x` | number | charge | The size of the charge number of the anion. | A whole number of 1 or more. |
+| `nu_m` | number | count | The number of cations in one formula unit. | A whole number of 1 or more. |
+| `nu_x` | number | count | The number of anions in one formula unit. | A whole number of 1 or more. The product `nu_m z_m` must equal `nu_x z_x`. |
+| `molality` | number | mol/kg | The molality of the salt. | It must be finite and at least 0. |
+
+- **Result:** It returns one number: the natural logarithm of the mean activity coefficient of the salt. It has no unit.
+
+- **Errors:** An argument is outside its limits (`InvalidInput`, with the name of the argument). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(pitzer_ln_gamma);
+printf "%.6f\n", pitzer_ln_gamma(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+```
+
+```text
+-0.403304
+```
+
+- **Method:** It evaluates the Pitzer equation for one salt from the derivative of the excess Gibbs energy.
+
+- **Single precision:** `pitzer_ln_gamma_f32` takes and gives native float values.
+
+### `pitzer_osmotic_coefficient`
+
+- **In plain words:** Tells you the osmotic coefficient of one salt in water, with the Pitzer equation. You need it for the water activity of a salt solution.
+
+- **Call:** `pitzer_osmotic_coefficient($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a_phi` | number | (kg/mol)^(1/2) | The Debye-Hueckel slope of the osmotic coefficient. | It must be finite and above 0. |
+| `beta0` | number | kg/mol | The Pitzer parameter beta 0 of the salt. | It must be finite. |
+| `beta1` | number | kg/mol | The Pitzer parameter beta 1 of the salt. | It must be finite. |
+| `c_phi` | number | (kg/mol)^2 | The Pitzer parameter C of the salt. | It must be finite. |
+| `alpha` | number | (kg/mol)^(1/2) | The decay constant of the beta 1 term, usually 2. | It must be finite and above 0. |
+| `z_m` | number | charge | The charge number of the cation. | A whole number of 1 or more. |
+| `z_x` | number | charge | The size of the charge number of the anion. | A whole number of 1 or more. |
+| `nu_m` | number | count | The number of cations in one formula unit. | A whole number of 1 or more. |
+| `nu_x` | number | count | The number of anions in one formula unit. | A whole number of 1 or more. The product `nu_m z_m` must equal `nu_x z_x`. |
+| `molality` | number | mol/kg | The molality of the salt. | It must be finite and at least 0. |
+
+- **Result:** It returns one number: the osmotic coefficient of the solution. It has no unit.
+
+- **Errors:** An argument is outside its limits (`InvalidInput`, with the name of the argument). Or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(pitzer_osmotic_coefficient);
+printf "%.6f\n", pitzer_osmotic_coefficient(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+```
+
+```text
+0.949794
+```
+
+- **Method:** It evaluates the Pitzer equation for one salt from the derivative of the excess Gibbs energy.
+
+- **Single precision:** `pitzer_osmotic_coefficient_f32` takes and gives native float values.
 
 ## Errors
 
