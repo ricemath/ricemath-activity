@@ -757,9 +757,13 @@ Returns an osmotic coefficient.
 
 ### errorKind
 
+`errorKind`
+
 `errorKind(int code)` returns the error enum for a C status code.
 
 ### errorKindName
+
+`errorKindName`
 
 `errorKindName(ErrorKind kind)` returns the native spelling as a `String`.
 
