@@ -42,6 +42,24 @@ my @functions = (
     ],
 );
 
+my @electrolyte = (
+    [qw(dhll_ln_gamma a z_plus z_minus ionic_strength)],
+    [qw(edh_ln_gamma a ba z_plus z_minus ionic_strength)],
+    [qw(davies_ln_gamma a z_plus z_minus ionic_strength)],
+    [qw(pitzer_ln_gamma a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)],
+    [qw(pitzer_osmotic_coefficient a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)],
+);
+
+for my $row (@electrolyte) {
+    my ( $base, @arguments ) = @{$row};
+    for my $f32 ( 0, 1 ) {
+        my $name = $base . ( $f32 ? '_f32' : q{} );
+        push @EXPORT_OK, $name;
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
+        *{$name} = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base", scalar @arguments, $f32 );
+    }
+}
+
 for my $row (@functions) {
     my ( $base, $c_name, @arguments ) = @{$row};
     my $family = $base =~ /\A(nrtl|regular)_/xms ? $1 : 'binary';

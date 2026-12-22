@@ -216,6 +216,25 @@ sub binding {
     };
 }
 
+sub scalar_binding {
+    my ( $name, $count, $f32 ) = @_;
+    $name .= '_f32' if $f32;
+    my $type   = $f32 ? 'float' : 'double';
+    my $format = $f32 ? 'f'     : 'd';
+    my @types  = ( ($type) x $count, 'opaque', 'record(Math::RiceMath::Activity::FFI::Detail)*' );
+    my $native;
+    return sub {
+        $native //= library()->function( $name, \@types, 'sint32' );
+        my @args = @_;
+        Carp::croak("$name takes $count arguments") if @args != $count;
+        my @keep;
+        my $out    = buffer( [0], $format, \@keep );
+        my $detail = Math::RiceMath::Activity::FFI::Detail->new;
+        check( $native->call( @args, $out, $detail ), $detail );
+        return unpack $format, $keep[0];
+    };
+}
+
 sub table_bytes {
     my ( $table, $format, $keep ) = @_;
     my @fields = ( $table->{n} );
