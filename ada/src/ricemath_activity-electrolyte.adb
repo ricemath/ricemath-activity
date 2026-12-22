@@ -3,6 +3,7 @@ package body Ricemath_Activity.Electrolyte
 is
    use Support;
    use type Interfaces.Unsigned_64;
+   use type Interfaces.Unsigned_32;
    function Fail (F : Status) return Scalar_Result
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
    type Debye_Terms is record
@@ -84,17 +85,18 @@ is
    function Check_Salt (Salt : Pitzer_Salt) return Status;
    function Check_Salt (Salt : Pitzer_Salt) return Status is
       type Field is (A_Phi, Beta0, Beta1, C_Phi, Alpha, Z_M, Z_X, Nu_M, Nu_X);
-      Names : constant array (Field) of access constant String :=
-        [new String'("a_phi"),
-         new String'("beta0"),
-         new String'("beta1"),
-         new String'("c_phi"),
-         new String'("alpha"),
-         new String'("z_m"),
-         new String'("z_x"),
-         new String'("nu_m"),
-         new String'("nu_x")];
-      V     : constant array (Field) of Long_Float :=
+      function Name (K : Field) return String
+      is (case K is
+            when A_Phi => "a_phi",
+            when Beta0 => "beta0",
+            when Beta1 => "beta1",
+            when C_Phi => "c_phi",
+            when Alpha => "alpha",
+            when Z_M   => "z_m",
+            when Z_X   => "z_x",
+            when Nu_M  => "nu_m",
+            when Nu_X  => "nu_x");
+      V : constant array (Field) of Long_Float :=
         [Long_Float (Salt.A_Phi),
          Long_Float (Salt.Beta0),
          Long_Float (Salt.Beta1),
@@ -111,7 +113,7 @@ is
          then
             return
               Invalid
-                (Names (K).all,
+                (Name (K),
                  (if K in Beta0 .. C_Phi
                   then "must be finite"
                   else "must be finite and greater than 0"));
