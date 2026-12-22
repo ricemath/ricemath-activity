@@ -7,6 +7,7 @@ from time import monotonic
 
 import pyrmathactivity as activity
 
+from .test_electrolyte import reference_rows
 from .test_replay import FUNCTIONS, ReplayRow, arguments_for, read_results
 
 
@@ -44,13 +45,7 @@ def test_threads_equal_serial_bits() -> None:
 
 def test_electrolyte_threads_equal_serial_bits() -> None:
     """Given concurrent electrolyte calls, when both types run, then serial bits agree."""
-    from .test_electrolyte import reference_rows
-
-    calls = [
-        (name + suffix, args)
-        for name, args, _ in reference_rows()
-        for suffix in ("", "_f32")
-    ]
+    calls = [(name + suffix, args) for name, args, _ in reference_rows() for suffix in ("", "_f32")]
 
     def run(call: tuple[str, list[float]]) -> bytes:
         name, args = call
