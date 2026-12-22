@@ -38,6 +38,10 @@ extern "C" {
  * Units: t in K, mole amounts x normalized internally, volumes in m^3/mol,
  * solubility parameters in Pa^(1/2), ln gamma and gE/(R t) dimensionless.
  * Interaction coefficients: a and e dimensionless, b in K, f in 1/K.
+ * Temperature derivatives: 1/K; excess enthalpies: J/mol. Wilson and UNIQUAC
+ * temperature/enthalpy scratch: 2*n doubles; NRTL: 4*n. Wilson dn scratch: n.
+ * Temperature outputs: n; dn outputs: n*n row-major, sum(x)*d ln gamma_i/dN_j.
+ * NRTL alpha_dt has n*n finite entries in 1/K, supplied at t.
  * Activity callbacks write n logarithms synchronously, returning zero on success
  * or NaN on failure. Pointers must not be retained. Dew scratch uses the result type.
  */
@@ -75,33 +79,6 @@ typedef struct { rm_activity_groups_f32 groups; rm_activity_interaction_f32 psi;
 int32_t rm_activity_error_kind(int32_t code);
 const char *rm_activity_error_kind_name(int32_t kind);
 const char *rm_activity_version(void);
-/* Temperature derivatives (1/K), t in K. */
-int32_t rm_activity_wilson_ln_gamma_dt(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-/* Wilson activity logarithms (no unit), t in K. */
-int32_t rm_activity_wilson_ln_gamma(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-int32_t rm_activity_wilson_ln_gamma_dt_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
-/* Molar excess enthalpy (J/mol), t in K. */
-int32_t rm_activity_wilson_excess_enthalpy(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
-int32_t rm_activity_wilson_excess_enthalpy_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
-/* Composition derivative matrix (dimensionless), t in K. */
-int32_t rm_activity_wilson_ln_gamma_dn(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-int32_t rm_activity_wilson_ln_gamma_dn_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
-/* Temperature derivatives (1/K), t in K. */
-int32_t rm_activity_nrtl_ln_gamma_dt(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-/* NRTL activity logarithms (no unit), t in K. */
-int32_t rm_activity_nrtl_ln_gamma(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-int32_t rm_activity_nrtl_ln_gamma_dt_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
-/* Molar excess enthalpy (J/mol), t in K. */
-int32_t rm_activity_nrtl_excess_enthalpy(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
-int32_t rm_activity_nrtl_excess_enthalpy_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
-/* Temperature derivatives (1/K), t in K. */
-int32_t rm_activity_uniquac_ln_gamma_dt(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-/* UNIQUAC activity logarithms (no unit), t in K. */
-int32_t rm_activity_uniquac_ln_gamma(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
-int32_t rm_activity_uniquac_ln_gamma_dt_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
-/* Molar excess enthalpy (J/mol), t in K. */
-int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
-int32_t rm_activity_uniquac_excess_enthalpy_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
 /* Margules activity logarithms (no unit). */
 int32_t rm_activity_margules_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_margules_ln_gamma_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
@@ -114,14 +91,20 @@ int32_t rm_activity_van_laar_ln_gamma_f32(float a12, float a21, float x1, float 
 /* Van Laar excess Gibbs energy gE/(R t) (no unit). */
 int32_t rm_activity_van_laar_gibbs_excess(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_van_laar_gibbs_excess_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+/* Wilson activity logarithms (no unit), t in K. */
+int32_t rm_activity_wilson_ln_gamma(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 int32_t rm_activity_wilson_ln_gamma_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
 /* Wilson excess Gibbs energy gE/(R t) (no unit), t in K. */
 int32_t rm_activity_wilson_gibbs_excess(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_wilson_gibbs_excess_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+/* NRTL activity logarithms (no unit), t in K. */
+int32_t rm_activity_nrtl_ln_gamma(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 int32_t rm_activity_nrtl_ln_gamma_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
 /* NRTL excess Gibbs energy gE/(R t) (no unit), t in K. */
 int32_t rm_activity_nrtl_gibbs_excess(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_nrtl_gibbs_excess_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+/* UNIQUAC activity logarithms (no unit), t in K. */
+int32_t rm_activity_uniquac_ln_gamma(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 int32_t rm_activity_uniquac_ln_gamma_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
 /* UNIQUAC excess Gibbs energy gE/(R t) (no unit), t in K. */
 int32_t rm_activity_uniquac_gibbs_excess(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
@@ -150,6 +133,27 @@ int32_t rm_activity_unifac_dortmund_ln_gamma_f32(const rm_activity_unifac_f32 *m
 /* Dortmund UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K. */
 int32_t rm_activity_unifac_dortmund_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_dortmund_gibbs_excess_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* Temperature derivatives (1/K), t in K. */
+int32_t rm_activity_wilson_ln_gamma_dt(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_wilson_ln_gamma_dt_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Molar excess enthalpy (J/mol), t in K. */
+int32_t rm_activity_wilson_excess_enthalpy(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_wilson_excess_enthalpy_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* Composition derivative matrix (dimensionless), t in K. */
+int32_t rm_activity_wilson_ln_gamma_dn(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_wilson_ln_gamma_dn_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Temperature derivatives (1/K), t in K. */
+int32_t rm_activity_nrtl_ln_gamma_dt(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_nrtl_ln_gamma_dt_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Molar excess enthalpy (J/mol), t in K. */
+int32_t rm_activity_nrtl_excess_enthalpy(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_nrtl_excess_enthalpy_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* Temperature derivatives (1/K), t in K. */
+int32_t rm_activity_uniquac_ln_gamma_dt(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_uniquac_ln_gamma_dt_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Molar excess enthalpy (J/mol), t in K. */
+int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_uniquac_excess_enthalpy_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_work_len(size_t n, size_t g, size_t *out, rm_activity_error_detail *detail);
 /* Binary composition derivative or stability (dimensionless). */
 int32_t rm_activity_margules_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);

@@ -17,6 +17,7 @@ SCALAR = re.compile(r"^(double|float|size_t) ([a-z0-9_]+)$")
 OUTPUT = re.compile(r"^(double|float|size_t) \*out$")
 DETAIL = "rm_activity_error_detail *detail"
 UNITS = {
+    "alpha_dt": "n*n finite alpha derivatives in 1/K, row-major",
     "model": "scalar struct with nested fields matching the C header (tables in row-major order)",
     "lambda": "interaction struct: n and real vectors a, b, e, f (empty tables are allowed)",
     "ln_gamma": "function handle returning real logarithms",
@@ -187,7 +188,7 @@ def array_call(fn: Fn, suffix: str) -> str:
     pressure = "pressure" in fn.name
     count = "psat_count" if pressure else "x_count"
     out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
-    if "gibbs" in fn.name or pressure:
+    if "gibbs" in fn.name or "excess_enthalpy" in fn.name or pressure:
         out_count = "1"
     body = ["rm_mex_arena arena = {0};"]
     body += [*array_inputs(fn, scalar, suffix), f"const size_t out_count = {out_count};"]
@@ -195,6 +196,8 @@ def array_call(fn: Fn, suffix: str) -> str:
                "unifac": "3 * model.groups.r_len + model.groups.n"}
     if any(p.endswith("*work") for p in fn.params):
         length = lengths.get(fn.name.split("_")[0], count)
+        if fn.name.endswith("_dt") or "excess_enthalpy" in fn.name:
+            length = "4 * model.tau.n" if fn.name.startswith("nrtl_") else "2 * " + ("lambda.n" if fn.name.startswith("wilson_") else "model.tau.n")
         base = scalar if pressure else "double"
         body += [f"const size_t work_count = {length};",
                  f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
