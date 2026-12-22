@@ -1856,9 +1856,7 @@ Report a fault or ask a question on the [issues page](https://github.com/ricemat
 
 `rm_activity_wilson_ln_gamma_dt`
 
-```c
-int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);
-```
+`int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);`
 
 Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -1919,9 +1917,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_wilson_excess_enthalpy`
 
-```c
-int32_t status = rm_activity_wilson_excess_enthalpy(&lambda, 320.0, x, n, work, work_len, &result, &detail);
-```
+`int32_t status = rm_activity_wilson_excess_enthalpy(&lambda, 320.0, x, n, work, work_len, &result, &detail);`
 
 Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -1981,9 +1977,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_nrtl_ln_gamma_dt`
 
-```c
-int32_t status = rm_activity_nrtl_ln_gamma_dt(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, out, out_len, &detail);
-```
+`int32_t status = rm_activity_nrtl_ln_gamma_dt(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, out, out_len, &detail);`
 
 Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -2047,9 +2041,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_nrtl_excess_enthalpy`
 
-```c
-int32_t status = rm_activity_nrtl_excess_enthalpy(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, &result, &detail);
-```
+`int32_t status = rm_activity_nrtl_excess_enthalpy(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, &result, &detail);`
 
 Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -2112,9 +2104,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_uniquac_ln_gamma_dt`
 
-```c
-int32_t status = rm_activity_uniquac_ln_gamma_dt(&model, 320.0, x, n, work, work_len, out, out_len, &detail);
-```
+`int32_t status = rm_activity_uniquac_ln_gamma_dt(&model, 320.0, x, n, work, work_len, out, out_len, &detail);`
 
 Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -2176,9 +2166,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_uniquac_excess_enthalpy`
 
-```c
-int32_t status = rm_activity_uniquac_excess_enthalpy(&model, 320.0, x, n, work, work_len, &result, &detail);
-```
+`int32_t status = rm_activity_uniquac_excess_enthalpy(&model, 320.0, x, n, work, work_len, &result, &detail);`
 
 Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
 
@@ -2239,9 +2227,7 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 
 `rm_activity_wilson_ln_gamma_dn`
 
-```c
-int32_t status = rm_activity_wilson_ln_gamma_dn(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);
-```
+`int32_t status = rm_activity_wilson_ln_gamma_dn(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);`
 
 Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
 
