@@ -188,7 +188,13 @@ fn component_dot<T: Float>(
     let (pure, tail) = rest.split_at_mut(3 * g);
     let (theta, rest) = pure.split_at_mut(g);
     let (d, dd) = rest.split_at_mut(g);
-    step(groups, psi, t, |k| row.get(k).map_or(0.0, num), (theta, d, dd));
+    step(
+        groups,
+        psi,
+        t,
+        |k| row.get(k).map_or(0.0, num),
+        (theta, d, dd),
+    );
     let mut acc = 0.0;
     for (k, nu) in row.iter().enumerate() {
         acc += num(nu) * (at(tail, k) - gamma_dot(groups, psi, t, (theta, d, dd), k));
@@ -393,12 +399,7 @@ fn size_sums<T: Float>(groups: &Groups<'_, T>, x: &[T], s: f64) -> Sizes {
     z
 }
 
-fn comb_dn<T: Float>(
-    groups: &Groups<'_, T>,
-    z: &Sizes,
-    dortmund: bool,
-    pair: (&[T], &[T]),
-) -> f64 {
+fn comb_dn<T: Float>(groups: &Groups<'_, T>, z: &Sizes, dortmund: bool, pair: (&[T], &[T])) -> f64 {
     let (r, q) = size_pair(groups, pair.0);
     let (rj, qj) = size_pair(groups, pair.1);
     let (dr, dq) = (rj - z.rs, qj - z.qs);

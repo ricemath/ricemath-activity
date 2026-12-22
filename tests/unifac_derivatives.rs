@@ -31,7 +31,9 @@ fn eval<T: Float>(c: &Case, name: &str, t: T, x: &[T]) -> Result<Vec<T>, Error> 
             unifac_dortmund_ln_gamma_dt(&groups, &psi, t, x, &mut work, &mut out[..n])?;
         }
         "unifac_excess_enthalpy" => {
-            return Ok(vec![unifac_excess_enthalpy(&groups, &psi, t, x, &mut work)?]);
+            return Ok(vec![unifac_excess_enthalpy(
+                &groups, &psi, t, x, &mut work,
+            )?]);
         }
         "unifac_dortmund_excess_enthalpy" => {
             return Ok(vec![unifac_dortmund_excess_enthalpy(
@@ -144,16 +146,62 @@ fn invalid_inputs_are_named() {
         other => panic!("unexpected {other:?}"),
     };
     let (mut w, mut o) = ([0.0; 7], [0.0; 1]);
-    assert_eq!(name(unifac_ln_gamma_dt(&g, &p, 0.0, &[1.0], &mut w, &mut o)), "t");
-    assert_eq!(name(unifac_ln_gamma_dt(&g, &p, 300.0, &[0.0], &mut w, &mut o)), "x");
-    assert_eq!(name(unifac_ln_gamma_dt(&g, &p, 300.0, &[1.0], &mut w[..6], &mut o)), "work");
-    assert_eq!(name(unifac_ln_gamma_dt(&g, &p, 300.0, &[1.0], &mut w, &mut [0.0; 2])), "out");
-    assert_eq!(name(unifac_ln_gamma_dn(&g, &p, 300.0, &[1.0], &mut w[..5], &mut o)), "work");
     assert_eq!(
-        name(unifac_dortmund_ln_gamma_dn(&g, &p, 300.0, &[1.0], &mut w, &mut [0.0; 2])),
+        name(unifac_ln_gamma_dt(&g, &p, 0.0, &[1.0], &mut w, &mut o)),
+        "t"
+    );
+    assert_eq!(
+        name(unifac_ln_gamma_dt(&g, &p, 300.0, &[0.0], &mut w, &mut o)),
+        "x"
+    );
+    assert_eq!(
+        name(unifac_ln_gamma_dt(
+            &g,
+            &p,
+            300.0,
+            &[1.0],
+            &mut w[..6],
+            &mut o
+        )),
+        "work"
+    );
+    assert_eq!(
+        name(unifac_ln_gamma_dt(
+            &g,
+            &p,
+            300.0,
+            &[1.0],
+            &mut w,
+            &mut [0.0; 2]
+        )),
+        "out"
+    );
+    assert_eq!(
+        name(unifac_ln_gamma_dn(
+            &g,
+            &p,
+            300.0,
+            &[1.0],
+            &mut w[..5],
+            &mut o
+        )),
+        "work"
+    );
+    assert_eq!(
+        name(unifac_dortmund_ln_gamma_dn(
+            &g,
+            &p,
+            300.0,
+            &[1.0],
+            &mut w,
+            &mut [0.0; 2]
+        )),
         "out"
     );
     let bad = Interaction::new(2, &[0.0; 4], &[], &[], &[]).unwrap();
-    assert_eq!(name(unifac_ln_gamma_dt(&g, &bad, 300.0, &[1.0], &mut w, &mut o)), "psi");
+    assert_eq!(
+        name(unifac_ln_gamma_dt(&g, &bad, 300.0, &[1.0], &mut w, &mut o)),
+        "psi"
+    );
     assert!(unifac_excess_enthalpy(&g, &p, f64::NAN, &[1.0], &mut w).is_err());
 }
