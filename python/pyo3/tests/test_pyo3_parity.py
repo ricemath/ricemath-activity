@@ -212,7 +212,7 @@ def test_electrolyte_invalid_parity(suffix: str, name: str, args: tuple, field: 
     """Given invalid inputs, when either binding runs, then the kind and argument agree."""
     ctypes_fn, pyo3_fn = _both(name + suffix)
     assert _caught(lambda: pyo3_fn(*args)) == _caught(lambda: ctypes_fn(*args))
-    with pytest.raises(_errors.InvalidInputError) as caught:
+    with pytest.raises(_errors.ERRORS[_errors.ErrorKind.INVALID_INPUT]) as caught:
         pyo3_fn(*args)
     assert caught.value.kind == _errors.ErrorKind.INVALID_INPUT
     assert caught.value.name == field
