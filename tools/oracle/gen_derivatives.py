@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import pathlib
 import platform
 import sys
@@ -103,6 +104,12 @@ def generate(date: str) -> None:
                     amount.append(row("wilson_ln_gamma_dn", cid, x, matrix_reference(c, x)))
     for name, lines in (("t", temp), ("n", amount)):
         (ROOT / f"tests/data/derivatives_{name}.tsv").write_text("\n".join(lines) + "\n")
+    paths = ["tools/oracle/gen_derivatives.py", "tests/data/derivatives_t.tsv",
+             "tests/data/derivatives_n.tsv"]
+    manifest = [f"{hashlib.sha256((ROOT / path).read_bytes()).hexdigest()} 0 {path}"
+                for path in paths]
+    (ROOT / "tests/data/derivatives.MANIFEST").write_text("\n".join(manifest) + "\n")
+
 
 
 if __name__ == "__main__":
