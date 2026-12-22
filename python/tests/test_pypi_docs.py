@@ -57,7 +57,7 @@ def test_install_document_names_the_commands_and_the_variable() -> None:
 def test_wheel_table_has_each_workflow_platform() -> None:
     """Given the workflow, then the wheel table has one row for each platform it builds."""
     workflow = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    assert "uses: ricemath/" not in workflow
+    assert "platform-wheels.yml@" in workflow
     matrix = [
         ("ubuntu", "x86_64", "auto"),
         ("ubuntu", "x86_64", "musllinux_1_2"),

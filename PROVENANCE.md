@@ -39,4 +39,3 @@ Each model of the crate has one source. The "Read" column tells whether the auth
 | Regular solution and Flory-Huggins | `spec/regular.yaml` | J. H. Hildebrand and R. L. Scott, *The Solubility of Nonelectrolytes*; P. J. Flory (1942); M. L. Huggins (1942) | none | missing |
 | Margules and van Laar | `spec/binary.yaml` | M. Margules (1895); J. J. van Laar (1910), two-parameter forms | none | missing |
 | Modified Raoult law | `spec/vle.yaml` | textbook relation for an ideal vapor and liquid activity coefficients | none | missing |
-| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |

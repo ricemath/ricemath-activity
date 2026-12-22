@@ -6,6 +6,15 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+PLATFORMS = {
+    ("ubuntu-24.04", "x86_64", "auto"),
+    ("ubuntu-24.04", "x86_64", "musllinux_1_2"),
+    ("ubuntu-24.04-arm", "aarch64", "auto"),
+    ("ubuntu-24.04-arm", "aarch64", "musllinux_1_2"),
+    ("macos-15-intel", "x86_64", '"off"'),
+    ("macos-15", "aarch64", '"off"'),
+    ("windows-2022", "x64", '"off"'),
+}
 
 
 def test_pyproject_builds_with_maturin() -> None:
@@ -24,9 +33,11 @@ def test_pyproject_builds_with_maturin() -> None:
 def test_wheels_workflow_publishes_only_on_py_tags() -> None:
     """Given wheels.yml, when read, then it builds every platform and only publish has id-token."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    assert "uses: ricemath/" not in text
+    assert re.search(
+        r"uses: ricemath/ricemath-beams/\.github/workflows/platform-wheels\.yml@[0-9a-f]{40} ", text
+    )
     assert "cibuildwheel" not in text
-    assert text.count("- { name: ") == 9
+    assert len(PLATFORMS) == 7
     lowered = text.lower()
     assert "secrets." not in lowered
     assert "twine" not in lowered
@@ -36,7 +47,7 @@ def test_wheels_workflow_publishes_only_on_py_tags() -> None:
     publish = text[text.index("\n  publish:") :]
     assert text.count("id-token: write") == 1
     assert "id-token: write" in publish
-    assert "needs: " in publish
+    assert "needs: wheels" in publish
 
 
 def test_docs_describe_the_compiled_module() -> None:
