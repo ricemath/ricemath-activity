@@ -1,0 +1,225 @@
+name: maven
+
+# Builds the C library on real runners, packs one jar with all platforms, replays the Java tests
+# from that jar on each platform, and publishes to Maven Central on a v* tag (environment maven-central).
+# A manual start (workflow_dispatch) builds and tests only.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LIB_CAPI_PACKAGE: ricemath-activity-capi
+  LIB_CAPI_FILE: ricemath_activity_capi
+  LIB_WASM_PACKAGE: ricemath-activity-wasm
+  LIB_REPLAY_EXAMPLE: fixture_results
+  CARGO_BUILD_JOBS: '2'
+  # LF line ends on every runner: git reads these before the checkout step.
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: maven-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            platform: linux-x86_64
+            file: libricemath_activity_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            platform: linux-aarch64
+            file: libricemath_activity_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            platform: macos-x86_64
+            file: libricemath_activity_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            platform: macos-aarch64
+            file: libricemath_activity_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            platform: windows-x86_64
+            file: ricemath_activity_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p ricemath-activity-capi
+      - name: Stage the library as native/<os>-<arch>/<file>
+        run: |
+          mkdir -p "stage/native/${{ matrix.platform }}"
+          cp "target/$TARGET/release/${{ matrix.file }}" "stage/native/${{ matrix.platform }}/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.platform }}
+          path: stage/native
+          if-no-files-found: error
+
+  jar:
+    needs: build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          path: native-stage/native
+          merge-multiple: true
+      - name: Select a JDK 22 or newer
+        run: |
+          home="${JAVA_HOME_25_X64:-${JAVA_HOME_24_X64:-${JAVA_HOME_23_X64:-}}}"
+          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Check that the jar holds all five platforms and the version matches
+        run: |
+          for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
+            test -n "$(ls native-stage/native/$platform)" || { echo "ERROR: no library for $platform" >&2; exit 1; }
+          done
+          cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          pom_version=$(sed -n 's|^  <version>\(.*\)</version>|\1|p' java/pom.xml | head -n 1)
+          test "$cargo_version" = "$pom_version"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then test "${GITHUB_REF_NAME#v}" = "$cargo_version"; fi
+      - name: Build the jar, sources jar and javadoc jar
+        run: |
+          rm -rf java/native-staging && mkdir -p java/native-staging
+          cp -R native-stage/native java/native-staging/native
+          mvn -B -f java/pom.xml package
+          mkdir -p dist
+          cp java/target/ricemath-activity-*.jar dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jar
+          path: dist/*
+          if-no-files-found: error
+
+  replay:
+    needs: jar
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+          - os: ubuntu-24.04-arm
+          - os: macos-15-intel
+          - os: macos-15
+          - os: windows-2025
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jar
+          path: dist
+      - name: Select a JDK 22 or newer
+        run: |
+          home="${JAVA_HOME_25_X64:-${JAVA_HOME_25_arm64:-${JAVA_HOME_24_X64:-${JAVA_HOME_24_arm64:-}}}}"
+          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Make the replay table
+        run: |
+          mkdir -p target/java
+          cargo run --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" -- electrolyte > target/java/fixture_results.tsv
+      - name: Replay from the jar with no library property and no library path
+        run: |
+          jar_file=$(ls dist/ricemath-activity-*.jar | grep -v -e -sources -e -javadoc | head -n 1)
+          java/scripts/replay_jar.sh "$jar_file" target/java/fixture_results.tsv
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: maven-central
+    defaults:
+      run:
+        shell: bash
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+    steps:
+      - name: Stop with a clear message when a secret is not set
+        run: |
+          missing=""
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD GPG_PRIVATE_KEY GPG_PASSPHRASE; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "ERROR: set these secrets in the environment maven-central, then run the tag again:$missing" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Skip when this version is already on Maven Central
+        id: exists
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://repo1.maven.org/maven2/com/ricemath/ricemath-activity/${version}/ricemath-activity-${version}.pom")
+          if [ "$code" = 200 ]; then
+            echo "Version $version is already on Maven Central: nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.exists.outputs.skip == 'false'
+        with:
+          pattern: native-*
+          path: native-stage/native
+          merge-multiple: true
+      - name: Select a JDK 22 or newer
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          home="${JAVA_HOME_25_X64:-${JAVA_HOME_24_X64:-${JAVA_HOME_23_X64:-}}}"
+          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Sign and publish to Maven Central
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          rm -rf java/native-staging && mkdir -p java/native-staging
+          cp -R native-stage/native java/native-staging/native
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          cat > settings.xml <<XML
+          <settings><servers><server><id>central</id>
+          <username>${MAVEN_CENTRAL_USERNAME}</username>
+          <password>${MAVEN_CENTRAL_PASSWORD}</password>
+          </server></servers></settings>
+          XML
+          mvn -B -s settings.xml -f java/pom.xml -Pcentral -Dgpg.passphrase="$GPG_PASSPHRASE" deploy

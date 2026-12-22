@@ -267,6 +267,65 @@ done
 step "Java: javadoc with full doclint and no warnings"
 nice -n 10 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/activity/*.java
 
+step "Java: pom.xml is well formed, has the Maven Central fields and the version of Cargo.toml"
+python3 -I - <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
+root = ET.parse('java/pom.xml').getroot()
+def get(path):
+    node = root.find(path, ns)
+    return (node.text or '').strip() if node is not None else ''
+for path in ['m:groupId', 'm:artifactId', 'm:version', 'm:name', 'm:description', 'm:url', 'm:scm/m:url', 'm:scm/m:connection', 'm:developers/m:developer/m:name']:
+    if not get(path):
+        sys.exit('gate: ERROR: java/pom.xml lacks ' + path)
+if get('m:groupId') != 'com.ricemath' or get('m:artifactId') != 'ricemath-activity' or get('m:url') != 'https://ricemath.com':
+    sys.exit('gate: ERROR: java/pom.xml coordinates or url are wrong')
+licenses = [(n.text or '').strip() for n in root.findall('m:licenses/m:license/m:name', ns)]
+if len(licenses) != 2 or not any('MIT' in n for n in licenses) or not any('Apache' in n for n in licenses):
+    sys.exit('gate: ERROR: java/pom.xml must list MIT and Apache-2.0')
+if root.find('m:dependencies', ns) is not None:
+    sys.exit('gate: ERROR: java/pom.xml must have no dependency')
+plugins = {(n.text or '').strip() for n in root.findall('.//m:build/m:plugins/m:plugin/m:artifactId', ns)}
+if not {'maven-source-plugin', 'maven-javadoc-plugin'} <= plugins:
+    sys.exit('gate: ERROR: java/pom.xml needs the source and javadoc jar plugins')
+cargo = re.search(r'^version = "([^"]+)"', open('Cargo.toml').read(), re.M).group(1)
+if get('m:version') != cargo:
+    sys.exit('gate: ERROR: java/pom.xml version %s differs from Cargo.toml %s' % (get('m:version'), cargo))
+print('pom.xml OK, version', cargo)
+PY
+step "Java: maven.yml publishes only on a v* tag, pins each action, names no foreign workflow"
+python3 -I - <<'PY'
+import re
+import sys
+text = open('.github/workflows/maven.yml').read()
+lines = text.split('\n')
+if "tags: ['v*']" not in text:
+    sys.exit('gate: ERROR: maven.yml must start on a v* tag')
+for number, line in enumerate(lines, 1):
+    match = re.match(r'^\s*(?:-\s*)?uses:\s*(\S+)', line)
+    if match:
+        if not re.fullmatch(r'[\w.-]+/[\w.-]+(?:/[\w.-]+)*@[0-9a-f]{40}', match.group(1)):
+            sys.exit('gate: ERROR: maven.yml:%d: action without a full commit id' % number)
+        if match.group(1).startswith('ricemath/') or '.github/workflows/' in match.group(1):
+            sys.exit('gate: ERROR: maven.yml:%d: uses a workflow of another repository' % number)
+publish = text[text.index('\n  publish:'):]
+if 'environment: maven-central' not in publish or "startsWith(github.ref, 'refs/tags/v')" not in publish:
+    sys.exit('gate: ERROR: the publish job must need a v* tag and the environment maven-central')
+if text.count('environment:') != 1 or 'refs/tags/v' not in publish.split('steps:')[0]:
+    sys.exit('gate: ERROR: only the publish job may use an environment and a tag condition')
+print('maven.yml OK')
+PY
+step "Java: jar for this platform, replay from the jar with no library property and no library path"
+JAVA_PLATFORM="$(uname -s | tr 'A-Z' 'a-z')-$(uname -m | sed 's/^amd64$/x86_64/; s/^arm64$/aarch64/')"
+rm -rf target/java/native-root
+mkdir -p "target/java/native-root/native/$JAVA_PLATFORM"
+cp target/release/libricemath_activity_capi.so "target/java/native-root/native/$JAVA_PLATFORM/"
+bash java/scripts/build_jar.sh target/java/ricemath-activity.jar target/java/native-root
+jar --list --file target/java/ricemath-activity.jar | grep -q "^native/$JAVA_PLATFORM/libricemath_activity_capi.so$"
+env -u RICEMATH_ACTIVITY_LIB bash java/scripts/replay_jar.sh target/java/ricemath-activity.jar target/java/fixture_results.tsv
+
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke
 target/capi/smoke
