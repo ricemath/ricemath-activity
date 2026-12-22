@@ -213,7 +213,7 @@ public final class BehaviorTest {
      * @throws Exception on a failed test
      */
     public static void main(String[] args) throws Exception {
-        errors(); callbacks(); threads(); electrolyte(); example();
+        derivatives(); errors(); callbacks(); threads(); electrolyte(); example();
         check(!Activity.version().isBlank(), "Version");
         check(Activity.errorKindName(ActivityException.ErrorKind.INVALID_INPUT).equals("invalid_input"), "Kind name");
         check(Activity.errorKind(769) == ActivityException.ErrorKind.INVALID_INPUT, "Kind decode");
