@@ -8,6 +8,7 @@ with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Fixture_Tests;
 with Binary_Tests;
+with Electrolyte_Tests;
 with Model_Tests;
 with Vle_Wilson_Tests;
 with Unifac_Support_Tests;
@@ -35,9 +36,15 @@ procedure Activity_Test_Runner is
       procedure Check_Constants (T : in out Test);
       procedure Check_Binary (T : in out Test);
       procedure Check_Models (T : in out Test);
+      procedure Check_Electrolytes (T : in out Test);
    end Activity_Tests;
 
    package body Activity_Tests is
+      procedure Check_Electrolytes (T : in out Test) is
+         pragma Unreferenced (T);
+      begin
+         Electrolyte_Tests.Run;
+      end Check_Electrolytes;
       procedure Check_Binary (T : in out Test) is
          pragma Unreferenced (T);
       begin
@@ -138,6 +145,10 @@ procedure Activity_Test_Runner is
       Result.Add_Test
         (Caller.Create ("constants", Activity_Tests.Check_Constants'Access));
       Result.Add_Test (Fixture_Tests.Suite);
+      Result.Add_Test
+        (Caller.Create
+           ("electrolyte replay, errors and page examples",
+            Activity_Tests.Check_Electrolytes'Access));
       Result.Add_Test
         (Caller.Create
            ("binary replay and properties",

@@ -1,0 +1,31 @@
+name: derivatives_t
+module: derivatives_t
+status: implemented
+row: ACTIVITY-EXCESS-ENTHALPY-RS
+functions: [wilson_ln_gamma_dt, wilson_excess_enthalpy, nrtl_ln_gamma_dt, nrtl_excess_enthalpy, uniquac_ln_gamma_dt, uniquac_excess_enthalpy]
+signatures: |
+  pub fn wilson_ln_gamma_dt<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn wilson_excess_enthalpy<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>
+  pub fn nrtl_ln_gamma_dt<T: Float>( p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn nrtl_excess_enthalpy<T: Float>( p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>
+  pub fn uniquac_ln_gamma_dt<T: Float>( r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+  pub fn uniquac_excess_enthalpy<T: Float>( r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], ) -> Result<T, Error>
+summary: "Analytic temperature derivatives in 1/K and molar excess enthalpy in J/mol"
+fixture: ../data/derivatives_t.tsv wilson_ln_gamma_dt
+formula: "Product and quotient rules on E=a+b/T+e ln T+f T; hE=-R T^2 sum_i y_i d ln gamma_i/dT. Derivations: src/derivatives_t.rs."
+range_note: "Same model parameter, temperature and composition rules as the base models; scratch and output sizes in each function doc. Temperature derivatives hold structural r and q fixed; NRTL takes caller alpha_dt at T."
+citations:
+  - source: "Analytic chain rule on the crate model module equations; no external source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "50-digit mpmath differentiation of activity logarithms, independent of Rust; generated reference replay for both output types."
+    test: tests/derivatives_t.rs
+  - route: S
+    what: "Independent temperature derivative of closed Gibbs energy, at 50 digits; generator rejects O/S disagreement above 1e-45 scale."
+    test: tests/derivatives_t.rs
+  - route: P
+    what: "Finite differences, molar enthalpy identity, amount scaling, original model fixture replay and input errors; f32 rounding."
+    test: tests/derivatives_t.rs
+types: [f32, f64]

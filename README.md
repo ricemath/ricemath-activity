@@ -116,6 +116,10 @@ The batch functions in `ricemath_activity::batch` can use SIMD kernels (AVX2 on 
 
 ## Functions
 
+The [Python electrolyte functions](python/README.md#dhll_ln_gamma) are `dhll_ln_gamma`,
+`edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`,
+each also with an `_f32` form.
+
 Every function works with `f32` and `f64`. The type `T` in a call is `f32` or `f64`. Each section covers both types.
 
 - `ln gamma_i` is the natural logarithm of the activity coefficient of component `i`. It has no unit.
@@ -129,6 +133,8 @@ To select a method, use the guide index and its "Which function do I need?" map:
 - [Calculate regular solution and Flory-Huggins activity coefficients](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/activity-coefficients-regular-solution-flory-huggins.md).
 - [Calculate binary Margules and van Laar activity coefficients](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/activity-coefficients-margules-van-laar.md).
 - [Calculate bubble and dew pressure by the modified Raoult law](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/bubble-dew-pressure-modified-raoult.md).
+
+Ada also provides the five native electrolyte functions for both float types: [`Dhll_Ln_Gamma`](docs/ada.md#dhll_ln_gamma), [`Edh_Ln_Gamma`](docs/ada.md#edh_ln_gamma), [`Davies_Ln_Gamma`](docs/ada.md#davies_ln_gamma), [`Pitzer_Ln_Gamma`](docs/ada.md#pitzer_ln_gamma) and [`Pitzer_Osmotic_Coefficient`](docs/ada.md#pitzer_osmotic_coefficient).
 
 Index of the functions:
 

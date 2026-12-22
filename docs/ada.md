@@ -30,6 +30,7 @@ Every model is a generic package. Instantiate `Ricemath_Activity.Model_Support` 
 package Model is new Ricemath_Activity.Model_Support (Long_Float);
 package Wilson is new Ricemath_Activity.Wilson (Long_Float, Model);
 package Binary is new Ricemath_Activity.Binary (Long_Float);
+package Electrolyte is new Ricemath_Activity.Electrolyte (Long_Float, Model);
 ```
 
 Temperature `T` is in kelvin (K), finite and above 0. Amounts `X` are moles or another amount unit; the function turns them into fractions. Binary `X1` is a mole fraction from 0 to 1. `V` is in m3/mol and `Solub` in Pa^(1/2). Pressures use the unit of `Psat`. Activity logarithms, gE/(R t), stability and scaled derivatives have no unit.
@@ -527,6 +528,80 @@ Not in this language: unifac_ln_gamma, unifac_gibbs_excess, unifac_dortmund_ln_g
 **Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
 
 **Example:** `Message (Fault);`
+
+## Electrolyte functions
+
+All five functions support `Float` and `Long_Float`. Add `with Ricemath_Activity.Electrolyte;` and instantiate the package as shown in [Use](#use).
+
+### Dhll_Ln_Gamma
+
+**In plain words:** Tells you the mean ionic activity coefficient in a very dilute salt solution, with the Debye-Hueckel limiting law.
+
+**Inputs:** `A` is finite and above 0, in (kg/mol)^(1/2). `Z_Plus` and `Z_Minus` are unsigned 32-bit charge magnitudes, each at least 1. `I` is finite and at least 0, in mol/kg of solvent. Use for very dilute solutions, about I < 0.001 mol/kg.
+
+**Result:** The natural logarithm of the mean ionic activity coefficient, with no unit.
+
+**It fails when:** an input is outside its range (`Invalid_Input`). The error names are `a`, `z_plus`, `z_minus` and `ionic_strength`, checked in that order. A result that is not finite or does not fit gives `No_Value`.
+
+**Ada call:** `Electrolyte.Dhll_Ln_Gamma (A : Real; Z_Plus, Z_Minus : Electrolyte.Charge; I : Real) return Model.Scalar_Result` (package `Ricemath_Activity.Electrolyte`).
+
+**Example:** `Electrolyte.Dhll_Ln_Gamma (1.0, 1, 1, 0.25).Value` gives `-0.5`. These outputs are checked for both types in `ada/tests/electrolyte_tests.adb`.
+
+### Edh_Ln_Gamma
+
+**In plain words:** Tells you the mean ionic activity coefficient in a dilute salt solution, with an ion-size correction.
+
+**Inputs:** `A` is finite and above 0, in (kg/mol)^(1/2). `Z_Plus` and `Z_Minus` are unsigned 32-bit charge magnitudes, each at least 1. `I` is finite and at least 0, in mol/kg of solvent. `Ba` is finite and at least 0, in (kg/mol)^(1/2). Use for dilute solutions, about I < 0.1 mol/kg.
+
+**Result:** The natural logarithm of the mean ionic activity coefficient, with no unit.
+
+**It fails when:** an input is outside its range (`Invalid_Input`). The error names are `a`, `z_plus`, `z_minus` and `ionic_strength`, checked in that order. The `ba` check comes last. A result that is not finite or does not fit gives `No_Value`.
+
+**Ada call:** `Electrolyte.Edh_Ln_Gamma (A, Ba : Real; Z_Plus, Z_Minus : Electrolyte.Charge; I : Real) return Model.Scalar_Result` (package `Ricemath_Activity.Electrolyte`).
+
+**Example:** `Electrolyte.Edh_Ln_Gamma (1.0, 2.0, 1, 1, 0.25).Value` gives `-0.25`. These outputs are checked for both types in `ada/tests/electrolyte_tests.adb`.
+
+### Davies_Ln_Gamma
+
+**In plain words:** Tells you the mean ionic activity coefficient without ion-specific parameters, with the Davies equation.
+
+**Inputs:** `A` is finite and above 0, in (kg/mol)^(1/2). `Z_Plus` and `Z_Minus` are unsigned 32-bit charge magnitudes, each at least 1. `I` is finite and at least 0, in mol/kg of solvent. Use up to about I = 0.5 mol/kg; the Davies coefficient is 0.3.
+
+**Result:** The natural logarithm of the mean ionic activity coefficient, with no unit.
+
+**It fails when:** an input is outside its range (`Invalid_Input`). The error names are `a`, `z_plus`, `z_minus` and `ionic_strength`, checked in that order. A result that is not finite or does not fit gives `No_Value`.
+
+**Ada call:** `Electrolyte.Davies_Ln_Gamma (A : Real; Z_Plus, Z_Minus : Electrolyte.Charge; I : Real) return Model.Scalar_Result` (package `Ricemath_Activity.Electrolyte`).
+
+**Example:** `Electrolyte.Davies_Ln_Gamma (1.0, 1, 1, 0.0).Value` gives `0.0`. These outputs are checked for both types in `ada/tests/electrolyte_tests.adb`.
+
+### Pitzer_Ln_Gamma
+
+**In plain words:** Tells you the mean molal activity coefficient of one salt, with fitted Pitzer parameters.
+
+**Inputs:** `Salt` is a `Pitzer_Salt` record. `A_Phi` and `Alpha` are finite and above 0, in (kg/mol)^(1/2). `Beta0` and `Beta1` are finite, in kg/mol. `C_Phi` is finite, in (kg/mol)^2. `Z_M`, `Z_X`, `Nu_M` and `Nu_X` are unsigned 32-bit charge magnitudes and ion counts, each at least 1. The salt must be neutral: `Nu_M * Z_M = Nu_X * Z_X`. `Molality` is finite and at least 0, in mol/kg of solvent. The constant `b` is 1.2. There is no beta2 term. Use the fitted parameter range.
+
+**Result:** The natural logarithm of the mean molal activity coefficient, with no unit.
+
+**It fails when:** a salt field is outside its range, the salt is not neutral, or molality is invalid (`Invalid_Input`). Fields are checked in record order, then neutrality (`nu_x`), then `molality`. A result that is not finite or does not fit gives `No_Value`.
+
+**Ada call:** `Electrolyte.Pitzer_Ln_Gamma (Salt : Electrolyte.Pitzer_Salt; Molality : Real) return Model.Scalar_Result` (package `Ricemath_Activity.Electrolyte`).
+
+**Example:** `Electrolyte.Pitzer_Ln_Gamma (Salt, 0.0).Value` gives `0.0`. Here `Salt : constant Electrolyte.Pitzer_Salt := (0.39, 0.1, 0.2, 0.0, 2.0, 1, 1, 1, 1);`. These outputs are checked for both types in `ada/tests/electrolyte_tests.adb`.
+
+### Pitzer_Osmotic_Coefficient
+
+**In plain words:** Tells you the osmotic coefficient of one salt solution, with fitted Pitzer parameters.
+
+**Inputs:** `Salt` is a `Pitzer_Salt` record. `A_Phi` and `Alpha` are finite and above 0, in (kg/mol)^(1/2). `Beta0` and `Beta1` are finite, in kg/mol. `C_Phi` is finite, in (kg/mol)^2. `Z_M`, `Z_X`, `Nu_M` and `Nu_X` are unsigned 32-bit charge magnitudes and ion counts, each at least 1. The salt must be neutral: `Nu_M * Z_M = Nu_X * Z_X`. `Molality` is finite and at least 0, in mol/kg of solvent. The constant `b` is 1.2. There is no beta2 term. Use the fitted parameter range.
+
+**Result:** The osmotic coefficient, with no unit.
+
+**It fails when:** a salt field is outside its range, the salt is not neutral, or molality is invalid (`Invalid_Input`). Fields are checked in record order, then neutrality (`nu_x`), then `molality`. A result that is not finite or does not fit gives `No_Value`.
+
+**Ada call:** `Electrolyte.Pitzer_Osmotic_Coefficient (Salt : Electrolyte.Pitzer_Salt; Molality : Real) return Model.Scalar_Result` (package `Ricemath_Activity.Electrolyte`).
+
+**Example:** `Electrolyte.Pitzer_Osmotic_Coefficient (Salt, 0.0).Value` gives `1.0`. Here `Salt : constant Electrolyte.Pitzer_Salt := (0.39, 0.1, 0.2, 0.0, 2.0, 1, 1, 1, 1);`. These outputs are checked for both types in `ada/tests/electrolyte_tests.adb`.
 
 ## Example
 

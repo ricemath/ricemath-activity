@@ -187,8 +187,7 @@ release row edit `Cargo.toml`, `README.md`, `PLAN.md` and `CHANGELOG.md`.
 
 ## Later, not in 0.1
 
-Parameter tables after a licence record (scope cut 1); excess enthalpy and temperature derivatives;
-composition derivatives and the stability test; liquid-liquid equilibrium; other UNIFAC variants; electrolyte
+Parameter tables after a licence record (scope cut 1); the stability test; liquid-liquid equilibrium; other UNIFAC variants; electrolyte
 models; route X from `thermo` (MIT) when the owner installs it; C functions for `bubble_pressure` and `dew_pressure`, WebAssembly, Go and Python bindings;
 calculator pages; units.
 
@@ -201,3 +200,10 @@ calculator pages; units.
   `k = 16`).
 - The MSRV (1.85) is declared and kept by clippy's `incompatible_msrv` lint; no 1.85 toolchain build.
 - No CI workflow file: adding one is an owner step. Speed is not measured.
+
+## Rust derivative expansion
+
+Wilson, NRTL and UNIQUAC temperature derivatives and molar excess enthalpy, plus Wilson
+composition derivatives, are implemented in derivatives_t and derivatives_n. The remaining
+UNIFAC and Dortmund functions are listed with continuation requirements in
+docs/expansion/x65-excess-enthalpy-t-derivative.md. The release 0.1 scope cuts above are historical.

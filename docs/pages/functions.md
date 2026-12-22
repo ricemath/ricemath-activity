@@ -541,6 +541,16 @@ These functions are for one salt in water. `ln gamma` is the natural logarithm o
 - `pitzer_ln_gamma(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)`: the Pitzer equation for one salt.
 - `pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)`: the osmotic coefficient of one salt.
 
+## Electrolyte models in Python
+
+- [`dhll_ln_gamma`](../../python/README.md#dhll_ln_gamma): Tells you the mean salt activity logarithm in a very dilute solution with the Debye-Hueckel limiting law.
+- [`edh_ln_gamma`](../../python/README.md#edh_ln_gamma): Tells you the mean salt activity logarithm in a dilute solution with the extended Debye-Hueckel model.
+- [`davies_ln_gamma`](../../python/README.md#davies_ln_gamma): Tells you the mean salt activity logarithm with the Davies model.
+- [`pitzer_ln_gamma`](../../python/README.md#pitzer_ln_gamma): Tells you the mean activity logarithm of one salt with the Pitzer model.
+- [`pitzer_osmotic_coefficient`](../../python/README.md#pitzer_osmotic_coefficient): Tells you the osmotic coefficient of one salt with the Pitzer model.
+
+Each function also has an `_f32` form. The Python entries give the inputs, units, limits, errors and examples.
+
 ## Vapour-liquid equilibrium
 
 These functions use the modified Raoult law. The vapour is ideal. The liquid follows an activity model that you choose.
@@ -580,9 +590,50 @@ These functions use the modified Raoult law. The vapour is ideal. The liquid fol
 
 **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
+## Electrolyte functions in Ada
+
+The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Long_Float`:
+
+- [`Dhll_Ln_Gamma`](../ada.md#dhll_ln_gamma): inputs, units, errors and a checked example.
+- [`Edh_Ln_Gamma`](../ada.md#edh_ln_gamma): inputs, units, errors and a checked example.
+- [`Davies_Ln_Gamma`](../ada.md#davies_ln_gamma): inputs, units, errors and a checked example.
+- [`Pitzer_Ln_Gamma`](../ada.md#pitzer_ln_gamma): inputs, units, errors and a checked example.
+- [`Pitzer_Osmotic_Coefficient`](../ada.md#pitzer_osmotic_coefficient): inputs, units, errors and a checked example.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Rust temperature and composition derivatives
+
+These functions use module paths. Temperatures are in K and mole amounts are normalized
+internally; zero amounts are allowed. Structural size and area parameters stay fixed.
+
+```rust
+use ricemath_activity::{Interaction, derivatives_t::wilson_excess_enthalpy};
+let p = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
+let h = wilson_excess_enthalpy(&p, 300.0, &[1.0], &mut [0.0; 2]).unwrap();
+assert_eq!(h, 0.0);
+```
+
+| Module and function | Result | Scratch entries |
+|---|---|---|
+| derivatives_t::wilson_ln_gamma_dt | n derivatives, 1/K | 2*n |
+| derivatives_t::wilson_excess_enthalpy | molar excess enthalpy, J/mol | 2*n |
+| derivatives_t::nrtl_ln_gamma_dt | n derivatives, 1/K | 4*n |
+| derivatives_t::nrtl_excess_enthalpy | molar excess enthalpy, J/mol | 4*n |
+| derivatives_t::uniquac_ln_gamma_dt | n derivatives, 1/K | 2*n |
+| derivatives_t::uniquac_excess_enthalpy | molar excess enthalpy, J/mol | 2*n |
+| derivatives_n::wilson_ln_gamma_dn | n*n scaled amount derivatives, no unit | n |
+
+NRTL takes alpha at the specified temperature and alpha_dt in 1/K, both n*n entries;
+alpha is finite and nonnegative, alpha_dt finite. UNIQUAC r and q are finite and positive.
+Each Interaction uses its documented temperature form. All scratch entries are f64; all
+results support f32 and f64. Errors cover invalid parameters, nonpositive/nonfinite
+temperature, negative/nonfinite amounts or invalid sums, wrong slice lengths, and nonfinite
+calculations or results. Each public function has a complete Rust documentation example.
+Derivations, signatures and deferred group-model functions are in
+[the expansion note](../expansion/x65-excess-enthalpy-t-derivative.md).
