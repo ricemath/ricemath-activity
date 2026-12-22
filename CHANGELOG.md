@@ -1,6 +1,6 @@
 # Changelog
 
-- Add C and Java bindings for Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and Wilson composition derivatives.
+- Add C, Java and MATLAB/Octave bindings for Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and Wilson composition derivatives.
 
 
 - Rust: add Wilson/NRTL/UNIQUAC temperature derivatives and excess enthalpy, plus Wilson composition derivatives; group-model continuation documented.
