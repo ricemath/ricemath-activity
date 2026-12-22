@@ -105,7 +105,12 @@ package body Electrolyte_Tests is
                      Assert (G.Ok, Names (Op).all & " success");
                      Assert
                        (abs (Long_Float (G.Value) - Want) <= Bound,
-                        Names (Op).all & Positive'Image (I));
+                        Names (Op).all
+                        & Positive'Image (I)
+                        & Natural'Image (Real'Machine_Mantissa)
+                        & Long_Float'Image (Long_Float (G.Value))
+                        & " want "
+                        & Long_Float'Image (Want));
                      Counts (Op) := Counts (Op) + 1;
                   end;
                end if;
