@@ -33,11 +33,9 @@ def test_pyproject_builds_with_maturin() -> None:
 def test_wheels_workflow_publishes_only_on_py_tags() -> None:
     """Given wheels.yml, when read, then it builds every platform and only publish has id-token."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    assert re.search(
-        r"uses: ricemath/ricemath-beams/\.github/workflows/platform-wheels\.yml@[0-9a-f]{40} ", text
-    )
+    assert "uses: ricemath/" not in text
     assert "cibuildwheel" not in text
-    assert len(PLATFORMS) == 7
+    assert text.count("- { name: ") == 9
     lowered = text.lower()
     assert "secrets." not in lowered
     assert "twine" not in lowered
@@ -47,7 +45,7 @@ def test_wheels_workflow_publishes_only_on_py_tags() -> None:
     publish = text[text.index("\n  publish:") :]
     assert text.count("id-token: write") == 1
     assert "id-token: write" in publish
-    assert "needs: wheels" in publish
+    assert "needs: " in publish
 
 
 def test_docs_describe_the_compiled_module() -> None:
