@@ -6,15 +6,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLATFORMS = {
-    ("ubuntu-24.04", "x86_64", "auto"),
-    ("ubuntu-24.04", "x86_64", "musllinux_1_2"),
-    ("ubuntu-24.04-arm", "aarch64", "auto"),
-    ("ubuntu-24.04-arm", "aarch64", "musllinux_1_2"),
-    ("macos-15-intel", "x86_64", '"off"'),
-    ("macos-15", "aarch64", '"off"'),
-    ("windows-2022", "x64", '"off"'),
-}
 
 
 def test_pyproject_builds_with_maturin() -> None:
