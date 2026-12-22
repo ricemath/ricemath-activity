@@ -101,6 +101,11 @@
     and a matching `Exempt_Off`. Give a specific reason. Keep each subprogram at most
     80 lines. Float units use `SPARK_Mode => Off` with a one-line reason; others use `On`.
 
+13. Java rows edit `java/`, `tools/gate.sh`, and the user pages and page checker named by their task.
+    Use the Java 22 Foreign Function and Memory API with no third-party dependency or JNI.
+    Tests are plain Java main programs under `java/src/test/java/`, run with native access enabled.
+    Each call owns a confined arena. Keep strict javac and javadoc checks green.
+
 ## 7. Where things are
 
 | Path | Content |
