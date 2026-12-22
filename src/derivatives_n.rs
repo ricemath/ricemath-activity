@@ -1,25 +1,27 @@
 //! Analytic Wilson mole-amount derivatives. Derived from src/wilson.rs by the chain rule.
 //! Source: Wilson model differentiation (`read: none`, `locator: missing`).
+//! ```text
 //! For normalized y=x/s, D_ik=s d ln gamma_i/dN_k; s dy_j/dN_k=delta_jk-y_j.
 //! Thus dS_i=Lambda_ik-S_i and
 //! D_ik=-dS_i/S_i-sum_j[delta_jk Lambda_ji/S_j-y_j Lambda_ji Lambda_jk/S_j^2].
+//! ```
 //! Products, quotients and index-ordered sums use f64. No fitted constant is introduced.
 
 use crate::derivatives_t::wilson_sums;
 use crate::error::{composition, length, positive, value};
 use crate::{Error, Float, Interaction};
 
-/// Writes the dimensionless row-major matrix s*d(ln gamma_i)/dN_j at N=x.
+/// Writes the dimensionless row-major matrix `s*d(ln gamma_i)/dN_j` at `N=x`.
 ///
 /// # Usage
-/// p holds ln Lambda; t is finite and positive in K. x has n=p.count() finite
+/// p holds ln Lambda; t is finite and positive in K. x has `n=p.count()` finite
 /// nonnegative mole amounts with a finite positive sum; zeros are allowed.
 /// work needs at least n f64 entries; out exactly n*n entries. Divide by sum(x)
 /// to obtain unscaled mole-amount derivatives. Computation uses f64 and rounds once.
 ///
 /// # Errors
-/// Error::InvalidInput for invalid t, invalid x (length, entries or sum), short
-/// work or wrong out length. Error::NoValue for a nonfinite calculation or a result
+/// `Error::InvalidInput` for invalid t, invalid x (length, entries or sum), short
+/// work or wrong out length. `Error::NoValue` for a nonfinite calculation or a result
 /// outside T's range. out is unspecified on error.
 ///
 /// # Examples
@@ -32,7 +34,7 @@ use crate::{Error, Float, Interaction};
 /// ```
 ///
 /// # See also
-/// [crate::nrtl::nrtl_ln_gamma_dn] has the same scaling and matrix layout.
+/// [`crate::nrtl::nrtl_ln_gamma_dn`] has the same scaling and matrix layout.
 pub fn wilson_ln_gamma_dn<T: Float>(
     p: &Interaction<'_, T>,
     t: T,

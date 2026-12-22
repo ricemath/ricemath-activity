@@ -2,6 +2,7 @@
 //!
 //! Derived by the product and quotient rules from the model module docs; no source
 //! text read (`read: none`, `locator: missing`). Structural r and q are fixed.
+//! ```text
 //! With a dot denoting d/dT, E_dot = -b/T^2 + e/T + f and exp(E)_dot=exp(E) E_dot.
 //! Wilson: S_i=sum_j x_j Lambda_ij, S_dot_i=sum_j x_j Lambda_ij E_dot_ij;
 //! ln_gamma_dot_i=-S_dot_i/S_i-sum_j (x_j Lambda_ji/S_j)(E_dot_ji-S_dot_j/S_j).
@@ -12,6 +13,7 @@
 //! UNIQUAC: theta is fixed, U_i=sum_j theta_j tau_ji;
 //! ln_gamma_dot_i=-q_i[U_dot_i/U_i+sum_j(theta_j tau_ij/U_j)(E_dot_ij-U_dot_j/U_j)].
 //! Finally hE=-R T^2 d(gE/(RT))/dT=-R T^2 sum_i x_i ln_gamma_dot_i, J/mol.
+//! ```
 //! All x here are normalized; sums run in index order. Calculations and scratch are f64,
 //! with one final rounding per result. Existing model functions are not called or changed.
 
@@ -247,15 +249,15 @@ fn uniquac_setup<'a, 'b, T: Float>(
 ///
 /// # Usage
 /// p holds ln Lambda through the checked Interaction temperature form.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 2*n f64 entries. out has exactly n entries.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work or a wrong out length.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// out is unspecified on error.
 ///
 /// # Examples
@@ -268,7 +270,7 @@ fn uniquac_setup<'a, 'b, T: Float>(
 /// ```
 ///
 /// # See also
-/// [wilson_excess_enthalpy] uses the same temperature model and scratch length.
+/// [`wilson_excess_enthalpy`] uses the same temperature model and scratch length.
 pub fn wilson_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -288,15 +290,15 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 ///
 /// # Usage
 /// p holds ln Lambda through the checked Interaction temperature form.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 2*n f64 entries. The result is molar, independent of the amount scale.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// Every component derivative must be finite, including zero-amount components.
 ///
 /// # Examples
@@ -308,7 +310,7 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 /// ```
 ///
 /// # See also
-/// [wilson_ln_gamma_dt] uses the same temperature model and scratch length.
+/// [`wilson_ln_gamma_dt`] uses the same temperature model and scratch length.
 pub fn wilson_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -323,16 +325,16 @@ pub fn wilson_excess_enthalpy<T: Float>(
 ///
 /// # Usage
 /// p holds tau; alpha has n*n finite nonnegative entries at t.
-/// alpha_dt has n*n finite entries in 1/K, supplied by the caller at t.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// `alpha_dt` has n*n finite entries in 1/K, supplied by the caller at t.
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 4*n f64 entries. out has exactly n entries.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work or a wrong out length.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// out is unspecified on error.
 ///
 /// # Examples
@@ -345,7 +347,7 @@ pub fn wilson_excess_enthalpy<T: Float>(
 /// ```
 ///
 /// # See also
-/// [nrtl_excess_enthalpy] uses the same temperature model and scratch length.
+/// [`nrtl_excess_enthalpy`] uses the same temperature model and scratch length.
 pub fn nrtl_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -367,16 +369,16 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 ///
 /// # Usage
 /// p holds tau; alpha has n*n finite nonnegative entries at t.
-/// alpha_dt has n*n finite entries in 1/K, supplied by the caller at t.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// `alpha_dt` has n*n finite entries in 1/K, supplied by the caller at t.
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 4*n f64 entries. The result is molar, independent of the amount scale.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// Every component derivative must be finite, including zero-amount components.
 ///
 /// # Examples
@@ -388,7 +390,7 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 /// ```
 ///
 /// # See also
-/// [nrtl_ln_gamma_dt] uses the same temperature model and scratch length.
+/// [`nrtl_ln_gamma_dt`] uses the same temperature model and scratch length.
 pub fn nrtl_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -406,15 +408,15 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 /// # Usage
 /// r and q have n finite positive dimensionless entries, held fixed.
 /// p holds ln tau through the checked Interaction temperature form.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 2*n f64 entries. out has exactly n entries.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work or a wrong out length.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// out is unspecified on error.
 ///
 /// # Examples
@@ -427,7 +429,7 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 /// ```
 ///
 /// # See also
-/// [uniquac_excess_enthalpy] uses the same temperature model and scratch length.
+/// [`uniquac_excess_enthalpy`] uses the same temperature model and scratch length.
 pub fn uniquac_ln_gamma_dt<T: Float>(
     r: &[T],
     q: &[T],
@@ -450,15 +452,15 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 /// # Usage
 /// r and q have n finite positive dimensionless entries, held fixed.
 /// p holds ln tau through the checked Interaction temperature form.
-/// t is finite and positive in K. x has n=p.count() finite nonnegative mole
+/// t is finite and positive in K. x has `n=p.count()` finite nonnegative mole
 /// amounts with a finite positive sum; zero amounts are allowed. work needs
 /// at least 2*n f64 entries. The result is molar, independent of the amount scale.
 /// All calculations use f64 before rounding to T.
 ///
 /// # Errors
-/// Error::InvalidInput for a parameter slice violating the above length or range,
+/// `Error::InvalidInput` for a parameter slice violating the above length or range,
 /// invalid t or x, short work.
-/// Error::NoValue for a nonfinite calculation or a result outside T's range.
+/// `Error::NoValue` for a nonfinite calculation or a result outside T's range.
 /// Every component derivative must be finite, including zero-amount components.
 ///
 /// # Examples
@@ -470,7 +472,7 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 /// ```
 ///
 /// # See also
-/// [uniquac_ln_gamma_dt] uses the same temperature model and scratch length.
+/// [`uniquac_ln_gamma_dt`] uses the same temperature model and scratch length.
 pub fn uniquac_excess_enthalpy<T: Float>(
     r: &[T],
     q: &[T],
