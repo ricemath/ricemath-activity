@@ -1852,6 +1852,8 @@ Report a fault or ask a question on the [issues page](https://github.com/ricemat
 
 ### wilson_ln_gamma_dt
 
+**Call:**
+
 `rm_activity_wilson_ln_gamma_dt`
 
 ```c
@@ -1884,7 +1886,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Activity logarithm temperature derivatives in 1/K.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -1893,6 +1895,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_wilson_ln_gamma_dt(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -1910,6 +1914,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### wilson_excess_enthalpy
+
+**Call:**
 
 `rm_activity_wilson_excess_enthalpy`
 
@@ -1942,7 +1948,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Molar excess enthalpy in J/mol.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -1951,6 +1957,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_wilson_excess_enthalpy(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -1968,6 +1976,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### nrtl_ln_gamma_dt
+
+**Call:**
 
 `rm_activity_nrtl_ln_gamma_dt`
 
@@ -2003,7 +2013,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Activity logarithm temperature derivatives in 1/K.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -2012,6 +2022,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_nrtl_ln_gamma_dt(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -2030,6 +2042,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### nrtl_excess_enthalpy
+
+**Call:**
 
 `rm_activity_nrtl_excess_enthalpy`
 
@@ -2064,7 +2078,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Molar excess enthalpy in J/mol.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -2073,6 +2087,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_nrtl_excess_enthalpy(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -2091,6 +2107,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### uniquac_ln_gamma_dt
+
+**Call:**
 
 `rm_activity_uniquac_ln_gamma_dt`
 
@@ -2124,7 +2142,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Activity logarithm temperature derivatives in 1/K.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -2133,6 +2151,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_uniquac_ln_gamma_dt(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -2151,6 +2171,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### uniquac_excess_enthalpy
+
+**Call:**
 
 `rm_activity_uniquac_excess_enthalpy`
 
@@ -2183,7 +2205,7 @@ Invalid model values, temperature, compositions or lengths fail with a nonzero s
 
 **Result:** Molar excess enthalpy in J/mol.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -2192,6 +2214,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
@@ -2210,6 +2234,8 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ### wilson_ln_gamma_dn
+
+**Call:**
 
 `rm_activity_wilson_ln_gamma_dn`
 
@@ -2258,7 +2284,7 @@ if (status == 0) printf("%g\n", out[0] + 0.0);
 
 **Result:** Composition derivative matrix, dimensionless and row-major.
 
-**It fails when:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
 
 **Method:** Analytic differentiation of the existing model.
 
@@ -2267,6 +2293,8 @@ Declaration (the `_f32` form uses float inputs and results, with double scratch)
 ```text
 int32_t rm_activity_wilson_ln_gamma_dn(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
 ```
+
+**Example:**
 
 Ideal example (include `<stdio.h>`):
 
