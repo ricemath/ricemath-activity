@@ -8,6 +8,7 @@ with AUnit.Assertions;
 with AUnit.Test_Fixtures;
 with Fixture_Tests;
 with Binary_Tests;
+with Electrolyte_Tests;
 with Model_Tests;
 with Vle_Wilson_Tests;
 with Unifac_Support_Tests;
@@ -46,6 +47,7 @@ procedure Activity_Test_Runner is
       procedure Check_Models (T : in out Test) is
          pragma Unreferenced (T);
       begin
+         Electrolyte_Tests.Run;
          Model_Tests.Run;
          Vle_Wilson_Tests.Run;
          Unifac_Support_Tests.Run;
