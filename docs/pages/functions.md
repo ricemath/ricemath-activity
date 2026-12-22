@@ -590,6 +590,99 @@ The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Lon
 - [`Pitzer_Ln_Gamma`](../ada.md#pitzer_ln_gamma): inputs, units, errors and a checked example.
 - [`Pitzer_Osmotic_Coefficient`](../ada.md#pitzer_osmotic_coefficient): inputs, units, errors and a checked example.
 
+## Temperature derivatives and excess enthalpy
+
+### wilson_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+### wilson_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+### wilson_ln_gamma_dn
+
+**In plain words:** Compute the composition derivative matrix.
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** An n by n dimensionless row-major matrix, sum(x) times d ln(gamma_i)/dN_j.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+### nrtl_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
+
+### nrtl_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
+
+### uniquac_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+### uniquac_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+C and Java calls and checked ideal examples are on their user pages.
+
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
