@@ -141,3 +141,37 @@ fn references_and_invalid_temperature_f32() {
     }
     assert_eq!(seen.len(), 7);
 }
+
+#[test]
+#[rustfmt::skip]
+fn ideal_page_examples() {
+    let empty = [];
+    let table = RmActivityInteraction { n: 1, a: empty.as_ptr(), a_len: 0, b: empty.as_ptr(), b_len: 0, e: empty.as_ptr(), e_len: 0, f: empty.as_ptr(), f_len: 0 };
+    let zero = [0.0];
+    let x = [1.0];
+    let nrtl = RmActivityNrtl { tau: table, alpha: zero.as_ptr(), alpha_len: 1 };
+    let uniquac = RmActivityUniquac { tau: table, r: x.as_ptr(), r_len: 1, q: x.as_ptr(), q_len: 1 };
+    let mut work = [0.0; 4];
+    let mut out = [1.0];
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_wilson_ln_gamma_dt(&raw const table, 320.0, x.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), 1, ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_wilson_excess_enthalpy(&raw const table, 320.0, x.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_nrtl_ln_gamma_dt(&raw const nrtl, 320.0, x.as_ptr(), 1, zero.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), 1, ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_nrtl_excess_enthalpy(&raw const nrtl, 320.0, x.as_ptr(), 1, zero.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_uniquac_ln_gamma_dt(&raw const uniquac, 320.0, x.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), 1, ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_uniquac_excess_enthalpy(&raw const uniquac, 320.0, x.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+    // SAFETY: live model and disjoint input, output and scratch buffers.
+    assert_eq!(unsafe { rm_activity_wilson_ln_gamma_dn(&raw const table, 320.0, x.as_ptr(), 1, work.as_mut_ptr(), work.len(), out.as_mut_ptr(), 1, ptr::null_mut()) }, 0);
+    assert_eq!(out.first().copied(), Some(0.0));
+}

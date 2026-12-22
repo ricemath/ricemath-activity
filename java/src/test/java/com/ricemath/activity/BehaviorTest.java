@@ -204,6 +204,16 @@ public final class BehaviorTest {
                 seen.add(row[0]);
             }
         }
+        var ideal = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+        var idealNrtl = new Activity.Nrtl(ideal, new double[] {0});
+        var idealUniquac = new Activity.Uniquac(ideal, new double[] {1}, new double[] {1});
+        check(Activity.wilsonLnGammaDt(ideal, 320.0, new double[] {1})[0] == 0.0, "Ideal wilsonLnGammaDt page example");
+        check(Activity.wilsonExcessEnthalpy(ideal, 320.0, new double[] {1}) == 0.0, "Ideal wilsonExcessEnthalpy page example");
+        check(Activity.nrtlLnGammaDt(idealNrtl, 320.0, new double[] {1}, new double[] {0})[0] == 0.0, "Ideal nrtlLnGammaDt page example");
+        check(Activity.nrtlExcessEnthalpy(idealNrtl, 320.0, new double[] {1}, new double[] {0}) == 0.0, "Ideal nrtlExcessEnthalpy page example");
+        check(Activity.uniquacLnGammaDt(idealUniquac, 320.0, new double[] {1})[0] == 0.0, "Ideal uniquacLnGammaDt page example");
+        check(Activity.uniquacExcessEnthalpy(idealUniquac, 320.0, new double[] {1}) == 0.0, "Ideal uniquacExcessEnthalpy page example");
+        check(Activity.wilsonLnGammaDn(ideal, 320.0, new double[] {1})[0] == 0.0, "Ideal wilsonLnGammaDn page example");
         check(seen.size() == 7, "Seven derivative functions");
         System.out.println("BehaviorTest: seven derivatives, both precisions, independent references and errors PASS");
     }

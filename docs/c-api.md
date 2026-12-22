@@ -1866,6 +1866,21 @@ Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
 
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
 ### wilson_excess_enthalpy
 
 `rm_activity_wilson_excess_enthalpy`
@@ -1881,6 +1896,21 @@ The result is molar excess enthalpy in J/mol.
 Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_excess_enthalpy(&lambda, 320, x, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
 
 ### nrtl_ln_gamma_dt
 
@@ -1898,6 +1928,22 @@ Use at least 4 * n doubles of scratch. The output length must equal n. The `_f32
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
 
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, zero[] = {0}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_nrtl model = {lambda, zero, 1};
+int32_t code = rm_activity_nrtl_ln_gamma_dt(&model, 320, x, 1, zero, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
 ### nrtl_excess_enthalpy
 
 `rm_activity_nrtl_excess_enthalpy`
@@ -1913,6 +1959,22 @@ The result is molar excess enthalpy in J/mol.
 Use at least 4 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, zero[] = {0}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_nrtl model = {lambda, zero, 1};
+int32_t code = rm_activity_nrtl_excess_enthalpy(&model, 320, x, 1, zero, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
 
 ### uniquac_ln_gamma_dt
 
@@ -1930,6 +1992,22 @@ Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
 
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_uniquac model = {lambda, x, 1, x, 1};
+int32_t code = rm_activity_uniquac_ln_gamma_dt(&model, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
 ### uniquac_excess_enthalpy
 
 `rm_activity_uniquac_excess_enthalpy`
@@ -1945,6 +2023,22 @@ The result is molar excess enthalpy in J/mol.
 Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
 
 Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_uniquac model = {lambda, x, 1, x, 1};
+int32_t code = rm_activity_uniquac_excess_enthalpy(&model, 320, x, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
 
 ### wilson_ln_gamma_dn
 
@@ -1971,6 +2065,21 @@ double x[] = {1}, work[2], out[1];
 rm_activity_error_detail detail;
 int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 2, out, 1, &detail);
 if (status == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_ln_gamma_dn(&lambda, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ```text
