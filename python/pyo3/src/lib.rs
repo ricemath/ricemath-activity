@@ -146,7 +146,8 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Adds each public name of the ctypes layer that has no native form here: the same objects, so
-/// names, arguments, errors and results are equal. Those functions run through the C library.
+/// names, arguments, errors and results are equal. Wilson and the scalar electrolyte functions
+/// use this registration. Those functions run through the C library.
 /// With no C library (the ctypes layer does not import) the module has its native names only.
 fn add_ctypes_names(module: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = module.py();

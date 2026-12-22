@@ -105,6 +105,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
     params = parameters.split()
     signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
     scalar = c.c_float if suffix else c.c_double
+    vector = "ln_gamma" in name and not name.startswith(("dhll", "edh", "davies", "pitzer"))
 
     def invoke(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
@@ -116,7 +117,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             if isinstance(v, Sequence)
         }
         output_type = c.c_size_t if name == "unifac_work_len" else scalar
-        out = arrays.get("out", (output_type * (2 if "ln_gamma" in name else 1))())
+        out = arrays.get("out", (output_type * (2 if vector else 1))())
         values = bound | arrays | {"out": out, "detail": c.byref(detail)}
         storage = marshal_model(name, suffix, bound, arrays, values)
         failures = []
@@ -148,7 +149,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
         for p in ("x" if name == "dew_pressure" else "y", "work") if pressure else ("out", "work"):
             if p in arrays:
                 bound[p][:] = arrays[p]
-        return tuple(out) if "ln_gamma" in name else out[0]
+        return tuple(out) if vector else out[0]
 
     invoke.__dict__.update(__signature__=signature)
     invoke.__name__, invoke.__doc__ = name + suffix, f"Compute {name}; errors raise ActivityError."

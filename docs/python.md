@@ -129,6 +129,16 @@ returns `None`. A callback exception is re-raised after the native call returns.
 | `NullPointerError` | `null_pointer` | ActivityError and ValueError |
 | `PanicError` | `panic` | ActivityError |
 | `UnknownError` | `unknown` | ActivityError |
+| `dhll_ln_gamma` | `rm_activity_dhll_ln_gamma` | float |
+| `dhll_ln_gamma_f32` | `rm_activity_dhll_ln_gamma_f32` | float |
+| `edh_ln_gamma` | `rm_activity_edh_ln_gamma` | float |
+| `edh_ln_gamma_f32` | `rm_activity_edh_ln_gamma_f32` | float |
+| `davies_ln_gamma` | `rm_activity_davies_ln_gamma` | float |
+| `davies_ln_gamma_f32` | `rm_activity_davies_ln_gamma_f32` | float |
+| `pitzer_ln_gamma` | `rm_activity_pitzer_ln_gamma` | float |
+| `pitzer_ln_gamma_f32` | `rm_activity_pitzer_ln_gamma_f32` | float |
+| `pitzer_osmotic_coefficient` | `rm_activity_pitzer_osmotic_coefficient` | float |
+| `pitzer_osmotic_coefficient_f32` | `rm_activity_pitzer_osmotic_coefficient_f32` | float |
 | `margules_ln_gamma` | `rm_activity_margules_ln_gamma` | tuple[float, ...] |
 | `margules_ln_gamma_f32` | `rm_activity_margules_ln_gamma_f32` | tuple[float, ...] |
 | `margules_gibbs_excess` | `rm_activity_margules_gibbs_excess` | float |
@@ -235,3 +245,14 @@ error: 513 kind=1 invalid_input position=1 field=t
 the abi3 module `pyrmathactivity._native_pyo3` with a pinned pyo3, no unsafe code and no numpy. Its
 exception classes equal those of `pyrmathactivity/_errors.py`; a crate error raises the class of the same
 C status. The gate step "Python: pyo3 module build, clippy and tests" runs `python/pyo3/tests/`.
+
+## Electrolyte models
+
+`dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and
+`pitzer_osmotic_coefficient` are available in f64 and `_f32` forms in both bindings.
+Like Wilson, the pyo3 module exposes these functions through its shared ctypes registration.
+The activity logarithms and osmotic coefficient are scalar Python floats.
+Ionic strength and molality are in mol/kg of solvent; logarithms are natural.
+The Pitzer arguments are flattened in C order; no salt object is needed.
+See the [Python function entries](../python/README.md#dhll_ln_gamma) for inputs,
+units, limits, errors and checked examples for each function.
