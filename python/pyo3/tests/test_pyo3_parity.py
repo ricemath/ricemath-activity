@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Given the ctypes layer and the pyo3 module, prove equal names, signatures, bits and errors."""
 
+import csv
 import importlib
 import inspect
 import math
@@ -9,6 +10,7 @@ import sys
 import threading
 from array import array
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pyrmathactivity
@@ -18,7 +20,7 @@ from pyrmathactivity import _errors, _functions
 _native_pyo3: Any = importlib.import_module("pyrmathactivity._native_pyo3")
 
 # Source modules that the pyo3 module covers so far (the rest is a continuation task).
-MODULES = ("margules", "van_laar", "regular")
+MODULES = ("margules", "van_laar", "regular", "dhll", "edh", "davies", "pitzer")
 NAMES = [
     name + suffix
     for name, _ in _functions.ALL_FUNCTIONS
@@ -167,3 +169,50 @@ def test_gil_is_released_around_pure_math() -> None:
         progress += inside.is_set()
     worker.join()
     assert progress > 1000
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_electrolyte_reference_parity(suffix: str) -> None:
+    """Given the original table, when pyo3 runs, then every scalar has the ctypes bits."""
+    table = Path(__file__).resolve().parents[3] / "tests/data/electrolyte.tsv"
+    seen = set()
+    with table.open() as stream:
+        rows = csv.DictReader((line for line in stream if not line.startswith("#")), delimiter="\t")
+        for row in rows:
+            name = row["function"]
+            args = [float(value) for value in row["args"].split(",")]
+            if name.startswith("pitzer"):
+                assert args.pop(5) == 1.2
+            ctypes_fn, pyo3_fn = _both(name + suffix)
+            actual = pyo3_fn(*args)
+            assert _bits(actual) == _bits(ctypes_fn(*args))
+            expected = float(row["value"])
+            tolerance = 1e-12 if not suffix else 16 * 2**-23
+            assert abs(actual - expected) <= tolerance * max(abs(expected), 1)
+            seen.add(name)
+    assert len(seen) == 5
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize(
+    ("name", "args", "field"),
+    [
+        ("dhll_ln_gamma", (0, 1, 1, 0.1), "a"),
+        ("edh_ln_gamma", (1, -1, 1, 1, 0.1), "ba"),
+        ("davies_ln_gamma", (1, 1, 1, math.nan), "ionic_strength"),
+        ("pitzer_ln_gamma", (0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, -1), "molality"),
+        ("pitzer_osmotic_coefficient", (0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 2, 1), "nu_x"),
+        ("dhll_ln_gamma", (1, 1.5, 1, 0.1), "z_plus"),
+        ("edh_ln_gamma", (1, 0, 1, -1, 0.1), "z_minus"),
+        ("davies_ln_gamma", (1, math.inf, 1, 0.1), "z_plus"),
+        ("pitzer_ln_gamma", (0.39, 0.1, 0.2, 0, 2, 1, 1, 0, 1, 1), "nu_m"),
+    ],
+)
+def test_electrolyte_invalid_parity(suffix: str, name: str, args: tuple, field: str) -> None:
+    """Given invalid inputs, when either binding runs, then the kind and argument agree."""
+    ctypes_fn, pyo3_fn = _both(name + suffix)
+    assert _caught(lambda: pyo3_fn(*args)) == _caught(lambda: ctypes_fn(*args))
+    with pytest.raises(_errors.InvalidInputError) as caught:
+        pyo3_fn(*args)
+    assert caught.value.kind == _errors.ErrorKind.INVALID_INPUT
+    assert caught.value.name == field

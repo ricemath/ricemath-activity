@@ -77,5 +77,9 @@ def test_documented_examples(name: str) -> None:
         args = [1.0, 1, 1, 0.25]
         if name.startswith("edh"):
             args.insert(1, 2.0)
-        expected = {"dhll_ln_gamma": "-0.500000", "edh_ln_gamma": "-0.250000", "davies_ln_gamma": "-0.258333"}[name]
+        expected = {
+            "dhll_ln_gamma": "-0.500000",
+            "edh_ln_gamma": "-0.250000",
+            "davies_ln_gamma": "-0.258333",
+        }[name]
     assert f"{getattr(activity, name)(*args):.6f}" == expected
