@@ -39,6 +39,40 @@ is
    function Trunc (V : Real) return Real
    is (if Is_Finite (V) then Real'Truncation (V) else V);
 
+   function Sqrt (V : Real) return Real
+   is (if V < 0.0
+       then Real (NaN_64)
+       else From_F64 (Math.Sqrt (Long_Float (V))));
+
+   --  Sum exp(x)-1 directly near zero to avoid subtracting close values.
+   function Expm1 (V : Real) return Real is
+      X    : constant Long_Float := Long_Float (V);
+      Term : Long_Float := X;
+      Sum  : Long_Float := X;
+   begin
+      if abs X >= 0.5 or else X /= X then
+         return From_F64 (Math.Exp (X) - 1.0);
+      end if;
+      for K in 2 .. 32 loop
+         Term := Term * X / Long_Float (K);
+         Sum := Sum + Term;
+      end loop;
+      return From_F64 (Sum);
+   end Expm1;
+
+   --  Compensate the rounding of 1+x before taking its logarithm.
+   function Log1p (V : Real) return Real is
+      X : constant Long_Float := Long_Float (V);
+      U : constant Long_Float := 1.0 + X;
+   begin
+      if U = 1.0 then
+         return V;
+      elsif abs X < 0.5 then
+         return From_F64 (Math.Log (U) * (X / (U - 1.0)));
+      end if;
+      return Log (From_F64 (U));
+   end Log1p;
+
    function Exp (V : Real) return Real
    is (From_F64 (Math.Exp (Long_Float (V))));
 
