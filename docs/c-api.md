@@ -1970,7 +1970,7 @@ lambda.n = 1;
 double x[] = {1}, work[2], out[1];
 rm_activity_error_detail detail;
 int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 2, out, 1, &detail);
-if (status == 0) printf("%g\n", out[0]);
+if (status == 0) printf("%g\n", out[0] + 0.0);
 ```
 
 ```text
