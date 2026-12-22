@@ -67,4 +67,4 @@ The five electrolyte functions above are in MATLAB/Octave (`ricemath.activity`, 
 
 ## Ada and Perl support (row ...-ADAPL, 2026-12-16)
 
-Not built. The Ada port (`ada/`) and the Perl binding (`perl/`) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to port. This row's scope allows only this doc, `AGENTS.md` and `tools/gate.sh`, so an edit under `ada/` or `perl/` is outside it. Owner decision needed: a follow-up row with `ada/` and `perl/` in its scope.
+Perl: built. The five electrolyte functions are in `perl/lib/Math/RiceMath/Activity.pm` (bound in `perl/lib/Math/RiceMath/Activity/FFI.pm`, each also with `_f32`), tested in `perl/t/04-electrolyte.t` and described in `docs/perl.md`. Ada: not built. The Ada port (`ada/`) has none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to port.

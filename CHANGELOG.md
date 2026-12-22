@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Perl module: `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with `perl/t/04-electrolyte.t` against `tests/data/electrolyte.tsv` and a section in `docs/perl.md`.
 - Cargo feature `simd` (off by default): AVX2 kernels of the four batch functions with a run-time processor check, bit-identical to the scalar kernels; `batch::force_scalar_kernel` test hook.
 - Cargo feature `simd`: NEON kernels (ARM64, 2 lanes of f64, no fused multiply-add), bit-identical to the scalar kernels; gate step runs clippy and the batch tests under qemu-aarch64, or prints one SKIPPED line.
 - pyo3 package `python/pyo3/` (module `pyrmathactivity._native_pyo3`, abi3-py311, pinned pyo3, exception classes equal to `_errors.py`, gate build and tests, not published).
