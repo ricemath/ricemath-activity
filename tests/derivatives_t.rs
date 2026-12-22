@@ -9,7 +9,7 @@ fn eval<T: Float>(c: &Case, name: &str, t: T, x: &[T]) -> Result<Vec<T>, Error> 
     let [a,b,e,f] = ["a","b","e","f"].map(|key| conv::<T>(&c.get(key)));
     let p = Interaction::new(n, &a, &b, &e, &f)?;
     let alpha = conv::<T>(&c.get("alpha"));
-    let da: Vec<_> = alpha.iter().map(|v| T::from_f64(v.to_f64()*0.001)).collect();
+    let da: Vec<_> = alpha.iter().map(|v| T::from_f64(v.to_f64()/1024.0)).collect();
     let [r,q] = ["r","q"].map(|key| conv::<T>(&c.get(key)));
     let mut work = vec![0.0; 4*n];
     let mut out = vec![T::from_f64(0.0); n];

@@ -88,6 +88,8 @@ mod simd;
 pub mod batch;
 pub mod binary;
 pub mod electrolyte;
+pub mod derivatives_t;
+pub mod derivatives_n;
 pub mod nrtl;
 pub mod regular;
 pub mod unifac;
