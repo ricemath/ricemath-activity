@@ -3,6 +3,7 @@
 
 import csv
 import math
+import struct
 from pathlib import Path
 
 import pyrmathactivity as activity
@@ -83,3 +84,17 @@ def test_documented_examples(name: str) -> None:
             "davies_ln_gamma": "-0.258333",
         }[name]
     assert f"{getattr(activity, name)(*args):.6f}" == expected
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_f32_rounds_the_wide_result(name: str) -> None:
+    """Given f32 inputs, when each model runs, then it rounds the f64 core result once."""
+
+    def narrow(value: float) -> float:
+        return struct.unpack("f", struct.pack("f", value))[0]
+
+    for function, args, _ in reference_rows():
+        if function == name:
+            inputs = [narrow(value) for value in args]
+            expected = narrow(getattr(_functions, name)(*inputs))
+            assert getattr(activity, name + "_f32")(*inputs) == expected
