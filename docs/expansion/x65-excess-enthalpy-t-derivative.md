@@ -27,6 +27,29 @@ NRTL temperature/enthalpy 4*n, UNIQUAC temperature/enthalpy 2*n, Wilson composit
 Outputs have n entries for temperature derivatives, n*n for the matrix; enthalpy is scalar.
 The signature parameter p is the existing checked Interaction type for each model.
 
+## UNIFAC and Dortmund UNIFAC
+
+The module `ricemath_activity::unifac_derivatives` adds six functions and two scratch-length
+helpers for both group models. The temperature derivative of the combinatorial part is zero;
+the residual part uses the group-step derivatives of the module doc. The matrix has the
+convention above, `out[i*n+j] = sum(x) d ln gamma_i/dN_j`, row-major.
+Scratch: temperature and enthalpy 7*g, matrix 6*g (g subgroups).
+
+```rust
+// ricemath_activity::unifac_derivatives
+pub fn unifac_ln_gamma_dt<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>;
+pub fn unifac_excess_enthalpy<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>;
+pub fn unifac_ln_gamma_dn<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>;
+// and unifac_dortmund_ln_gamma_dt, unifac_dortmund_excess_enthalpy,
+// unifac_dortmund_ln_gamma_dn with the same signatures.
+```
+
+Tests: tests/unifac_derivatives.rs replays 60-digit references from
+tools/oracle/gen_unifac_derivatives.py (temperature: mpmath differentiation checked against
+the Gibbs-energy derivative; amounts: 250-digit central difference), compares the enthalpy
+with a numerical derivative of the Rust Gibbs energy, and checks Gibbs-Duhem, amount scaling
+and the named input errors. The C, Java, MATLAB and other language bindings of these six
+functions are not written; each needs its own row.
 
 ## Bindings
 
