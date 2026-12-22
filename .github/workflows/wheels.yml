@@ -125,7 +125,7 @@ jobs:
           pattern: wheels-*
           merge-multiple: true
           path: dist
-      - name: Check the version against the tag
+      - name: The version of python/pyproject.toml equals the tag
         shell: bash
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
@@ -134,7 +134,7 @@ jobs:
             echo "ERROR: python/pyproject.toml version $version does not match tag py-v$tag" >&2
             exit 1
           fi
-      - name: Check the file names
+      - name: Every file in dist is a pyrmathactivity distribution
         shell: bash
         run: |
           count=0
