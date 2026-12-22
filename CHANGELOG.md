@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Native Ada electrolyte package: Debye-Hueckel limiting and extended laws, Davies, and one-salt Pitzer activity and osmotic coefficients for Float and Long_Float, with checked examples.
+
 - Cargo feature `simd` (off by default): AVX2 kernels of the four batch functions with a run-time processor check, bit-identical to the scalar kernels; `batch::force_scalar_kernel` test hook.
 - Cargo feature `simd`: NEON kernels (ARM64, 2 lanes of f64, no fused multiply-add), bit-identical to the scalar kernels; gate step runs clippy and the batch tests under qemu-aarch64, or prints one SKIPPED line.
 - pyo3 package `python/pyo3/` (module `pyrmathactivity._native_pyo3`, abi3-py311, pinned pyo3, exception classes equal to `_errors.py`, gate build and tests, not published).

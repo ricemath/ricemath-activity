@@ -1,7 +1,6 @@
 package body Ricemath_Activity.Electrolyte
   with SPARK_Mode => Off
 is
-   use Support;
    use type Interfaces.Unsigned_64;
    use type Interfaces.Unsigned_32;
    function Fail (F : Status) return Scalar_Result

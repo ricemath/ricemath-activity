@@ -130,6 +130,8 @@ To select a method, use the guide index and its "Which function do I need?" map:
 - [Calculate binary Margules and van Laar activity coefficients](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/activity-coefficients-margules-van-laar.md).
 - [Calculate bubble and dew pressure by the modified Raoult law](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/bubble-dew-pressure-modified-raoult.md).
 
+Ada also provides the five native electrolyte functions for both float types: [`Dhll_Ln_Gamma`](docs/ada.md#dhll_ln_gamma), [`Edh_Ln_Gamma`](docs/ada.md#edh_ln_gamma), [`Davies_Ln_Gamma`](docs/ada.md#davies_ln_gamma), [`Pitzer_Ln_Gamma`](docs/ada.md#pitzer_ln_gamma) and [`Pitzer_Osmotic_Coefficient`](docs/ada.md#pitzer_osmotic_coefficient).
+
 Index of the functions:
 
 - [`wilson_ln_gamma`](#wilson_ln_gamma): Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model.

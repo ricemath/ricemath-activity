@@ -570,6 +570,16 @@ These functions use the modified Raoult law. The vapour is ideal. The liquid fol
 
 **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
+## Electrolyte functions in Ada
+
+The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Long_Float`:
+
+- [`Dhll_Ln_Gamma`](../ada.md#dhll_ln_gamma): inputs, units, errors and a checked example.
+- [`Edh_Ln_Gamma`](../ada.md#edh_ln_gamma): inputs, units, errors and a checked example.
+- [`Davies_Ln_Gamma`](../ada.md#davies_ln_gamma): inputs, units, errors and a checked example.
+- [`Pitzer_Ln_Gamma`](../ada.md#pitzer_ln_gamma): inputs, units, errors and a checked example.
+- [`Pitzer_Osmotic_Coefficient`](../ada.md#pitzer_osmotic_coefficient): inputs, units, errors and a checked example.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
