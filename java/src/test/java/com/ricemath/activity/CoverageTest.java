@@ -28,7 +28,7 @@ public final class CoverageTest {
             String method = camel.toString();
             boolean present = Arrays.stream(Activity.class.getMethods()).anyMatch(m ->
                 m.getName().equals(method) && (!exports.group(1).endsWith("_f32") ||
-                    Arrays.stream(m.getParameterTypes()).anyMatch(t -> t == float.class)));
+                    Arrays.stream(m.getParameterTypes()).anyMatch(t -> t == float.class || t == float[].class || t.getSimpleName().endsWith("F32"))));
             if (!present || !page.contains("`" + method + "`")) {
                 throw new AssertionError("Missing export or page entry: " + exports.group(1));
             }

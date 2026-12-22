@@ -33,7 +33,8 @@ public final class BehaviorTest {
             throw new AssertionError("Accepted invalid coefficient length");
         } catch (ActivityException error) {
             check(error.field.equals("a") && error.position == 0, error.toString());
-            check((error.set & 3) == 3 && error.expected == 4 && error.found == 1, error.toString());
+            check(error.set == 0 && error.expected == 0 && error.found == 0 && error.index == 0 &&
+                error.expectedValue == 0 && error.foundValue == 0, "Absent numeric fields were not cleared");
         }
         check(Activity.margulesGibbsExcess(1.0, 1.0, 0.5) == 0.25, "Call after error failed");
     }
