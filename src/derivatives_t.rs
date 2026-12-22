@@ -63,10 +63,14 @@ fn wilson_setup<T: Float>(
     t: T,
     x: &[T],
     work: &mut [f64],
+    out_len: Option<usize>,
 ) -> Result<(f64, f64), Error> {
     let t = positive("t", t)?;
     let s = composition("x", x, p.count())?;
     length("work", work.len(), 2 * x.len(), false)?;
+    if let Some(len) = out_len {
+        length("out", len, x.len(), true)?;
+    }
     wilson_sums(p, t, x, s, work);
     for (i, w) in work.iter_mut().skip(x.len()).take(x.len()).enumerate() {
         let mut acc = 0.0;
@@ -151,6 +155,7 @@ fn nrtl_setup<'a, 'b, T: Float>(
     t: T,
     x: &'a [T],
     work: &mut [f64],
+    out_len: Option<usize>,
 ) -> Result<Nrtl<'a, 'b, T>, Error> {
     let n = p.count();
     length("alpha", alpha.len(), n * n, true)?;
@@ -164,6 +169,9 @@ fn nrtl_setup<'a, 'b, T: Float>(
     let t = positive("t", t)?;
     let s = composition("x", x, n)?;
     length("work", work.len(), 4 * n, false)?;
+    if let Some(len) = out_len {
+        length("out", len, x.len(), true)?;
+    }
     let state = Nrtl {
         p,
         alpha,
@@ -218,6 +226,7 @@ fn uniquac_setup<'a, 'b, T: Float>(
     t: T,
     x: &'a [T],
     work: &mut [f64],
+    out_len: Option<usize>,
 ) -> Result<Uniquac<'a, 'b, T>, Error> {
     let n = p.count();
     for (name, values) in [("r", r), ("q", q)] {
@@ -229,6 +238,9 @@ fn uniquac_setup<'a, 'b, T: Float>(
     let t = positive("t", t)?;
     let s = composition("x", x, n)?;
     length("work", work.len(), 2 * n, false)?;
+    if let Some(len) = out_len {
+        length("out", len, x.len(), true)?;
+    }
     let mut qbar = 0.0;
     for (&xi, &qi) in x.iter().zip(q) {
         qbar += (xi.to_f64() / s) * qi.to_f64();
@@ -278,8 +290,7 @@ pub fn wilson_ln_gamma_dt<T: Float>(
     work: &mut [f64],
     out: &mut [T],
 ) -> Result<(), Error> {
-    let (t, s) = wilson_setup(p, t, x, work)?;
-    length("out", out.len(), x.len(), true)?;
+    let (t, s) = wilson_setup(p, t, x, work, Some(out.len()))?;
     for (i, slot) in out.iter_mut().enumerate() {
         *slot = value(wilson_dot(p, t, x, s, work, i))?;
     }
@@ -317,7 +328,7 @@ pub fn wilson_excess_enthalpy<T: Float>(
     x: &[T],
     work: &mut [f64],
 ) -> Result<T, Error> {
-    let (t, s) = wilson_setup(p, t, x, work)?;
+    let (t, s) = wilson_setup(p, t, x, work, None)?;
     enthalpy(t, x, s, |i| wilson_dot(p, t, x, s, work, i))
 }
 
@@ -357,8 +368,7 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
     work: &mut [f64],
     out: &mut [T],
 ) -> Result<(), Error> {
-    let state = nrtl_setup(p, alpha, alpha_dt, t, x, work)?;
-    length("out", out.len(), x.len(), true)?;
+    let state = nrtl_setup(p, alpha, alpha_dt, t, x, work, Some(out.len()))?;
     for (i, slot) in out.iter_mut().enumerate() {
         *slot = value(state.dot(work, i))?;
     }
@@ -399,7 +409,7 @@ pub fn nrtl_excess_enthalpy<T: Float>(
     x: &[T],
     work: &mut [f64],
 ) -> Result<T, Error> {
-    let state = nrtl_setup(p, alpha, alpha_dt, t, x, work)?;
+    let state = nrtl_setup(p, alpha, alpha_dt, t, x, work, None)?;
     enthalpy(state.t, x, state.s, |i| state.dot(work, i))
 }
 
@@ -439,8 +449,7 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
     work: &mut [f64],
     out: &mut [T],
 ) -> Result<(), Error> {
-    let state = uniquac_setup(r, q, p, t, x, work)?;
-    length("out", out.len(), x.len(), true)?;
+    let state = uniquac_setup(r, q, p, t, x, work, Some(out.len()))?;
     for (i, slot) in out.iter_mut().enumerate() {
         *slot = value(state.dot(work, i))?;
     }
@@ -481,6 +490,6 @@ pub fn uniquac_excess_enthalpy<T: Float>(
     x: &[T],
     work: &mut [f64],
 ) -> Result<T, Error> {
-    let state = uniquac_setup(r, q, p, t, x, work)?;
+    let state = uniquac_setup(r, q, p, t, x, work, None)?;
     enthalpy(state.t, x, state.s, |i| state.dot(work, i))
 }

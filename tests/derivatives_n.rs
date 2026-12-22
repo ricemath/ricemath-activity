@@ -28,9 +28,9 @@ fn independent_composition_references_and_gibbs_duhem() {
         for (a, b) in out.iter().zip(expected) {
             assert!((a - b).abs() <= bound, "{line}: {a} vs {b}");
         }
-        let narrow = eval(c, t as f32, &conv::<f32>(&x));
+        let narrow = eval(c, f32::from_f64(t), &conv::<f32>(&x));
         for (a, b) in out.iter().zip(narrow) {
-            assert_eq!((*a as f32).to_bits(), b.to_bits());
+            assert_eq!(f32::from_f64(*a).to_bits(), b.to_bits());
         }
         let n = x.len();
         let sum: f64 = x.iter().sum();
