@@ -57,27 +57,22 @@ def test_install_document_names_the_commands_and_the_variable() -> None:
 def test_wheel_table_has_each_workflow_platform() -> None:
     """Given the workflow, then the wheel table has one row for each platform it builds."""
     workflow = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
-    assert "platform-wheels.yml@" in workflow
+    assert "uses: ricemath/" not in workflow
     matrix = [
-        ("ubuntu", "x86_64", "auto"),
-        ("ubuntu", "x86_64", "musllinux_1_2"),
-        ("ubuntu", "aarch64", "auto"),
-        ("ubuntu", "aarch64", "musllinux_1_2"),
-        ("macos", "x86_64", "off"),
-        ("macos", "aarch64", "off"),
-        ("windows", "x64", "off"),
+        ("manylinux2014_x86_64", "manylinux_*_x86_64"),
+        ("manylinux2014_aarch64", "manylinux_*_aarch64"),
+        ("musllinux_1_2_x86_64", "musllinux_1_2_x86_64"),
+        ("musllinux_1_2_aarch64", "musllinux_1_2_aarch64"),
+        ("macos-15-intel", "macosx_*_x86_64"),
+        ("macos-15", "macosx_*_arm64"),
+        ("windows-2025", "win_amd64"),
     ]
+    for marker, _ in matrix:
+        assert marker in workflow, marker
     rows = re.findall(
         r"^\| (?:Linux|macOS|Windows)[^`]*`([^`]+)`", DOCS["python-wheels.md"], re.MULTILINE
     )
-    expected = set()
-    for system, cpu, libc in matrix:
-        if system.startswith("ubuntu"):
-            expected.add(f"{'manylinux_*' if libc == 'auto' else libc}_{cpu}")
-        elif system.startswith("macos"):
-            expected.add(f"macosx_*_{'arm64' if cpu == 'aarch64' else cpu}")
-        else:
-            expected.add("win_amd64")
+    expected = {tag for _, tag in matrix}
     assert matrix
     assert len(rows) == len(matrix)
     assert set(rows) == expected
