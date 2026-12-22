@@ -1294,4 +1294,232 @@ public final class Activity {
         }
     }
 
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static double[] wilsonLnGammaDt(Interaction model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", x.length);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_ln_gamma_dt", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.doubleArray(out, x.length);
+        }
+    }
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static float[] wilsonLnGammaDt(InteractionF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", x.length);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_ln_gamma_dt_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.floatArray(out, x.length);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return molar excess enthalpy
+     */
+    public static double wilsonExcessEnthalpy(Interaction model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", 1);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_excess_enthalpy", "pdpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.doubleValue(out);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return molar excess enthalpy
+     */
+    public static float wilsonExcessEnthalpy(InteractionF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", 1);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_excess_enthalpy_f32", "pfpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.floatValue(out);
+        }
+    }
+
+    /** Amount derivative matrix, dimensionless and row-major.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static double[] wilsonLnGammaDn(Interaction model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(1, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_ln_gamma_dn", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.doubleArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** Amount derivative matrix, dimensionless and row-major.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static float[] wilsonLnGammaDn(InteractionF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(1, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("wilson_ln_gamma_dn_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.floatArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @param alphaDt derivative of alpha at t, in 1/K, n by n row-major
+     * @return the derivative values
+     */
+    public static double[] nrtlLnGammaDt(Nrtl model, double t, double[] x, double[] alphaDt) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", x.length);
+            long workLength = Math.multiplyExact(4, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("nrtl_ln_gamma_dt", "pdpspspspsp", call.model(model), t, call.array(x), (long) x.length, call.array(alphaDt), (long) alphaDt.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.doubleArray(out, x.length);
+        }
+    }
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @param alphaDt derivative of alpha at t, in 1/K, n by n row-major
+     * @return the derivative values
+     */
+    public static float[] nrtlLnGammaDt(NrtlF32 model, float t, float[] x, float[] alphaDt) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", x.length);
+            long workLength = Math.multiplyExact(4, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("nrtl_ln_gamma_dt_f32", "pfpspspspsp", call.model(model), t, call.array(x), (long) x.length, call.array(alphaDt), (long) alphaDt.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.floatArray(out, x.length);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @param alphaDt derivative of alpha at t, in 1/K, n by n row-major
+     * @return molar excess enthalpy
+     */
+    public static double nrtlExcessEnthalpy(Nrtl model, double t, double[] x, double[] alphaDt) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", 1);
+            long workLength = Math.multiplyExact(4, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("nrtl_excess_enthalpy", "pdpspspspp", call.model(model), t, call.array(x), (long) x.length, call.array(alphaDt), (long) alphaDt.length, work, workLength, out, call.detail);
+            return call.doubleValue(out);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @param alphaDt derivative of alpha at t, in 1/K, n by n row-major
+     * @return molar excess enthalpy
+     */
+    public static float nrtlExcessEnthalpy(NrtlF32 model, float t, float[] x, float[] alphaDt) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", 1);
+            long workLength = Math.multiplyExact(4, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("nrtl_excess_enthalpy_f32", "pfpspspspp", call.model(model), t, call.array(x), (long) x.length, call.array(alphaDt), (long) alphaDt.length, work, workLength, out, call.detail);
+            return call.floatValue(out);
+        }
+    }
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static double[] uniquacLnGammaDt(Uniquac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", x.length);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("uniquac_ln_gamma_dt", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.doubleArray(out, x.length);
+        }
+    }
+
+    /** Temperature derivatives in 1/K.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the derivative values
+     */
+    public static float[] uniquacLnGammaDt(UniquacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", x.length);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("uniquac_ln_gamma_dt_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.floatArray(out, x.length);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return molar excess enthalpy
+     */
+    public static double uniquacExcessEnthalpy(Uniquac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", 1);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("uniquac_excess_enthalpy", "pdpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.doubleValue(out);
+        }
+    }
+
+    /** Molar excess enthalpy in J/mol.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return molar excess enthalpy
+     */
+    public static float uniquacExcessEnthalpy(UniquacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", 1);
+            long workLength = Math.multiplyExact(2, x.length);
+            var work = call.allocate("double", workLength);
+            call.invoke("uniquac_excess_enthalpy_f32", "pfpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.floatValue(out);
+        }
+    }
 }
