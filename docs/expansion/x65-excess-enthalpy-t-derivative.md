@@ -39,10 +39,12 @@ invalid-input tests, f32 rounding, no_std and caller-owned scratch. No parameter
 
 ## Bindings
 
-All seven functions now have C exports in double and float precision and Java methods.
-C and Java tests read the independent derivative reference files in place and reject zero
+All seven functions now have C exports in double and float precision, Java methods,
+and generated MATLAB/Octave wrappers.
+C, Java and MATLAB/Octave tests read the independent derivative reference files in place and reject zero
 temperature. The MATLAB generator follows the new header and allocates the required
-scratch and scalar or vector output sizes. Other language adapters and their reference
+scratch and scalar or vector output sizes. MATLAB examples also run on the MEX gateway.
+Other language adapters and their reference
 tests remain to be completed; existing exports are unchanged.
 
 ## Validation
