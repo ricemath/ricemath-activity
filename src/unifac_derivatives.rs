@@ -81,7 +81,7 @@ fn checked<T: Float>(
     Ok((t, s))
 }
 
-/// Theta, D and D_dot of a group step for the amounts.
+/// Theta, D and `D_dot` of a group step for the amounts.
 fn step<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
