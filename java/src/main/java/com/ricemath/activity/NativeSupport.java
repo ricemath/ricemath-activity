@@ -42,14 +42,20 @@ final class NativeSupport {
                 errors.append("\n").append(path).append(": ").append(ex.getMessage());
             }
         }
-        try (var resource = NativeSupport.class.getResourceAsStream("/com/ricemath/activity/native/" + file)) {
+        String platform = platform();
+        String entry = "/native/" + platform + "/" + file;
+        try (var resource = NativeSupport.class.getResourceAsStream(entry)) {
             if (resource != null) {
-                Path copy = Files.createTempFile("ricemath-activity-", "-" + file);
+                Path folder = Files.createTempDirectory("ricemath-activity-");
+                Path copy = folder.resolve(file);
+                // deleteOnExit runs in reverse order: the file goes first, then its folder.
+                folder.toFile().deleteOnExit();
                 copy.toFile().deleteOnExit();
                 Files.copy(resource, copy, StandardCopyOption.REPLACE_EXISTING);
                 System.load(copy.toAbsolutePath().toString());
                 return SymbolLookup.loaderLookup();
             }
+            errors.append("\njar: holds no ").append(entry.substring(1)).append(" for platform ").append(platform);
         } catch (IOException | UnsatisfiedLinkError | RuntimeException ex) {
             errors.append("\njar: ").append(ex.getMessage());
         }
@@ -57,12 +63,22 @@ final class NativeSupport {
             System.loadLibrary("ricemath_activity_capi");
             return SymbolLookup.loaderLookup();
         } catch (UnsatisfiedLinkError ex) {
-            var failure = new UnsatisfiedLinkError("Cannot load " + file +
+            var failure = new UnsatisfiedLinkError("Cannot load " + file + " for platform " + platform +
                 "; set -Dricemath.activity.lib=/path/" + file +
                 " or RICEMATH_ACTIVITY_LIB, or provide the library in the jar or java.library.path" + errors);
             failure.initCause(ex);
             throw failure;
         }
+    }
+
+    static String platform() {
+        String os = System.getProperty("os.name", "unknown").toLowerCase(java.util.Locale.ROOT);
+        String arch = System.getProperty("os.arch", "unknown").toLowerCase(java.util.Locale.ROOT);
+        String name = os.startsWith("linux") ? "linux" : os.startsWith("mac") || os.startsWith("darwin") ? "macos"
+            : os.startsWith("windows") ? "windows" : os.replaceAll("[^a-z0-9]+", "_");
+        String cpu = arch.equals("amd64") || arch.equals("x86_64") ? "x86_64"
+            : arch.equals("aarch64") || arch.equals("arm64") ? "aarch64" : arch.replaceAll("[^a-z0-9_]+", "_");
+        return name + "-" + cpu;
     }
 
     private static MemorySegment symbol(String name) {
