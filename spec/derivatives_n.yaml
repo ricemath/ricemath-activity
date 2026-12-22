@@ -1,0 +1,26 @@
+name: derivatives_n
+module: derivatives_n
+status: implemented
+row: ACTIVITY-EXCESS-ENTHALPY-RS
+functions: [wilson_ln_gamma_dn]
+signatures: |
+  pub fn wilson_ln_gamma_dn<T: Float>( p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T], ) -> Result<(), Error>
+summary: "Analytic Wilson scaled amount derivative matrix, dimensionless"
+fixture: ../data/derivatives_n.tsv wilson_ln_gamma_dn
+formula: "s d y_j/dN_k=delta_jk-y_j; differentiate the Wilson module equations analytically. Derivations: src/derivatives_n.rs."
+range_note: "Same model parameter, temperature and composition rules as the base models; scratch and output sizes in each function doc. Temperature derivatives hold structural r and q fixed; NRTL takes caller alpha_dt at T."
+citations:
+  - source: "Analytic chain rule on the crate model module equations; no external source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "50-digit mpmath differentiation of activity logarithms, independent of Rust; generated reference replay for both output types."
+    test: tests/derivatives_n.rs
+  - route: S
+    what: "Independent mixed second derivative of extensive closed Gibbs energy, at 50 digits; generator rejects O/S disagreement above 1e-45 scale."
+    test: tests/derivatives_n.rs
+  - route: P
+    what: "Both Gibbs-Duhem null sums, symmetry, amount scaling, original Wilson fixture replay and input errors; f32 rounding."
+    test: tests/derivatives_n.rs
+types: [f32, f64]

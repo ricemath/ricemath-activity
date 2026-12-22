@@ -1,5 +1,7 @@
 # Changelog
 
+- Rust: add Wilson/NRTL/UNIQUAC temperature derivatives and excess enthalpy, plus Wilson composition derivatives; group-model continuation documented.
+
 ## Unreleased
 
 - Cargo feature `simd` (off by default): AVX2 kernels of the four batch functions with a run-time processor check, bit-identical to the scalar kernels; `batch::force_scalar_kernel` test hook.
