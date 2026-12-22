@@ -73,16 +73,13 @@ def test_documented_examples(name: str) -> None:
     """Given each user-page example, when it runs, then its printed output agrees."""
     if name.startswith("pitzer"):
         args = [0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 0]
-        expected = "1.000000" if name.endswith("coefficient") else "0.000000"
     else:
         args = [1.0, 1, 1, 0.25]
         if name.startswith("edh"):
             args.insert(1, 2.0)
-        expected = {
-            "dhll_ln_gamma": "-0.500000",
-            "edh_ln_gamma": "-0.250000",
-            "davies_ln_gamma": "-0.258333",
-        }[name]
+    document = (TABLE.parents[2] / "python/README.md").read_text()
+    section = document.split(f"### `{name}`\n", 1)[1].split("\n### ", 1)[0]
+    expected = section.split("```text\n", 1)[1].split("\n```", 1)[0]
     assert f"{getattr(activity, name)(*args):.6f}" == expected
 
 
