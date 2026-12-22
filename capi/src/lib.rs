@@ -720,77 +720,6 @@ export!("Dortmund UNIFAC activity logarithms (no unit), t in K.", rm_activity_un
 #[rustfmt::skip]
 export!("Dortmund UNIFAC excess Gibbs energy gE/(R t) (no unit), t in K.", rm_activity_unifac_dortmund_gibbs_excess, rm_activity_unifac_dortmund_gibbs_excess_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), unifac_dortmund_gibbs_excess_c(model, t, x, x_len, work, work_len, out));
 
-#[rustfmt::skip]
-model_helper!(wilson_ln_gamma_dt_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_t::wilson_ln_gamma_dt(&p, t, x, work, out));
-#[rustfmt::skip]
-model_helper!(wilson_excess_enthalpy_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, derivatives_t::wilson_excess_enthalpy(&p, t, x, work));
-#[rustfmt::skip]
-model_helper!(wilson_ln_gamma_dn_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_n::wilson_ln_gamma_dn(&p, t, x, work, out));
-#[rustfmt::skip]
-model_helper!(uniquac_ln_gamma_dt_c, RmActivityUniquac, uniquac [?], (t, x), (p, r, q), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_t::uniquac_ln_gamma_dt(r, q, &p, t, x, work, out));
-#[rustfmt::skip]
-model_helper!(uniquac_excess_enthalpy_c, RmActivityUniquac, uniquac [?], (t, x), (p, r, q), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, derivatives_t::uniquac_excess_enthalpy(r, q, &p, t, x, work));
-unsafe fn nrtl_ln_gamma_dt_c<T: Float>(
-    model: *const RmActivityNrtl<T>,
-    t: T,
-    x: *const T,
-    x_len: usize,
-    (alpha_dt, alpha_dt_len): (*const T, usize),
-    (work, work_len): (*mut f64, usize),
-    out: *mut T,
-    out_len: usize,
-) -> Result<(), Error> {
-    // SAFETY: export checked nested nulls; caller supplies readable model arrays.
-    let (p, alpha) = unsafe { nrtl(model) }?;
-    // SAFETY: caller supplies x_len readable composition entries.
-    let x = unsafe { slice(x, x_len) };
-    // SAFETY: caller supplies alpha_dt_len readable derivative entries.
-    let alpha_dt = unsafe { slice(alpha_dt, alpha_dt_len) };
-    // SAFETY: caller supplies exclusive scratch disjoint from inputs and outputs.
-    let work = unsafe { slice_mut(work, work_len) };
-    // SAFETY: caller supplies out_len writable entries disjoint from other storage.
-    let out = unsafe { slice_mut(out, out_len) };
-    derivatives_t::nrtl_ln_gamma_dt(&p, alpha, alpha_dt, t, x, work, out)
-}
-unsafe fn nrtl_excess_enthalpy_c<T: Float>(
-    model: *const RmActivityNrtl<T>,
-    t: T,
-    x: *const T,
-    x_len: usize,
-    (alpha_dt, alpha_dt_len): (*const T, usize),
-    (work, work_len): (*mut f64, usize),
-    out: *mut T,
-) -> Result<(), Error> {
-    // SAFETY: export checked nested nulls; caller supplies readable model arrays.
-    let (p, alpha) = unsafe { nrtl(model) }?;
-    // SAFETY: caller supplies x_len readable composition entries.
-    let x = unsafe { slice(x, x_len) };
-    // SAFETY: caller supplies alpha_dt_len readable derivative entries.
-    let alpha_dt = unsafe { slice(alpha_dt, alpha_dt_len) };
-    // SAFETY: caller supplies exclusive scratch disjoint from inputs and outputs.
-    let work = unsafe { slice_mut(work, work_len) };
-    // SAFETY: caller supplies one exclusive, disjoint scalar output.
-    unsafe {
-        put(
-            out,
-            derivatives_t::nrtl_excess_enthalpy(&p, alpha, alpha_dt, t, x, work),
-        )
-    }
-}
-#[rustfmt::skip]
-export!("Temperature derivatives (1/K), t in K.", rm_activity_wilson_ln_gamma_dt, rm_activity_wilson_ln_gamma_dt_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), wilson_ln_gamma_dt_c(lambda, t, x, x_len, work, work_len, out, out_len));
-#[rustfmt::skip]
-export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_wilson_excess_enthalpy, rm_activity_wilson_excess_enthalpy_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), wilson_excess_enthalpy_c(lambda, t, x, x_len, work, work_len, out));
-#[rustfmt::skip]
-export!("Composition derivative matrix (dimensionless), t in K.", rm_activity_wilson_ln_gamma_dn, rm_activity_wilson_ln_gamma_dn_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), wilson_ln_gamma_dn_c(lambda, t, x, x_len, work, work_len, out, out_len));
-#[rustfmt::skip]
-export!("Temperature derivatives (1/K), t in K.", rm_activity_nrtl_ln_gamma_dt, rm_activity_nrtl_ln_gamma_dt_f32, (model: nrtl, t: val, x: arr, x_len: len, alpha_dt: arr, alpha_dt_len: len, work: work, work_len: len, out: buf, out_len: len), nrtl_ln_gamma_dt_c(model, t, x, x_len, (alpha_dt, alpha_dt_len), (work, work_len), out, out_len));
-#[rustfmt::skip]
-export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_nrtl_excess_enthalpy, rm_activity_nrtl_excess_enthalpy_f32, (model: nrtl, t: val, x: arr, x_len: len, alpha_dt: arr, alpha_dt_len: len, work: work, work_len: len, out: out), nrtl_excess_enthalpy_c(model, t, x, x_len, (alpha_dt, alpha_dt_len), (work, work_len), out));
-#[rustfmt::skip]
-export!("Temperature derivatives (1/K), t in K.", rm_activity_uniquac_ln_gamma_dt, rm_activity_uniquac_ln_gamma_dt_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_dt_c(model, t, x, x_len, work, work_len, out, out_len));
-#[rustfmt::skip]
-export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_uniquac_excess_enthalpy, rm_activity_uniquac_excess_enthalpy_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), uniquac_excess_enthalpy_c(model, t, x, x_len, work, work_len, out));
 /// Required UNIFAC scratch entries for n components and g subgroups.
 ///
 /// # Safety
@@ -918,6 +847,78 @@ export!("Davies ln gamma (no unit).", rm_activity_davies_ln_gamma, rm_activity_d
 export!("Pitzer mean ionic ln gamma of one salt (no unit).", rm_activity_pitzer_ln_gamma, rm_activity_pitzer_ln_gamma_f32, (a_phi: val, beta0: val, beta1: val, c_phi: val, alpha: val, z_m: val, z_x: val, nu_m: val, nu_x: val, molality: val, out: out), put(out, pitzer_c([a_phi, beta0, beta1, c_phi, alpha], [z_m, z_x, nu_m, nu_x], molality, false)));
 #[rustfmt::skip]
 export!("Pitzer osmotic coefficient of one salt (no unit).", rm_activity_pitzer_osmotic_coefficient, rm_activity_pitzer_osmotic_coefficient_f32, (a_phi: val, beta0: val, beta1: val, c_phi: val, alpha: val, z_m: val, z_x: val, nu_m: val, nu_x: val, molality: val, out: out), put(out, pitzer_c([a_phi, beta0, beta1, c_phi, alpha], [z_m, z_x, nu_m, nu_x], molality, true)));
+
+#[rustfmt::skip]
+model_helper!(wilson_ln_gamma_dt_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_t::wilson_ln_gamma_dt(&p, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(wilson_excess_enthalpy_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, derivatives_t::wilson_excess_enthalpy(&p, t, x, work));
+#[rustfmt::skip]
+model_helper!(wilson_ln_gamma_dn_c, RmActivityInteraction, interaction [?], (t, x), p, (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_n::wilson_ln_gamma_dn(&p, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(uniquac_ln_gamma_dt_c, RmActivityUniquac, uniquac [?], (t, x), (p, r, q), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, derivatives_t::uniquac_ln_gamma_dt(r, q, &p, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(uniquac_excess_enthalpy_c, RmActivityUniquac, uniquac [?], (t, x), (p, r, q), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, derivatives_t::uniquac_excess_enthalpy(r, q, &p, t, x, work));
+unsafe fn nrtl_ln_gamma_dt_c<T: Float>(
+    model: *const RmActivityNrtl<T>,
+    t: T,
+    x: *const T,
+    x_len: usize,
+    (alpha_dt, alpha_dt_len): (*const T, usize),
+    (work, work_len): (*mut f64, usize),
+    out: *mut T,
+    out_len: usize,
+) -> Result<(), Error> {
+    // SAFETY: export checked nested nulls; caller supplies readable model arrays.
+    let (p, alpha) = unsafe { nrtl(model) }?;
+    // SAFETY: caller supplies x_len readable composition entries.
+    let x = unsafe { slice(x, x_len) };
+    // SAFETY: caller supplies alpha_dt_len readable derivative entries.
+    let alpha_dt = unsafe { slice(alpha_dt, alpha_dt_len) };
+    // SAFETY: caller supplies exclusive scratch disjoint from inputs and outputs.
+    let work = unsafe { slice_mut(work, work_len) };
+    // SAFETY: caller supplies out_len writable entries disjoint from other storage.
+    let out = unsafe { slice_mut(out, out_len) };
+    derivatives_t::nrtl_ln_gamma_dt(&p, alpha, alpha_dt, t, x, work, out)
+}
+unsafe fn nrtl_excess_enthalpy_c<T: Float>(
+    model: *const RmActivityNrtl<T>,
+    t: T,
+    x: *const T,
+    x_len: usize,
+    (alpha_dt, alpha_dt_len): (*const T, usize),
+    (work, work_len): (*mut f64, usize),
+    out: *mut T,
+) -> Result<(), Error> {
+    // SAFETY: export checked nested nulls; caller supplies readable model arrays.
+    let (p, alpha) = unsafe { nrtl(model) }?;
+    // SAFETY: caller supplies x_len readable composition entries.
+    let x = unsafe { slice(x, x_len) };
+    // SAFETY: caller supplies alpha_dt_len readable derivative entries.
+    let alpha_dt = unsafe { slice(alpha_dt, alpha_dt_len) };
+    // SAFETY: caller supplies exclusive scratch disjoint from inputs and outputs.
+    let work = unsafe { slice_mut(work, work_len) };
+    // SAFETY: caller supplies one exclusive, disjoint scalar output.
+    unsafe {
+        put(
+            out,
+            derivatives_t::nrtl_excess_enthalpy(&p, alpha, alpha_dt, t, x, work),
+        )
+    }
+}
+#[rustfmt::skip]
+export!("Temperature derivatives (1/K), t in K.", rm_activity_wilson_ln_gamma_dt, rm_activity_wilson_ln_gamma_dt_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), wilson_ln_gamma_dt_c(lambda, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_wilson_excess_enthalpy, rm_activity_wilson_excess_enthalpy_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), wilson_excess_enthalpy_c(lambda, t, x, x_len, work, work_len, out));
+#[rustfmt::skip]
+export!("Composition derivative matrix (dimensionless), t in K.", rm_activity_wilson_ln_gamma_dn, rm_activity_wilson_ln_gamma_dn_f32, (lambda: table, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), wilson_ln_gamma_dn_c(lambda, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Temperature derivatives (1/K), t in K.", rm_activity_nrtl_ln_gamma_dt, rm_activity_nrtl_ln_gamma_dt_f32, (model: nrtl, t: val, x: arr, x_len: len, alpha_dt: arr, alpha_dt_len: len, work: work, work_len: len, out: buf, out_len: len), nrtl_ln_gamma_dt_c(model, t, x, x_len, (alpha_dt, alpha_dt_len), (work, work_len), out, out_len));
+#[rustfmt::skip]
+export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_nrtl_excess_enthalpy, rm_activity_nrtl_excess_enthalpy_f32, (model: nrtl, t: val, x: arr, x_len: len, alpha_dt: arr, alpha_dt_len: len, work: work, work_len: len, out: out), nrtl_excess_enthalpy_c(model, t, x, x_len, (alpha_dt, alpha_dt_len), (work, work_len), out));
+#[rustfmt::skip]
+export!("Temperature derivatives (1/K), t in K.", rm_activity_uniquac_ln_gamma_dt, rm_activity_uniquac_ln_gamma_dt_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_dt_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_uniquac_excess_enthalpy, rm_activity_uniquac_excess_enthalpy_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), uniquac_excess_enthalpy_c(model, t, x, x_len, work, work_len, out));
 
 #[cfg(test)]
 #[rustfmt::skip]
