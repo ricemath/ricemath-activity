@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Native Ada electrolyte package: Debye-Hueckel limiting and extended laws, Davies, and one-salt Pitzer activity and osmotic coefficients for Float and Long_Float, with checked examples.
 - Python ctypes and pyo3: add `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with checked examples and reference-data tests.
 
 - Cargo feature `simd` (off by default): AVX2 kernels of the four batch functions with a run-time processor check, bit-identical to the scalar kernels; `batch::force_scalar_kernel` test hook.
