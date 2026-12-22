@@ -1,0 +1,33 @@
+//! Given mole amounts, when differentiated, then Wilson obeys Gibbs-Duhem.
+mod common;
+use common::{Case,conv};
+use ricemath_activity::derivatives_n::wilson_ln_gamma_dn;
+use ricemath_activity::{Float,Interaction};
+fn eval<T: Float>(c: &Case,t:T,x:&[T])->Vec<T>{
+    let [a,b,e,f]=["a","b","e","f"].map(|key|conv::<T>(&c.get(key)));
+    let p=Interaction::new(x.len(),&a,&b,&e,&f).unwrap();
+    let mut out=vec![T::from_f64(0.0);x.len()*x.len()];
+    wilson_ln_gamma_dn(&p,t,x,&mut vec![0.0; x.len()],&mut out).unwrap();out
+}
+#[test]
+fn independent_composition_references_and_gibbs_duhem(){
+    let cases=common::cases();
+    for line in include_str!("data/derivatives_n.tsv").lines().filter(|l|!l.starts_with('#')).skip(1){
+        let r:Vec<_>=line.split('\t').collect();let c=&cases[&r[1].parse().unwrap()];
+        let t=r[2].parse().unwrap();let x:Vec<f64>=r[3].split(',').map(|v|v.parse().unwrap()).collect();
+        let out=eval(c,t,&x);let expected:Vec<f64>=r[4].split(',').map(|v|v.parse().unwrap()).collect();
+        let bound=r[5].parse::<f64>().unwrap()*r[6].parse::<f64>().unwrap()*f64::EPSILON;
+        for (a,b) in out.iter().zip(expected){assert!((a-b).abs()<=bound,"{line}: {a} vs {b}");}
+        let narrow=eval(c,t as f32,&conv::<f32>(&x));
+        for (a,b) in out.iter().zip(narrow){assert_eq!((*a as f32).to_bits(),b.to_bits());}
+        let n=x.len();let sum:f64=x.iter().sum();
+        for i in 0..n{
+            let row:f64=(0..n).map(|j|x[j]/sum*out[i*n+j]).sum();
+            let col:f64=(0..n).map(|j|x[j]/sum*out[j*n+i]).sum();
+            assert!(row.abs()<=bound && col.abs()<=bound);
+            for j in 0..n {assert!((out[i*n+j]-out[j*n+i]).abs()<=bound);}
+        }
+        let doubled:Vec<_>=x.iter().map(|v|2.0*v).collect();
+        assert_eq!(out,eval(c,t,&doubled));
+    }
+}
