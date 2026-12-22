@@ -13,7 +13,7 @@ LANGUAGES = (
     f"**Languages:** [Rust]({B}README.md) | [Go]({B}go/README.md) | [Python]({B}python/README.md)"
     f" | [JavaScript and TypeScript]({B}wasm/js/README.md) | [C]({B}docs/c-api.md)"
     f" | [R]({B}r/README.md) | [Perl]({B}docs/perl.md)"
-    f" | [Java (under construction)]({U}java) | [Ada (under construction)]({U}ada)"
+    f" | [Java]({B}java/README.md) | [Ada (under construction)]({U}ada)"
     f" | [Kotlin (under construction)]({U}kotlin)"
     f" | [Fortran]({B}fortran/README.md)"
     f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET (under construction)]({U}csharp)"
@@ -33,7 +33,7 @@ BANNED = BAD.split("|")
 PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**")
 SKIP = ("functions.md", "under-construction.md")
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
-EXTRA_PAGES += ("r/README.md", "fortran/README.md")
+EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md")
 
 
 def norm(name: str) -> str:
