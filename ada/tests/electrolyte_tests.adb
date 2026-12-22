@@ -18,6 +18,9 @@ package body Electrolyte_Tests is
       package Support is new Ricemath_Activity.Model_Support (Real);
       package E is new Ricemath_Activity.Electrolyte (Real, Support);
       use E;
+      package Ref_Support is new Ricemath_Activity.Model_Support (Long_Float);
+      package Ref_E is new
+        Ricemath_Activity.Electrolyte (Long_Float, Ref_Support);
       subtype Result is Support.Scalar_Result;
       type Arguments is array (Positive range 1 .. 11) of Real;
       type Operation is (DH, ED, DV, PG, PO);
@@ -63,6 +66,49 @@ package body Electrolyte_Tests is
                end;
          end case;
       end Call;
+      function Rounded_Reference (Op : Operation; A : Arguments) return Real;
+      function Rounded_Reference (Op : Operation; A : Arguments) return Real is
+         function W (I : Positive) return Long_Float
+         is (Long_Float (A (I)));
+         function U (I : Positive) return Interfaces.Unsigned_32
+         is (Interfaces.Unsigned_32 (A (I)));
+         function Evaluate return Ref_Support.Scalar_Result;
+         function Evaluate return Ref_Support.Scalar_Result is
+         begin
+            case Op is
+               when DH      =>
+                  return Ref_E.Dhll_Ln_Gamma (W (1), U (2), U (3), W (4));
+
+               when ED      =>
+                  return
+                    Ref_E.Edh_Ln_Gamma (W (1), W (2), U (3), U (4), W (5));
+
+               when DV      =>
+                  return Ref_E.Davies_Ln_Gamma (W (1), U (2), U (3), W (4));
+
+               when PG | PO =>
+                  declare
+                     Salt : constant Ref_E.Pitzer_Salt :=
+                       (W (1),
+                        W (2),
+                        W (3),
+                        W (4),
+                        W (5),
+                        U (7),
+                        U (8),
+                        U (9),
+                        U (10));
+                  begin
+                     return
+                       (if Op = PG
+                        then Ref_E.Pitzer_Ln_Gamma (Salt, W (11))
+                        else Ref_E.Pitzer_Osmotic_Coefficient (Salt, W (11)));
+                  end;
+            end case;
+         end Evaluate;
+      begin
+         return Real (Evaluate.Value);
+      end Rounded_Reference;
       function Parse (Text : String) return Arguments;
       function Parse (Text : String) return Arguments is
          A     : Arguments := [others => 0.0];
@@ -97,12 +143,18 @@ package body Electrolyte_Tests is
                        Parse_Float (Field (Rows, I, 3)).Value;
                      Eps   : constant Long_Float :=
                        (if Real'Machine_Mantissa = 24
-                        then 2.0**(-23)
+                        then 16.0 * 2.0**(-23)
                         else 0.0);
                      Bound : constant Long_Float :=
                        (1.0e-12 + Eps) * Long_Float'Max (1.0, abs Want);
                   begin
                      Assert (G.Ok, Names (Op).all & " success");
+                     --  Float inputs round first; compare the f64 evaluation
+                     --  of those exact inputs, rounded only at the result.
+                     Assert
+                       (G.Value
+                        = Rounded_Reference (Op, Parse (Field (Rows, I, 2))),
+                        "round once");
                      Assert
                        (abs (Long_Float (G.Value) - Want) <= Bound,
                         Names (Op).all
@@ -116,9 +168,7 @@ package body Electrolyte_Tests is
                end if;
             end loop;
          end loop;
-         for N of Counts loop
-            Assert (N = 28 or N = 56, "complete oracle replay");
-         end loop;
+         Assert (Counts = [28, 56, 28, 28, 28], "complete oracle replay");
       end Replay;
       procedure Invalid (G : Result; Name : String);
       procedure Invalid (G : Result; Name : String) is
