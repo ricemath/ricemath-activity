@@ -26,8 +26,10 @@ my %code = (
 
 # Given each row of the reference table, when the function is called, then it agrees within the tolerance.
 open my $fh, '<', $table or croak "$table: $!";
+my @lines = <$fh>;
+close $fh or croak "close: $!";
 my ( %seen, $rows );
-while ( my $line = <$fh> ) {
+for my $line (@lines) {
     chomp $line;
     next if $line =~ /\A[#f]/xms;
     my ( $name, $args, $want ) = split /\t/xms, $line;
@@ -42,7 +44,6 @@ while ( my $line = <$fh> ) {
     ok( abs( $narrow - $want ) <= 2e-5 * $scale, "$name($args) f32" )
         or diag("got $narrow want $want");
 }
-close $fh or croak "close: $!";
 is( [ sort keys %seen ], [ sort keys %code ], 'every function has rows' );
 ok( $rows > 100, 'rows were read' );
 
