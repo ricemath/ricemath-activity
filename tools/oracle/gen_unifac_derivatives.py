@@ -77,9 +77,8 @@ def generate(date: str) -> None:
         for cid in CASE_IDS:
             c = all_cases[cid]
             n = int(c["n"][0])
-            for x in ([*range(1, n + 1)], [0] * (n - 1) + [1], [0] + [1] * (n - 1)):
-                if n == 2 and x == [0, 1] and cid != CASE_IDS[0]:
-                    continue
+            points = [[*range(1, n + 1)], [0] * (n - 1) + [1], [0] + [1] * (n - 1)]
+            for x in [p for i, p in enumerate(points) if p not in points[:i]]:
                 with mp.workdps(60):
                     derivatives, enthalpy = temperature(model, c, 320, x)
                 lines += [row(f"{model}_ln_gamma_dt", cid, 320, x, derivatives),
