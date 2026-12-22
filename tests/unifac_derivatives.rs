@@ -81,7 +81,8 @@ fn gibbs(c: &Case, dortmund: bool, t: f64, x: &[f64]) -> f64 {
     let n = c.get::<usize>("n")[0];
     let m = c.get::<usize>("m")[0];
     let [r, q, nu] = ["R", "Q", "nu"].map(|key| c.get::<f64>(key));
-    let groups = Groups::new(n, m, &r, &q, &c.get::<usize>("main"), &nu).unwrap();
+    let main = c.get::<usize>("main");
+    let groups = Groups::new(n, m, &r, &q, &main, &nu).unwrap();
     let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| c.get::<f64>(key));
     let psi = Interaction::new(m, &a, &b, &e, &f).unwrap();
     let mut work = vec![0.0; unifac_work_len(n, r.len())];
