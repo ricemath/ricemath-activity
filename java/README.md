@@ -688,8 +688,9 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 `dhllLnGamma`
 
-Inputs and result are dimensionless except molality and ionic strength, which are
-in mol/kg of solvent. Charges are signed valences.
+The result has no unit. Molality and ionic strength are in mol/kg of solvent.
+Charge inputs are positive integer magnitudes, with no unit.
+The Debye-Hueckel coefficient `a` has units (kg/mol)½.
 Returns the natural logarithm of the activity coefficient.
 
 `double dhllLnGamma(double a, double zPlus, double zMinus, double ionicStrength)`
@@ -700,9 +701,10 @@ Returns the natural logarithm of the activity coefficient.
 
 `edhLnGamma`
 
-Inputs and result are dimensionless except molality and ionic strength, which are
-in mol/kg of solvent. Charges are signed valences.
-`a` is the Debye-Hueckel coefficient; `ba` is the dimensionless size factor.
+The result has no unit. Molality and ionic strength are in mol/kg of solvent.
+Charge inputs are positive integer magnitudes, with no unit.
+The Debye-Hueckel coefficient `a` has units (kg/mol)½.
+`ba` is the size factor in (kg/mol)½.
 Returns the natural logarithm of the activity coefficient.
 
 `double edhLnGamma(double a, double ba, double zPlus, double zMinus, double ionicStrength)`
@@ -713,8 +715,9 @@ Returns the natural logarithm of the activity coefficient.
 
 `daviesLnGamma`
 
-Inputs and result are dimensionless except molality and ionic strength, which are
-in mol/kg of solvent. Charges are signed valences.
+The result has no unit. Molality and ionic strength are in mol/kg of solvent.
+Charge inputs are positive integer magnitudes, with no unit.
+The Debye-Hueckel coefficient `a` has units (kg/mol)½.
 Returns the natural logarithm of the activity coefficient.
 
 `double daviesLnGamma(double a, double zPlus, double zMinus, double ionicStrength)`
@@ -725,10 +728,12 @@ Returns the natural logarithm of the activity coefficient.
 
 `pitzerLnGamma`
 
-Inputs and result are dimensionless except molality and ionic strength, which are
-in mol/kg of solvent. Charges are signed valences.
-`aPhi`, `beta0`, `beta1`, `cPhi`, `alpha` are caller salt parameters;
-`zM`, `zX` are valences and `nuM`, `nuX` are stoichiometric counts.
+The result has no unit. Molality and ionic strength are in mol/kg of solvent.
+Charge inputs are positive integer magnitudes, with no unit.
+The Debye-Hueckel coefficient `a` has units (kg/mol)½.
+`aPhi` and `alpha` are in (kg/mol)½, `beta0` and `beta1` in kg/mol,
+and `cPhi` in (kg/mol)².
+`zM`, `zX` are positive charge magnitudes and `nuM`, `nuX` are whole stoichiometric counts.
 The Pitzer b convention is fixed at 1.2 (kg/mol)½.
 Returns the natural logarithm of the activity coefficient.
 
@@ -740,10 +745,12 @@ Returns the natural logarithm of the activity coefficient.
 
 `pitzerOsmoticCoefficient`
 
-Inputs and result are dimensionless except molality and ionic strength, which are
-in mol/kg of solvent. Charges are signed valences.
-`aPhi`, `beta0`, `beta1`, `cPhi`, `alpha` are caller salt parameters;
-`zM`, `zX` are valences and `nuM`, `nuX` are stoichiometric counts.
+The result has no unit. Molality and ionic strength are in mol/kg of solvent.
+Charge inputs are positive integer magnitudes, with no unit.
+The Debye-Hueckel coefficient `a` has units (kg/mol)½.
+`aPhi` and `alpha` are in (kg/mol)½, `beta0` and `beta1` in kg/mol,
+and `cPhi` in (kg/mol)².
+`zM`, `zX` are positive charge magnitudes and `nuM`, `nuX` are whole stoichiometric counts.
 The Pitzer b convention is fixed at 1.2 (kg/mol)½.
 Returns an osmotic coefficient.
 

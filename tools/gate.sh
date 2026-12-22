@@ -261,7 +261,7 @@ step "Java: release 22 strict compile, header coverage, replay and behavior"
 mkdir -p target/java/classes
 nice -n 10 javac --release 22 -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/activity/*.java java/src/test/java/com/ricemath/activity/*.java
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/java/fixture_results.tsv
-for test in CoverageTest ReplayTest BehaviorTest LoaderTest; do
+for test in CoverageTest ReplayTest PressureFixtureTest BehaviorTest LoaderTest; do
   timeout 60 java --enable-native-access=ALL-UNNAMED -Dricemath.activity.lib="$PWD/target/release/libricemath_activity_capi.so" -cp target/java/classes "com.ricemath.activity.$test" target/java/fixture_results.tsv
 done
 step "Java: javadoc with full doclint and no warnings"
