@@ -99,3 +99,57 @@ def wilson_ln_gamma(lambda_: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R
 def wilson_ln_gamma_f32(lambda_: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R: ...
 def wilson_gibbs_excess(lambda_: Interaction, t: _F, x: _V) -> _F: ...
 def wilson_gibbs_excess_f32(lambda_: Interaction, t: _F, x: _V) -> _F: ...
+def dhll_ln_gamma(a: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def dhll_ln_gamma_f32(a: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def edh_ln_gamma(a: _F, ba: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def edh_ln_gamma_f32(a: _F, ba: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def davies_ln_gamma(a: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def davies_ln_gamma_f32(a: _F, z_plus: _F, z_minus: _F, ionic_strength: _F) -> _F: ...
+def pitzer_ln_gamma(
+    a_phi: _F,
+    beta0: _F,
+    beta1: _F,
+    c_phi: _F,
+    alpha: _F,
+    z_m: _F,
+    z_x: _F,
+    nu_m: _F,
+    nu_x: _F,
+    molality: _F,
+) -> _F: ...
+def pitzer_ln_gamma_f32(
+    a_phi: _F,
+    beta0: _F,
+    beta1: _F,
+    c_phi: _F,
+    alpha: _F,
+    z_m: _F,
+    z_x: _F,
+    nu_m: _F,
+    nu_x: _F,
+    molality: _F,
+) -> _F: ...
+def pitzer_osmotic_coefficient(
+    a_phi: _F,
+    beta0: _F,
+    beta1: _F,
+    c_phi: _F,
+    alpha: _F,
+    z_m: _F,
+    z_x: _F,
+    nu_m: _F,
+    nu_x: _F,
+    molality: _F,
+) -> _F: ...
+def pitzer_osmotic_coefficient_f32(
+    a_phi: _F,
+    beta0: _F,
+    beta1: _F,
+    c_phi: _F,
+    alpha: _F,
+    z_m: _F,
+    z_x: _F,
+    nu_m: _F,
+    nu_x: _F,
+    molality: _F,
+) -> _F: ...

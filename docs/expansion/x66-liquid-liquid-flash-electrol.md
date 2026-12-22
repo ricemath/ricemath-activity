@@ -59,7 +59,7 @@ Left out: electrolyte NRTL (Chen) and extended UNIQUAC (they need species parame
 
 ## Python support (row ...-PY, 2026-12-16)
 
-Not built. The Python bindings (ctypes and pyo3) have none of the electrolyte functions listed above; the other five items do not exist in Rust, so there is nothing to bind. Owner decision: add this line only. A binding needs edits under `python/` (ctypes module, pyo3 source, tests), which is outside this row's scope; no follow-up row is scheduled by this answer.
+Built: all five electrolyte functions are available in the Python ctypes and pyo3 modules, in f64 and f32. See `python/README.md`, `docs/python.md`, `python/tests/test_electrolyte.py` and `python/pyo3/tests/test_pyo3_parity.py`. The other five items still have no Rust implementation to bind.
 
 ## MATLAB/Octave and Excel support (row ...-MLXL, 2026-12-16)
 

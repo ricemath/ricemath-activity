@@ -81,6 +81,7 @@ Each function also has an `_f32` form, for example `wilson_ln_gamma_f32`. It has
 
 Input classes: [`Interaction`](#interaction), [`Groups`](#groups).
 
+- Electrolytes: [`dhll_ln_gamma`](#dhll_ln_gamma), [`edh_ln_gamma`](#edh_ln_gamma), [`davies_ln_gamma`](#davies_ln_gamma), [`pitzer_ln_gamma`](#pitzer_ln_gamma), [`pitzer_osmotic_coefficient`](#pitzer_osmotic_coefficient)
 - Wilson: [`wilson_ln_gamma`](#wilson_ln_gamma), [`wilson_gibbs_excess`](#wilson_gibbs_excess)
 - NRTL: [`nrtl_ln_gamma`](#nrtl_ln_gamma), [`nrtl_gibbs_excess`](#nrtl_gibbs_excess), [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn)
 - UNIQUAC: [`uniquac_ln_gamma`](#uniquac_ln_gamma), [`uniquac_gibbs_excess`](#uniquac_gibbs_excess), [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn)
@@ -91,6 +92,121 @@ Input classes: [`Interaction`](#interaction), [`Groups`](#groups).
 - Binary Margules: [`margules_ln_gamma`](#margules_ln_gamma), [`margules_gibbs_excess`](#margules_gibbs_excess), [`margules_ln_gamma_dx`](#margules_ln_gamma_dx), [`margules_stability`](#margules_stability)
 - Binary Van Laar: [`van_laar_ln_gamma`](#van_laar_ln_gamma), [`van_laar_gibbs_excess`](#van_laar_gibbs_excess), [`van_laar_ln_gamma_dx`](#van_laar_ln_gamma_dx), [`van_laar_stability`](#van_laar_stability)
 - Bubble and dew pressure: [`bubble_pressure`](#bubble_pressure), [`dew_pressure`](#dew_pressure)
+
+### `dhll_ln_gamma`
+
+- **In plain words:** Tells you the mean salt activity logarithm in a very dilute solution with the Debye-Hueckel limiting law.
+- **Call:** `dhll_ln_gamma(a, z_plus, z_minus, ionic_strength) -> float`. Every input is a Python number. The `dhll_ln_gamma_f32` form has the same arguments and result type.
+- **Inputs:** `a` is finite and above 0, in `(kg/mol)^(1/2)`. `z_plus` and `z_minus` are positive whole charge magnitudes, at most 4294967295. `ionic_strength` is finite and at least 0, in mol/kg of solvent. Use this model for very dilute solutions, about I < 0.001 mol/kg.
+- **Result:** A dimensionless `float`, the natural logarithm of the mean salt activity coefficient.
+- **Errors:** `InvalidInputError` if an input breaks these limits. Its `kind` is `ErrorKind.INVALID_INPUT` and its `name` identifies the argument. `NoValueError` if a calculation or result is not finite or cannot fit in the result type. Both derive from `ActivityError`.
+- **Example:** These parameters are examples only.
+
+```python
+import pyrmathactivity as activity
+
+print(f"{activity.dhll_ln_gamma(1.0, 1, 1, 0.25):.6f}")
+```
+
+Output:
+
+```text
+-0.500000
+```
+
+- **Method:** Uses the ionic strength and charge magnitudes in the model.
+
+### `edh_ln_gamma`
+
+- **In plain words:** Tells you the mean salt activity logarithm in a dilute solution with the extended Debye-Hueckel model.
+- **Call:** `edh_ln_gamma(a, ba, z_plus, z_minus, ionic_strength) -> float`. Every input is a Python number. The `edh_ln_gamma_f32` form has the same arguments and result type.
+- **Inputs:** `a` is finite and above 0, in `(kg/mol)^(1/2)`. `z_plus` and `z_minus` are positive whole charge magnitudes, at most 4294967295. `ionic_strength` is finite and at least 0, in mol/kg of solvent. `ba` is finite and at least 0, in `(kg/mol)^(1/2)`; it is B times ion size. Use this model for dilute solutions, about I < 0.1 mol/kg.
+- **Result:** A dimensionless `float`, the natural logarithm of the mean salt activity coefficient.
+- **Errors:** `InvalidInputError` if an input breaks these limits. Its `kind` is `ErrorKind.INVALID_INPUT` and its `name` identifies the argument. `NoValueError` if a calculation or result is not finite or cannot fit in the result type. Both derive from `ActivityError`.
+- **Example:** These parameters are examples only.
+
+```python
+import pyrmathactivity as activity
+
+print(f"{activity.edh_ln_gamma(1.0, 2.0, 1, 1, 0.25):.6f}")
+```
+
+Output:
+
+```text
+-0.250000
+```
+
+- **Method:** Uses the ionic strength and charge magnitudes in the model.
+
+### `davies_ln_gamma`
+
+- **In plain words:** Tells you the mean salt activity logarithm with the Davies model.
+- **Call:** `davies_ln_gamma(a, z_plus, z_minus, ionic_strength) -> float`. Every input is a Python number. The `davies_ln_gamma_f32` form has the same arguments and result type.
+- **Inputs:** `a` is finite and above 0, in `(kg/mol)^(1/2)`. `z_plus` and `z_minus` are positive whole charge magnitudes, at most 4294967295. `ionic_strength` is finite and at least 0, in mol/kg of solvent.
+- **Result:** A dimensionless `float`, the natural logarithm of the mean salt activity coefficient.
+- **Errors:** `InvalidInputError` if an input breaks these limits. Its `kind` is `ErrorKind.INVALID_INPUT` and its `name` identifies the argument. `NoValueError` if a calculation or result is not finite or cannot fit in the result type. Both derive from `ActivityError`.
+- **Example:** These parameters are examples only.
+
+```python
+import pyrmathactivity as activity
+
+print(f"{activity.davies_ln_gamma(1.0, 1, 1, 0.25):.6f}")
+```
+
+Output:
+
+```text
+-0.258333
+```
+
+- **Method:** Uses the ionic strength and charge magnitudes in the model.
+
+### `pitzer_ln_gamma`
+
+- **In plain words:** Tells you the mean activity logarithm of one salt with the Pitzer model.
+- **Call:** `pitzer_ln_gamma(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality) -> float`. Every input is a Python number. The `pitzer_ln_gamma_f32` form has the same arguments and result type.
+- **Inputs:** `a_phi` and `alpha` are finite and above 0, in `(kg/mol)^(1/2)`. `beta0` and `beta1` are finite, in kg/mol. `c_phi` is finite, in `(kg/mol)^2`. `z_m` and `z_x` are positive whole charge magnitudes; `nu_m` and `nu_x` are positive whole ion counts. Each is at most 4294967295, and `nu_m * z_m == nu_x * z_x`. `molality` is finite and at least 0, in mol/kg of solvent. The model fixes `b` at 1.2 `(kg/mol)^(1/2)` and has no `beta2` term. All parameters are caller inputs.
+- **Result:** A dimensionless `float`, the natural logarithm of the mean salt activity coefficient.
+- **Errors:** `InvalidInputError` if an input breaks these limits. Its `kind` is `ErrorKind.INVALID_INPUT` and its `name` identifies the argument. `NoValueError` if a calculation or result is not finite or cannot fit in the result type. Both derive from `ActivityError`.
+- **Example:** These parameters are examples only.
+
+```python
+import pyrmathactivity as activity
+
+print(f"{activity.pitzer_ln_gamma(0.39, 0.1, 0.2, 0.0, 2.0, 1, 1, 1, 1, 0.0):.6f}")
+```
+
+Output:
+
+```text
+0.000000
+```
+
+- **Method:** Uses the one-salt Pitzer model.
+
+### `pitzer_osmotic_coefficient`
+
+- **In plain words:** Tells you the osmotic coefficient of one salt with the Pitzer model.
+- **Call:** `pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality) -> float`. Every input is a Python number. The `pitzer_osmotic_coefficient_f32` form has the same arguments and result type.
+- **Inputs:** `a_phi` and `alpha` are finite and above 0, in `(kg/mol)^(1/2)`. `beta0` and `beta1` are finite, in kg/mol. `c_phi` is finite, in `(kg/mol)^2`. `z_m` and `z_x` are positive whole charge magnitudes; `nu_m` and `nu_x` are positive whole ion counts. Each is at most 4294967295, and `nu_m * z_m == nu_x * z_x`. `molality` is finite and at least 0, in mol/kg of solvent. The model fixes `b` at 1.2 `(kg/mol)^(1/2)` and has no `beta2` term. All parameters are caller inputs.
+- **Result:** A dimensionless `float`, the osmotic coefficient. At zero molality it is 1.
+- **Errors:** `InvalidInputError` if an input breaks these limits. Its `kind` is `ErrorKind.INVALID_INPUT` and its `name` identifies the argument. `NoValueError` if a calculation or result is not finite or cannot fit in the result type. Both derive from `ActivityError`.
+- **Example:** These parameters are examples only.
+
+```python
+import pyrmathactivity as activity
+
+print(f"{activity.pitzer_osmotic_coefficient(0.39, 0.1, 0.2, 0.0, 2.0, 1, 1, 1, 1, 0.0):.6f}")
+```
+
+Output:
+
+```text
+1.000000
+```
+
+- **Method:** Uses the one-salt Pitzer model.
 
 ### Interaction
 
