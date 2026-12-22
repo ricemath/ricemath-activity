@@ -42,6 +42,25 @@ my @functions = (
     ],
 );
 
+my @electrolyte = (
+    [qw(dhll_ln_gamma a z_plus z_minus ionic_strength)],
+    [qw(edh_ln_gamma a ba z_plus z_minus ionic_strength)],
+    [qw(davies_ln_gamma a z_plus z_minus ionic_strength)],
+    [qw(pitzer_ln_gamma a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)],
+    [qw(pitzer_osmotic_coefficient a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)],
+);
+
+for my $row (@electrolyte) {
+    my ( $base, @arguments ) = @{$row};
+    for my $f32 ( 0, 1 ) {
+        my $name = $base . ( $f32 ? '_f32' : q{} );
+        push @EXPORT_OK, $name;
+        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
+        *{$name} = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base",
+            scalar @arguments, $f32 );
+    }
+}
+
 for my $row (@functions) {
     my ( $base, $c_name, @arguments ) = @{$row};
     my $family = $base =~ /\A(nrtl|regular)_/xms ? $1 : 'binary';
@@ -1062,6 +1081,106 @@ Call: C<< dew_pressure_f32($psat, $y, $ln_gamma, $work, $x) >>. See L</NUMBER TY
     my $p = dew_pressure_f32( $psat, [ 0.3, 0.7 ], $ln_gamma, [ 0, 0 ], $x );
     printf "%.2f ", $p;
     print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
+
+=head2 dhll_ln_gamma
+
+Returns one number for a salt in water: the Debye-Hueckel limiting law. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
+
+Call: C<< dhll_ln_gamma($a, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(dhll_ln_gamma);
+    printf "%.6f\n", dhll_ln_gamma(1.1743, 1, 1, 0.01);
+
+This prints C<-0.117430>.
+
+=head2 dhll_ln_gamma_f32
+
+Single precision form of L</dhll_ln_gamma>. Same arguments and errors.
+
+Call: C<< dhll_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(dhll_ln_gamma_f32);
+    printf "%.6f\n", dhll_ln_gamma_f32(1.1743, 1, 1, 0.01);
+
+=head2 edh_ln_gamma
+
+Returns one number for a salt in water: the extended Debye-Hueckel equation. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
+
+Call: C<< edh_ln_gamma($a, $ba, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(edh_ln_gamma);
+    printf "%.6f\n", edh_ln_gamma(1.1743, 1.5, 1, 1, 0.01);
+
+This prints C<-0.102113>.
+
+=head2 edh_ln_gamma_f32
+
+Single precision form of L</edh_ln_gamma>. Same arguments and errors.
+
+Call: C<< edh_ln_gamma_f32($a, $ba, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(edh_ln_gamma_f32);
+    printf "%.6f\n", edh_ln_gamma_f32(1.1743, 1.5, 1, 1, 0.01);
+
+=head2 davies_ln_gamma
+
+Returns one number for a salt in water: the Davies equation. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
+
+Call: C<< davies_ln_gamma($a, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(davies_ln_gamma);
+    printf "%.6f\n", davies_ln_gamma(1.1743, 1, 1, 0.01);
+
+This prints C<-0.103232>.
+
+=head2 davies_ln_gamma_f32
+
+Single precision form of L</davies_ln_gamma>. Same arguments and errors.
+
+Call: C<< davies_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(davies_ln_gamma_f32);
+    printf "%.6f\n", davies_ln_gamma_f32(1.1743, 1, 1, 0.01);
+
+=head2 pitzer_ln_gamma
+
+Returns one number for a salt in water: the Pitzer equation for one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
+
+Call: C<< pitzer_ln_gamma($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
+    use Math::RiceMath::Activity qw(pitzer_ln_gamma);
+    printf "%.6f\n", pitzer_ln_gamma(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+
+This prints C<-0.403304>.
+
+=head2 pitzer_ln_gamma_f32
+
+Single precision form of L</pitzer_ln_gamma>. Same arguments and errors.
+
+Call: C<< pitzer_ln_gamma_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
+    use Math::RiceMath::Activity qw(pitzer_ln_gamma_f32);
+    printf "%.6f\n", pitzer_ln_gamma_f32(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+
+=head2 pitzer_osmotic_coefficient
+
+Returns one number for a salt in water: the Pitzer osmotic coefficient of one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
+
+Call: C<< pitzer_osmotic_coefficient($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
+    use Math::RiceMath::Activity qw(pitzer_osmotic_coefficient);
+    printf "%.6f\n", pitzer_osmotic_coefficient(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+
+This prints C<0.949794>.
+
+=head2 pitzer_osmotic_coefficient_f32
+
+Single precision form of L</pitzer_osmotic_coefficient>. Same arguments and errors.
+
+Call: C<< pitzer_osmotic_coefficient_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
+    use Math::RiceMath::Activity qw(pitzer_osmotic_coefficient_f32);
+    printf "%.6f\n", pitzer_osmotic_coefficient_f32(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
 
 =head1 ERRORS
 
