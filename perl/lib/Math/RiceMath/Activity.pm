@@ -1097,6 +1097,8 @@ This prints C<-0.117430>.
 
 Single precision form of L</dhll_ln_gamma>. Same arguments and errors.
 
+Call: C<< dhll_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
+
 =head2 edh_ln_gamma
 
 Returns one number for a salt in water: the extended Debye-Hueckel equation. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1111,6 +1113,8 @@ This prints C<-0.102113>.
 =head2 edh_ln_gamma_f32
 
 Single precision form of L</edh_ln_gamma>. Same arguments and errors.
+
+Call: C<< edh_ln_gamma_f32($a, $ba, $z_plus, $z_minus, $ionic_strength) >>.
 
 =head2 davies_ln_gamma
 
@@ -1127,6 +1131,8 @@ This prints C<-0.103232>.
 
 Single precision form of L</davies_ln_gamma>. Same arguments and errors.
 
+Call: C<< davies_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
+
 =head2 pitzer_ln_gamma
 
 Returns one number for a salt in water: the Pitzer equation for one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1142,6 +1148,8 @@ This prints C<-0.403304>.
 
 Single precision form of L</pitzer_ln_gamma>. Same arguments and errors.
 
+Call: C<< pitzer_ln_gamma_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
 =head2 pitzer_osmotic_coefficient
 
 Returns one number for a salt in water: the Pitzer osmotic coefficient of one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1156,6 +1164,8 @@ This prints C<0.949794>.
 =head2 pitzer_osmotic_coefficient_f32
 
 Single precision form of L</pitzer_osmotic_coefficient>. Same arguments and errors.
+
+Call: C<< pitzer_osmotic_coefficient_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
 
 =head1 ERRORS
 
