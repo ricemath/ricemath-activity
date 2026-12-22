@@ -21,6 +21,7 @@ function test_docs(doc)
     for k = 1:numel(want)
         assert(strcmp(got{k}, want{k}), sprintf('example output line %d differs', k));
     end
+    check_derivative_examples(doc);
     generator = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
     quoted = ['''' strrep(generator, '''', '''"''"''') ''''];
     [status, listing] = system(['python3 -I ' quoted ' --list']);
@@ -29,6 +30,21 @@ function test_docs(doc)
     for k = 1:numel(names)
         assert(~isempty(strfind(doc, ['`' names{k} '`'])), ...
                ['undocumented function: ' names{k}]);
+    end
+end
+
+function check_derivative_examples(doc)
+    % Execute every new derivative example and compare its displayed output.
+    section = regexp(doc, ['## Temperature derivatives and excess enthalpy' ...
+                           '([\s\S]*?)## Technical notes'], 'tokens', 'once');
+    assert(~isempty(section), 'derivative examples are missing');
+    examples = regexp(section{1}, ...
+                      '```matlab\n([\s\S]*?)```\s*```text\n([\s\S]*?)```', 'tokens');
+    assert(numel(examples) == 7, 'seven derivative examples are required');
+    for k = 1:numel(examples)
+        actual = evalc(examples{k}{1});
+        assert(strcmp(strtrim(actual), strtrim(examples{k}{2})), ...
+               'derivative example output differs');
     end
 end
 
