@@ -18,6 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = [
     "derivatives_t",
     "derivatives_n",
+    "unifac_derivatives",
     "wilson",
     "nrtl",
     "uniquac",
