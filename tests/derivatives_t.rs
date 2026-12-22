@@ -359,6 +359,20 @@ fn finite_difference_and_enthalpy_identity() {
         assert!((energy - identity).abs() < 1e-10);
         let scaled = eval(c, &format!("{model}_ln_gamma_dt"), t, &[2.0, 4.0, 6.0]).unwrap();
         assert_eq!(analytic, scaled);
+        // Given composition perturbations, the temperature derivative also obeys Gibbs-Duhem.
+        for j in 0..3 {
+            let (mut up, mut down) = (x, x);
+            up[j] += 1e-5;
+            down[j] -= 1e-5;
+            let u = eval(c, &format!("{model}_ln_gamma_dt"), t, &up).unwrap();
+            let d = eval(c, &format!("{model}_ln_gamma_dt"), t, &down).unwrap();
+            let residual: f64 = x
+                .iter()
+                .zip(u.iter().zip(&d))
+                .map(|(xi, (a, b))| xi / 6.0 * (a - b) / 2e-5)
+                .sum();
+            assert!(residual.abs() < 1e-10, "{model}: {residual}");
+        }
     }
 }
 
