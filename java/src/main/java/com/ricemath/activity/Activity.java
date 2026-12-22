@@ -1087,7 +1087,7 @@ public final class Activity {
         try (var call = new NativeSupport.Call()) {
             var out = call.allocate("float", 1);
             var phase = call.allocate("float", psat.length);
-            var callback = call.callback(lnGamma);
+            var callback = call.callbackF32(lnGamma);
             call.invoke("bubble_pressure_f32", "pspsppspp", call.array(psat), (long) psat.length, call.array(x), (long) psat.length, callback, phase, (long) psat.length, out, call.detail);
             return new PressureF32(call.floatValue(out), call.floatArray(phase, psat.length));
         }
@@ -1121,7 +1121,7 @@ public final class Activity {
         try (var call = new NativeSupport.Call()) {
             var out = call.allocate("float", 1);
             var phase = call.allocate("float", psat.length);
-            var callback = call.callback(lnGamma);
+            var callback = call.callbackF32(lnGamma);
             long workLength = psat.length;
             var work = call.allocate("float", workLength);
             call.invoke("dew_pressure_f32", "pspsppspspp", call.array(psat), (long) psat.length, call.array(y), (long) psat.length, callback, work, workLength, phase, (long) psat.length, out, call.detail);

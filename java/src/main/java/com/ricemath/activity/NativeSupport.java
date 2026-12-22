@@ -14,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
+// FFM restricted operations stay inside this audited native boundary.
+@SuppressWarnings("restricted")
 final class NativeSupport {
     static final ValueLayout.OfLong SIZE = ValueLayout.JAVA_LONG;
     static final java.lang.foreign.AddressLayout ADDRESS = ValueLayout.ADDRESS;
@@ -154,7 +156,7 @@ final class NativeSupport {
             return stub("evaluate64", double.class);
         }
 
-        MemorySegment callback(Activity.ActivityCallbackF32 value) {
+        MemorySegment callbackF32(Activity.ActivityCallbackF32 value) {
             callback32 = java.util.Objects.requireNonNull(value);
             return stub("evaluate32", float.class);
         }
