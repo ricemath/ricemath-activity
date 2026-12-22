@@ -1099,6 +1099,9 @@ Single precision form of L</dhll_ln_gamma>. Same arguments and errors.
 
 Call: C<< dhll_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
 
+    use Math::RiceMath::Activity qw(dhll_ln_gamma_f32);
+    printf "%.6f\n", dhll_ln_gamma_f32(1.1743, 1, 1, 0.01);
+
 =head2 edh_ln_gamma
 
 Returns one number for a salt in water: the extended Debye-Hueckel equation. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1115,6 +1118,9 @@ This prints C<-0.102113>.
 Single precision form of L</edh_ln_gamma>. Same arguments and errors.
 
 Call: C<< edh_ln_gamma_f32($a, $ba, $z_plus, $z_minus, $ionic_strength) >>.
+
+    use Math::RiceMath::Activity qw(edh_ln_gamma_f32);
+    printf "%.6f\n", edh_ln_gamma_f32(1.1743, 1.5, 1, 1, 0.01);
 
 =head2 davies_ln_gamma
 
@@ -1133,6 +1139,9 @@ Single precision form of L</davies_ln_gamma>. Same arguments and errors.
 
 Call: C<< davies_ln_gamma_f32($a, $z_plus, $z_minus, $ionic_strength) >>.
 
+    use Math::RiceMath::Activity qw(davies_ln_gamma_f32);
+    printf "%.6f\n", davies_ln_gamma_f32(1.1743, 1, 1, 0.01);
+
 =head2 pitzer_ln_gamma
 
 Returns one number for a salt in water: the Pitzer equation for one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1150,6 +1159,9 @@ Single precision form of L</pitzer_ln_gamma>. Same arguments and errors.
 
 Call: C<< pitzer_ln_gamma_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
 
+    use Math::RiceMath::Activity qw(pitzer_ln_gamma_f32);
+    printf "%.6f\n", pitzer_ln_gamma_f32(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
+
 =head2 pitzer_osmotic_coefficient
 
 Returns one number for a salt in water: the Pitzer osmotic coefficient of one salt. Inputs and limits are in F<docs/perl.md>. Invalid input throws C<InvalidInput> with the argument name in C<field>.
@@ -1166,6 +1178,9 @@ This prints C<0.949794>.
 Single precision form of L</pitzer_osmotic_coefficient>. Same arguments and errors.
 
 Call: C<< pitzer_osmotic_coefficient_f32($a_phi, $beta0, $beta1, $c_phi, $alpha, $z_m, $z_x, $nu_m, $nu_x, $molality) >>.
+
+    use Math::RiceMath::Activity qw(pitzer_osmotic_coefficient_f32);
+    printf "%.6f\n", pitzer_osmotic_coefficient_f32(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1);
 
 =head1 ERRORS
 
