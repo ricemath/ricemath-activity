@@ -90,7 +90,7 @@ fn existing_references_are_unchanged() {
             let mut out = vec![0.0; c.get::<usize>("out").first().copied().unwrap_or(n)];
             match name {
                 "wilson_ln_gamma" => {
-                    ricemath_activity::wilson_ln_gamma(&p, t, x, &mut work, &mut out)?
+                    ricemath_activity::wilson_ln_gamma(&p, t, x, &mut work, &mut out)?;
                 }
                 "nrtl_ln_gamma" => ricemath_activity::nrtl_ln_gamma(
                     &p,
@@ -109,7 +109,7 @@ fn existing_references_are_unchanged() {
                     &mut work,
                     &mut out,
                 )?,
-                _ => unreachable!(),
+                _ => panic!("unknown model"),
             }
             Ok(out)
         })
@@ -121,12 +121,6 @@ fn existing_references_are_unchanged() {
 #[test]
 fn invalid_inputs_and_nonfinite_calculations() {
     let p = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
-    let assert_name = |error: Result<(), Error>, want| {
-        assert!(
-            matches!(error,Err(Error::InvalidInput{name,..}) if name==want),
-            "{error:?}"
-        )
-    };
     for t in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert_name(
             wilson_ln_gamma_dt(&p, t, &[1.0, 1.0], &mut [0.0; 4], &mut [0.0; 2]),
@@ -159,6 +153,11 @@ fn invalid_inputs_and_nonfinite_calculations() {
         wilson_ln_gamma_dt(&p, 300.0, &[1.0; 2], &mut [0.0; 4], &mut [0.0; 1]),
         "out",
     );
+}
+
+#[test]
+fn invalid_nrtl_parameters() {
+    let p = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
     for bad in [&[0.0][..], &[-1.0; 4], &[f64::NAN; 4]] {
         assert_name(
             nrtl_ln_gamma_dt(
@@ -223,6 +222,11 @@ fn invalid_inputs_and_nonfinite_calculations() {
         ),
         "out",
     );
+}
+
+#[test]
+fn invalid_uniquac_parameters() {
+    let p = Interaction::new(2, &[0.0_f64; 4], &[], &[], &[]).unwrap();
     for bad in [
         &[1.0][..],
         &[0.0; 2],
@@ -314,7 +318,7 @@ fn finite_difference_and_enthalpy_identity() {
             let mut work = [0.0; 6];
             match model {
                 "wilson" => {
-                    ricemath_activity::wilson_ln_gamma(&p, temp, &x, &mut work, &mut out).unwrap()
+                    ricemath_activity::wilson_ln_gamma(&p, temp, &x, &mut work, &mut out).unwrap();
                 }
                 "nrtl" => {
                     let at: Vec<_> = alpha
@@ -334,7 +338,7 @@ fn finite_difference_and_enthalpy_identity() {
                     &mut out,
                 )
                 .unwrap(),
-                _ => unreachable!(),
+                _ => panic!("unknown model"),
             }
             out
         };
@@ -356,4 +360,11 @@ fn finite_difference_and_enthalpy_identity() {
         let scaled = eval(c, &format!("{model}_ln_gamma_dt"), t, &[2.0, 4.0, 6.0]).unwrap();
         assert_eq!(analytic, scaled);
     }
+}
+
+fn assert_name(error: Result<(), Error>, want: &str) {
+    assert!(
+        matches!(error, Err(Error::InvalidInput {name,..}) if name == want),
+        "{error:?}"
+    );
 }

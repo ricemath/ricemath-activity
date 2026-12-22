@@ -37,7 +37,7 @@ def reference(model: str, c: fm.Case, t: int, x: list[int]) -> tuple[list[fm.Num
             cc["alpha"] = [mp.mpf(a) * (1 + (temp - t) / 1024) for a in c["alpha"]]
         return cc
 
-    derivatives = [mp.diff(lambda temp: lng(fm.Mp(), parameters(temp), temp, xs)[i], t)
+    derivatives = [mp.diff(lambda temp, i=i: lng(fm.Mp(), parameters(temp), temp, xs)[i], t)
                    for i in range(len(x))]
     dg = mp.diff(lambda temp: gibbs(fm.Mp(), parameters(temp), temp, xs)[0], t)
     weighted = sum(a * b for a, b in zip(xs, derivatives, strict=True)) / sum(xs)
@@ -54,10 +54,34 @@ def row(name: str, cid: int, x: list[int], values: list[fm.Num]) -> str:
                       repr(float(max(1, *map(abs, values)))), "512"])
 
 
+def matrix_reference(c: fm.Case, x: list[int]) -> list[fm.Num]:
+    """Compare activity derivatives to the extensive Gibbs Hessian."""
+    xs = [mp.mpf(v) for v in x]
+    matrix = []
+    for i in range(len(x)):
+        for j in range(len(x)):
+            def activity(h: fm.Num, i: int = i, j: int = j) -> fm.Num:
+                yy = [v + (h if k == j else 0) for k, v in enumerate(xs)]
+                return fm.wilson_ln_gamma(fm.Mp(), c, 320, yy)[i]
+
+            def extensive(u: fm.Num, v: fm.Num, i: int = i, j: int = j) -> fm.Num:
+                yy = [a + (u if k == i else 0) + (v if k == j else 0)
+                      for k, a in enumerate(xs)]
+                return sum(yy) * fm.wilson_gibbs_excess(fm.Mp(), c, 320, yy)[0]
+
+            value = sum(xs) * mp.diff(activity, 0)
+            second = sum(xs) * mp.diff(extensive, (0, 0), (1, 1))
+            if abs(value - second) > mp.mpf("1e-45") * max(1, abs(value)):
+                msg = "Wilson amount O/S disagreement"
+                raise ValueError(msg)
+            matrix.append(value)
+    return matrix
+
+
 def generate(date: str) -> None:
     """Write generated references; compare independent thermodynamic routes first."""
-    header = [f"# generator: tools/oracle/gen_derivatives.py 1.0; date {date}; "
-              f"python {platform.python_version()}; mpmath {mp.__version__}",
+    header = [(f"# generator: tools/oracle/gen_derivatives.py 1.0; date {date}; "
+              f"python {platform.python_version()}; mpmath {mp.__version__}"),
               "# O: mpmath differentiation, 50 digits; S: Gibbs derivative, 50 digits",
               "# invented inputs; alpha_dt=alpha/1024; |y-o|<=512 eps max(1,max|o|)",
               "function\tcase\tt\tx\to\tscale\tk"]
@@ -76,26 +100,7 @@ def generate(date: str) -> None:
                              row(f"{model}_excess_enthalpy", cid, x, [enthalpy])]
                     if model != "wilson":
                         continue
-                    xs = [mp.mpf(v) for v in x]
-                    matrix = []
-                    for i in range(n):
-                        for j in range(n):
-                            def activity(h: fm.Num, i: int = i, j: int = j) -> fm.Num:
-                                yy = [v + (h if k == j else 0) for k, v in enumerate(xs)]
-                                return fm.wilson_ln_gamma(fm.Mp(), c, 320, yy)[i]
-
-                            def extensive(u: fm.Num, v: fm.Num) -> fm.Num:
-                                yy = [a + (u if k == i else 0) + (v if k == j else 0)
-                                      for k, a in enumerate(xs)]
-                                return sum(yy) * fm.wilson_gibbs_excess(fm.Mp(), c, 320, yy)[0]
-
-                            value = sum(xs) * mp.diff(activity, 0)
-                            second = sum(xs) * mp.diff(extensive, (0, 0), (1, 1))
-                            if abs(value - second) > mp.mpf("1e-45") * max(1, abs(value)):
-                                msg = "Wilson amount O/S disagreement"
-                                raise ValueError(msg)
-                            matrix.append(value)
-                    amount.append(row("wilson_ln_gamma_dn", cid, x, matrix))
+                    amount.append(row("wilson_ln_gamma_dn", cid, x, matrix_reference(c, x)))
     for name, lines in (("t", temp), ("n", amount)):
         (ROOT / f"tests/data/derivatives_{name}.tsv").write_text("\n".join(lines) + "\n")
 
