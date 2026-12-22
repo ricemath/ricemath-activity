@@ -47,6 +47,10 @@ extern "C" {
  * Units: t in K, mole amounts x normalized internally, volumes in m^3/mol,
  * solubility parameters in Pa^(1/2), ln gamma and gE/(R t) dimensionless.
  * Interaction coefficients: a and e dimensionless, b in K, f in 1/K.
+ * Temperature derivatives: 1/K; excess enthalpies: J/mol. Wilson and UNIQUAC
+ * temperature/enthalpy scratch: 2*n doubles; NRTL: 4*n. Wilson dn scratch: n.
+ * Temperature outputs: n; dn outputs: n*n row-major, sum(x)*d ln gamma_i/dN_j.
+ * NRTL alpha_dt has n*n finite entries in 1/K, supplied at t.
  * Activity callbacks write n logarithms synchronously, returning zero on success
  * or NaN on failure. Pointers must not be retained. Dew scratch uses the result type.
  */

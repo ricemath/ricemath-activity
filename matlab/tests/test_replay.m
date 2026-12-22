@@ -33,6 +33,10 @@ function test_replay()
         fprintf('%s\n', differences{k});
     end
     assert(rows == last, 'row count differs from END');
+    derivative_names = replay_derivatives();
+    for k = 1:numel(derivative_names)
+        seen(strcmp(names, derivative_names{k})) = true;
+    end
     % The native records have no electrolyte lines; test_electrolyte.m checks those.
     wired = cellfun(@isempty, regexp(names, '^(dhll|edh|davies|pitzer)_'));
     assert(all(seen(wired)), 'a bound function has no replay line');
@@ -184,3 +188,80 @@ end
 %! unwind_protect_cleanup
 %!   setenv('RICEMATH_ACTIVITY_RESULTS', saved);
 %! end_unwind_protect
+
+function names = replay_derivatives()
+    % Check the new analytic APIs against independent references in both types.
+    root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+    cases = struct();
+    lines = strsplit(fileread(fullfile(root, 'tests', 'fixtures', 'cases.tsv')), char(10));
+    for k = 1:numel(lines)
+        if isempty(lines{k}) || lines{k}(1) == '#' || strncmp(lines{k}, 'case', 4)
+            continue
+        end
+        row = strsplit(lines{k}, char(9));
+        values = [];
+        if ~strcmp(row{3}, '-')
+            values = str2double(strsplit(row{3}, ','));
+        end
+        cases.(['c' row{1}]).(row{2}) = values;
+    end
+    names = {};
+    for file = {'derivatives_t', 'derivatives_n'}
+        path = fullfile(root, 'tests', 'data', [file{1} '.tsv']);
+        lines = strsplit(fileread(path), char(10));
+        for k = 1:numel(lines)
+            if isempty(lines{k}) || lines{k}(1) == '#' || strncmp(lines{k}, 'function', 8)
+                continue
+            end
+            row = strsplit(lines{k}, char(9));
+            c = cases.(['c' row{2}]);
+            for small = 0:1
+                kind = 'double';
+                if small
+                    kind = 'single';
+                end
+                check_derivative(c, row, kind);
+            end
+            names{end + 1} = row{1};
+        end
+    end
+    names = unique(names);
+    assert(numel(names) == 7);
+    fprintf('Octave derivatives: seven APIs, both types, references and errors PASS\n');
+end
+
+function check_derivative(c, row, kind)
+    % Check one independent derivative row and its invalid-temperature path.
+    table = struct('n', c.n, 'a', [], 'b', [], 'e', [], 'f', []);
+    for field = {'a', 'b', 'e', 'f'}
+        if isfield(c, field{1})
+            table.(field{1}) = cast(c.(field{1}), kind);
+        end
+    end
+    model = table;
+    nrtl = strncmp(row{1}, 'nrtl_', 5);
+    if nrtl
+        model = struct('tau', table, 'alpha', cast(c.alpha, kind));
+    elseif strncmp(row{1}, 'uniquac_', 8)
+        model = struct('tau', table, 'r', cast(c.r, kind), 'q', cast(c.q, kind));
+    end
+    x = cast(str2double(strsplit(row{4}, ',')), kind);
+    args = {model, cast(str2double(row{3}), kind), x};
+    if nrtl
+        args{end + 1} = cast(c.alpha / 1024, kind);
+    end
+    fn = str2func(['ricemath.activity.' row{1}]);
+    actual = fn(args{:});
+    want = str2double(strsplit(row{5}, ','));
+    bound = str2double(row{6}) * str2double(row{7}) * double(eps(kind));
+    assert(numel(actual) == numel(want));
+    assert(all(abs(double(actual(:)) - want(:)) <= bound), row{1});
+    args{2} = cast(0, kind);
+    caught = false;
+    try
+        fn(args{:});
+    catch err
+        caught = strcmp(err.identifier, 'ricemath:activity:invalid_input');
+    end
+    assert(caught, ['accepted invalid temperature: ' row{1}]);
+end

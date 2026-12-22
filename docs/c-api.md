@@ -1847,6 +1847,456 @@ Then run `sha256sum -c SHA256SUMS.txt` in the same folder.
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
 
+
+## Temperature derivatives and excess enthalpy
+
+### wilson_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_wilson_ln_gamma_dt`
+
+`int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);`
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | `const rm_activity_interaction *` | none | Wilson interaction coefficients | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | 1/K | Result buffer | See buffer lengths above |
+| `out_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Activity logarithm temperature derivatives in 1/K.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_wilson_ln_gamma_dt(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### wilson_excess_enthalpy
+
+**Call:**
+
+`rm_activity_wilson_excess_enthalpy`
+
+`int32_t status = rm_activity_wilson_excess_enthalpy(&lambda, 320.0, x, n, work, work_len, &result, &detail);`
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | `const rm_activity_interaction *` | none | Wilson interaction coefficients | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | J/mol | Result buffer | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_wilson_excess_enthalpy(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_excess_enthalpy(&lambda, 320, x, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### nrtl_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_nrtl_ln_gamma_dt`
+
+`int32_t status = rm_activity_nrtl_ln_gamma_dt(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, out, out_len, &detail);`
+
+Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 4 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_nrtl *` | none | Caller-owned model parameters | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `alpha_dt` | `const double *` | 1/K | Derivative of alpha at t | Finite n*n entries |
+| `alpha_dt_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | 1/K | Result buffer | See buffer lengths above |
+| `out_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Activity logarithm temperature derivatives in 1/K.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_nrtl_ln_gamma_dt(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, zero[] = {0}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_nrtl model = {lambda, zero, 1};
+int32_t code = rm_activity_nrtl_ln_gamma_dt(&model, 320, x, 1, zero, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### nrtl_excess_enthalpy
+
+**Call:**
+
+`rm_activity_nrtl_excess_enthalpy`
+
+`int32_t status = rm_activity_nrtl_excess_enthalpy(&model, 320.0, x, n, alpha_dt, n * n, work, work_len, &result, &detail);`
+
+Inputs are the existing caller-owned NRTL model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Supply alpha at that temperature and its n by n derivative `alpha_dt` in 1/K. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 4 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_nrtl *` | none | Caller-owned model parameters | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `alpha_dt` | `const double *` | 1/K | Derivative of alpha at t | Finite n*n entries |
+| `alpha_dt_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | J/mol | Result buffer | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_nrtl_excess_enthalpy(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, zero[] = {0}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_nrtl model = {lambda, zero, 1};
+int32_t code = rm_activity_nrtl_excess_enthalpy(&model, 320, x, 1, zero, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### uniquac_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_uniquac_ln_gamma_dt`
+
+`int32_t status = rm_activity_uniquac_ln_gamma_dt(&model, 320.0, x, n, work, work_len, out, out_len, &detail);`
+
+Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n temperature derivatives in 1/K, with mole amounts held fixed.
+
+Use at least 2 * n doubles of scratch. The output length must equal n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_uniquac *` | none | Caller-owned model parameters | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | 1/K | Result buffer | See buffer lengths above |
+| `out_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Activity logarithm temperature derivatives in 1/K.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_uniquac_ln_gamma_dt(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_uniquac model = {lambda, x, 1, x, 1};
+int32_t code = rm_activity_uniquac_ln_gamma_dt(&model, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### uniquac_excess_enthalpy
+
+**Call:**
+
+`rm_activity_uniquac_excess_enthalpy`
+
+`int32_t status = rm_activity_uniquac_excess_enthalpy(&model, 320.0, x, n, work, work_len, &result, &detail);`
+
+Inputs are the existing caller-owned UNIQUAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. Structural r and q are held fixed. The interaction uses a + b/T + e ln(T) + f T.
+
+The result is molar excess enthalpy in J/mol.
+
+Use at least 2 * n doubles of scratch. The scalar output needs one value. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_uniquac *` | none | Caller-owned model parameters | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | J/mol | Result buffer | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+rm_activity_uniquac model = {lambda, x, 1, x, 1};
+int32_t code = rm_activity_uniquac_excess_enthalpy(&model, 320, x, 1, work, 4, out, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+### wilson_ln_gamma_dn
+
+**Call:**
+
+`rm_activity_wilson_ln_gamma_dn`
+
+`int32_t status = rm_activity_wilson_ln_gamma_dn(&lambda, 320.0, x, n, work, work_len, out, out_len, &detail);`
+
+Inputs are the existing caller-owned WILSON model, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+The result has n by n entries in row-major order: sum(x) times d ln(gamma_i)/dN_j, dimensionless.
+
+Use at least 1 * n doubles of scratch. The output length must equal n * n. The `_f32` export takes float model inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+For an ideal one-component model, this example prints `0`.
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[2], out[1];
+rm_activity_error_detail detail;
+int32_t status = rm_activity_wilson_ln_gamma_dt(&lambda, 320, x, 1, work, 2, out, 1, &detail);
+if (status == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
+**In plain words:** Compute the composition derivative matrix.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | `const rm_activity_interaction *` | none | Wilson interaction coefficients | See buffer lengths above |
+| `t` | `double` | K | Temperature | Positive finite |
+| `x` | `const double *` | none | Mole amounts | Nonnegative; finite positive sum |
+| `x_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `work` | `double *` | none | Double scratch | See buffer lengths above |
+| `work_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `out` | `double *` | none | Result buffer | See buffer lengths above |
+| `out_len` | `size_t` | none | Number of entries | See buffer lengths above |
+| `detail` | `rm_activity_error_detail *` | none | Caller-owned error details | Null allowed |
+
+**Result:** Composition derivative matrix, dimensionless and row-major.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the existing model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_wilson_ln_gamma_dn(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+Ideal example (include `<stdio.h>`):
+
+```c
+rm_activity_interaction lambda = {0};
+lambda.n = 1;
+double x[] = {1}, work[4], out[1];
+rm_activity_error_detail detail;
+int32_t code = rm_activity_wilson_ln_gamma_dn(&lambda, 320, x, 1, work, 4, out, 1, &detail);
+if (code == 0) printf("%g\n", out[0] + 0.0);
+```
+
+```text
+0
+```
+
 ## Technical notes
 
 For a microcontroller, install the `thumbv7em-none-eabihf` Rust target first, then:

@@ -767,6 +767,202 @@ Returns an osmotic coefficient.
 
 `errorKindName(ErrorKind kind)` returns the native spelling as a `String`.
 
+
+## Temperature and amount derivatives
+
+### wilsonLnGammaDt
+
+`wilsonLnGammaDt`
+
+```java
+double[] result = Activity.wilsonLnGammaDt(model, 320.0, amounts);
+```
+
+Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is 1/K, n entries.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+System.out.println(Activity.wilsonLnGammaDt(table, 320.0, new double[] {1})[0] + 0.0);
+```
+
+```text
+0.0
+```
+
+### wilsonExcessEnthalpy
+
+`wilsonExcessEnthalpy`
+
+```java
+double result = Activity.wilsonExcessEnthalpy(model, 320.0, amounts);
+```
+
+Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is J/mol.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+System.out.println(Activity.wilsonExcessEnthalpy(table, 320.0, new double[] {1}) + 0.0);
+```
+
+```text
+0.0
+```
+
+### wilsonLnGammaDn
+
+`wilsonLnGammaDn`
+
+```java
+double[] result = Activity.wilsonLnGammaDn(model, 320.0, amounts);
+```
+
+Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is dimensionless, n by n row-major.
+Matrix entry (i,j) is sum(amounts) times d ln(gamma_i)/dN_j.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+System.out.println(Activity.wilsonLnGammaDn(table, 320.0, new double[] {1})[0] + 0.0);
+```
+
+```text
+0.0
+```
+
+### nrtlLnGammaDt
+
+`nrtlLnGammaDt`
+
+```java
+double[] result = Activity.nrtlLnGammaDt(model, 320.0, amounts, alphaDt);
+```
+
+Inputs are a `Nrtl` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is 1/K, n entries.
+Supply alpha in the model at the given temperature and `alphaDt`, an n by n row-major array in 1/K.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+var ideal = new Activity.Nrtl(table, new double[] {0});
+System.out.println(Activity.nrtlLnGammaDt(ideal, 320.0, new double[] {1}, new double[] {0})[0] + 0.0);
+```
+
+```text
+0.0
+```
+
+### nrtlExcessEnthalpy
+
+`nrtlExcessEnthalpy`
+
+```java
+double result = Activity.nrtlExcessEnthalpy(model, 320.0, amounts, alphaDt);
+```
+
+Inputs are a `Nrtl` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is J/mol.
+Supply alpha in the model at the given temperature and `alphaDt`, an n by n row-major array in 1/K.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+var ideal = new Activity.Nrtl(table, new double[] {0});
+System.out.println(Activity.nrtlExcessEnthalpy(ideal, 320.0, new double[] {1}, new double[] {0}) + 0.0);
+```
+
+```text
+0.0
+```
+
+### uniquacLnGammaDt
+
+`uniquacLnGammaDt`
+
+```java
+double[] result = Activity.uniquacLnGammaDt(model, 320.0, amounts);
+```
+
+Inputs are a `Uniquac` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is 1/K, n entries.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+var ideal = new Activity.Uniquac(table, new double[] {1}, new double[] {1});
+System.out.println(Activity.uniquacLnGammaDt(ideal, 320.0, new double[] {1})[0] + 0.0);
+```
+
+```text
+0.0
+```
+
+### uniquacExcessEnthalpy
+
+`uniquacExcessEnthalpy`
+
+```java
+double result = Activity.uniquacExcessEnthalpy(model, 320.0, amounts);
+```
+
+Inputs are a `Uniquac` model, positive temperature in K, and nonnegative mole amounts
+with a positive finite sum. The result is J/mol.
+The float overload uses the corresponding F32 model, float temperature and float arrays.
+Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call.
+
+This ideal example prints `0.0`; the addition makes either signed zero print alike.
+
+```java
+var model = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+System.out.println(Activity.wilsonLnGammaDt(model, 320.0, new double[] {1})[0] + 0.0);
+```
+
+```text
+0.0
+```
+
+Ideal example:
+
+```java
+var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
+var ideal = new Activity.Uniquac(table, new double[] {1}, new double[] {1});
+System.out.println(Activity.uniquacExcessEnthalpy(ideal, 320.0, new double[] {1}) + 0.0);
+```
+
+```text
+0.0
+```
+
 ## Release notes
 
 The Java API uses the final Foreign Function and Memory API of Java 22.

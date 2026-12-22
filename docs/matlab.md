@@ -1102,6 +1102,184 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+
+## Temperature derivatives and excess enthalpy
+
+### wilson_ln_gamma_dt
+
+`wilson_ln_gamma_dt`
+
+`result = ricemath.activity.wilson_ln_gamma_dt(lambda, t, x)`
+
+Supply the existing WILSON model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is an n-element column vector of derivatives in 1/K.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+result = ricemath.activity.wilson_ln_gamma_dt(lambda, 320, 1);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### wilson_excess_enthalpy
+
+`wilson_excess_enthalpy`
+
+`result = ricemath.activity.wilson_excess_enthalpy(lambda, t, x)`
+
+Supply the existing WILSON model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is molar excess enthalpy in J/mol.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+result = ricemath.activity.wilson_excess_enthalpy(lambda, 320, 1);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### wilson_ln_gamma_dn
+
+`wilson_ln_gamma_dn`
+
+`result = ricemath.activity.wilson_ln_gamma_dn(lambda, t, x)`
+
+Supply the existing WILSON model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is an n by n dimensionless matrix stored as a row-major vector.
+Entry (i,j) equals sum(x) times d ln(gamma_i)/dN_j.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+result = ricemath.activity.wilson_ln_gamma_dn(lambda, 320, 1);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### nrtl_ln_gamma_dt
+
+`nrtl_ln_gamma_dt`
+
+`result = ricemath.activity.nrtl_ln_gamma_dt(model, t, x, alpha_dt)`
+
+Supply the existing NRTL model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is an n-element column vector of derivatives in 1/K.
+Supply alpha at t in the model and its n by n row-major derivative `alpha_dt` in 1/K.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+model = struct('tau', lambda, 'alpha', 0);
+result = ricemath.activity.nrtl_ln_gamma_dt(model, 320, 1, 0);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### nrtl_excess_enthalpy
+
+`nrtl_excess_enthalpy`
+
+`result = ricemath.activity.nrtl_excess_enthalpy(model, t, x, alpha_dt)`
+
+Supply the existing NRTL model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is molar excess enthalpy in J/mol.
+Supply alpha at t in the model and its n by n row-major derivative `alpha_dt` in 1/K.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+model = struct('tau', lambda, 'alpha', 0);
+result = ricemath.activity.nrtl_excess_enthalpy(model, 320, 1, 0);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### uniquac_ln_gamma_dt
+
+`uniquac_ln_gamma_dt`
+
+`result = ricemath.activity.uniquac_ln_gamma_dt(model, t, x)`
+
+Supply the existing UNIQUAC model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is an n-element column vector of derivatives in 1/K.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+model = struct('tau', lambda, 'r', 1, 'q', 1);
+result = ricemath.activity.uniquac_ln_gamma_dt(model, 320, 1);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
+### uniquac_excess_enthalpy
+
+`uniquac_excess_enthalpy`
+
+`result = ricemath.activity.uniquac_excess_enthalpy(model, t, x)`
+
+Supply the existing UNIQUAC model, positive temperature in K and nonnegative
+mole amounts with a finite positive sum. The result is molar excess enthalpy in J/mol.
+Model arrays, temperature and x use the same real type: double or single.
+The gateway allocates double scratch for either type. Invalid model values, lengths,
+temperature or amounts raise an error; nonfinite calculations report no value.
+
+Ideal example:
+
+```matlab
+lambda = struct('n', 1, 'a', [], 'b', [], 'e', [], 'f', []);
+model = struct('tau', lambda, 'r', 1, 'q', 1);
+result = ricemath.activity.uniquac_excess_enthalpy(model, 320, 1);
+fprintf('%g\n', result(1) + 0);
+```
+
+```text
+0
+```
+
 ## Technical notes
 
 ## Status

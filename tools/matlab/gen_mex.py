@@ -17,6 +17,7 @@ SCALAR = re.compile(r"^(double|float|size_t) ([a-z0-9_]+)$")
 OUTPUT = re.compile(r"^(double|float|size_t) \*out$")
 DETAIL = "rm_activity_error_detail *detail"
 UNITS = {
+    "alpha_dt": "n*n finite alpha derivatives in 1/K, row-major",
     "model": "scalar struct with nested fields matching the C header (tables in row-major order)",
     "lambda": "interaction struct: n and real vectors a, b, e, f (empty tables are allowed)",
     "ln_gamma": "function handle returning real logarithms",
@@ -187,7 +188,7 @@ def array_call(fn: Fn, suffix: str) -> str:
     pressure = "pressure" in fn.name
     count = "psat_count" if pressure else "x_count"
     out_count = f"{count} * {count}" if fn.name.endswith("_dn") else count
-    if "gibbs" in fn.name or pressure:
+    if "gibbs" in fn.name or "excess_enthalpy" in fn.name or pressure:
         out_count = "1"
     body = ["rm_mex_arena arena = {0};"]
     body += [*array_inputs(fn, scalar, suffix), f"const size_t out_count = {out_count};"]
@@ -195,6 +196,10 @@ def array_call(fn: Fn, suffix: str) -> str:
                "unifac": "3 * model.groups.r_len + model.groups.n"}
     if any(p.endswith("*work") for p in fn.params):
         length = lengths.get(fn.name.split("_")[0], count)
+        if fn.name.endswith("_dt") or "excess_enthalpy" in fn.name:
+            component_count = "lambda.n" if fn.name.startswith("wilson_") else "model.tau.n"
+            factor = "4" if fn.name.startswith("nrtl_") else "2"
+            length = f"{factor} * {component_count}"
         base = scalar if pressure else "double"
         body += [f"const size_t work_count = {length};",
                  f"{base} *work = rm_mex_alloc(&arena, work_count, sizeof({base}));"]
@@ -304,7 +309,13 @@ def wrapper(fn: Fn) -> str:
     lines += [f"%   {a}: {UNITS.get(a, 'real number')}" for a in args]
     lines += ["% Outputs (buffers are column vectors):" if fn.complex
               else "% Outputs (same shape as the inputs):"]
-    if fn.params[-2].startswith("size_t"):
+    if fn.name.endswith("_dt"):
+        lines.append("%   out: temperature derivatives, 1/K")
+    elif "excess_enthalpy" in fn.name:
+        lines.append("%   out: molar excess enthalpy, J/mol")
+    elif fn.name == "wilson_ln_gamma_dn":
+        lines.append("%   out: row-major composition derivative matrix, dimensionless")
+    elif fn.params[-2].startswith("size_t"):
         lines.append("%   out: scratch entries, double")
     elif fn.complex and len(outs) == 2:
         lines += ["%   out: pressure in the caller unit", "%   fractions: phase mole fractions"]
