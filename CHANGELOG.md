@@ -1,5 +1,7 @@
 # Changelog
 
+- Rust: add Wilson/NRTL/UNIQUAC temperature derivatives and excess enthalpy, plus Wilson composition derivatives; group-model continuation documented.
+
 ## Unreleased
 
 - Python ctypes and pyo3: add `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with checked examples and reference-data tests.

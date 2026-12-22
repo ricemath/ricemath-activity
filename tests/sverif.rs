@@ -2239,6 +2239,8 @@ fn f32_outputs_round_once_from_promoted_f64() {
 /// fresh replay (`fresh_route_s_f64`/`_f32`). Data `*`: `tests/data/<spec>{,_f32}.tsv`, whose
 /// header records the generator O/S agreement, and the O tests replay both files.
 const ROUTE_MAP: &str = "
+derivatives_t + | independent_temperature_references_and_rounding | finite_difference_and_enthalpy_identity invalid_inputs_and_nonfinite_calculations
+derivatives_n + | independent_composition_references_and_gibbs_duhem | independent_composition_references_and_gibbs_duhem
 binary - | replay_margules_ln_gamma replay_margules_gibbs_excess replay_van_laar_ln_gamma replay_van_laar_gibbs_excess | dilution_and_gibbs_mean symmetric_margules f32_is_rounded_f64
 binary_dx * | oracle_rows_and_errors | oracle_rows_and_errors
 nrtl - | replay_ln_gamma replay_gibbs_excess | gibbs_is_the_mean_of_ln_gamma gibbs_duhem amounts_scale ideal_limit f32_is_the_rounded_f64
@@ -2278,7 +2280,7 @@ fn audit_route_map() -> usize {
         .lines()
         .map(|l| l.split(" | ").collect())
         .collect();
-    // Each row reads its own spec file, so the twelve rows cover the twelve files.
+    // Each row reads its own spec file; every spec must have exactly one mapped row.
     assert_eq!(std::fs::read_dir(dir).unwrap().count(), rows.len());
     let this = repo_text("tests/sverif.rs");
     for name in "fresh_route_s_f64 fresh_route_s_f32 fresh_points_f64 fresh_points_f32".split(' ') {
@@ -2349,7 +2351,14 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
             assert!(ok, "{f}: O rows of both widths and 6 fresh S rows");
             continue;
         }
-        for stem in [name.to_string(), format!("{name}_f32")] {
+        assert!(data == "*" || data == "+", "{name}: unknown fixture mode");
+        // + replays one reference file with inputs exactly representable in both widths.
+        let stems = if data == "+" {
+            vec![name.to_string()]
+        } else {
+            vec![name.to_string(), format!("{name}_f32")]
+        };
+        for stem in stems {
             let data = repo_text(&format!("tests/data/{stem}.tsv"));
             let header: String = data.lines().take_while(|l| l.starts_with('#')).collect();
             assert!(
@@ -2364,10 +2373,10 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
 }
 
 #[test]
-// Given the twelve specs, when the map is audited, then each spec has executed O/S/P tests for both widths.
+// Given all specs, when the map is audited, then each spec has executed O/S/P tests for both widths.
 fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
     let start = std::time::Instant::now();
-    assert_eq!(audit_route_map(), 28);
+    assert_eq!(audit_route_map(), 35);
     assert!(start.elapsed().as_secs_f64() < 5.0);
 }
 
@@ -2455,7 +2464,7 @@ fn reference_routes_never_call_the_crate() {
             }
         }
     }
-    assert_eq!(files, 8);
+    assert_eq!(files, 9);
 }
 
 #[test]
