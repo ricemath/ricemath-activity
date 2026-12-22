@@ -137,7 +137,7 @@ public final class BehaviorTest {
 
     private static double[] numbers(String text) {
         if (text.equals("-")) return new double[0];
-        return Arrays.stream(text.split(",")).mapToDouble(Double::parseDouble).toArray();
+        return Arrays.stream(text.split(",")).mapToDouble(v -> Double.parseDouble(v.replace("nan", "NaN").replace("inf", "Infinity"))).toArray();
     }
 
     private static Object vector(double[] v, boolean single) {
