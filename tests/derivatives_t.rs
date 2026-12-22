@@ -39,14 +39,10 @@ fn eval<T: Float>(c: &Case, name: &str, t: T, x: &[T]) -> Result<Vec<T>, Error> 
 fn numbers(s: &str) -> Vec<f64> {
     s.split(',').map(|v| v.parse().unwrap()).collect()
 }
-fn replay<T: Float>() {
+fn replay<T: Float>(data: &str) {
     let cases = common::cases();
     let mut count = 0;
-    for line in include_str!("data/derivatives_t.tsv")
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .skip(1)
-    {
+    for line in data.lines().filter(|l| !l.starts_with('#')).skip(1) {
         let row: Vec<_> = line.split('\t').collect();
         let c = &cases[&row[1].parse().unwrap()];
         let t = T::from_f64(row[2].parse().unwrap());
@@ -75,8 +71,9 @@ fn replay<T: Float>() {
 }
 #[test]
 fn independent_temperature_references_and_rounding() {
-    replay::<f64>();
-    replay::<f32>();
+    let data = include_str!("data/derivatives_t.tsv");
+    replay::<f64>(data);
+    replay::<f32>(data);
 }
 
 #[test]
