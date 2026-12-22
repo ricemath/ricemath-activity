@@ -642,7 +642,6 @@ the derivative of ln gamma_i with respect to amount j. The result has no unit.
 - `psat`: the saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit.
 - `ln_gamma`: a function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not.
 - `x`: the amount of each component in the liquid. The same length as `psat`. Each must be finite and at least 0. The sum must be above 0.
-- `y`: the place for the vapour fractions. It must have exactly one entry for each component.
 
 **Result:** Returns a `Pressure` record: pressure and opposite-phase fractions.
 
@@ -665,7 +664,6 @@ the derivative of ln gamma_i with respect to amount j. The result has no unit.
 - `psat`: the saturation pressure of each pure component at the temperature of the model. At least one entry. Each must be finite and above 0. Use one pressure unit, for example pascal (Pa). The result has the same unit.
 - `ln_gamma`: a function of yours. It receives the liquid composition and writes the natural logarithm of each activity coefficient. For example, it can call `wilson_ln_gamma` at a fixed temperature. Negative infinity is allowed. Positive infinity and NaN are not.
 - `y`: the amount of each component in the vapour. The same length as `psat`. Each must be finite and at least 0. The sum must be above 0.
-- `x`: the place for the liquid fractions. It must have exactly one entry for each component.
 
 **Result:** Returns a `Pressure` record: pressure and opposite-phase fractions.
 
@@ -673,12 +671,7 @@ the derivative of ln gamma_i with respect to amount j. The result has no unit.
 
 **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 `Pressure dewPressure(double[] psat, double[] y, ActivityCallback lnGamma)`
 
