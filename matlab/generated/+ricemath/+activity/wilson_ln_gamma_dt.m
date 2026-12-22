@@ -7,7 +7,7 @@ function varargout = wilson_ln_gamma_dt(lambda, t, x)
 %   t: real number
 %   x: real number
 % Outputs (buffers are column vectors):
-%   out: scratch entries, double
+%   out: temperature derivatives, 1/K
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
 % An extra final output returns err instead of throwing for a C status.

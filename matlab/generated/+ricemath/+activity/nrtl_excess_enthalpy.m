@@ -8,7 +8,7 @@ function varargout = nrtl_excess_enthalpy(model, t, x, alpha_dt)
 %   x: real number
 %   alpha_dt: n*n finite alpha derivatives in 1/K, row-major
 % Outputs (buffers are column vectors):
-%   out: result, dimensionless
+%   out: molar excess enthalpy, J/mol
 % A single input gives a single result (the _f32 export of the C library).
 % Errors: ricemath:activity:<kind name> (invalid_input, no_value, not_converged, ...),
 % An extra final output returns err instead of throwing for a C status.

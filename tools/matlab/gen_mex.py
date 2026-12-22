@@ -309,7 +309,13 @@ def wrapper(fn: Fn) -> str:
     lines += [f"%   {a}: {UNITS.get(a, 'real number')}" for a in args]
     lines += ["% Outputs (buffers are column vectors):" if fn.complex
               else "% Outputs (same shape as the inputs):"]
-    if fn.params[-2].startswith("size_t"):
+    if fn.name.endswith("_dt"):
+        lines.append("%   out: temperature derivatives, 1/K")
+    elif "excess_enthalpy" in fn.name:
+        lines.append("%   out: molar excess enthalpy, J/mol")
+    elif fn.name == "wilson_ln_gamma_dn":
+        lines.append("%   out: row-major composition derivative matrix, dimensionless")
+    elif fn.params[-2].startswith("size_t"):
         lines.append("%   out: scratch entries, double")
     elif fn.complex and len(outs) == 2:
         lines += ["%   out: pressure in the caller unit", "%   fractions: phase mole fractions"]
