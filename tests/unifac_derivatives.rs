@@ -104,7 +104,9 @@ fn enthalpy_matches_numerical_derivative_of_gibbs_energy() {
         for id in [301, 302, 305, 306] {
             let c = &cases[&id];
             let n = c.get::<usize>("n")[0];
-            let x: Vec<f64> = (1..=n).map(|v| v as f64).collect();
+            let x: Vec<f64> = (1..=n)
+                .map(|v| f64::from(u32::try_from(v).unwrap()))
+                .collect();
             let (t, h) = (320.0, 1e-3);
             let dg = (gibbs(c, dortmund, t + h, &x) - gibbs(c, dortmund, t - h, &x)) / (2.0 * h);
             let want = -GAS * t * t * dg;
@@ -123,7 +125,9 @@ fn composition_matrix_obeys_gibbs_duhem_and_scaling() {
         for id in [302, 305, 306] {
             let c = &cases[&id];
             let n = c.get::<usize>("n")[0];
-            let x: Vec<f64> = (1..=n).map(|v| v as f64 / 3.0).collect();
+            let x: Vec<f64> = (1..=n)
+                .map(|v| f64::from(u32::try_from(v).unwrap()) / 3.0)
+                .collect();
             let a = eval(c, name, 330.0, &x).unwrap();
             for i in 0..n {
                 let null: f64 = (0..n).map(|j| x[j] * a[i * n + j]).sum();
@@ -204,4 +208,27 @@ fn invalid_inputs_are_named() {
         "psi"
     );
     assert!(unifac_excess_enthalpy(&g, &p, f64::NAN, &[1.0], &mut w).is_err());
+}
+
+#[test]
+fn original_unifac_gibbs_references_are_unchanged() {
+    let counts = common::replay::<f64, _>("unifac_gibbs_excess", |c, t, x| {
+        let n = c.get::<usize>("n")[0];
+        let m = c.get::<usize>("m")[0];
+        let [r, q, nu] = ["R", "Q", "nu"].map(|key| c.get::<f64>(key));
+        let main = c.get::<usize>("main");
+        let groups = Groups::new(n, m, &r, &q, &main, &nu)?;
+        let [a, b, e, f] = ["a", "b", "e", "f"].map(|key| c.get::<f64>(key));
+        let pm = c.get::<usize>("pm").first().copied().unwrap_or(m);
+        let psi = Interaction::new(pm, &a, &b, &e, &f)?;
+        let len = c
+            .get::<usize>("work")
+            .first()
+            .copied()
+            .unwrap_or(unifac_work_len(n, r.len()));
+        let mut work = vec![0.0; len];
+        Ok(vec![unifac_gibbs_excess(&groups, &psi, t, x, &mut work)?])
+    })
+    .counts();
+    assert_eq!(counts, (83, 18));
 }
