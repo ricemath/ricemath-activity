@@ -33,7 +33,7 @@ let line = format!("gE/(R T) = {g:.6}");
 It gives:
 
 ```text
-gE/(R T) = 0.000000
+gE/(R T) = 0.247975
 ```
 
 **Rust, with an uncertainty**
@@ -50,7 +50,7 @@ let line = format!("gE/(R T) = {:.6} +/- {:.6}", r.value, r.std_dev);
 It gives:
 
 ```text
-gE/(R T) = 0.000000 +/- 0.000000
+gE/(R T) = 0.247975 +/- 0.001931
 ```
 
 The value is the same as in the plain call. The second number is the standard deviation of the result. The Rust code above is checked by the tests, and the text that it prints is the text on this page.
@@ -87,7 +87,7 @@ let line = format!("{:.6} +/- {:.6}, warning: {w}", r.value, r.std_dev);
 It gives:
 
 ```text
-0.000000 +/- 0.000000, warning: near_limit: x1
+0.006989 +/- 0.006979, warning: near_limit: x1
 ```
 
 In Python, R, Perl and MATLAB the warning is a language warning, and in JavaScript and Java it is a list of names in the result. At a corner of a function (a place where the formula changes but the value does not jump) the result is given with the larger of the two standard deviations, and the warning.
@@ -107,7 +107,7 @@ let line = format!("error: {error}");
 It gives:
 
 ```text
-error: x
+error: unavailable: no single finite slope with respect to a12
 ```
 
 What to do: move the nominal value away from the place, make its `std_dev` smaller, or use the plain call and your own check of the range.
