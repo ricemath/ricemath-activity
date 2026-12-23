@@ -3,7 +3,8 @@ import re
 import sys
 
 PATH = sys.argv[1]
-s = open(PATH).read()
+with open(PATH, encoding="utf-8") as fh:
+    s = fh.read()
 if "UBinaryArgs" in s:
     sys.exit(0)
 types = """
@@ -48,8 +49,10 @@ ov = {
     "pitzerOsmoticCoefficient": ("UPitzerArgs", "UOsmoticResult"),
 }
 for name, (a, r) in ov.items():
-    pat = re.compile(r"^(  " + name + r"\(args: \w+\): \w+;)$", re.M)
+    pat = re.compile(r"^(  " + name + r"\(args: \w+\): \w+;)$", re.MULTILINE)
     if not pat.search(s):
         sys.exit("missing " + name)
-    s = pat.sub(lambda m: m.group(1) + "\n  " + name + "(args: " + a + "): " + r + ";", s, count=1)
-open(PATH, "w").write(s)
+    extra = "\n  " + name + "(args: " + a + "): " + r + ";"
+    s = pat.sub(lambda m, extra=extra: m.group(1) + extra, s, count=1)
+with open(PATH, "w", encoding="utf-8") as fh:
+    fh.write(s)
