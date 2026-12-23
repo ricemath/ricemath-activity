@@ -9,8 +9,6 @@
     <LangVersion>latest</LangVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <BaseOutputPath>../../target/csharp/tests/bin/</BaseOutputPath>
-    <BaseIntermediateOutputPath>../../target/csharp/tests/obj/</BaseIntermediateOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../src/RiceMath.Activity.csproj" />

@@ -9,7 +9,5 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <BaseOutputPath>../../target/csharp/src/bin/</BaseOutputPath>
-    <BaseIntermediateOutputPath>../../target/csharp/src/obj/</BaseIntermediateOutputPath>
   </PropertyGroup>
 </Project>
