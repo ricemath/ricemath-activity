@@ -93,6 +93,9 @@
     }
   }
   for (p in near) .near_limit(p)
+  # The operators of the caller's class are found from the caller's environment.
+  step <- function(total, g, x, centre) total + g * (x - centre)
+  environment(step) <- env
   values <- vector("list", length(fields))
   for (k in seq_along(fields)) {
     if (!is.null(gone[[fields[k]]])) {
@@ -103,7 +106,7 @@
     for (i in seq_len(n)) {
       g <- r[[4L]][(k - 1L) * n + i]
       p <- measured[i]
-      if (is_obj[[p]] && g != 0) total <- total + g * (args[[p]] - nominal(args[[p]]))
+      if (is_obj[[p]] && g != 0) total <- step(total, g, args[[p]], nominal(args[[p]]))
     }
     values[[k]] <- total
   }
