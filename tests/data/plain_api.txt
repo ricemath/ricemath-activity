@@ -1,0 +1,228 @@
+sig|batch.rs|batch_kernel|pub const fn batch_kernel() -> &'static str
+sig|batch.rs|batch_kernel|pub fn batch_kernel() -> &'static str
+sig|batch.rs|force_scalar_kernel|pub fn force_scalar_kernel(on: bool)
+sig|batch.rs|margules_ln_gamma_batch|pub fn margules_ln_gamma_batch<T: Float>(a12: &[T], a21: &[T], x1: &[T], out: &mut [Result<[T; 2], Error>]) -> Result<(), BatchError>
+sig|batch.rs|margules_gibbs_excess_batch|pub fn margules_gibbs_excess_batch<T: Float>(a12: &[T], a21: &[T], x1: &[T], out: &mut [Result<T, Error>]) -> Result<(), BatchError>
+sig|batch.rs|van_laar_ln_gamma_batch|pub fn van_laar_ln_gamma_batch<T: Float>(a12: &[T], a21: &[T], x1: &[T], out: &mut [Result<[T; 2], Error>]) -> Result<(), BatchError>
+sig|batch.rs|van_laar_gibbs_excess_batch|pub fn van_laar_gibbs_excess_batch<T: Float>(a12: &[T], a21: &[T], x1: &[T], out: &mut [Result<T, Error>]) -> Result<(), BatchError>
+sig|binary.rs|margules_ln_gamma|pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+sig|binary.rs|margules_gibbs_excess|pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+sig|binary.rs|van_laar_ln_gamma|pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+sig|binary.rs|van_laar_gibbs_excess|pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+sig|binary.rs|margules_ln_gamma_dx|pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+sig|binary.rs|margules_stability|pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+sig|binary.rs|van_laar_ln_gamma_dx|pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error>
+sig|binary.rs|van_laar_stability|pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error>
+sig|derivatives_n.rs|wilson_ln_gamma_dn|pub fn wilson_ln_gamma_dn<T: Float>(p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|derivatives_t.rs|wilson_ln_gamma_dt|pub fn wilson_ln_gamma_dt<T: Float>(p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|derivatives_t.rs|wilson_excess_enthalpy|pub fn wilson_excess_enthalpy<T: Float>(p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|derivatives_t.rs|nrtl_ln_gamma_dt|pub fn nrtl_ln_gamma_dt<T: Float>(p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|derivatives_t.rs|nrtl_excess_enthalpy|pub fn nrtl_excess_enthalpy<T: Float>(p: &Interaction<'_, T>, alpha: &[T], alpha_dt: &[T], t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|derivatives_t.rs|uniquac_ln_gamma_dt|pub fn uniquac_ln_gamma_dt<T: Float>(r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|derivatives_t.rs|uniquac_excess_enthalpy|pub fn uniquac_excess_enthalpy<T: Float>(r: &[T], q: &[T], p: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|electrolyte.rs|dhll_ln_gamma|pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
+sig|electrolyte.rs|edh_ln_gamma|pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
+sig|electrolyte.rs|davies_ln_gamma|pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error>
+sig|electrolyte.rs|pitzer_ln_gamma|pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
+sig|electrolyte.rs|pitzer_osmotic_coefficient|pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error>
+sig|groups.rs|new|pub fn new(n: usize, m: usize, r: &'a [T], q: &'a [T], main: &'a [usize], nu: &'a [T]) -> Result<Self, Error>
+sig|groups.rs|components|pub fn components(&self) -> usize
+sig|groups.rs|subgroups|pub fn subgroups(&self) -> usize
+sig|groups.rs|main_groups|pub fn main_groups(&self) -> usize
+sig|groups.rs|r|pub fn r(&self) -> &'a [T]
+sig|groups.rs|q|pub fn q(&self) -> &'a [T]
+sig|groups.rs|main|pub fn main(&self) -> &'a [usize]
+sig|groups.rs|nu|pub fn nu(&self) -> &'a [T]
+sig|interaction.rs|new|pub fn new(n: usize, a: &'a [T], b: &'a [T], e: &'a [T], f: &'a [T]) -> Result<Self, Error>
+sig|interaction.rs|count|pub fn count(&self) -> usize
+sig|nrtl.rs|nrtl_ln_gamma_dn|pub fn nrtl_ln_gamma_dn<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|nrtl.rs|nrtl_ln_gamma|pub fn nrtl_ln_gamma<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|nrtl.rs|nrtl_gibbs_excess|pub fn nrtl_gibbs_excess<T: Float>(tau: &Interaction<'_, T>, alpha: &[T], t: T, x: &[T]) -> Result<T, Error>
+sig|regular.rs|regular_ln_gamma|pub fn regular_ln_gamma<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+sig|regular.rs|regular_gibbs_excess|pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error>
+sig|regular.rs|regular_flory_huggins_ln_gamma|pub fn regular_flory_huggins_ln_gamma<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+sig|regular.rs|regular_flory_huggins_gibbs_excess|pub fn regular_flory_huggins_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error>
+sig|regular.rs|regular_ln_gamma_dn|pub fn regular_ln_gamma_dn<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+sig|regular.rs|regular_flory_huggins_ln_gamma_dn|pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], out: &mut [T]) -> Result<(), Error>
+sig|unifac.rs|unifac_work_len|pub const fn unifac_work_len(n: usize, g: usize) -> usize
+sig|unifac.rs|unifac_ln_gamma|pub fn unifac_ln_gamma<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac.rs|unifac_gibbs_excess|pub fn unifac_gibbs_excess<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|unifac_derivatives.rs|unifac_dt_work_len|pub const fn unifac_dt_work_len(g: usize) -> usize
+sig|unifac_derivatives.rs|unifac_dn_work_len|pub const fn unifac_dn_work_len(g: usize) -> usize
+sig|unifac_derivatives.rs|unifac_ln_gamma_dt|pub fn unifac_ln_gamma_dt<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac_derivatives.rs|unifac_excess_enthalpy|pub fn unifac_excess_enthalpy<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|unifac_derivatives.rs|unifac_dortmund_ln_gamma_dt|pub fn unifac_dortmund_ln_gamma_dt<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac_derivatives.rs|unifac_dortmund_excess_enthalpy|pub fn unifac_dortmund_excess_enthalpy<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|unifac_derivatives.rs|unifac_ln_gamma_dn|pub fn unifac_ln_gamma_dn<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac_derivatives.rs|unifac_dortmund_ln_gamma_dn|pub fn unifac_dortmund_ln_gamma_dn<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac_dortmund.rs|unifac_dortmund_ln_gamma|pub fn unifac_dortmund_ln_gamma<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|unifac_dortmund.rs|unifac_dortmund_gibbs_excess|pub fn unifac_dortmund_gibbs_excess<T: Float>(groups: &Groups<'_, T>, psi: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64]) -> Result<T, Error>
+sig|uniquac.rs|uniquac_ln_gamma|pub fn uniquac_ln_gamma<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|uniquac.rs|uniquac_ln_gamma_dn|pub fn uniquac_ln_gamma_dn<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|uniquac.rs|uniquac_gibbs_excess|pub fn uniquac_gibbs_excess<T: Float>(r: &[T], q: &[T], tau: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
+sig|vle.rs|bubble_pressure|pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(psat: &[T], x: &[T], mut ln_gamma: F, y: &mut [T]) -> Result<T, Error>
+sig|vle.rs|dew_pressure|pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(psat: &[T], y: &[T], mut ln_gamma: F, work: &mut [T], x: &mut [T]) -> Result<T, Error>
+sig|wilson.rs|wilson_ln_gamma|pub fn wilson_ln_gamma<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T], work: &mut [f64], out: &mut [T]) -> Result<(), Error>
+sig|wilson.rs|wilson_gibbs_excess|pub fn wilson_gibbs_excess<T: Float>(lambda: &Interaction<'_, T>, t: T, x: &[T]) -> Result<T, Error>
+hdr|rm_activity_error_kind|int32_t rm_activity_error_kind(int32_t code);
+hdr|rm_activity_error_kind_name|const char *rm_activity_error_kind_name(int32_t kind);
+hdr|rm_activity_version|const char *rm_activity_version(void);
+hdr|rm_activity_margules_ln_gamma|int32_t rm_activity_margules_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_ln_gamma_f32|int32_t rm_activity_margules_ln_gamma_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_gibbs_excess|int32_t rm_activity_margules_gibbs_excess(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_gibbs_excess_f32|int32_t rm_activity_margules_gibbs_excess_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_ln_gamma|int32_t rm_activity_van_laar_ln_gamma(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_ln_gamma_f32|int32_t rm_activity_van_laar_ln_gamma_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_gibbs_excess|int32_t rm_activity_van_laar_gibbs_excess(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_gibbs_excess_f32|int32_t rm_activity_van_laar_gibbs_excess_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma|int32_t rm_activity_wilson_ln_gamma(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma_f32|int32_t rm_activity_wilson_ln_gamma_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_gibbs_excess|int32_t rm_activity_wilson_gibbs_excess(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_gibbs_excess_f32|int32_t rm_activity_wilson_gibbs_excess_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma|int32_t rm_activity_nrtl_ln_gamma(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma_f32|int32_t rm_activity_nrtl_ln_gamma_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_gibbs_excess|int32_t rm_activity_nrtl_gibbs_excess(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_gibbs_excess_f32|int32_t rm_activity_nrtl_gibbs_excess_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma|int32_t rm_activity_uniquac_ln_gamma(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma_f32|int32_t rm_activity_uniquac_ln_gamma_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_gibbs_excess|int32_t rm_activity_uniquac_gibbs_excess(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_gibbs_excess_f32|int32_t rm_activity_uniquac_gibbs_excess_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_ln_gamma|int32_t rm_activity_regular_ln_gamma(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_ln_gamma_f32|int32_t rm_activity_regular_ln_gamma_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_gibbs_excess|int32_t rm_activity_regular_gibbs_excess(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_gibbs_excess_f32|int32_t rm_activity_regular_gibbs_excess_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_ln_gamma|int32_t rm_activity_regular_flory_huggins_ln_gamma(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_ln_gamma_f32|int32_t rm_activity_regular_flory_huggins_ln_gamma_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_gibbs_excess|int32_t rm_activity_regular_flory_huggins_gibbs_excess(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_gibbs_excess_f32|int32_t rm_activity_regular_flory_huggins_gibbs_excess_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_ln_gamma|int32_t rm_activity_unifac_ln_gamma(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_ln_gamma_f32|int32_t rm_activity_unifac_ln_gamma_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_gibbs_excess|int32_t rm_activity_unifac_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_gibbs_excess_f32|int32_t rm_activity_unifac_gibbs_excess_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_dortmund_ln_gamma|int32_t rm_activity_unifac_dortmund_ln_gamma(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_dortmund_ln_gamma_f32|int32_t rm_activity_unifac_dortmund_ln_gamma_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_dortmund_gibbs_excess|int32_t rm_activity_unifac_dortmund_gibbs_excess(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_dortmund_gibbs_excess_f32|int32_t rm_activity_unifac_dortmund_gibbs_excess_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_unifac_work_len|int32_t rm_activity_unifac_work_len(size_t n, size_t g, size_t *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_ln_gamma_dx|int32_t rm_activity_margules_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_ln_gamma_dx_f32|int32_t rm_activity_margules_ln_gamma_dx_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_stability|int32_t rm_activity_margules_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_margules_stability_f32|int32_t rm_activity_margules_stability_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_ln_gamma_dx|int32_t rm_activity_van_laar_ln_gamma_dx(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_ln_gamma_dx_f32|int32_t rm_activity_van_laar_ln_gamma_dx_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_stability|int32_t rm_activity_van_laar_stability(double a12, double a21, double x1, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_van_laar_stability_f32|int32_t rm_activity_van_laar_stability_f32(float a12, float a21, float x1, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma_dn|int32_t rm_activity_nrtl_ln_gamma_dn(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma_dn_f32|int32_t rm_activity_nrtl_ln_gamma_dn_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_ln_gamma_dn|int32_t rm_activity_regular_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_ln_gamma_dn_f32|int32_t rm_activity_regular_ln_gamma_dn_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_ln_gamma_dn|int32_t rm_activity_regular_flory_huggins_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_regular_flory_huggins_ln_gamma_dn_f32|int32_t rm_activity_regular_flory_huggins_ln_gamma_dn_f32(const rm_activity_regular_f32 *model, float t, const float *x, size_t x_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma_dn|int32_t rm_activity_uniquac_ln_gamma_dn(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma_dn_f32|int32_t rm_activity_uniquac_ln_gamma_dn_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_bubble_pressure|int32_t rm_activity_bubble_pressure(const double *psat, size_t psat_len, const double *x, size_t x_len, rm_activity_callback ln_gamma, double *y, size_t y_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_bubble_pressure_f32|int32_t rm_activity_bubble_pressure_f32(const float *psat, size_t psat_len, const float *x, size_t x_len, rm_activity_callback_f32 ln_gamma, float *y, size_t y_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_dew_pressure|int32_t rm_activity_dew_pressure(const double *psat, size_t psat_len, const double *y, size_t y_len, rm_activity_callback ln_gamma, double *work, size_t work_len, double *x, size_t x_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_dew_pressure_f32|int32_t rm_activity_dew_pressure_f32(const float *psat, size_t psat_len, const float *y, size_t y_len, rm_activity_callback_f32 ln_gamma, float *work, size_t work_len, float *x, size_t x_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_dhll_ln_gamma|int32_t rm_activity_dhll_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_dhll_ln_gamma_f32|int32_t rm_activity_dhll_ln_gamma_f32(float a, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_edh_ln_gamma|int32_t rm_activity_edh_ln_gamma(double a, double ba, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_edh_ln_gamma_f32|int32_t rm_activity_edh_ln_gamma_f32(float a, float ba, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_davies_ln_gamma|int32_t rm_activity_davies_ln_gamma(double a, double z_plus, double z_minus, double ionic_strength, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_davies_ln_gamma_f32|int32_t rm_activity_davies_ln_gamma_f32(float a, float z_plus, float z_minus, float ionic_strength, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_pitzer_ln_gamma|int32_t rm_activity_pitzer_ln_gamma(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_pitzer_ln_gamma_f32|int32_t rm_activity_pitzer_ln_gamma_f32(float a_phi, float beta0, float beta1, float c_phi, float alpha, float z_m, float z_x, float nu_m, float nu_x, float molality, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_pitzer_osmotic_coefficient|int32_t rm_activity_pitzer_osmotic_coefficient(double a_phi, double beta0, double beta1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double molality, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_pitzer_osmotic_coefficient_f32|int32_t rm_activity_pitzer_osmotic_coefficient_f32(float a_phi, float beta0, float beta1, float c_phi, float alpha, float z_m, float z_x, float nu_m, float nu_x, float molality, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma_dt|int32_t rm_activity_wilson_ln_gamma_dt(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma_dt_f32|int32_t rm_activity_wilson_ln_gamma_dt_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_excess_enthalpy|int32_t rm_activity_wilson_excess_enthalpy(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_excess_enthalpy_f32|int32_t rm_activity_wilson_excess_enthalpy_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma_dn|int32_t rm_activity_wilson_ln_gamma_dn(const rm_activity_interaction *lambda, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_wilson_ln_gamma_dn_f32|int32_t rm_activity_wilson_ln_gamma_dn_f32(const rm_activity_interaction_f32 *lambda, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma_dt|int32_t rm_activity_nrtl_ln_gamma_dt(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_ln_gamma_dt_f32|int32_t rm_activity_nrtl_ln_gamma_dt_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_excess_enthalpy|int32_t rm_activity_nrtl_excess_enthalpy(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, const double *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_nrtl_excess_enthalpy_f32|int32_t rm_activity_nrtl_excess_enthalpy_f32(const rm_activity_nrtl_f32 *model, float t, const float *x, size_t x_len, const float *alpha_dt, size_t alpha_dt_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma_dt|int32_t rm_activity_uniquac_ln_gamma_dt(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_ln_gamma_dt_f32|int32_t rm_activity_uniquac_ln_gamma_dt_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_excess_enthalpy|int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+hdr|rm_activity_uniquac_excess_enthalpy_f32|int32_t rm_activity_uniquac_excess_enthalpy_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+res|f64|margules_ln_gamma|0|ok:3fe04ea4a8c154c9,3fad7dbf487fcb94
+res|f64|margules_ln_gamma|1|ok:3fc3333333333333,3fd8000000000000
+res|f64|margules_ln_gamma|2|ok:3fade69ad42c3c9b,3ff30be0ded288cf
+res|f64|margules_gibbs_excess|0|ok:3fc8bac710cb295e
+res|f64|margules_gibbs_excess|1|ok:3fd0cccccccccccd
+res|f64|margules_gibbs_excess|2|ok:3fd23a29c779a6b4
+res|f64|van_laar_ln_gamma|0|ok:3fdef90c028744e4,3fae573ac901e573
+res|f64|van_laar_ln_gamma|1|ok:3fbf58d0fac687d6,3fd397829cbc14e6
+res|f64|van_laar_ln_gamma|2|ok:3fae7604fd2f2cb3,3ff2d06c7e42c8cd
+res|f64|van_laar_gibbs_excess|0|ok:3fc7e4b17e4b17e3
+res|f64|van_laar_gibbs_excess|1|ok:3fcb6db6db6db6da
+res|f64|van_laar_gibbs_excess|2|ok:3fd218f0e4ba251b
+res|f64|margules_ln_gamma_dx|0|ok:bff10624dd2f1aa0,3fdd2f1a9fbe76ca
+res|f64|margules_ln_gamma_dx|1|ok:bff0cccccccccccd,3ff0cccccccccccd
+res|f64|margules_ln_gamma_dx|2|ok:bfe3b645a1cac082,4003b645a1cac082
+res|f64|margules_stability|0|ok:3fe5c91d14e3bcd4
+res|f64|margules_stability|1|ok:3fde666666666666
+res|f64|margules_stability|2|ok:3fe03afb7e90ff98
+res|f64|van_laar_ln_gamma_dx|0|ok:bff063434e8b4bbc,3fdc17e118eecaf9
+res|f64|van_laar_ln_gamma_dx|1|ok:bfe66402fc44aa2a,3fe66402fc44aa2a
+res|f64|van_laar_ln_gamma_dx|2|ok:bfe3cac84f98a1cd,4003cac84f98a1cf
+res|f64|van_laar_stability|0|ok:3fe62ad79dac6c29
+res|f64|van_laar_stability|1|ok:3fe4cdfe81ddaaeb
+res|f64|van_laar_stability|2|ok:3fe02a92f385e4f6
+res|f64|dhll_ln_gamma|0|ok:bfbdf3b645a1cac0
+res|f64|dhll_ln_gamma|1|ok:bfe7addbcc972247
+res|f64|dhll_ln_gamma|2|ok:c00a795d2b1f1a72
+res|f64|edh_ln_gamma|0|ok:bfba0b935df0dcd4
+res|f64|edh_ln_gamma|1|ok:bfe00f91de095ec4
+res|f64|edh_ln_gamma|2|ok:bff9b1db62893a29
+res|f64|davies_ln_gamma|0|ok:bfba549dac74dcd3
+res|f64|davies_ln_gamma|1|ok:bfdf7cccd13fd54b
+res|f64|davies_ln_gamma|2|ok:bff3c8c8a44b42df
+res|f64|pitzer_ln_gamma|0|ok:bfd0164be608b83a
+res|f64|pitzer_ln_gamma|1|ok:bfdadc3a749759f5
+res|f64|pitzer_ln_gamma|2|ok:bfe97c4fd07ed433
+res|f64|pitzer_osmotic_coefficient|0|ok:3fedd65470cd557b
+res|f64|pitzer_osmotic_coefficient|1|ok:3fedf838f28f0213
+res|f64|pitzer_osmotic_coefficient|2|ok:3fed5435bc14c159
+res|f32|margules_ln_gamma|0|ok:3f027525,3d6bedfc
+res|f32|margules_ln_gamma|1|ok:3e19999a,3ec00000
+res|f32|margules_ln_gamma|2|ok:3d6f34d6,3f985f07
+res|f32|margules_gibbs_excess|0|ok:3e45d639
+res|f32|margules_gibbs_excess|1|ok:3e866666
+res|f32|margules_gibbs_excess|2|ok:3e91d14e
+res|f32|van_laar_ln_gamma|0|ok:3ef7c860,3d72b9d8
+res|f32|van_laar_ln_gamma|1|ok:3dfac689,3e9cbc15
+res|f32|van_laar_ln_gamma|2|ok:3d73b027,3f968364
+res|f32|van_laar_gibbs_excess|0|ok:3e3f258d
+res|f32|van_laar_gibbs_excess|1|ok:3e5b6db7
+res|f32|van_laar_gibbs_excess|2|ok:3e90c787
+res|f32|margules_ln_gamma_dx|0|ok:bf883127,3ee978d6
+res|f32|margules_ln_gamma_dx|1|ok:bf866666,3f866666
+res|f32|margules_ln_gamma_dx|2|ok:bf1db22d,401db22e
+res|f32|margules_stability|0|ok:3f2e48e8
+res|f32|margules_stability|1|ok:3ef33333
+res|f32|margules_stability|2|ok:3f01d7dc
+res|f32|van_laar_ln_gamma_dx|0|ok:bf831a1a,3ee0bf0a
+res|f32|van_laar_ln_gamma_dx|1|ok:bf332018,3f332018
+res|f32|van_laar_ln_gamma_dx|2|ok:bf1e5642,401e5643
+res|f32|van_laar_stability|0|ok:3f3156bd
+res|f32|van_laar_stability|1|ok:3f266ff4
+res|f32|van_laar_stability|2|ok:3f015498
+res|f32|dhll_ln_gamma|0|ok:bdef9db1
+res|f32|dhll_ln_gamma|1|ok:bf3d6ede
+res|f32|dhll_ln_gamma|2|ok:c053cae9
+res|f32|edh_ln_gamma|0|ok:bdd05c9a
+res|f32|edh_ln_gamma|1|ok:bf007c8f
+res|f32|edh_ln_gamma|2|ok:bfcd8edb
+res|f32|davies_ln_gamma|0|ok:bdd2a4ed
+res|f32|davies_ln_gamma|1|ok:befbe666
+res|f32|davies_ln_gamma|2|ok:bf9e4645
+res|f32|pitzer_ln_gamma|0|ok:be80b25f
+res|f32|pitzer_ln_gamma|1|ok:bed6e1d3
+res|f32|pitzer_ln_gamma|2|ok:bf4be27e
+res|f32|pitzer_osmotic_coefficient|0|ok:3f6eb2a4
+res|f32|pitzer_osmotic_coefficient|1|ok:3f6fc1c8
+res|f32|pitzer_osmotic_coefficient|2|ok:3f6aa1ae

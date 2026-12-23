@@ -2465,7 +2465,7 @@ fn reference_routes_never_call_the_crate() {
             }
         }
     }
-    assert_eq!(files, 10);
+    assert_eq!(files, 11);
 }
 
 #[test]

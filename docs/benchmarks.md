@@ -48,3 +48,13 @@ The gain is smaller than expected. The reasons:
 - In this run the batch functions are slower than a plain loop over the scalar function. The batch API gives the same bits and the same errors, not more speed.
 
 Timings change from run to run. Repeat the command on your own processor.
+
+## Single calls (plain scalar functions)
+
+This part shows the cost of one call of the 3 most used scalar functions. It is the base to compare against when a caller adds an uncertainty to the inputs. The plain call must not become slower.
+
+Method: `cargo bench --bench plain_calls`. Each function runs 2 000 000 calls in a loop, and the first input changes a little in each call. The value is the median of five timings, in ns per call. Release profile, same processor family and compiler as above, no extra dependency. The numbers are of the head before any uncertainty feature.
+
+- margules_ln_gamma: 17.14 ns per call
+- margules_gibbs_excess: 7.13 ns per call
+- van_laar_ln_gamma: 12.62 ns per call

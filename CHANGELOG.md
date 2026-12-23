@@ -7,6 +7,8 @@
 
 ## Unreleased
 
+- Tests and docs for uncertain numbers (no library change): `tests/plain_api_unchanged.rs` pins the plain signatures, the C header functions and result bits; `docs/uncertainty-scope.md` lists the functions, limits and seams; `benches/plain_calls.rs` times single calls.
+
 - Go: native temperature derivatives, excess enthalpy and missing Wilson/UNIFAC/Dortmund amount derivatives, with independent reference replay and checked examples.
 
 - Perl module: `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with `perl/t/04-electrolyte.t` against `tests/data/electrolyte.tsv` and a section in `docs/perl.md`.
