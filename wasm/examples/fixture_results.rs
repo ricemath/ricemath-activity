@@ -32,6 +32,8 @@ const FILES: [(&str, &str); 10] = [
     data!("f32", "data/uniquac_dn_f32.tsv"),
 ];
 const CASES: &str = include_str!("../../tests/fixtures/cases.tsv");
+const DERIVATIVES_T: &str = include_str!("../../tests/data/derivatives_t.tsv");
+const DERIVATIVES_N: &str = include_str!("../../tests/data/derivatives_n.tsv");
 const ELECTROLYTE: &str = include_str!("../../tests/data/electrolyte.tsv");
 
 fn note(text: &str) {
@@ -102,6 +104,23 @@ impl Row<'_> {
     fn tail(&self, out: &mut Vec<f64>) {
         out.push(self.t);
         out.extend_from_slice(self.x);
+    }
+    /// Wire arguments of functions 34 to 40 (`alpha_dt` is `alpha / 1024`, as in the Rust test).
+    fn derivative_args(&self, function: u32) -> Vec<f64> {
+        let mut o = Vec::new();
+        if matches!(function, 38 | 39) {
+            self.list(&mut o, "r");
+            self.list(&mut o, "q");
+        }
+        self.table(&mut o, self.one("n"));
+        if matches!(function, 36 | 37) {
+            let alpha = self.get("alpha");
+            self.list(&mut o, "alpha");
+            o.push(slot(alpha.len()));
+            o.extend(alpha.iter().map(|v| v / 1024.0));
+        }
+        self.tail(&mut o);
+        o
     }
     fn args(&self, function: u32) -> Option<Vec<f64>> {
         let mut o = Vec::new();
@@ -250,6 +269,72 @@ fn electrolyte_rows(text: &mut String) -> Result<usize, String> {
     Ok(calls.len())
 }
 
+/// Functions 34 to 40: the rows of `derivatives_t.tsv` and `derivatives_n.tsv` through the wire
+/// at the tolerance of their Rust tests, and one invalid temperature each. Returns the row count.
+fn derivative_rows(text: &mut String) -> Result<usize, String> {
+    let all = cases()?;
+    let mut count = 0;
+    let mut invalid: Vec<(u32, Vec<f64>)> = Vec::new();
+    for line in rows(DERIVATIVES_T).chain(rows(DERIVATIVES_N)) {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [name, id, t, x, o, scale, k] = f[..] else {
+            return Err(format!("bad derivative row {line:?}"));
+        };
+        let function = FUNCTION_NAMES.iter().position(|n| n.to_str() == Ok(name));
+        let function = function.ok_or_else(|| format!("unknown function in {line:?}"))?;
+        let function = u32::try_from(function).map_err(|e| e.to_string())?;
+        let (id, t, x) = (
+            id.parse::<usize>().map_err(|e| e.to_string())?,
+            num(t)?,
+            list(x)?,
+        );
+        let row = Row {
+            cases: &all,
+            id,
+            t,
+            x: &x,
+        };
+        let args = row.derivative_args(function);
+        let mut out = Vec::new();
+        one_call("f64", function, &args, &mut out).map_err(|e| format!("{line:?}: {e:?}"))?;
+        let bound = num(scale)? * num(k)? * f64::EPSILON;
+        let want = list(o)?;
+        if want.len() != out.len() || want.iter().zip(&out).any(|(w, g)| (w - g).abs() > bound) {
+            return Err(format!("function {function} differs for {line:?}"));
+        }
+        let mut bad = args.clone();
+        let at = bad.len() - x.len() - 1;
+        if let Some(v) = bad.get_mut(at) {
+            *v = -1.0;
+        }
+        if !invalid.iter().any(|c| c.0 == function) {
+            invalid.push((function, bad));
+        }
+        let _ = writeln!(
+            text,
+            "R\tf64\t{function}\t{id}\t{}\t{}\t0\t-",
+            hex(&args),
+            hex(&out)
+        );
+        count += 1;
+    }
+    for (function, args) in &invalid {
+        let mut out = Vec::new();
+        let Err(Fault::Core(e)) = one_call("f64", *function, args, &mut out) else {
+            return Err(format!("function {function}: no error for t = -1"));
+        };
+        let (code, detail) = status(&e);
+        let _ = writeln!(
+            text,
+            "R\tf64\t{function}\t0\t{}\t{}\t{code}\t{detail}",
+            hex(args),
+            hex(&out)
+        );
+        count += 1;
+    }
+    Ok(count)
+}
+
 fn run() -> Result<(), String> {
     let all = cases()?;
     let mut text = String::new();
@@ -310,6 +395,9 @@ fn run() -> Result<(), String> {
     // Opt-in: the Python, Perl and R replays read this output and do not have these functions.
     if std::env::args().any(|a| a == "electrolyte") {
         count += electrolyte_rows(&mut text)?;
+    }
+    if std::env::args().any(|a| a == "derivatives") {
+        count += derivative_rows(&mut text)?;
     }
     if bad > 0 {
         return Err(format!("{bad} rows with a wrong status"));

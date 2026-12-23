@@ -109,6 +109,13 @@ console.log(m.f64.margulesLnGamma({ a12: 0.7, a21: 1.3, x1: 0.3 }).ln_gamma);
 | [`uniquacLnGammaDn`](#uniquaclngammadn) | `derivatives` |
 | [`bubblePressure`](#bubblepressure) | `pressure`, `y` |
 | [`dewPressure`](#dewpressure) | `pressure`, `x` |
+| [`wilsonLnGammaDt`](#wilsonlngammadt) | `derivatives` |
+| [`wilsonExcessEnthalpy`](#wilsonexcessenthalpy) | `excess_enthalpy` |
+| [`nrtlLnGammaDt`](#nrtllngammadt) | `derivatives` |
+| [`nrtlExcessEnthalpy`](#nrtlexcessenthalpy) | `excess_enthalpy` |
+| [`uniquacLnGammaDt`](#uniquaclngammadt) | `derivatives` |
+| [`uniquacExcessEnthalpy`](#uniquacexcessenthalpy) | `excess_enthalpy` |
+| [`wilsonLnGammaDn`](#wilsonlngammadn) | `derivatives` |
 
 `call(name, args)` calls a function by its name, for example `m.f64.call('margules_ln_gamma', args)`. `m.version`, `m.functionNames` and `m.exports` describe the module. The `callbacks` argument of `load` holds your functions for `bubblePressure` and `dewPressure`.
 
@@ -130,6 +137,7 @@ const unifac = {
   psiN: 2, a: [0, -0.3, 0.2, 0], b: [0, -150, -420, 0], e: [], f: [], t: 330, x,
 };
 const psat = [80000, 40000];
+const nrtlDt = { ...nrtl, alpha_dt: [0, 0.001, 0.001, 0] };
 ```
 
 ### `margulesLnGamma`
@@ -1430,6 +1438,294 @@ console.log(m.f64.pitzerOsmoticCoefficient({ ...salt, molality: 1 }).osmotic_coe
 ```
 
 - **Method:** Pitzer equations for a single salt, with b fixed at 1.2.
+
+### `wilsonLnGammaDt`
+
+- **In plain words:** Tells you how fast the activity logarithm of each component changes when the liquid gets one kelvin warmer, with the Wilson model. You need it for heat effects or to move to another temperature.
+
+- **Call:** `m.f64.wilsonLnGammaDt(args)`. `m.f32.wilsonLnGammaDt(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n` numbers in 1/K, the derivative of `ln gamma` of each component with respect to temperature at fixed mole amounts. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.wilsonLnGammaDt(table).derivatives.join(' '));
+```
+
+```text
+-0.0010293154412693566 -0.00033183886236726537
+```
+
+- **Method:** It differentiates the Wilson equation with respect to temperature.
+
+### `wilsonExcessEnthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out, with the Wilson model, in J/mol. You need it for energy balances of a mixer or a still.
+
+- **Call:** `m.f64.wilsonExcessEnthalpy(args)`. `m.f32.wilsonExcessEnthalpy(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `excess_enthalpy`: one number in J/mol, the molar excess enthalpy. The value does not depend on the scale of `x`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.wilsonExcessEnthalpy(table).excess_enthalpy);
+```
+
+```text
+622.1430766830064
+```
+
+- **Method:** It differentiates the Wilson equation with respect to temperature and uses the Gibbs-Helmholtz equation to get the enthalpy.
+
+### `nrtlLnGammaDt`
+
+- **In plain words:** Tells you how fast the activity logarithm of each component changes when the liquid gets one kelvin warmer, with the NRTL model. You need it for heat effects or to move to another temperature.
+
+- **Call:** `m.f64.nrtlLnGammaDt(args)`. `m.f32.nrtlLnGammaDt(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `alpha` | List | none | NRTL non-randomness table, row by row. | Length `n * n`. |
+| `alpha_dt` | List | 1/K | Temperature derivative of `alpha` at `t`, row by row. | Length `n * n`. Finite. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n` numbers in 1/K, the derivative of `ln gamma` of each component with respect to temperature at fixed mole amounts. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.nrtlLnGammaDt(nrtlDt).derivatives.join(' '));
+```
+
+```text
+0.0019908692691002713 0.0006969977385585422
+```
+
+- **Method:** It differentiates the NRTL equation with respect to temperature.
+
+### `nrtlExcessEnthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out, with the NRTL model, in J/mol. You need it for energy balances of a mixer or a still.
+
+- **Call:** `m.f64.nrtlExcessEnthalpy(args)`. `m.f32.nrtlExcessEnthalpy(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `alpha` | List | none | NRTL non-randomness table, row by row. | Length `n * n`. |
+| `alpha_dt` | List | 1/K | Temperature derivative of `alpha` at `t`, row by row. | Length `n * n`. Finite. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `excess_enthalpy`: one number in J/mol, the molar excess enthalpy. The value does not depend on the scale of `x`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.nrtlExcessEnthalpy(nrtlDt).excess_enthalpy);
+```
+
+```text
+-1237.0417783630514
+```
+
+- **Method:** It differentiates the NRTL equation with respect to temperature and uses the Gibbs-Helmholtz equation to get the enthalpy.
+
+### `uniquacLnGammaDt`
+
+- **In plain words:** Tells you how fast the activity logarithm of each component changes when the liquid gets one kelvin warmer, with the UNIQUAC model. You need it for heat effects or to move to another temperature.
+
+- **Call:** `m.f64.uniquacLnGammaDt(args)`. `m.f32.uniquacLnGammaDt(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `r` | List | none | Volume number of each component. | Length `n`. Finite and above 0. |
+| `q` | List | none | Surface number of each component. | Length `n`. Finite and above 0. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n` numbers in 1/K, the derivative of `ln gamma` of each component with respect to temperature at fixed mole amounts. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.uniquacLnGammaDt(uniquac).derivatives.join(' '));
+```
+
+```text
+-0.0014207599735391245 -0.0008689482288346794
+```
+
+- **Method:** It differentiates the UNIQUAC equation with respect to temperature.
+
+### `uniquacExcessEnthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out, with the UNIQUAC model, in J/mol. You need it for energy balances of a mixer or a still.
+
+- **Call:** `m.f64.uniquacExcessEnthalpy(args)`. `m.f32.uniquacExcessEnthalpy(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `r` | List | none | Volume number of each component. | Length `n`. Finite and above 0. |
+| `q` | List | none | Surface number of each component. | Length `n`. Finite and above 0. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `excess_enthalpy`: one number in J/mol, the molar excess enthalpy. The value does not depend on the scale of `x`. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.uniquacExcessEnthalpy(uniquac).excess_enthalpy);
+```
+
+```text
+1109.8554898617083
+```
+
+- **Method:** It differentiates the UNIQUAC equation with respect to temperature and uses the Gibbs-Helmholtz equation to get the enthalpy.
+
+### `wilsonLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the Wilson model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.wilsonLnGammaDn(args)`. `m.f32.wilsonLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the interaction table, row by row. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the interaction table. | Length 0 or `n * n`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.wilsonLnGammaDn(table).derivatives.join(' '));
+```
+
+```text
+-0.9137099445905469 0.6091399630603644 0.6091399630603644 -0.40609330870690963
+```
+
+- **Method:** It differentiates the Wilson equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
 
 ## Errors
 

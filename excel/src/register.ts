@@ -10,6 +10,13 @@ declare const CustomFunctions: {
 };
 const registrations = {
   MARGULES_LN_GAMMA: functions.margules_ln_gamma,
+  WILSON_LN_GAMMA_DT: functions.wilson_ln_gamma_dt,
+  WILSON_EXCESS_ENTHALPY: functions.wilson_excess_enthalpy,
+  NRTL_LN_GAMMA_DT: functions.nrtl_ln_gamma_dt,
+  NRTL_EXCESS_ENTHALPY: functions.nrtl_excess_enthalpy,
+  UNIQUAC_LN_GAMMA_DT: functions.uniquac_ln_gamma_dt,
+  UNIQUAC_EXCESS_ENTHALPY: functions.uniquac_excess_enthalpy,
+  WILSON_LN_GAMMA_DN: functions.wilson_ln_gamma_dn,
   MARGULES_GIBBS_EXCESS: functions.margules_gibbs_excess,
   VAN_LAAR_LN_GAMMA: functions.van_laar_ln_gamma,
   VAN_LAAR_GIBBS_EXCESS: functions.van_laar_gibbs_excess,
