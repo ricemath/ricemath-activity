@@ -283,8 +283,17 @@ fn derivative_rows(text: &mut String) -> Result<usize, String> {
         let function = FUNCTION_NAMES.iter().position(|n| n.to_str() == Ok(name));
         let function = function.ok_or_else(|| format!("unknown function in {line:?}"))?;
         let function = u32::try_from(function).map_err(|e| e.to_string())?;
-        let (id, t, x) = (id.parse::<usize>().map_err(|e| e.to_string())?, num(t)?, list(x)?);
-        let row = Row { cases: &all, id, t, x: &x };
+        let (id, t, x) = (
+            id.parse::<usize>().map_err(|e| e.to_string())?,
+            num(t)?,
+            list(x)?,
+        );
+        let row = Row {
+            cases: &all,
+            id,
+            t,
+            x: &x,
+        };
         let args = row.derivative_args(function);
         let mut out = Vec::new();
         one_call("f64", function, &args, &mut out).map_err(|e| format!("{line:?}: {e:?}"))?;
@@ -301,7 +310,12 @@ fn derivative_rows(text: &mut String) -> Result<usize, String> {
         if !invalid.iter().any(|c| c.0 == function) {
             invalid.push((function, bad));
         }
-        let _ = writeln!(text, "R\tf64\t{function}\t{id}\t{}\t{}\t0\t-", hex(&args), hex(&out));
+        let _ = writeln!(
+            text,
+            "R\tf64\t{function}\t{id}\t{}\t{}\t0\t-",
+            hex(&args),
+            hex(&out)
+        );
         count += 1;
     }
     for (function, args) in &invalid {
@@ -310,7 +324,12 @@ fn derivative_rows(text: &mut String) -> Result<usize, String> {
             return Err(format!("function {function}: no error for t = -1"));
         };
         let (code, detail) = status(&e);
-        let _ = writeln!(text, "R\tf64\t{function}\t0\t{}\t{}\t{code}\t{detail}", hex(args), hex(&out));
+        let _ = writeln!(
+            text,
+            "R\tf64\t{function}\t0\t{}\t{}\t{code}\t{detail}",
+            hex(args),
+            hex(&out)
+        );
         count += 1;
     }
     Ok(count)
