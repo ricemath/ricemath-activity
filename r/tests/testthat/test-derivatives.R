@@ -1,6 +1,11 @@
 # Given the repository reference files, the seven derivative functions match
 # them at the tolerance of the Rust test.
-root <- normalizePath(file.path("..", "..", ".."))
+data_dir <- Sys.getenv("RICEMATH_ACTIVITY_DATA")
+root <- if (nzchar(data_dir)) {
+  dirname(normalizePath(data_dir))
+} else {
+  normalizePath(file.path("..", "..", ".."))
+}
 names7 <- c(
   "wilson_ln_gamma_dt", "wilson_excess_enthalpy", "wilson_ln_gamma_dn",
   "nrtl_ln_gamma_dt", "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt",
