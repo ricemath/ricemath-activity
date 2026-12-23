@@ -88,6 +88,8 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f
 }
 
 /// Writes dimensionless Dortmund `ln gamma_i = ln gamma_i^C + ln gamma_i^R`.
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC
+/// model. You need it when you know the groups of each molecule.
 ///
 /// # Usage
 ///
@@ -123,6 +125,13 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f
 /// [`unifac_dortmund_gibbs_excess`] returns the mixture excess energy.
 /// [`unifac_ln_gamma`](crate::unifac_ln_gamma) uses the other combinatorial model.
 /// [`crate::unifac_work_len`] sizes the scratch slice.
+///
+/// # How it fits
+///
+/// Use it like [`unifac_ln_gamma`](crate::unifac_ln_gamma), with the same groups, table and work
+/// slice size ([`unifac_work_len`]). Use [`unifac_dortmund_gibbs_excess`] for the whole mixture.
+/// Method: [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC), a [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 pub fn unifac_dortmund_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -146,6 +155,8 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 }
 
 /// Returns dimensionless Dortmund `gE/(R t) = sum_i (x_i/sum(x)) ln gamma_i`.
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund
+/// UNIFAC model. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -178,6 +189,13 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 /// [`unifac_dortmund_ln_gamma`] returns individual activity logarithms.
 /// [`unifac_gibbs_excess`](crate::unifac_gibbs_excess) uses the other combinatorial model.
 /// [`crate::unifac_work_len`] sizes the scratch slice.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`unifac_dortmund_ln_gamma`]. The original model has
+/// [`unifac_gibbs_excess`](crate::unifac_gibbs_excess). Method:
+/// [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC), a [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 pub fn unifac_dortmund_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

@@ -32,6 +32,8 @@ pub const NRTL_WORK: usize = 2;
 pub const NRTL_DN_WORK: usize = 2;
 
 /// Row-major matrix `s * d(ln gamma_i)/dN_k` at `N = x`, fixed temperature.
+/// Tells you how each NRTL activity logarithm changes when you add a little of one component. The
+/// result is a matrix, row by row.
 ///
 /// # Usage
 /// Same inputs as [`nrtl_ln_gamma`]; `out` holds exactly `n*n` entries and
@@ -59,6 +61,13 @@ pub const NRTL_DN_WORK: usize = 2;
 ///
 /// # See also
 /// [`nrtl_ln_gamma`] gives activities; [`nrtl_gibbs_excess`] gives excess energy.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`nrtl_ln_gamma`]. The Wilson model has
+/// [`wilson_ln_gamma_dn`](crate::derivatives_n::wilson_ln_gamma_dn). Background: the [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn nrtl_ln_gamma_dn<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -185,6 +194,8 @@ fn stored(work: &[f64], index: usize) -> f64 {
 }
 
 /// The natural logarithms of the activity coefficients of the NRTL model (no unit).
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the NRTL model. You
+/// need it when you have NRTL numbers for your liquids.
 ///
 /// # Usage
 ///
@@ -223,6 +234,13 @@ fn stored(work: &[f64], index: usize) -> f64 {
 /// [`nrtl_gibbs_excess`] returns mixture energy without scratch space;
 /// [`crate::wilson_ln_gamma`] uses the Wilson model;
 /// [`Interaction::new`] checks the temperature coefficients.
+///
+/// # How it fits
+///
+/// Make `tau` with [`Interaction::new`](crate::Interaction::new). Use [`nrtl_gibbs_excess`] for the
+/// whole mixture. Compare [`wilson_ln_gamma`](crate::wilson_ln_gamma) (no `alpha`) and
+/// [`uniquac_ln_gamma`](crate::uniquac_ln_gamma) (size and shape of molecules). Method: the [NRTL
+/// model](https://en.wikipedia.org/wiki/Non-random_two-liquid_model).
 pub fn nrtl_ln_gamma<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -251,6 +269,8 @@ pub fn nrtl_ln_gamma<T: Float>(
 }
 
 /// The excess Gibbs energy of the NRTL model, as `gE / (R t)` (no unit).
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model.
+/// You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -287,6 +307,12 @@ pub fn nrtl_ln_gamma<T: Float>(
 /// [`nrtl_ln_gamma`] returns individual activity logarithms;
 /// [`crate::wilson_gibbs_excess`] uses the Wilson model;
 /// [`Interaction::new`] checks the temperature coefficients.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`nrtl_ln_gamma`], but no work slice. Use
+/// [`nrtl_excess_enthalpy`](crate::derivatives_t::nrtl_excess_enthalpy) for the heat of mixing.
+/// Method: the [NRTL model](https://en.wikipedia.org/wiki/Non-random_two-liquid_model).
 pub fn nrtl_gibbs_excess<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],

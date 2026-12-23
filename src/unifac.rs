@@ -55,6 +55,8 @@ use crate::error::{Error, composition, length, positive, value};
 use crate::{Float, Groups, Interaction};
 
 /// Scratch length `3 * g + n` in `f64` entries for either original UNIFAC function.
+/// Tells you how long the work slice must be for the original UNIFAC functions. You need it before
+/// you call them.
 ///
 /// # Usage
 /// Use the number of components `n` and subgroups `g` from [`Groups`] to size
@@ -67,6 +69,14 @@ use crate::{Float, Groups, Interaction};
 ///
 /// # See also
 /// [`unifac_ln_gamma`] and [`unifac_gibbs_excess`] use this scratch length.
+///
+/// # How it fits
+///
+/// Call it with [`Groups::components`](crate::Groups::components) and
+/// [`Groups::subgroups`](crate::Groups::subgroups). Then pass a slice of that length to
+/// [`unifac_ln_gamma`] or [`unifac_gibbs_excess`]. The Dortmund functions use the same length.
+/// Background: the [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 #[must_use]
 pub const fn unifac_work_len(n: usize, g: usize) -> usize {
     3 * g + n
@@ -197,6 +207,8 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) 
 }
 
 /// Writes dimensionless `ln gamma_i = ln gamma_i^C + ln gamma_i^R` of original UNIFAC.
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC
+/// model. You need it when you know the groups of each molecule.
 ///
 /// # Usage
 ///
@@ -232,6 +244,14 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) 
 /// [`unifac_gibbs_excess`] returns the mixture excess energy.
 /// [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma) uses the other combinatorial model.
 /// [`crate::unifac_work_len`] sizes the scratch slice.
+///
+/// # How it fits
+///
+/// Build `groups` with [`Groups::new`](crate::Groups::new) and `psi` with
+/// [`Interaction::new`](crate::Interaction::new). Size `work` with [`unifac_work_len`]. Use
+/// [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma) for the modified model and
+/// [`unifac_gibbs_excess`] for the energy. Method: [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC),
+/// a [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
 pub fn unifac_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -255,6 +275,8 @@ pub fn unifac_ln_gamma<T: Float>(
 }
 
 /// Returns dimensionless `gE/(R t) = sum_i (x_i/sum(x)) ln gamma_i` of original UNIFAC.
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the original
+/// UNIFAC model. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -287,6 +309,13 @@ pub fn unifac_ln_gamma<T: Float>(
 /// [`unifac_ln_gamma`] returns individual activity logarithms.
 /// [`unifac_dortmund_gibbs_excess`](crate::unifac_dortmund_gibbs_excess) uses the other combinatorial model.
 /// [`crate::unifac_work_len`] sizes the scratch slice.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`unifac_ln_gamma`]. For the temperature effect use
+/// [`unifac_excess_enthalpy`](crate::unifac_derivatives::unifac_excess_enthalpy). Method:
+/// [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC), a [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 pub fn unifac_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

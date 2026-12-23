@@ -108,6 +108,8 @@ fn gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], flory: bool) -> R
 }
 
 /// The natural logarithms of the activity coefficients of the regular solution model.
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution
+/// model. You need it when you know the volumes and the solubility parameters.
 ///
 /// # Usage
 ///
@@ -141,6 +143,13 @@ fn gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], flory: bool) -> R
 ///
 /// [`regular_gibbs_excess`] returns the mixture excess energy.
 /// [`regular_flory_huggins_ln_gamma`] adds the size entropy term.
+///
+/// # How it fits
+///
+/// Use it when you know the molar volumes and solubility parameters and have no fitted table. Add
+/// the size term with [`regular_flory_huggins_ln_gamma`]. For the energy use
+/// [`regular_gibbs_excess`]. Method: [regular
+/// solution](https://en.wikipedia.org/wiki/Regular_solution) theory.
 pub fn regular_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -152,6 +161,8 @@ pub fn regular_ln_gamma<T: Float>(
 }
 
 /// The excess Gibbs energy of the regular solution model, as `gE / (R t)` (no unit).
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the regular
+/// solution model. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -182,11 +193,20 @@ pub fn regular_ln_gamma<T: Float>(
 ///
 /// [`regular_ln_gamma`] returns individual activity logarithms.
 /// [`regular_flory_huggins_gibbs_excess`] adds the size entropy term.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`regular_ln_gamma`]. Use [`regular_flory_huggins_gibbs_excess`] to add
+/// the size term. Method: [regular solution](https://en.wikipedia.org/wiki/Regular_solution)
+/// theory.
 pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error> {
     gibbs_excess(v, delta, t, x, false)
 }
 
 /// [`regular_ln_gamma`] plus the Flory-Huggins combinatorial term.
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the regular solution
+/// model with the Flory-Huggins size term. You need it when you know the volumes and the solubility
+/// parameters.
 ///
 /// # Usage
 ///
@@ -220,6 +240,13 @@ pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Re
 ///
 /// [`regular_flory_huggins_gibbs_excess`] returns the mixture excess energy.
 /// [`regular_ln_gamma`] omits the size entropy term.
+///
+/// # How it fits
+///
+/// Use it instead of [`regular_ln_gamma`] when the molecules differ much in size, for example a
+/// solvent and a polymer. For the energy use [`regular_flory_huggins_gibbs_excess`]. Method:
+/// [regular solution](https://en.wikipedia.org/wiki/Regular_solution) theory with the
+/// [Flory-Huggins](https://en.wikipedia.org/wiki/Flory%E2%80%93Huggins_solution_theory) term.
 pub fn regular_flory_huggins_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -231,6 +258,8 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 }
 
 /// [`regular_gibbs_excess`] plus the Flory-Huggins combinatorial term, as `gE / (R t)`.
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the regular
+/// solution model with the Flory-Huggins size term. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -261,6 +290,12 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 ///
 /// [`regular_flory_huggins_ln_gamma`] returns individual activity logarithms.
 /// [`regular_gibbs_excess`] omits the size entropy term.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`regular_flory_huggins_ln_gamma`]. Method: [regular
+/// solution](https://en.wikipedia.org/wiki/Regular_solution) theory with the
+/// [Flory-Huggins](https://en.wikipedia.org/wiki/Flory%E2%80%93Huggins_solution_theory) term.
 pub fn regular_flory_huggins_gibbs_excess<T: Float>(
     v: &[T],
     delta: &[T],
@@ -271,6 +306,9 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 }
 
 /// Scaled mole-amount derivatives of the regular solution activity logarithms.
+/// Tells you how each regular solution activity logarithm changes when you add a little of one
+/// component. The result is a matrix, row by row.
+///
 /// # Usage
 /// Inputs and units follow [`regular_ln_gamma`]. `out` has exactly `v.len() * v.len()`
 /// entries: `out[i * n + j] = sum(x) * d(ln gamma_i)/d(N_j)` at `N = x`.
@@ -285,6 +323,13 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 /// ```
 /// # See also
 /// [`regular_flory_huggins_ln_gamma_dn`] includes size entropy derivatives.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`regular_ln_gamma`]. For the model with the size term use
+/// [`regular_flory_huggins_ln_gamma_dn`]. Background: the [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn regular_ln_gamma_dn<T: Float>(
     v: &[T],
     delta: &[T],
@@ -295,6 +340,9 @@ pub fn regular_ln_gamma_dn<T: Float>(
     write_ln_gamma_dn(v, delta, t, x, out, false)
 }
 /// Scaled mole-amount derivatives including the Flory-Huggins combinatorial term.
+/// Tells you how each activity logarithm of the regular solution model with the Flory-Huggins term
+/// changes when you add a little of one component. The result is a matrix, row by row.
+///
 /// # Usage
 /// Inputs, units, zero amounts and the `n*n` output follow [`regular_ln_gamma_dn`].
 /// # Errors
@@ -308,6 +356,13 @@ pub fn regular_ln_gamma_dn<T: Float>(
 /// ```
 /// # See also
 /// [`regular_ln_gamma_dn`] gives energetic derivatives alone.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`regular_flory_huggins_ln_gamma`]. Without the size term use
+/// [`regular_ln_gamma_dn`]. Background: the [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
     v: &[T],
     delta: &[T],

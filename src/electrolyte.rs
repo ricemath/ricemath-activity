@@ -51,6 +51,9 @@ fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f
 }
 
 /// `ln gamma` by the Debye-Hueckel limiting law: `-a z+ z- sqrt(I)`.
+/// Tells you the mean activity logarithm of a salt in a very dilute water solution, with the
+/// Debye-Hueckel limiting law.
+///
 /// # Usage
 /// For very dilute solutions (about `I < 0.001` mol/kg). Valid range: `a > 0` in
 /// `(kg/mol)^(1/2)`, charge magnitudes at least 1, `I >= 0` in mol/kg. No unit.
@@ -64,12 +67,21 @@ fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f
 /// ```
 /// # See also
 /// [`edh_ln_gamma`], [`davies_ln_gamma`] and [`pitzer_ln_gamma`].
+///
+/// # How it fits
+///
+/// It is the simplest of the electrolyte functions. For stronger solutions use [`edh_ln_gamma`],
+/// [`davies_ln_gamma`] or [`pitzer_ln_gamma`]. The idea is the [Debye-Hueckel
+/// theory](https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_theory).
 pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     value(-a * zz * sqrt(i))
 }
 
 /// `ln gamma` by extended Debye-Hueckel: `-a z+ z- sqrt(I) / (1 + ba sqrt(I))`.
+/// Tells you the mean activity logarithm of a salt in a dilute water solution, with the extended
+/// Debye-Hueckel equation.
+///
 /// # Usage
 /// For dilute solutions (about `I < 0.1` mol/kg). `ba >= 0`, in `(kg/mol)^(1/2)`, is the
 /// Debye-Hueckel `B` times the ion size. Other inputs: see [`dhll_ln_gamma`]. No unit.
@@ -83,6 +95,12 @@ pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<
 /// ```
 /// # See also
 /// [`dhll_ln_gamma`] and [`davies_ln_gamma`].
+///
+/// # How it fits
+///
+/// It adds an ion-size term to [`dhll_ln_gamma`]. For stronger solutions use [`davies_ln_gamma`] or
+/// [`pitzer_ln_gamma`]. The idea is the [Debye-Hueckel
+/// theory](https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_theory).
 pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let ba = non_negative("ba", ba)?;
@@ -91,6 +109,9 @@ pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> R
 }
 
 /// `ln gamma` by the Davies equation: `-a z+ z- (sqrt(I) / (1 + sqrt(I)) - 0.3 I)`.
+/// Tells you the mean activity logarithm of a salt in water with the Davies equation, for solutions
+/// of medium strength.
+///
 /// # Usage
 /// Without ion-specific parameters, up to about `I = 0.5` mol/kg (`I` relative to
 /// 1 mol/kg). Some texts use 0.2 for 0.3. Inputs: see [`dhll_ln_gamma`]. No unit.
@@ -104,6 +125,12 @@ pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> R
 /// ```
 /// # See also
 /// [`dhll_ln_gamma`] and [`edh_ln_gamma`].
+///
+/// # How it fits
+///
+/// It needs no ion-specific parameter. For very dilute solutions use [`dhll_ln_gamma`]; for fitted
+/// salts use [`pitzer_ln_gamma`]. The model is the [Davies
+/// equation](https://en.wikipedia.org/wiki/Davies_equation).
 pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let root = sqrt(i);
@@ -144,6 +171,9 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
 }
 
 /// `ln` of the mean molal activity coefficient of one salt by the Pitzer equation.
+/// Tells you the mean activity logarithm of one salt in water with the Pitzer equation, when you
+/// have fitted parameters.
+///
 /// # Usage
 /// For one salt in one solvent with fitted parameters, in the range of their fit (`b` is
 /// 1.2). Valid range: see [`PitzerSalt`]; `molality >= 0` in mol/kg. No unit.
@@ -159,11 +189,20 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
 /// ```
 /// # See also
 /// [`pitzer_osmotic_coefficient`] and [`davies_ln_gamma`].
+///
+/// # How it fits
+///
+/// Use [`pitzer_osmotic_coefficient`] for the osmotic coefficient of the same salt.
+/// [`davies_ln_gamma`] needs no fitted parameters. The model is the [Pitzer
+/// equations](https://en.wikipedia.org/wiki/Pitzer_equations).
 pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.0)
 }
 
 /// The osmotic coefficient of the solution of one salt by the Pitzer equation.
+/// Tells you the osmotic coefficient of one salt solution with the Pitzer equation. It is 1 at zero
+/// molality.
+///
 /// # Usage
 /// Inputs and range: see [`pitzer_ln_gamma`]. No unit; 1 at zero molality.
 /// Source: K. S. Pitzer (1973) (`read: none`, `locator: missing`).
@@ -178,6 +217,11 @@ pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T,
 /// ```
 /// # See also
 /// [`pitzer_ln_gamma`] gives the mean activity coefficient.
+///
+/// # How it fits
+///
+/// It uses the same salt data as [`pitzer_ln_gamma`]. The model is the [Pitzer
+/// equations](https://en.wikipedia.org/wiki/Pitzer_equations).
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.1)
 }

@@ -258,6 +258,8 @@ fn uniquac_setup<'a, 'b, T: Float>(
 }
 
 /// Temperature derivatives of activity logarithms in 1/K for WILSON, at fixed mole amounts.
+/// Tells you how fast each activity logarithm of the Wilson model changes when the liquid gets one
+/// kelvin warmer. Use it for heat effects or to move to another temperature.
 ///
 /// # Usage
 /// p holds ln Lambda through the checked Interaction temperature form.
@@ -283,6 +285,12 @@ fn uniquac_setup<'a, 'b, T: Float>(
 ///
 /// # See also
 /// [`wilson_excess_enthalpy`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`wilson_ln_gamma`](crate::wilson_ln_gamma).
+/// [`wilson_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
+/// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn wilson_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -298,6 +306,8 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 }
 
 /// Molar excess enthalpy in J/mol for WILSON, at fixed mole amounts.
+/// Tells you the heat that mixing takes up or gives out with the Wilson model, in J/mol. Use it for
+/// energy balances of a mixer or a still.
 ///
 /// # Usage
 /// p holds ln Lambda through the checked Interaction temperature form.
@@ -322,6 +332,12 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 ///
 /// # See also
 /// [`wilson_ln_gamma_dt`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// It uses the result of [`wilson_ln_gamma_dt`]. The energy at one temperature is
+/// [`wilson_gibbs_excess`](crate::wilson_gibbs_excess). Background: the [Gibbs-Helmholtz
+/// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn wilson_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -333,6 +349,8 @@ pub fn wilson_excess_enthalpy<T: Float>(
 }
 
 /// Temperature derivatives of activity logarithms in 1/K for NRTL, at fixed mole amounts.
+/// Tells you how fast each activity logarithm of the NRTL model changes when the liquid gets one
+/// kelvin warmer. Use it for heat effects or to move to another temperature.
 ///
 /// # Usage
 /// p holds tau; alpha has n*n finite nonnegative entries at t.
@@ -359,6 +377,12 @@ pub fn wilson_excess_enthalpy<T: Float>(
 ///
 /// # See also
 /// [`nrtl_excess_enthalpy`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`nrtl_ln_gamma`](crate::nrtl_ln_gamma), plus `alpha_dt`.
+/// [`nrtl_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
+/// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn nrtl_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -376,6 +400,8 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 }
 
 /// Molar excess enthalpy in J/mol for NRTL, at fixed mole amounts.
+/// Tells you the heat that mixing takes up or gives out with the NRTL model, in J/mol. Use it for
+/// energy balances of a mixer or a still.
 ///
 /// # Usage
 /// p holds tau; alpha has n*n finite nonnegative entries at t.
@@ -401,6 +427,12 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 ///
 /// # See also
 /// [`nrtl_ln_gamma_dt`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// It uses the result of [`nrtl_ln_gamma_dt`]. The energy at one temperature is
+/// [`nrtl_gibbs_excess`](crate::nrtl_gibbs_excess). Background: the [Gibbs-Helmholtz
+/// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn nrtl_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -414,6 +446,8 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 }
 
 /// Temperature derivatives of activity logarithms in 1/K for UNIQUAC, at fixed mole amounts.
+/// Tells you how fast each activity logarithm of the UNIQUAC model changes when the liquid gets one
+/// kelvin warmer. Use it for heat effects or to move to another temperature.
 ///
 /// # Usage
 /// r and q have n finite positive dimensionless entries, held fixed.
@@ -440,6 +474,12 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 ///
 /// # See also
 /// [`uniquac_excess_enthalpy`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`uniquac_ln_gamma`](crate::uniquac_ln_gamma).
+/// [`uniquac_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
+/// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn uniquac_ln_gamma_dt<T: Float>(
     r: &[T],
     q: &[T],
@@ -457,6 +497,8 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 }
 
 /// Molar excess enthalpy in J/mol for UNIQUAC, at fixed mole amounts.
+/// Tells you the heat that mixing takes up or gives out with the UNIQUAC model, in J/mol. Use it
+/// for energy balances of a mixer or a still.
 ///
 /// # Usage
 /// r and q have n finite positive dimensionless entries, held fixed.
@@ -482,6 +524,12 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 ///
 /// # See also
 /// [`uniquac_ln_gamma_dt`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// It uses the result of [`uniquac_ln_gamma_dt`]. The energy at one temperature is
+/// [`uniquac_gibbs_excess`](crate::uniquac_gibbs_excess). Background: the [Gibbs-Helmholtz
+/// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn uniquac_excess_enthalpy<T: Float>(
     r: &[T],
     q: &[T],

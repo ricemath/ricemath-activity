@@ -72,6 +72,8 @@ fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
 }
 
 /// Bubble pressure `p = sum_i (x_i / sum(x)) gamma_i psat_i` and vapor fractions.
+/// Tells you the pressure at which a liquid mixture starts to boil, and what the first vapour
+/// holds. You need it to design a still or to check a boiling point.
 ///
 /// # Usage
 ///
@@ -110,6 +112,15 @@ fn pressures<T: Float>(psat: &[T]) -> Result<(), Error> {
 ///
 /// [`dew_pressure`] starts from the vapor composition.
 /// [`crate::wilson_ln_gamma`] supplies liquid activity logarithms through a closure.
+///
+/// # How it fits
+///
+/// Get `ln_gamma` from [`wilson_ln_gamma`](crate::wilson_ln_gamma),
+/// [`nrtl_ln_gamma`](crate::nrtl_ln_gamma), [`uniquac_ln_gamma`](crate::uniquac_ln_gamma) or
+/// another model of this library, at a fixed temperature. The reverse problem is [`dew_pressure`].
+/// The library holds no `psat` data, so you bring your own. Method: the modified [Raoult
+/// law](https://en.wikipedia.org/wiki/Raoult%27s_law) for [vapour-liquid
+/// equilibrium](https://en.wikipedia.org/wiki/Vapor%E2%80%93liquid_equilibrium).
 pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     psat: &[T],
     x: &[T],
@@ -132,6 +143,8 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 }
 
 /// Dew pressure from `1 / p = sum_i (y_i / sum(y)) / (gamma_i psat_i)`.
+/// Tells you the pressure at which a vapour mixture starts to condense, and what the first drop
+/// holds. You need it when you know the vapour and want the liquid.
 ///
 /// # Usage
 ///
@@ -172,6 +185,14 @@ pub fn bubble_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
 ///
 /// [`bubble_pressure`] starts from the liquid composition.
 /// [`crate::wilson_ln_gamma`] supplies liquid activity logarithms through a closure.
+///
+/// # How it fits
+///
+/// Pass the same `ln_gamma` closure as for [`bubble_pressure`], built from
+/// [`wilson_ln_gamma`](crate::wilson_ln_gamma) or another model. Use [`bubble_pressure`] when you
+/// know the liquid instead of the vapour. Method: the modified [Raoult
+/// law](https://en.wikipedia.org/wiki/Raoult%27s_law) for [vapour-liquid
+/// equilibrium](https://en.wikipedia.org/wiki/Vapor%E2%80%93liquid_equilibrium).
 pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     psat: &[T],
     y: &[T],

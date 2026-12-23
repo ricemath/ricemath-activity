@@ -12,6 +12,8 @@ use crate::error::{composition, length, positive, value};
 use crate::{Error, Float, Interaction};
 
 /// Writes the dimensionless row-major matrix `s*d(ln gamma_i)/dN_j` at `N=x`.
+/// Tells you how each activity logarithm of the Wilson model changes when you add a little of one
+/// component. The result is a matrix, row by row.
 ///
 /// # Usage
 /// p holds ln Lambda; t is finite and positive in K. x has `n=p.count()` finite
@@ -35,6 +37,13 @@ use crate::{Error, Float, Interaction};
 ///
 /// # See also
 /// [`crate::nrtl::nrtl_ln_gamma_dn`] has the same scaling and matrix layout.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`wilson_ln_gamma`](crate::wilson_ln_gamma). The other models
+/// have `nrtl_ln_gamma_dn`, `uniquac_ln_gamma_dn` and `unifac_ln_gamma_dn`. Background: the
+/// [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn wilson_ln_gamma_dn<T: Float>(
     p: &Interaction<'_, T>,
     t: T,

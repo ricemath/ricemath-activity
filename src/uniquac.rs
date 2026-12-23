@@ -211,6 +211,8 @@ fn ln_gamma_at<T: Float>(
 }
 
 /// The natural logarithms of the activity coefficients of the UNIQUAC model (no unit).
+/// Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in
+/// size and shape. You need it when you have UNIQUAC numbers.
 ///
 /// # Usage
 ///
@@ -257,6 +259,12 @@ fn ln_gamma_at<T: Float>(
 ///
 /// [`uniquac_gibbs_excess`] returns the mixture excess energy.
 /// [`crate::unifac_ln_gamma`] uses subgroup parameters.
+///
+/// # How it fits
+///
+/// Make `tau` with [`Interaction::new`](crate::Interaction::new). Use [`uniquac_gibbs_excess`] for
+/// the whole mixture. Group-based [`unifac_ln_gamma`](crate::unifac_ln_gamma) uses the same
+/// two-part idea. Method: [UNIQUAC](https://en.wikipedia.org/wiki/UNIQUAC).
 pub fn uniquac_ln_gamma<T: Float>(
     r: &[T],
     q: &[T],
@@ -348,6 +356,8 @@ fn d_ln_gamma_at<T: Float>(
 }
 
 /// The matrix `s d(ln gamma_i)/d(N_j)` of the UNIQUAC model at `N = x`, row-major.
+/// Tells you how each UNIQUAC activity logarithm changes when you add a little of one component.
+/// The result is a matrix, row by row.
 ///
 /// # Usage
 ///
@@ -381,6 +391,13 @@ fn d_ln_gamma_at<T: Float>(
 ///
 /// [`uniquac_ln_gamma`] returns the activity logarithms themselves.
 /// [`uniquac_gibbs_excess`] returns the excess energy.
+///
+/// # How it fits
+///
+/// Call it with the same inputs as [`uniquac_ln_gamma`]. The Wilson model has
+/// [`wilson_ln_gamma_dn`](crate::derivatives_n::wilson_ln_gamma_dn). Background: the [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn uniquac_ln_gamma_dn<T: Float>(
     r: &[T],
     q: &[T],
@@ -404,6 +421,8 @@ pub fn uniquac_ln_gamma_dn<T: Float>(
 }
 
 /// The excess Gibbs energy of the UNIQUAC model, as `gE / (R t)` (no unit).
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need
+/// it for an energy check.
 ///
 /// # Usage
 ///
@@ -441,6 +460,12 @@ pub fn uniquac_ln_gamma_dn<T: Float>(
 ///
 /// [`uniquac_ln_gamma`] returns individual activity logarithms.
 /// [`crate::unifac_ln_gamma`] uses subgroup parameters.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`uniquac_ln_gamma`], but no work slice. Use
+/// [`uniquac_excess_enthalpy`](crate::derivatives_t::uniquac_excess_enthalpy) for the heat of
+/// mixing. Method: [UNIQUAC](https://en.wikipedia.org/wiki/UNIQUAC).
 pub fn uniquac_gibbs_excess<T: Float>(
     r: &[T],
     q: &[T],
