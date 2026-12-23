@@ -132,7 +132,7 @@ func ints(t *testing.T, f string) []uint32 {
 }
 
 func TestUncertainReferenceReplay(t *testing.T) {
-	tab, e := fixture.Read("testdata/uncertain_reference.tsv")
+	tab, e := fixture.Read("testdata/uncertain_reference_go.tsv")
 	binaryCheck(t, e == nil, e)
 	binaryCheck(t, strings.Join(tab.Columns, "\t") ==
 		"function\toutput\tvalues\tstd_devs\tints\tvalue\tstd_dev\twarning\tunavailable\tgradient", "columns")
@@ -171,9 +171,9 @@ func TestUncertainReferenceReplay(t *testing.T) {
 }
 
 func TestUncertainReferenceCopiesAreEqual(t *testing.T) {
-	a, e := os.ReadFile("testdata/uncertain_reference.tsv")
+	a, e := os.ReadFile("testdata/uncertain_reference_go.tsv")
 	binaryCheck(t, e == nil, e)
-	b, e := os.ReadFile(repoPath(t, "tests/data/uncertain_reference.tsv"))
+	b, e := os.ReadFile(repoPath(t, "tests/data/uncertain_reference_go.tsv"))
 	binaryCheck(t, e == nil, e)
 	binaryCheck(t, string(a) == string(b), "go/testdata copy differs from tests/data")
 }
