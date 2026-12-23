@@ -84,6 +84,7 @@
            PERFORM TEST-MODELS
            PERFORM TEST-IONIC
            PERFORM TEST-DERIVATIVES
+           PERFORM TEST-DERIVATIVES-T
            PERFORM TEST-ERRORS
            DISPLAY "function checks: " N-RUN " bad: " N-BAD
            IF N-BAD > 0
@@ -427,6 +428,94 @@
               BY REFERENCE RM-DETAIL RETURNING RC32
            PERFORM CHECK-STATUS
            PERFORM CHECK-STATUS.
+
+      *> Temperature derivatives, excess enthalpy and the Wilson
+      *> composition derivative: status 0, then t = 0 gives invalid input.
+       TEST-DERIVATIVES-T.
+           MOVE 4 TO O-LEN
+           MOVE 4 TO G-WORK-LEN
+           MOVE "wilson_ln_gamma_dt" TO LABEL-TXT
+           PERFORM SET-STRUCTS-64
+           CALL "rm_activity_wilson_ln_gamma_dt" USING
+              BY REFERENCE RM-INTERACTION BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY VALUE N-LEN
+              BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "wilson_ln_gamma_dn" TO LABEL-TXT
+           CALL "rm_activity_wilson_ln_gamma_dn" USING
+              BY REFERENCE RM-INTERACTION BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY VALUE O-LEN
+              BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "wilson_excess_enthalpy" TO LABEL-TXT
+           CALL "rm_activity_wilson_excess_enthalpy" USING
+              BY REFERENCE RM-INTERACTION BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "nrtl_ln_gamma_dt" TO LABEL-TXT
+           PERFORM SET-STRUCTS-64
+           CALL "rm_activity_nrtl_ln_gamma_dt" USING
+              BY REFERENCE RM-NRTL BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE TAL64(1) BY VALUE O-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY VALUE N-LEN
+              BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "nrtl_excess_enthalpy" TO LABEL-TXT
+           CALL "rm_activity_nrtl_excess_enthalpy" USING
+              BY REFERENCE RM-NRTL BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE TAL64(1) BY VALUE O-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "uniquac_ln_gamma_dt" TO LABEL-TXT
+           PERFORM SET-STRUCTS-64
+           CALL "rm_activity_uniquac_ln_gamma_dt" USING
+              BY REFERENCE RM-UNIQUAC BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY VALUE N-LEN
+              BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "uniquac_excess_enthalpy" TO LABEL-TXT
+           CALL "rm_activity_uniquac_excess_enthalpy" USING
+              BY REFERENCE RM-UNIQUAC BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY REFERENCE RM-DETAIL RETURNING RC
+           MOVE RC TO RC32
+           PERFORM CHECK-STATUS
+           MOVE "wilson_ln_gamma_dt t = 0" TO LABEL-TXT
+           MOVE 0 TO T64
+           PERFORM SET-STRUCTS-64
+           CALL "rm_activity_wilson_ln_gamma_dt" USING
+              BY REFERENCE RM-INTERACTION BY VALUE T64
+              BY REFERENCE X64(1) BY VALUE N-LEN
+              BY REFERENCE W64(1) BY VALUE W-LEN
+              BY REFERENCE O64(1) BY VALUE N-LEN
+              BY REFERENCE RM-DETAIL RETURNING RC
+           CALL "rm_activity_error_kind" USING BY VALUE RC
+              RETURNING KIND
+           ADD 1 TO N-RUN
+           IF RC = 0 OR KIND NOT = RM-INVALID-INPUT
+              ADD 1 TO N-BAD
+              DISPLAY "no status for t = 0: " RC
+           END-IF
+           MOVE 300 TO T64.
 
       *> Bad input: the call returns a status and the process goes on.
        TEST-ERRORS.
