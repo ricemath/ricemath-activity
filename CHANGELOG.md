@@ -5,6 +5,8 @@
 
 - Rust: add Wilson/NRTL/UNIQUAC temperature derivatives and excess enthalpy, plus Wilson composition derivatives; group-model continuation documented.
 
+- Python and R: the scalar functions accept numbers with an uncertainty (`nominal`, `std_dev`) under the same name; plain calls are unchanged.
+
 ## Unreleased
 
 - Tests and docs for uncertain numbers (no library change): `tests/plain_api_unchanged.rs` pins the plain signatures, the C header functions and result bits; `docs/uncertainty-scope.md` lists the functions, limits and seams; `benches/plain_calls.rs` times single calls.

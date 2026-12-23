@@ -74,6 +74,18 @@ invalid_input: x1: must be between 0 and 1 inclusive
 position 2
 ```
 
+## Uncertain numbers
+
+Plain calls do not change. A function of the Margules, Van Laar, Debye-Hueckel, Davies and Pitzer
+groups also takes a measured number (an object with `nominal` and `std_dev`) for each real input:
+
+```python
+plain = activity.margules_ln_gamma(1.3, 0.7, 0.35)
+measured = activity.margules_ln_gamma(Uncertain(1.3, 0.01), 0.7, 0.35)  # one change per input
+```
+
+The value of the measured result has the bits of the plain result. See `docs/python.md`.
+
 ## Functions
 
 Each function has its own section below. `ln gamma` is the natural logarithm of the activity coefficient. `gE/(R T)` is the excess Gibbs energy divided by the gas constant `R` and the temperature `T`. Temperature is in K.
