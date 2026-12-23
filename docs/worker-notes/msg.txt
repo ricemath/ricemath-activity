@@ -1,6 +1,0 @@
-R: resolve the caller frame before the uncertain call
-
-The caller environment is now read at once in .scalar, not on first use as a promise
-inside .uncertain_call. The class accessors are then found from the caller.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
