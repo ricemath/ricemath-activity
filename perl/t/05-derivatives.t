@@ -1,8 +1,8 @@
 package main;
 use strict;
 use warnings;
-use Carp     qw(croak);
-use FindBin  qw($Bin);
+use Carp    qw(croak);
+use FindBin qw($Bin);
 use File::Spec;
 use Test2::V0;
 use Math::RiceMath::Activity;
@@ -67,6 +67,7 @@ for my $file (qw(derivatives_t.tsv derivatives_n.tsv)) {
         my $bound = $scale * $k * $eps;
         is( scalar @{$got}, scalar @{$want}, "$name $id length" );
         my $worst = 0;
+
         for my $i ( 0 .. $#{$want} ) {
             my $d = abs( $got->[$i] - $want->[$i] );
             $worst = $d if $d > $worst;
@@ -76,7 +77,7 @@ for my $file (qw(derivatives_t.tsv derivatives_n.tsv)) {
     }
 }
 for my $name (@names) {
-    ok( $seen{$name}, "$name has reference rows" );
+    ok( $seen{$name},                                    "$name has reference rows" );
     ok( Math::RiceMath::Activity->can( $name . '_f32' ), "${name}_f32 exists" );
 }
 
@@ -85,7 +86,7 @@ for my $name (@names) {
     my $id = 2;
     $id = 101 if $name =~ /nrtl/xms;
     $id = 201 if $name =~ /uniquac/xms;
-    my $case = $cases{$id} // $cases{1};
+    my $case  = $cases{$id} // $cases{1};
     my $error = dies { call_function( $name, $case, 0, [ 1, 2 ] ) };
     isa_ok( $error, ['Math::RiceMath::Activity::Error::InvalidInput'], "$name invalid input" );
 }

@@ -221,7 +221,7 @@ sub nrtl_dt {
     $name .= '_f32' if $f32;
     my $type   = $f32 ? 'float' : 'double';
     my $format = $f32 ? 'f'     : 'd';
-    my @types  = ( 'opaque', $type, ('opaque', 'size_t') x 3, 'opaque' );
+    my @types  = ( 'opaque', $type, ( 'opaque', 'size_t' ) x 3, 'opaque' );
     push @types, 'size_t' if !$scalar;
     push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
     my $native;
@@ -235,8 +235,10 @@ sub nrtl_dt {
         $out = [0] if $scalar;
         my @call = (
             $pointer, $t,
-            buffer( $x,        $format, \@keep ), scalar @{$x},
-            buffer( $alpha_dt, $format, \@keep ), scalar @{$alpha_dt},
+            buffer( $x, $format, \@keep ),
+            scalar @{$x},
+            buffer( $alpha_dt, $format, \@keep ),
+            scalar @{$alpha_dt},
         );
         push @call, buffer( $work, 'd', \@keep ), scalar @{$work};
         my $work_buffer = $#keep;
