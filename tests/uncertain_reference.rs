@@ -250,6 +250,11 @@ fn table() -> String {
         van_laar_stability_u,
         van_laar_stability_propagate
     );
+    table_electrolyte(out);
+    o
+}
+
+fn table_electrolyte(out: &mut String) {
     dh2!(
         out,
         "dhll_ln_gamma",
