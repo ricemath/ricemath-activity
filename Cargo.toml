@@ -24,6 +24,10 @@ name = "ricemath_activity"
 name = "batch"
 harness = false
 
+[[bench]]
+name = "plain_calls"
+harness = false
+
 [features]
 default = ["std"]
 std = []
