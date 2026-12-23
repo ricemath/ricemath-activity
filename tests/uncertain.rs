@@ -39,6 +39,7 @@ fn one(f: fn(f64, f64, f64) -> Result<f64, ricemath_activity::Error>) -> impl Fn
     move |x| f(x[0], x[1], x[2]).unwrap()
 }
 
+type McCase<'a> = (&'a dyn Fn(f64, f64, f64) -> f64, OneProp);
 type PairProp = fn(
     [f64; 3],
     [f64; 3],
@@ -392,7 +393,7 @@ fn monte_carlo_agrees_with_correlated_inputs() {
     let s = [0.02, 0.03, 0.01];
     let rho = 0.6;
     let r = [[1.0, rho, 0.0], [rho, 1.0, 0.0], [0.0, 0.0, 1.0]];
-    let funcs: [(&dyn Fn(f64, f64, f64) -> f64, OneProp); 3] = [
+    let funcs: [McCase<'_>; 3] = [
         (
             &|a, b, x| margules_gibbs_excess(a, b, x).unwrap(),
             margules_gibbs_excess_propagate,
