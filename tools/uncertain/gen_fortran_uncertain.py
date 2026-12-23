@@ -57,16 +57,15 @@ def ints(args):
 
 
 def decls():
-    out = ["    interface", "        function c_note_text(note) result(text) bind(c, name=\"rm_activity_note_text\")",
+    out = ["    interface", '        function c_note_text(note) result(text) bind(c, name="rm_activity_note_text")',
            "            import", "            integer(c_int32_t), value :: note", "            type(c_ptr) :: text",
            "        end function c_note_text", "    end interface", ""]
-    for name, m, args in FUNCS:
-        sig = ", ".join(["value", "std_dev"] + ints(args) +
-                        ["corr", "out_value", "out_std_dev", "out_note", "out_grad", "detail"])
+    for name, _m, args in FUNCS:
+        sig = ", ".join(["value", "std_dev", *ints(args), "corr", "out_value", "out_std_dev", "out_note", "out_grad", "detail"])
         out += [
             "    interface",
             f"        function c_{name}_propagate({sig}) result(code) &",
-            f"            bind(c, name=\"rm_activity_{name}_propagate\")",
+            f'            bind(c, name="rm_activity_{name}_propagate")',
             "            import",
             "            real(c_double), intent(in) :: value(*)",
             "            real(c_double), intent(in) :: std_dev(*)",
@@ -156,7 +155,7 @@ def procs():
             f"        res%n_in = {n}",
             "        g = 0.0_c_double",
         ]
-        call = ", ".join(["v", "s"] + ints(args) + ["cp", "res%value", "res%std_dev", "res%note", "g"])
+        call = ", ".join(["v", "s", *ints(args), "cp", "res%value", "res%std_dev", "res%note", "g"])
         out.append(f"        code = c_{name}_propagate({call}, detail)")
         out += [
             "        if (code /= RM_ACTIVITY_OK) return",
@@ -172,12 +171,12 @@ def procs():
 def splice(text, tag, body, anchor):
     begin = f"    !> BEGIN GENERATED {tag} (tools/uncertain/gen_fortran_uncertain.py)\n"
     end = f"    !> END GENERATED {tag}\n"
-    text = re.sub(re.escape(begin) + ".*?" + re.escape(end), "", text, flags=re.S)
+    text = re.sub(re.escape(begin) + ".*?" + re.escape(end), "", text, flags=re.DOTALL)
     i = text.index(anchor)
     return text[:i] + begin + body + end + text[i:]
 
 
-def main():
+def main() -> None:
     text = SRC.read_text()
     text = splice(text, "types", TYPES, "    abstract interface\n")
     text = splice(text, "decls", decls(), "\ncontains\n")

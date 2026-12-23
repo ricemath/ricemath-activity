@@ -26,7 +26,7 @@ def cases(g):
     return "\n".join(lines)
 
 
-def main():
+def main() -> None:
     sys.path.insert(0, str(HERE))
     g = importlib.import_module("gen_fortran_uncertain")
     text = TEMPLATE.read_text().replace("@@CASES@@", cases(g))
