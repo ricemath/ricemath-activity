@@ -33,10 +33,27 @@ pub struct Measured<T> {
 impl<T: Float> Measured<T> {
     /// A measured number. The standard deviation must not be negative, infinite or NaN.
     ///
+    /// # Usage
+    ///
+    /// Give one `Measured` for each real input of a `_u` function, in the order of the plain
+    /// function. A standard deviation of 0 is an exact input.
+    ///
     /// # Errors
     ///
     /// [`UncertainError::BadStdDev`] for a bad standard deviation. The value is not checked
     /// here: the function that receives it checks the range, as the plain call does.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::uncertain::Measured;
+    /// assert!(Measured::new(1.0_f64, 0.1).is_ok());
+    /// assert!(Measured::new(1.0_f64, f64::NAN).is_err());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Measured::exact`] for a number without uncertainty.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         let s = std_dev.to_f64();
         if s.is_finite() && s >= 0.0 {
