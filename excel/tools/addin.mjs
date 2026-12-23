@@ -30,7 +30,8 @@ function metadata() {
       const description = doc.split("@")[0].trim();
       if (!description) fail(`${id}: missing description`);
       const shape = (type) => {
-        if (!["number", "number[][]", "R", "Cells"].includes(type)) fail(`${id}: unsupported type ${type}`);
+        if (!["number", "number[][]", "R", "Cells"].includes(type))
+          fail(`${id}: unsupported type ${type}`);
         return { type: "number", dimensionality: type === "number" ? "scalar" : "matrix" };
       };
       const parameters = match[3]

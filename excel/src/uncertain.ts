@@ -34,8 +34,24 @@ function table<T extends Result>(result: T, field: keyof T & string): Cells {
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns Rows: value, std_dev, note for ln gamma_1 and ln gamma_2. A refused call shows the error with the reason. */
-export function margules_ln_gamma_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.margulesLnGamma({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "ln_gamma"));
+export function margules_ln_gamma_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.margulesLnGamma({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Margules excess Gibbs energy with a standard deviation.
  * @customfunction MARGULES_GIBBS_EXCESS_U
@@ -46,8 +62,24 @@ export function margules_ln_gamma_u(a12: number, a21: number, x1: number, a12_sd
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of gE / (R t). A refused call shows the error with the reason. */
-export function margules_gibbs_excess_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.margulesGibbsExcess({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "gibbs_excess"));
+export function margules_gibbs_excess_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.margulesGibbsExcess({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "gibbs_excess",
+    ),
+  );
 }
 /** Van Laar activity logarithms with standard deviations.
  * @customfunction VAN_LAAR_LN_GAMMA_U
@@ -58,8 +90,24 @@ export function margules_gibbs_excess_u(a12: number, a21: number, x1: number, a1
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns Rows: value, std_dev, note for ln gamma_1 and ln gamma_2. A refused call shows the error with the reason. */
-export function van_laar_ln_gamma_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.vanLaarLnGamma({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "ln_gamma"));
+export function van_laar_ln_gamma_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.vanLaarLnGamma({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Van Laar excess Gibbs energy with a standard deviation.
  * @customfunction VAN_LAAR_GIBBS_EXCESS_U
@@ -70,8 +118,24 @@ export function van_laar_ln_gamma_u(a12: number, a21: number, x1: number, a12_sd
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of gE / (R t). A refused call shows the error with the reason. */
-export function van_laar_gibbs_excess_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.vanLaarGibbsExcess({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "gibbs_excess"));
+export function van_laar_gibbs_excess_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.vanLaarGibbsExcess({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "gibbs_excess",
+    ),
+  );
 }
 /** Margules binary composition derivatives with standard deviations.
  * @customfunction MARGULES_LN_GAMMA_DX_U
@@ -82,8 +146,24 @@ export function van_laar_gibbs_excess_u(a12: number, a21: number, x1: number, a1
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns Rows: value, std_dev, note for d(ln gamma_i)/dx1. A refused call shows the error with the reason. */
-export function margules_ln_gamma_dx_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.margulesLnGammaDx({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "derivatives"));
+export function margules_ln_gamma_dx_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.margulesLnGammaDx({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "derivatives",
+    ),
+  );
 }
 /** Margules stability with a standard deviation.
  * @customfunction MARGULES_STABILITY_U
@@ -94,8 +174,24 @@ export function margules_ln_gamma_dx_u(a12: number, a21: number, x1: number, a12
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of the stability. A refused call shows the error with the reason. */
-export function margules_stability_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.margulesStability({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "stability"));
+export function margules_stability_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.margulesStability({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "stability",
+    ),
+  );
 }
 /** Van Laar binary composition derivatives with standard deviations.
  * @customfunction VAN_LAAR_LN_GAMMA_DX_U
@@ -106,8 +202,24 @@ export function margules_stability_u(a12: number, a21: number, x1: number, a12_s
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns Rows: value, std_dev, note for d(ln gamma_i)/dx1. A refused call shows the error with the reason. */
-export function van_laar_ln_gamma_dx_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.vanLaarLnGammaDx({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "derivatives"));
+export function van_laar_ln_gamma_dx_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.vanLaarLnGammaDx({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "derivatives",
+    ),
+  );
 }
 /** Van Laar stability with a standard deviation.
  * @customfunction VAN_LAAR_STABILITY_U
@@ -118,8 +230,24 @@ export function van_laar_ln_gamma_dx_u(a12: number, a21: number, x1: number, a12
  * @param a21_sd Standard deviation of a21, same unit; an empty cell counts as 0.
  * @param x1_sd Standard deviation of x1, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of the stability. A refused call shows the error with the reason. */
-export function van_laar_stability_u(a12: number, a21: number, x1: number, a12_sd: number, a21_sd: number, x1_sd: number): Cells {
-  return call(() => table(engine().f64.vanLaarStability({ a12: measured(a12, a12_sd), a21: measured(a21, a21_sd), x1: measured(x1, x1_sd) }), "stability"));
+export function van_laar_stability_u(
+  a12: number,
+  a21: number,
+  x1: number,
+  a12_sd: number,
+  a21_sd: number,
+  x1_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.vanLaarStability({
+        a12: measured(a12, a12_sd),
+        a21: measured(a21, a21_sd),
+        x1: measured(x1, x1_sd),
+      }),
+      "stability",
+    ),
+  );
 }
 /** Debye-Hueckel limiting-law ln gamma with a standard deviation.
  * @customfunction DHLL_LN_GAMMA_U
@@ -130,8 +258,25 @@ export function van_laar_stability_u(a12: number, a21: number, x1: number, a12_s
  * @param a_sd Standard deviation of a, same unit; an empty cell counts as 0.
  * @param ionic_strength_sd Standard deviation of ionic_strength, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of ln gamma. A refused call shows the error with the reason. */
-export function dhll_ln_gamma_u(a: number, z_plus: number, z_minus: number, ionic_strength: number, a_sd: number, ionic_strength_sd: number): Cells {
-  return call(() => table(engine().f64.dhllLnGamma({ a: measured(a, a_sd), z_plus, z_minus, ionic_strength: measured(ionic_strength, ionic_strength_sd) }), "ln_gamma"));
+export function dhll_ln_gamma_u(
+  a: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+  a_sd: number,
+  ionic_strength_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.dhllLnGamma({
+        a: measured(a, a_sd),
+        z_plus,
+        z_minus,
+        ionic_strength: measured(ionic_strength, ionic_strength_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Extended Debye-Hueckel ln gamma with a standard deviation.
  * @customfunction EDH_LN_GAMMA_U
@@ -144,8 +289,28 @@ export function dhll_ln_gamma_u(a: number, z_plus: number, z_minus: number, ioni
  * @param ba_sd Standard deviation of ba, same unit; an empty cell counts as 0.
  * @param ionic_strength_sd Standard deviation of ionic_strength, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of ln gamma. A refused call shows the error with the reason. */
-export function edh_ln_gamma_u(a: number, ba: number, z_plus: number, z_minus: number, ionic_strength: number, a_sd: number, ba_sd: number, ionic_strength_sd: number): Cells {
-  return call(() => table(engine().f64.edhLnGamma({ a: measured(a, a_sd), ba: measured(ba, ba_sd), z_plus, z_minus, ionic_strength: measured(ionic_strength, ionic_strength_sd) }), "ln_gamma"));
+export function edh_ln_gamma_u(
+  a: number,
+  ba: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+  a_sd: number,
+  ba_sd: number,
+  ionic_strength_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.edhLnGamma({
+        a: measured(a, a_sd),
+        ba: measured(ba, ba_sd),
+        z_plus,
+        z_minus,
+        ionic_strength: measured(ionic_strength, ionic_strength_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Davies ln gamma with a standard deviation.
  * @customfunction DAVIES_LN_GAMMA_U
@@ -156,8 +321,25 @@ export function edh_ln_gamma_u(a: number, ba: number, z_plus: number, z_minus: n
  * @param a_sd Standard deviation of a, same unit; an empty cell counts as 0.
  * @param ionic_strength_sd Standard deviation of ionic_strength, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of ln gamma. A refused call shows the error with the reason. */
-export function davies_ln_gamma_u(a: number, z_plus: number, z_minus: number, ionic_strength: number, a_sd: number, ionic_strength_sd: number): Cells {
-  return call(() => table(engine().f64.daviesLnGamma({ a: measured(a, a_sd), z_plus, z_minus, ionic_strength: measured(ionic_strength, ionic_strength_sd) }), "ln_gamma"));
+export function davies_ln_gamma_u(
+  a: number,
+  z_plus: number,
+  z_minus: number,
+  ionic_strength: number,
+  a_sd: number,
+  ionic_strength_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.daviesLnGamma({
+        a: measured(a, a_sd),
+        z_plus,
+        z_minus,
+        ionic_strength: measured(ionic_strength, ionic_strength_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Pitzer mean ionic ln gamma of one salt with a standard deviation.
  * @customfunction PITZER_LN_GAMMA_U
@@ -178,8 +360,41 @@ export function davies_ln_gamma_u(a: number, z_plus: number, z_minus: number, io
  * @param alpha_sd Standard deviation of alpha, same unit; an empty cell counts as 0.
  * @param molality_sd Standard deviation of molality, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of ln gamma. A refused call shows the error with the reason. */
-export function pitzer_ln_gamma_u(a_phi: number, beta0: number, beta1: number, c_phi: number, alpha: number, z_m: number, z_x: number, nu_m: number, nu_x: number, molality: number, a_phi_sd: number, beta0_sd: number, beta1_sd: number, c_phi_sd: number, alpha_sd: number, molality_sd: number): Cells {
-  return call(() => table(engine().f64.pitzerLnGamma({ a_phi: measured(a_phi, a_phi_sd), beta0: measured(beta0, beta0_sd), beta1: measured(beta1, beta1_sd), c_phi: measured(c_phi, c_phi_sd), alpha: measured(alpha, alpha_sd), z_m, z_x, nu_m, nu_x, molality: measured(molality, molality_sd) }), "ln_gamma"));
+export function pitzer_ln_gamma_u(
+  a_phi: number,
+  beta0: number,
+  beta1: number,
+  c_phi: number,
+  alpha: number,
+  z_m: number,
+  z_x: number,
+  nu_m: number,
+  nu_x: number,
+  molality: number,
+  a_phi_sd: number,
+  beta0_sd: number,
+  beta1_sd: number,
+  c_phi_sd: number,
+  alpha_sd: number,
+  molality_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.pitzerLnGamma({
+        a_phi: measured(a_phi, a_phi_sd),
+        beta0: measured(beta0, beta0_sd),
+        beta1: measured(beta1, beta1_sd),
+        c_phi: measured(c_phi, c_phi_sd),
+        alpha: measured(alpha, alpha_sd),
+        z_m,
+        z_x,
+        nu_m,
+        nu_x,
+        molality: measured(molality, molality_sd),
+      }),
+      "ln_gamma",
+    ),
+  );
 }
 /** Pitzer osmotic coefficient of one salt with a standard deviation.
  * @customfunction PITZER_OSMOTIC_COEFFICIENT_U
@@ -200,6 +415,39 @@ export function pitzer_ln_gamma_u(a_phi: number, beta0: number, beta1: number, c
  * @param alpha_sd Standard deviation of alpha, same unit; an empty cell counts as 0.
  * @param molality_sd Standard deviation of molality, same unit; an empty cell counts as 0.
  * @returns One row: value, std_dev, note of the osmotic coefficient. A refused call shows the error with the reason. */
-export function pitzer_osmotic_coefficient_u(a_phi: number, beta0: number, beta1: number, c_phi: number, alpha: number, z_m: number, z_x: number, nu_m: number, nu_x: number, molality: number, a_phi_sd: number, beta0_sd: number, beta1_sd: number, c_phi_sd: number, alpha_sd: number, molality_sd: number): Cells {
-  return call(() => table(engine().f64.pitzerOsmoticCoefficient({ a_phi: measured(a_phi, a_phi_sd), beta0: measured(beta0, beta0_sd), beta1: measured(beta1, beta1_sd), c_phi: measured(c_phi, c_phi_sd), alpha: measured(alpha, alpha_sd), z_m, z_x, nu_m, nu_x, molality: measured(molality, molality_sd) }), "osmotic_coefficient"));
+export function pitzer_osmotic_coefficient_u(
+  a_phi: number,
+  beta0: number,
+  beta1: number,
+  c_phi: number,
+  alpha: number,
+  z_m: number,
+  z_x: number,
+  nu_m: number,
+  nu_x: number,
+  molality: number,
+  a_phi_sd: number,
+  beta0_sd: number,
+  beta1_sd: number,
+  c_phi_sd: number,
+  alpha_sd: number,
+  molality_sd: number,
+): Cells {
+  return call(() =>
+    table(
+      engine().f64.pitzerOsmoticCoefficient({
+        a_phi: measured(a_phi, a_phi_sd),
+        beta0: measured(beta0, beta0_sd),
+        beta1: measured(beta1, beta1_sd),
+        c_phi: measured(c_phi, c_phi_sd),
+        alpha: measured(alpha, alpha_sd),
+        z_m,
+        z_x,
+        nu_m,
+        nu_x,
+        molality: measured(molality, molality_sd),
+      }),
+      "osmotic_coefficient",
+    ),
+  );
 }

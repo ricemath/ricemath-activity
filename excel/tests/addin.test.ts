@@ -32,9 +32,7 @@ await test("Given JSDoc, when checked, then metadata has all 52 functions and ra
   assert.equal(metadata.functions.length, 52);
   assert.deepEqual(
     metadata.functions.map((f) => f.id).sort(),
-    [...Object.keys(functions), ...Object.keys(uncertain)]
-      .map((f) => f.toUpperCase())
-      .sort(),
+    [...Object.keys(functions), ...Object.keys(uncertain)].map((f) => f.toUpperCase()).sort(),
   );
   assert.equal(
     metadata.functions.find((f) => f.id === "NRTL_LN_GAMMA")?.parameters[0]?.dimensionality,
