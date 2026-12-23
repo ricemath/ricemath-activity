@@ -10,7 +10,7 @@ use core::ffi::c_char;
 use ricemath_activity::uncertain::{Propagated, Unavailable, UncertainError};
 use ricemath_activity::{uncertain_binary, uncertain_electrolyte};
 
-/// A std_dev that is negative, infinite or NaN.
+/// A `std_dev` that is negative, infinite or NaN.
 pub const RM_ACTIVITY_BAD_STD_DEV: i32 = 7;
 /// A correlation matrix that is not symmetric, has a diagonal other than 1, or is not
 /// positive semidefinite.
@@ -19,7 +19,7 @@ pub const RM_ACTIVITY_BAD_CORRELATION: i32 = 8;
 pub const RM_ACTIVITY_UNAVAILABLE: i32 = 9;
 /// Note kind: the result is valid, an input is near its limit.
 pub const RM_ACTIVITY_NOTE_NEAR_LIMIT: i32 = 1;
-/// Note kind: the output is unavailable (value and std_dev are NaN).
+/// Note kind: the output is unavailable (value and `std_dev` are NaN).
 pub const RM_ACTIVITY_NOTE_UNAVAILABLE: i32 = 2;
 
 /// An input number with its standard deviation. The layout is frozen.
@@ -89,7 +89,7 @@ fn pos_of<const N: usize>(spec: &Spec<'_, N>, name: &str) -> Option<usize> {
     spec.names
         .iter()
         .position(|n| *n == name)
-        .map(|i| spec.pos[i])
+        .and_then(|i| spec.pos.get(i).copied())
 }
 fn error_fault<const N: usize>(spec: &Spec<'_, N>, e: UncertainError) -> Fault {
     match e {
@@ -120,7 +120,7 @@ fn unavailable_fault<const N: usize>(spec: &Spec<'_, N>, u: Unavailable) -> Faul
         .names
         .iter()
         .position(|n| u.reason.contains(n))
-        .map(|i| spec.pos[i]);
+        .and_then(|i| spec.pos.get(i).copied());
     Fault {
         code: at(RM_ACTIVITY_UNAVAILABLE, p),
         field: "",
@@ -194,31 +194,51 @@ pub(crate) unsafe fn prop_entry<T: Float, const N: usize, const M: usize>(
         (os.is_null(), "out_std_dev"),
         (on.is_null(), "out_note"),
     ];
-    let result = if let Some(p) = checks.iter().position(|c| c.0) {
-        Err(null_fault(p, checks[p].1))
+    let result = if let Some((p, c)) = checks.iter().enumerate().find(|(_, c)| c.0) {
+        Err(null_fault(p, c.1))
     } else {
         // SAFETY: nulls were checked; the C contract gives N readable numbers.
-        let v: [T; N] = core::array::from_fn(|i| unsafe { *value.add(i) });
+        let vs = unsafe { core::slice::from_raw_parts(value, N) };
         // SAFETY: as above.
-        let s: [T; N] = core::array::from_fn(|i| unsafe { *std_dev.add(i) });
+        let ss = unsafe { core::slice::from_raw_parts(std_dev, N) };
+        let v: [T; N] = core::array::from_fn(|i| vs.get(i).copied().unwrap_or_default());
+        let s: [T; N] = core::array::from_fn(|i| ss.get(i).copied().unwrap_or_default());
         let c: Option<[[T; N]; N]> = (!corr.is_null()).then(|| {
             // SAFETY: the C contract gives N*N readable numbers when corr is not null.
-            core::array::from_fn(|i| core::array::from_fn(|j| unsafe { *corr.add(i * N + j) }))
+            let cs = unsafe { core::slice::from_raw_parts(corr, N * N) };
+            core::array::from_fn(|i| {
+                core::array::from_fn(|j| cs.get(i * N + j).copied().unwrap_or_default())
+            })
         });
         compute(spec, || f(v, s, c.as_ref()))
     };
     match result {
         Ok(rows) => {
+            // SAFETY: the C contract gives M writable outputs.
+            let ovs = unsafe { core::slice::from_raw_parts_mut(ov, M) };
+            // SAFETY: as above.
+            let oss = unsafe { core::slice::from_raw_parts_mut(os, M) };
+            // SAFETY: as above.
+            let ons = unsafe { core::slice::from_raw_parts_mut(on, M) };
+            let ogs = if og.is_null() {
+                &mut []
+            } else {
+                // SAFETY: the C contract gives M*N gradient entries when out_grad is not null.
+                unsafe { core::slice::from_raw_parts_mut(og, M * N) }
+            };
             for (k, r) in rows.iter().enumerate() {
-                // SAFETY: the C contract gives M outputs and M*N gradient entries.
-                unsafe {
-                    ov.add(k).write(r.value);
-                    os.add(k).write(r.std_dev);
-                    on.add(k).write(r.note);
-                    if !og.is_null() {
-                        for (i, g) in r.grad.iter().enumerate() {
-                            og.add(k * N + i).write(*g);
-                        }
+                if let Some(x) = ovs.get_mut(k) {
+                    *x = r.value;
+                }
+                if let Some(x) = oss.get_mut(k) {
+                    *x = r.std_dev;
+                }
+                if let Some(x) = ons.get_mut(k) {
+                    *x = r.note;
+                }
+                for (i, g) in r.grad.iter().enumerate() {
+                    if let Some(x) = ogs.get_mut(k * N + i) {
+                        *x = *g;
                     }
                 }
             }
@@ -246,15 +266,14 @@ pub(crate) unsafe fn u_entry<T: Float, const N: usize, const M: usize>(
     };
     match result {
         Ok(rows) => {
-            for (k, r) in rows.iter().enumerate() {
-                // SAFETY: the C contract gives M writable outputs.
-                unsafe {
-                    out.add(k).write(RmMeasuredOut {
-                        value: r.value,
-                        std_dev: r.std_dev,
-                        note: r.note,
-                    });
-                }
+            // SAFETY: the C contract gives M writable outputs.
+            let outs = unsafe { core::slice::from_raw_parts_mut(out, M) };
+            for (slot, r) in outs.iter_mut().zip(rows.iter()) {
+                *slot = RmMeasuredOut {
+                    value: r.value,
+                    std_dev: r.std_dev,
+                    note: r.note,
+                };
             }
             finish(Ok(()), detail)
         }
