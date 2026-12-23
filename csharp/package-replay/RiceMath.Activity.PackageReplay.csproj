@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tests of csharp/tests, built against the package RiceMath.Activity from the local folder target/nuget. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>RiceMath.Activity.PackageReplay</AssemblyName>
+    <RootNamespace>RiceMath.Activity.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)../../target/csharp/packages-replay</RestorePackagesPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/*.cs" />
+    <PackageReference Include="RiceMath.Activity" Version="$(ReplayPackageVersion)" />
+  </ItemGroup>
+</Project>
