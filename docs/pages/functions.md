@@ -984,3 +984,26 @@ temperature, negative/nonfinite amounts or invalid sums, wrong slice lengths, an
 calculations or results. Each public function has a complete Rust documentation example.
 Derivations and signatures, with the UNIFAC functions (g subgroups), are in
 [the expansion note](../expansion/x65-excess-enthalpy-t-derivative.md).
+
+## Rust uncertain forms
+
+Each function of the binary and electrolyte models has a form with the suffix `_u` in the Rust
+modules `uncertain_binary` and `uncertain_electrolyte`. It takes one `Measured` number (value and
+standard deviation) for each real input, in the order of the plain function, and gives the same
+value with a standard deviation. The plain functions do not change. A `_propagate` form takes
+arrays and an optional correlation matrix, and gives the full gradient.
+
+- `margules_ln_gamma_u`, `margules_gibbs_excess_u`, `margules_ln_gamma_dx_u`, `margules_stability_u`.
+- `van_laar_ln_gamma_u`, `van_laar_gibbs_excess_u`, `van_laar_ln_gamma_dx_u`, `van_laar_stability_u`.
+- `dhll_ln_gamma_u`, `edh_ln_gamma_u`, `davies_ln_gamma_u`: the charges stay plain integers.
+- `pitzer_ln_gamma_u`, `pitzer_osmotic_coefficient_u`: the salt is a `PitzerSaltU`.
+
+**Warnings:** a result has the `near_limit` warning when the value plus or minus 2 standard
+deviations of an input leaves its range (`x1` in `[0, 1]`, `ionic_strength` and `molality` at
+least 0, and the positive parameters above 0).
+
+**Unavailable outputs:** where the slope is not finite or has no single value, an output is
+unavailable with a reason that names the input. This is the case for van Laar at `a12 = a21 = 0`
+(the slope depends on the direction) and for `ionic_strength` or `molality` equal to 0 with a
+standard deviation above 0 (square root). A function with one output gives an error then. The
+corners and jumps are in [the scope table](../uncertainty-scope.md).
