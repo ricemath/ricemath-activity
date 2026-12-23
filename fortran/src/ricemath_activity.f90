@@ -1320,6 +1320,7 @@ module ricemath_activity
         end function c_margules_ln_gamma_propagate
     end interface
     interface margules_ln_gamma
+        procedure margules_ln_gamma
         module procedure margules_ln_gamma_u
     end interface margules_ln_gamma
 
@@ -1339,6 +1340,7 @@ module ricemath_activity
         end function c_margules_gibbs_excess_propagate
     end interface
     interface margules_gibbs_excess
+        procedure margules_gibbs_excess
         module procedure margules_gibbs_excess_u
     end interface margules_gibbs_excess
 
@@ -1358,6 +1360,7 @@ module ricemath_activity
         end function c_margules_ln_gamma_dx_propagate
     end interface
     interface margules_ln_gamma_dx
+        procedure margules_ln_gamma_dx
         module procedure margules_ln_gamma_dx_u
     end interface margules_ln_gamma_dx
 
@@ -1377,6 +1380,7 @@ module ricemath_activity
         end function c_margules_stability_propagate
     end interface
     interface margules_stability
+        procedure margules_stability
         module procedure margules_stability_u
     end interface margules_stability
 
@@ -1396,6 +1400,7 @@ module ricemath_activity
         end function c_van_laar_ln_gamma_propagate
     end interface
     interface van_laar_ln_gamma
+        procedure van_laar_ln_gamma
         module procedure van_laar_ln_gamma_u
     end interface van_laar_ln_gamma
 
@@ -1415,6 +1420,7 @@ module ricemath_activity
         end function c_van_laar_gibbs_excess_propagate
     end interface
     interface van_laar_gibbs_excess
+        procedure van_laar_gibbs_excess
         module procedure van_laar_gibbs_excess_u
     end interface van_laar_gibbs_excess
 
@@ -1434,6 +1440,7 @@ module ricemath_activity
         end function c_van_laar_ln_gamma_dx_propagate
     end interface
     interface van_laar_ln_gamma_dx
+        procedure van_laar_ln_gamma_dx
         module procedure van_laar_ln_gamma_dx_u
     end interface van_laar_ln_gamma_dx
 
@@ -1453,6 +1460,7 @@ module ricemath_activity
         end function c_van_laar_stability_propagate
     end interface
     interface van_laar_stability
+        procedure van_laar_stability
         module procedure van_laar_stability_u
     end interface van_laar_stability
 
@@ -1474,6 +1482,7 @@ module ricemath_activity
         end function c_dhll_ln_gamma_propagate
     end interface
     interface dhll_ln_gamma
+        procedure dhll_ln_gamma
         module procedure dhll_ln_gamma_u
     end interface dhll_ln_gamma
 
@@ -1495,6 +1504,7 @@ module ricemath_activity
         end function c_edh_ln_gamma_propagate
     end interface
     interface edh_ln_gamma
+        procedure edh_ln_gamma
         module procedure edh_ln_gamma_u
     end interface edh_ln_gamma
 
@@ -1516,6 +1526,7 @@ module ricemath_activity
         end function c_davies_ln_gamma_propagate
     end interface
     interface davies_ln_gamma
+        procedure davies_ln_gamma
         module procedure davies_ln_gamma_u
     end interface davies_ln_gamma
 
@@ -1539,6 +1550,7 @@ module ricemath_activity
         end function c_pitzer_ln_gamma_propagate
     end interface
     interface pitzer_ln_gamma
+        procedure pitzer_ln_gamma
         module procedure pitzer_ln_gamma_u
     end interface pitzer_ln_gamma
 
@@ -1562,6 +1574,7 @@ module ricemath_activity
         end function c_pitzer_osmotic_coefficient_propagate
     end interface
     interface pitzer_osmotic_coefficient
+        procedure pitzer_osmotic_coefficient
         module procedure pitzer_osmotic_coefficient_u
     end interface pitzer_osmotic_coefficient
 

@@ -81,6 +81,7 @@ def decls():
             f"        end function c_{name}_propagate",
             "    end interface",
             "    interface " + name,
+            f"        procedure {name}",
             f"        module procedure {name}_u",
             "    end interface " + name,
             "",
