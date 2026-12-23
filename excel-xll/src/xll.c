@@ -31,6 +31,7 @@ static XLOPER12 *binary_result(int32_t code, const double *values, size_t width)
 typedef struct { double *v; size_t n; } slice;
 typedef struct {
     rm_activity_interaction w; rm_activity_nrtl n; rm_activity_uniquac q; rm_activity_regular r; rm_activity_unifac g;
+    const double *ad; size_t adn;
     double t; slice x; double *work; size_t wn; double *out; size_t on;
 } context;
 /* Packed interaction: n, then length + row-major values for a,b,e,f.
@@ -81,6 +82,7 @@ static int model(context *c, char kind, slice *s, size_t **main_values) {
     if (kind == 'G') { return groups(s[0], &c->g.groups, main_values) && interaction(s[1], &c->g.psi); }
     if (kind == 'Q') { c->q.r = s[0].v; c->q.r_len = s[0].n; c->q.q = s[1].v; c->q.q_len = s[1].n; return interaction(s[2], &c->q.tau); }
     if (!interaction(s[0], &c->w)) { return 0; }
+    if (kind == 'A') { c->ad = s[2].v; c->adn = s[2].n; }
     c->n.tau = c->w; c->n.alpha = s[1].v; c->n.alpha_len = s[1].n; return 1;
 }
 typedef int32_t (*operation)(context *);
@@ -89,13 +91,14 @@ static XLOPER12 *evaluate(operation call, char kind, int mode, XLOPER12 **args, 
     int ok = input(x, &c.x);
     for (size_t i = 0; ok && i < count; ++i) { ok = input(args[i], &s[i]); }
     if (ok) { ok = model(&c, kind, s, &main_values); }
-    c.on = mode == 0 ? 1 : c.x.n; if (mode == 2) { c.on *= c.x.n; }
-    c.wn = c.x.n * 2 + 1;
+    int scalar = mode == 0 || mode == 4;
+    c.on = scalar ? 1 : c.x.n; if (mode == 2) { c.on *= c.x.n; }
+    c.wn = c.x.n * (mode >= 3 ? 4 : 2) + 1;
     if (ok && kind == 'G') { ok = rm_activity_unifac_work_len(c.g.groups.n, c.g.groups.r_len, &c.wn, NULL) == 0; }
     ok = ok && c.on <= INT32_MAX && c.wn <= INT32_MAX;
     if (ok) { c.work = calloc(c.wn + 1, sizeof(double)); c.out = calloc(c.on + 1, sizeof(double)); ok = c.work != NULL && c.out != NULL; }
     int32_t code = ok ? call(&c) : RM_ACTIVITY_INVALID_INPUT;
-    XLOPER12 *out = binary_result(code, c.out, mode == 0 ? 0 : c.on);
+    XLOPER12 *out = binary_result(code, c.out, scalar ? 0 : c.on);
     free(c.work); free(c.out); free(c.x.v); free(main_values);
     for (size_t i = 0; i < count; ++i) { free(s[i].v); } return out;
 }
@@ -104,6 +107,10 @@ static XLOPER12 *evaluate(operation call, char kind, int mode, XLOPER12 **args, 
 #define OUTPUT c->out, c->on, NULL
 #define CALL_WN(name) rm_activity_##name(BASE(w), SCRATCH, OUTPUT)
 #define CALL_WG(name) rm_activity_##name(BASE(w), c->out, NULL)
+#define CALL_WH(name) rm_activity_##name(BASE(w), SCRATCH, c->out, NULL)
+#define CALL_QH(name) rm_activity_##name(BASE(q), SCRATCH, c->out, NULL)
+#define CALL_AT(name) rm_activity_##name(BASE(n), c->ad, c->adn, SCRATCH, OUTPUT)
+#define CALL_AH(name) rm_activity_##name(BASE(n), c->ad, c->adn, SCRATCH, c->out, NULL)
 #define CALL_NN(name) rm_activity_##name(BASE(n), SCRATCH, OUTPUT)
 #define CALL_NG(name) rm_activity_##name(BASE(n), c->out, NULL)
 #define CALL_QN(name) rm_activity_##name(BASE(q), SCRATCH, OUTPUT)
@@ -118,6 +125,9 @@ __declspec(dllexport) XLOPER12 *WINAPI xll_##name(__VA_ARGS__); \
 XLOPER12 *WINAPI xll_##name(__VA_ARGS__) { XLOPER12 *args[] = {a,b,d}; return evaluate(run_##name, kind, mode, args, count, t, x); }
 #define SHAPE_WN(name) SHAPE_W(name, 1, WN)
 #define SHAPE_WG(name) SHAPE_W(name, 0, WG)
+#define SHAPE_WD(name) SHAPE_W(name, 2, WN)
+#define SHAPE_WT(name) SHAPE_W(name, 3, WN)
+#define SHAPE_WH(name) SHAPE_W(name, 4, WH)
 #define SHAPE_W(name, mode, shape) \
 static int32_t run_##name(context *c) { return CALL_##shape(name); } \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double t, XLOPER12 *x); \
@@ -137,6 +147,10 @@ XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double t, XLOPER12 *x) { X
 #define SHAPE_QN(name) VECTOR(name, 'Q', 1, 3, QN, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
 #define SHAPE_QD(name) VECTOR(name, 'Q', 2, 3, QN, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
 #define SHAPE_QG(name) VECTOR(name, 'Q', 0, 3, QG, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
+#define SHAPE_QT(name) VECTOR(name, 'Q', 3, 3, QN, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
+#define SHAPE_QH(name) VECTOR(name, 'Q', 4, 3, QH, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
+#define SHAPE_AT(name) VECTOR(name, 'A', 3, 3, AT, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
+#define SHAPE_AH(name) VECTOR(name, 'A', 4, 3, AH, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
 #define BINARY(name, width) \
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1); \
 XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1) { double v[2] = {0}; int32_t code = rm_activity_##name(a12,a21,x1,v,NULL); return binary_result(code,v,width); }
@@ -175,6 +189,20 @@ int32_t code = rm_activity_##name(a_phi,b0,b1,c_phi,alpha,z_m,z_x,nu_m,nu_x,m,&v
 #define PARAM_WN "lambda,t,x"
 #define TYPE_WG "QQBQ$"
 #define PARAM_WG "lambda,t,x"
+#define TYPE_WD "QQBQ$"
+#define PARAM_WD "lambda,t,x"
+#define TYPE_WT "QQBQ$"
+#define PARAM_WT "lambda,t,x"
+#define TYPE_WH "QQBQ$"
+#define PARAM_WH "lambda,t,x"
+#define TYPE_QT "QQQQBQ$"
+#define PARAM_QT "r,q,tau,t,x"
+#define TYPE_QH "QQQQBQ$"
+#define PARAM_QH "r,q,tau,t,x"
+#define TYPE_AT "QQQQBQ$"
+#define PARAM_AT "tau,alpha,alpha_dt,t,x"
+#define TYPE_AH "QQQQBQ$"
+#define PARAM_AH "tau,alpha,alpha_dt,t,x"
 #define TYPE_NN "QQQBQ$"
 #define PARAM_NN "tau,alpha,t,x"
 #define TYPE_ND "QQQBQ$"
