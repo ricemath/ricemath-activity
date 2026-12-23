@@ -9,5 +9,28 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <PropertyGroup Label="Package">
+    <PackageId>RiceMath.Activity</PackageId>
+    <!-- The gate checks that this version is equal to the version of Cargo.toml. -->
+    <Version>0.1.2</Version>
+    <Authors>Kevin J. Rice</Authors>
+    <Description>Activity coefficients, excess Gibbs energies, composition derivatives, bubble and dew pressures and electrolyte models for .NET. The package holds the native C library for each supported platform.</Description>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-activity</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>chemistry;thermodynamics;activity-coefficient;gibbs-energy;electrolyte</PackageTags>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <!-- NativeRoot: a folder that holds runtimes/&lt;rid&gt;/native/&lt;library file&gt;. The pack step sets it. -->
+    <NativeRoot></NativeRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NativeRoot)' != ''">
+    <None Include="$(NativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
+  </ItemGroup>
 </Project>
