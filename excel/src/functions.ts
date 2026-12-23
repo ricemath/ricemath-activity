@@ -483,7 +483,9 @@ export function nrtl_ln_gamma_dt(tau: R, alpha: R, alpha_dt: R, t: number, x: R)
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Excess enthalpy hE/R in K */
 export function nrtl_excess_enthalpy(tau: R, alpha: R, alpha_dt: R, t: number, x: R): number {
-  return call(() => engine().f64.nrtlExcessEnthalpy(nrtlDt(tau, alpha, alpha_dt, t, x)).excess_enthalpy);
+  return call(
+    () => engine().f64.nrtlExcessEnthalpy(nrtlDt(tau, alpha, alpha_dt, t, x)).excess_enthalpy,
+  );
 }
 /** UNIQUAC temperature derivatives of the activity logarithms.
  * @customfunction UNIQUAC_LN_GAMMA_DT
