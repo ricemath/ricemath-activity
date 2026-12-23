@@ -270,6 +270,17 @@ done
 step "Java: javadoc with full doclint and no warnings"
 nice -n 10 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/activity/*.java
 
+step "C#: required tool dotnet"
+require_tool dotnet
+step "C#: offline restore, strict build, format check, header coverage, replay and behavior tests"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+mkdir -p target/csharp
+nice -n 10 dotnet restore csharp/RiceMath.Activity.slnx --configfile csharp/nuget.config
+nice -n 10 dotnet build csharp/RiceMath.Activity.slnx --no-restore -c Release -warnaserror
+nice -n 10 dotnet format csharp/RiceMath.Activity.slnx --verify-no-changes --no-restore
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/csharp/fixture_results.tsv
+RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 dotnet target/csharp/RiceMath.Activity.Tests/bin/Release/net10.0/RiceMath.Activity.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_activity.h csharp/README.md
+
 step "Java: pom.xml is well formed, has the Maven Central fields and the version of Cargo.toml"
 python3 -I - <<'PY'
 import re
