@@ -9,11 +9,12 @@ use ricemath_activity::Error;
 
 mod functions;
 
-/// The C status kinds 0 to 6, by number (the `rm_activity_error_kind_name` texts).
-const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error";
-/// The class names of the kinds 1 to 6, as `_errors.py` makes them from the kind names.
+/// The C status kinds 0 to 9, by number (the `rm_activity_error_kind_name` texts).
+const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error \
+                    bad_std_dev bad_correlation unavailable";
+/// The class names of the kinds 1 to 9, as `_errors.py` makes them from the kind names.
 const CLASSES: &str = "InvalidInputError NoValueError NotConvergedError NullPointerError \
-                       PanicError UnknownError";
+                       PanicError UnknownError BadStdDevError BadCorrelationError UnavailableError";
 
 /// The details of one failed call, as the C `rm_activity_error_detail`: the status (the kind in
 /// the low byte, the parameter position plus 1 above it), the field, the reason and the found value.
@@ -129,8 +130,8 @@ fn add_errors(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add("ActivityError", &base)?;
     for (code, class_name) in CLASSES.split_whitespace().enumerate() {
         let second = match code + 1 {
-            1 | 4 => py.get_type::<PyValueError>(),
-            2 | 3 => py.get_type::<PyArithmeticError>(),
+            1 | 4 | 7 | 8 => py.get_type::<PyValueError>(),
+            2 | 3 | 9 => py.get_type::<PyArithmeticError>(),
             _ => py.get_type::<PyException>(),
         };
         let bases = PyTuple::new(py, [base.clone(), second.into_any()])?;
