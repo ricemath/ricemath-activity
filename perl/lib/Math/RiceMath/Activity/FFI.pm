@@ -216,6 +216,41 @@ sub binding {
     };
 }
 
+sub nrtl_dt {
+    my ( $name, $scalar, $f32 ) = @_;
+    $name .= '_f32' if $f32;
+    my $type   = $f32 ? 'float' : 'double';
+    my $format = $f32 ? 'f'     : 'd';
+    my @types  = ( 'opaque', $type, ('opaque', 'size_t') x 3, 'opaque' );
+    push @types, 'size_t' if !$scalar;
+    push @types, 'record(Math::RiceMath::Activity::FFI::Detail)*';
+    my $native;
+    return sub {
+        $native //= library()->function( $name, \@types, 'sint32' );
+        my ( $tau, $alpha, $t, $x, $alpha_dt, $work, $out ) = @_;
+        my @keep;
+        my $model = model_record( 'nrtl', $tau, $alpha, $format, \@keep );
+        push @keep, ${$model};
+        my ($pointer) = FFI::Platypus::Buffer::scalar_to_buffer( $keep[-1] );
+        $out = [0] if $scalar;
+        my @call = (
+            $pointer, $t,
+            buffer( $x,        $format, \@keep ), scalar @{$x},
+            buffer( $alpha_dt, $format, \@keep ), scalar @{$alpha_dt},
+        );
+        push @call, buffer( $work, 'd', \@keep ), scalar @{$work};
+        my $work_buffer = $#keep;
+        push @call, buffer( $out, $format, \@keep );
+        my $out_buffer = $#keep;
+        push @call, scalar @{$out} if !$scalar;
+        my $detail = Math::RiceMath::Activity::FFI::Detail->new;
+        check( $native->call( @call, $detail ), $detail );
+        @{$out}  = unpack $format . '*', $keep[$out_buffer];
+        @{$work} = unpack 'd*',          $keep[$work_buffer];
+        return $scalar ? $out->[0] : $out;
+    };
+}
+
 sub scalar_binding {
     my ( $name, $count, $f32 ) = @_;
     $name .= '_f32' if $f32;
@@ -312,8 +347,8 @@ sub part3_options {
     my $length      = $name =~ /work_len/xms;
     my $phase       = $name =~ /(?:bubble|dew)_pressure/xms;
     my $dew         = $name =~ /dew_pressure/xms;
-    my $scalar      = $name =~ /gibbs_excess/xms || $phase || $length;
-    my $scratch     = !$length && ( !$scalar || $name =~ /unifac/xms || $dew );
+    my $scalar      = $name =~ /(?:gibbs_excess|excess_enthalpy)/xms || $phase || $length;
+    my $scratch     = !$length && ( !$scalar || $name =~ /unifac|excess_enthalpy/xms || $dew );
     my $type        = $f32    ? 'float' : 'double';
     my $format      = $length ? 'J'     : $f32 ? 'f' : 'd';
     my $work_format = $phase  ? $format : 'd';

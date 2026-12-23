@@ -40,6 +40,13 @@ my @functions = (
     [qw(regular_ln_gamma_dn rm_activity_regular_ln_gamma_dn v delta t x out)],
     [   qw(regular_flory_huggins_ln_gamma_dn rm_activity_regular_flory_huggins_ln_gamma_dn v delta t x out)
     ],
+    [qw(wilson_ln_gamma_dt rm_activity_wilson_ln_gamma_dt lambda t x work out)],
+    [qw(wilson_excess_enthalpy rm_activity_wilson_excess_enthalpy lambda t x work)],
+    [qw(wilson_ln_gamma_dn rm_activity_wilson_ln_gamma_dn lambda t x work out)],
+    [qw(nrtl_ln_gamma_dt rm_activity_nrtl_ln_gamma_dt tau alpha t x alpha_dt work out)],
+    [qw(nrtl_excess_enthalpy rm_activity_nrtl_excess_enthalpy tau alpha t x alpha_dt work)],
+    [qw(uniquac_ln_gamma_dt rm_activity_uniquac_ln_gamma_dt r q tau t x work out)],
+    [qw(uniquac_excess_enthalpy rm_activity_uniquac_excess_enthalpy r q tau t x work)],
 );
 
 my @electrolyte = (
@@ -64,13 +71,15 @@ for my $row (@electrolyte) {
 for my $row (@functions) {
     my ( $base, $c_name, @arguments ) = @{$row};
     my $family = $base =~ /\A(nrtl|regular)_/xms ? $1 : 'binary';
-    my $scalar = $base =~ /(?:gibbs_excess|stability)\z/xms;
+    my $scalar = $base =~ /(?:gibbs_excess|stability|excess_enthalpy)\z/xms;
     for my $f32 ( 0, 1 ) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
         *{$name}
-            = $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms
+            = $base =~ /\Anrtl_(?:ln_gamma_dt|excess_enthalpy)\z/xms
+            ? Math::RiceMath::Activity::FFI::nrtl_dt( $c_name, $scalar, $f32 )
+            : $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms
             ? Math::RiceMath::Activity::FFI::part3( $c_name, $f32 )
             : Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
     }
