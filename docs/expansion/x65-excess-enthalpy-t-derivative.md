@@ -81,3 +81,7 @@ and `tests/data/derivatives_n.tsv` and checks that zero temperature gives #NUM!.
 The XLL has no UNIFAC derivative functions and no uncertainty functions: they are not in this row.
 The harness run under wine was not done in the session that wrote this note.
 Ada and WebAssembly/JavaScript still need their additions.
+
+## Languages that have the functions
+
+Rust, C, Go, Java, MATLAB/Octave, Excel, Python, Perl and R have the seven functions now.

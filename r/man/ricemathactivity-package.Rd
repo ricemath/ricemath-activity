@@ -72,6 +72,20 @@
 \alias{pitzer_ln_gamma_f32}
 \alias{pitzer_osmotic_coefficient}
 \alias{pitzer_osmotic_coefficient_f32}
+\alias{wilson_ln_gamma_dn}
+\alias{wilson_ln_gamma_dn_f32}
+\alias{wilson_ln_gamma_dt}
+\alias{wilson_ln_gamma_dt_f32}
+\alias{wilson_excess_enthalpy}
+\alias{wilson_excess_enthalpy_f32}
+\alias{nrtl_ln_gamma_dt}
+\alias{nrtl_ln_gamma_dt_f32}
+\alias{nrtl_excess_enthalpy}
+\alias{nrtl_excess_enthalpy_f32}
+\alias{uniquac_ln_gamma_dt}
+\alias{uniquac_ln_gamma_dt_f32}
+\alias{uniquac_excess_enthalpy}
+\alias{uniquac_excess_enthalpy_f32}
 \title{Activity coefficients and vapour-liquid equilibrium}
 \description{
 Functions over the C library of ricemath-activity.
@@ -106,6 +120,13 @@ regular_ln_gamma_dn(v, delta, t, x)
 regular_flory_huggins_ln_gamma(v, delta, t, x)
 regular_flory_huggins_gibbs_excess(v, delta, t, x)
 regular_flory_huggins_ln_gamma_dn(v, delta, t, x)
+wilson_ln_gamma_dn(lambda, t, x)
+wilson_ln_gamma_dt(lambda, t, x)
+wilson_excess_enthalpy(lambda, t, x)
+nrtl_ln_gamma_dt(tau, alpha, t, x, alpha_dt)
+nrtl_excess_enthalpy(tau, alpha, t, x, alpha_dt)
+uniquac_ln_gamma_dt(r, q, tau, t, x)
+uniquac_excess_enthalpy(r, q, tau, t, x)
 unifac_work_len(n, g)
 unifac_ln_gamma(groups, psi, t, x)
 unifac_gibbs_excess(groups, psi, t, x)
@@ -135,6 +156,7 @@ pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x,
 \item{x1}{Mole fraction of component 1.}
 \item{lambda, tau, psi}{Tables from \code{interaction_table}.}
 \item{alpha}{NRTL non-randomness numbers.}
+\item{alpha_dt}{Change of each \code{alpha} with temperature, in 1/K.}
 \item{t}{Temperature in K.}
 \item{x, y}{Liquid and vapour mole amounts.}
 \item{v}{Molar volumes in m^3/mol.}

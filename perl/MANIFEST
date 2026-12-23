@@ -11,6 +11,7 @@ t/02-part2.t
 t/03-part3.t
 t/04-electrolyte.t
 t/05-uncertain.t
+t/05-derivatives.t
 t/10-replay.t
 t/lib/Replay.pm
 examples/example.pl
