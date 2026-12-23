@@ -21,33 +21,7 @@ function varargout = ricemath_activity_uncertain(name, varargin)
     deviations = [];
     counts = [];
     for k = 1:numel(mask)
-        arg = varargin{k};
-        if isstruct(arg)
-            if ~mask(k)
-                error('ricemath:activity:invalid_input', ...
-                      '%s is a whole number and takes no std_dev', names{k});
-            end
-            if ~isscalar(arg)
-                error('ricemath:activity:invalid_input', ...
-                      'an array of structs is not in scope: %s must be a scalar struct', names{k});
-            end
-            if ~isfield(arg, 'value') || ~isfield(arg, 'std_dev')
-                error('ricemath:activity:invalid_input', ...
-                      '%s needs the fields value and std_dev', names{k});
-            end
-            value = arg.value;
-            deviation = arg.std_dev;
-        else
-            value = arg;
-            deviation = 0;
-        end
-        if ~isnumeric(value) || ~isscalar(value) || ~isnumeric(deviation) || ~isscalar(deviation)
-            error('ricemath:activity:invalid_input', '%s must be a real scalar', names{k});
-        end
-        if ~isfinite(deviation) || deviation < 0
-            error('ricemath:activity:bad_std_dev', ...
-                  'std_dev of %s must be finite and not negative', names{k});
-        end
+        [value, deviation] = read_argument(varargin{k}, mask(k), names{k});
         if mask(k)
             values(end + 1) = double(value); %#ok<AGROW>
             deviations(end + 1) = double(deviation); %#ok<AGROW>
@@ -77,16 +51,49 @@ function varargout = ricemath_activity_uncertain(name, varargin)
         out = struct('value', results{base + 1}, 'std_dev', results{base + 2}, ...
                      'gradient', [results{base + 4:base + width}], 'warnings', {{}}, ...
                      'unavailable', '');
-        if kind == 1
-            text = sprintf('%s: input %s is within 2 standard deviations of its limit', ...
-                           name, names{position});
-            out.warnings = {text};
-            warning('ricemath:activity:near_limit', '%s', text);
-        elseif kind == 2
-            out.unavailable = sprintf('the formula changes its rule near input %s', ...
-                                      names{position});
-            out.gradient = nan(1, numel(realnames));
-        end
+        out = apply_note(out, name, names, kind, position, numel(realnames));
         varargout{o} = out;
+    end
+end
+
+function [value, deviation] = read_argument(arg, isreal_input, label)
+    if isstruct(arg)
+        if ~isreal_input
+            error('ricemath:activity:invalid_input', ...
+                  '%s is a whole number and takes no std_dev', label);
+        end
+        if ~isscalar(arg)
+            error('ricemath:activity:invalid_input', ...
+                  'an array of structs is not in scope: %s must be a scalar struct', label);
+        end
+        if ~isfield(arg, 'value') || ~isfield(arg, 'std_dev')
+            error('ricemath:activity:invalid_input', ...
+                  '%s needs the fields value and std_dev', label);
+        end
+        value = arg.value;
+        deviation = arg.std_dev;
+    else
+        value = arg;
+        deviation = 0;
+    end
+    if ~isnumeric(value) || ~isscalar(value) || ~isnumeric(deviation) || ~isscalar(deviation)
+        error('ricemath:activity:invalid_input', '%s must be a real scalar', label);
+    end
+    if ~isfinite(deviation) || deviation < 0
+        error('ricemath:activity:bad_std_dev', ...
+              'std_dev of %s must be finite and not negative', label);
+    end
+end
+
+function out = apply_note(out, name, names, kind, position, count)
+    if kind == 1
+        text = sprintf('%s: input %s is within 2 standard deviations of its limit', ...
+                       name, names{position});
+        out.warnings = {text};
+        warning('ricemath:activity:near_limit', '%s', text);
+    elseif kind == 2
+        out.unavailable = sprintf('the formula changes its rule near input %s', ...
+                                  names{position});
+        out.gradient = nan(1, count);
     end
 end

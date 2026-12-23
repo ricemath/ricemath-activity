@@ -78,10 +78,10 @@ for my $row (@functions) {
         else {
             my $plain   = Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
             my $outputs = $base =~ /(?:gibbs_excess|stability)\z/xms ? 1 : 2;
-            $plain
-                = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, $outputs, $f32,
-                $plain )
-                if $family eq 'binary';
+            if ( $family eq 'binary' ) {
+                $plain = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, $outputs,
+                    $f32, $plain );
+            }
             *{$name} = $plain;
         }
     }
