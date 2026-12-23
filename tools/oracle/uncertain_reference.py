@@ -71,8 +71,9 @@ def binary_rows() -> list[Row]:
 
                 return f
 
-            for k in (0, 1):
-                rows.append((f"{name}_ln_gamma", k, "", pt, out(k)(*pt), gradient(out(k), pt)))
+            rows.extend(
+                (f"{name}_ln_gamma", k, "", pt, out(k)(*pt), gradient(out(k), pt)) for k in (0, 1)
+            )
             rows.append((f"{name}_gibbs_excess", 0, "", pt, out(2)(*pt), gradient(out(2), pt)))
             d = [partial(out(k), pt, (0, 0, 1)) for k in (0, 1)]
             for k in (0, 1):
@@ -94,17 +95,10 @@ def dh(kind: str, zz: int, a: mpf, ba: mpf, i: mpf) -> mpf:
     return -a * zz * (root / (1 + root) - mpf("0.3") * i)
 
 
-def pitzer(
-    salt: tuple[int, int, int, int],
-    a_phi: mpf,
-    beta0: mpf,
-    beta1: mpf,
-    c_phi: mpf,
-    alpha: mpf,
-    m: mpf,
-) -> tuple[mpf, mpf]:
-    """One-salt Pitzer: (ln gamma, osmotic coefficient)."""
+def pitzer(salt: tuple[int, int, int, int], p: tuple[mpf, ...]) -> tuple[mpf, mpf]:
+    """One-salt Pitzer: (ln gamma, osmotic coefficient) for six real inputs `p`."""
     z_m, z_x, nu_m, nu_x = salt
+    a_phi, beta0, beta1, c_phi, alpha, m = p
     root = sqrt(m * (nu_m * z_m * z_m + nu_x * z_x * z_x) / 2)
     pairs, nu = nu_m * nu_x, nu_m + nu_x
     second = m * 2 * pairs / nu
@@ -116,6 +110,15 @@ def pitzer(
     ln_gamma = z_m * z_x * f + second * (2 * beta0 + 2 * beta1 * h) + third * (mpf("1.5") * c_phi)
     phi = 1 + z_m * z_x * (-a_phi * dhv) + second * (beta0 + beta1 * exp(-x)) + third * c_phi
     return ln_gamma, phi
+
+
+def pitzer_output(salt: tuple[int, int, int, int], which: int) -> Callable[..., mpf]:
+    """Return the Pitzer output `which` of the salt as a function of its six real inputs."""
+
+    def f(*p: mpf) -> mpf:
+        return pitzer(salt, p)[which]
+
+    return f
 
 
 def electrolyte_rows() -> list[Row]:
@@ -140,19 +143,7 @@ def electrolyte_rows() -> list[Row]:
     for salt, mol in product(((1, 1, 1, 1), (2, 1, 1, 2)), ("0.5", "1.7")):
         pt = [mpf(v) for v in ("0.39", "0.0765", "0.2664", "0.00127", "2.0", mol)]
         for which, name in enumerate(("pitzer_ln_gamma", "pitzer_osmotic_coefficient")):
-
-            def fp(
-                ap: mpf,
-                b0: mpf,
-                b1: mpf,
-                c: mpf,
-                al: mpf,
-                m: mpf,
-                which: int = which,
-                salt: tuple[int, int, int, int] = salt,
-            ) -> mpf:
-                return pitzer(salt, ap, b0, b1, c, al, m)[which]
-
+            fp = pitzer_output(salt, which)
             ints = ",".join(str(v) for v in salt)
             rows.append((name, 0, ints, pt, fp(*pt), gradient(fp, pt)))
     return rows
