@@ -29,7 +29,9 @@ for (line in data_lines("tests", "fixtures", "cases.tsv")) {
 
 invoke <- function(name, case, t, x, f32 = FALSE) {
   tau <- interaction_table(
-    case$n, case$a, case$b,
+    case$n,
+    if (is.null(case$a)) numeric() else case$a,
+    if (is.null(case$b)) numeric() else case$b,
     if (is.null(case$e)) numeric() else case$e,
     if (is.null(case$f)) numeric() else case$f
   )
