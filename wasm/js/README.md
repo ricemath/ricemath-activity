@@ -1783,6 +1783,8 @@ The inputs count as independent. When they are not, use `gradient` (the partial 
 
 When the nominal value plus or minus 2 standard deviations leaves the range of an input, the result is complete, `warnings` names the input and `console.warn` is called. An output with no single correct slope is `null`, and `unavailable` maps its name to the reason. A `stdDev` that is negative, infinite or NaN gives an error that names `std_dev`. An `Uncertain` object of the uncertain library gives an error, because its correlations would be lost.
 
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Help
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).

@@ -1156,6 +1156,8 @@ Existing formulas do not change: the names, the arguments and the results are th
 
 Every function that Excel has and that the scope page marks as in scope has a `_U` form. There is no function in scope that Excel does not have. The functions that take ranges (Wilson, NRTL, UNIQUAC, UNIFAC, regular solution) and the functions that need a callback have no `_U` form.
 
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Accuracy
 
 The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) covers 20 numerical functions for the two float types.
