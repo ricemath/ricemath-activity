@@ -13,6 +13,10 @@ Find Rust how-to guides for dimensionless liquid activity coefficients (`ln gamm
 
 - [Compute bubble and dew pressure by modified Raoult law](bubble-dew-pressure-modified-raoult.md): Use saturation pressures and a liquid activity callback to compute pressure and the other phase's composition.
 
+## Uncertain numbers
+
+- [Use numbers with an uncertainty](numbers-with-an-uncertainty.md): Give a measured number and its standard deviation, and get the result with its standard deviation. Plain calls stay as they are.
+
 ## Which function do I need?
 
 | Question or synonym | Public function or method | Guide |

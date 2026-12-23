@@ -985,6 +985,19 @@ calculations or results. Each public function has a complete Rust documentation 
 Derivations and signatures, with the UNIFAC functions (g subgroups), are in
 [the expansion note](../expansion/x65-excess-enthalpy-t-derivative.md).
 
+## Numbers with an uncertainty
+
+This section is for a reader who has measured inputs. The plain calls above do not change, and you can use the library without it. The [guide](../guide/numbers-with-an-uncertainty.md) explains the idea and has a worked example. The full list of functions is in [the scope table](../uncertainty-scope.md).
+
+An uncertain form takes one measured number (value and `std_dev`) for each real input, in the order of the plain function. It gives the same value and a standard deviation. Each line below names the uncertain form, the limits that give a `near_limit` warning (the value plus or minus 2 standard deviations leaves the range), and the jumps where an output is unavailable.
+
+- `margules_ln_gamma_u`, `margules_gibbs_excess_u`, `margules_ln_gamma_dx_u`, `margules_stability_u`: warning when `x1` is within 2 standard deviations of 0 or 1. No jump: no output is unavailable.
+- `van_laar_ln_gamma_u`, `van_laar_gibbs_excess_u`, `van_laar_ln_gamma_dx_u`, `van_laar_stability_u`: warning when `x1` is within 2 standard deviations of 0 or 1. When `a12` and `a21` are both 0 and a `std_dev` is above 0, the output is unavailable, because the slope depends on the direction. The value is continuous there. A function with one output gives an error.
+- `dhll_ln_gamma_u`, `edh_ln_gamma_u`, `davies_ln_gamma_u`: warning when `a` is within 2 standard deviations of 0, or `ionic_strength` (or `ba`) is within 2 standard deviations of 0. When `ionic_strength` is 0 and its `std_dev` is above 0, the output is unavailable (square root). The charges stay whole numbers.
+- `pitzer_ln_gamma_u`, `pitzer_osmotic_coefficient_u`: warning when `a_phi` or `alpha` is within 2 standard deviations of 0, or `molality` is within 2 standard deviations of 0. When `molality` is 0 and its `std_dev` is above 0, the output is unavailable (square root). Charges and counts stay whole numbers.
+
+These functions take plain numbers only, because they take arrays, a callback or whole numbers: `wilson_ln_gamma`, `wilson_gibbs_excess`, `nrtl_ln_gamma`, `nrtl_gibbs_excess`, `uniquac_ln_gamma`, `uniquac_gibbs_excess`, `unifac_ln_gamma`, `unifac_gibbs_excess`, `unifac_dortmund_ln_gamma`, `unifac_dortmund_gibbs_excess`, `regular_ln_gamma`, `regular_gibbs_excess`, `regular_flory_huggins_ln_gamma`, `regular_flory_huggins_gibbs_excess`, `bubble_pressure`, `dew_pressure`, the derivative and excess enthalpy functions, the batch functions and the helper functions.
+
 ## Rust uncertain forms
 
 Each function of the binary and electrolyte models has a form with the suffix `_u` in the Rust
