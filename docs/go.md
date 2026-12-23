@@ -267,3 +267,32 @@ The API table includes all temperature and amount derivatives and excess enthalp
 See the [plain calls, inputs, units, errors and checked example outputs](../go/README.md#temperature-and-amount-derivatives).
 `TestDerivativeDocumentationExamples` checks all 13 examples; `TestDerivativeReferences`
 compares both float types with the Rust reference tolerances.
+
+## Numbers with an uncertainty
+
+The plain calls above do not change: same signature, same result bits, no new argument.
+
+A function with the ending `U` takes one `Measured` (value and standard deviation) for each
+input, in the order of the plain function. The value of the result has the bits of the plain
+result. A standard deviation of 0 is an exact input. The ending `Propagate` takes slices and a
+correlation matrix (`nil` is the identity) and also returns the gradient.
+
+| Plain call | Uncertain call |
+|---|---|
+| `MargulesGibbsExcess(1.2, 0.8, 0.3)` | `MargulesGibbsExcessU(Measured{1.2, 0.05}, Measured{0.8, 0.05}, Exact(0.3))` |
+
+```go
+plain, _ := activity.MargulesGibbsExcess(1.2, 0.8, 0.3)
+u, err := activity.MargulesGibbsExcessU(
+	activity.Measured[float64]{Value: 1.2, StdDev: 0.05},
+	activity.Measured[float64]{Value: 0.8, StdDev: 0.05},
+	activity.Exact(0.3))
+fmt.Println(plain, u.Value, u.StdDev, u.Warning, err)
+```
+
+The result is the plain value and `StdDev`. When a nominal value plus or minus 2 standard
+deviations leaves the range of an input, `err` is nil and `Warning` names the input; `String`
+shows it. An output with no correct standard deviation has NaN and the reason in `Err`; a
+function with one output returns that reason as an error (`errors.As` reads `*UnavailableError`).
+A negative, infinite or NaN standard deviation gives a `*BadStdDevError` that names the input.
+`TestUncertainReferenceReplay` compares the results with `go/testdata/uncertain_reference.tsv`.
