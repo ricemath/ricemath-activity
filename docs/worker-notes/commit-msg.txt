@@ -1,9 +1,0 @@
-ACTIVITY-REFACTORY-14: clear 19 Go lint v1 sites in uncertain, derivatives, uncertain_test
-
-Fixed all listed sites (sloppyReassign x2, sprintfQuotedString, paramTypeCombine,
-hugeParam, stringXbytes, errcheck x13). No public name or signature changed.
-tools/lint/baseline.txt holds no go entries for these files, so no count changes.
-gofmt, go vet, golangci-lint and go test pass in go/. tools/gate.sh was not run
-here (the shell refused it).
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
