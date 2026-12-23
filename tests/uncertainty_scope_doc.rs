@@ -16,7 +16,10 @@ fn public_names() -> BTreeSet<String> {
                 .strip_prefix("pub const fn ")
                 .or_else(|| line.strip_prefix("pub fn "));
             if let Some(rest) = rest {
-                names.insert(rest.split(['<', '(']).next().unwrap().to_string());
+                let name = rest.split(['<', '(']).next().unwrap();
+                if !name.starts_with('$') {
+                    names.insert(name.to_string());
+                }
             }
         }
     }
