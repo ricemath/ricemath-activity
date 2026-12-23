@@ -229,7 +229,7 @@ fn electrolyte_derivatives_match_central_differences() {
         close(p.gradient[i], fd(&f, &x, i), 1e-7);
     }
     let x2 = [1.17, 0.3];
-    for (k, plain) in [dhll_ln_gamma::<f64> as fn(f64, u32, u32, f64) -> _, davies_ln_gamma::<f64>]
+    for (k, plain) in [dhll_ln_gamma::<f64>, davies_ln_gamma::<f64>]
         .iter()
         .enumerate()
     {
