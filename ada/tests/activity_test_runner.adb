@@ -10,6 +10,7 @@ with Fixture_Tests;
 with Binary_Tests;
 with Electrolyte_Tests;
 with Model_Tests;
+with Temperature_Tests;
 with Vle_Wilson_Tests;
 with Unifac_Support_Tests;
 with Ricemath_Activity;

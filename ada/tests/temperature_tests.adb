@@ -128,7 +128,7 @@ package body Temperature_Tests is
                   Got    : Real_Array (0 .. Oracle'Length - 1) :=
                     [others => 0.0];
                   S      : Status := Good;
-                  Scalar : Scalar_Result := (others => <>);
+                  Scalar : Scalar_Result := (True, Success, 0, 0, 0.0);
                begin
                   Assert (Made.Ok, Fn & ": interaction table");
                   declare
@@ -280,9 +280,8 @@ package body Temperature_Tests is
       end Invalid_Inputs;
 
       procedure Run is
-         Suffix : constant String := "";
-         Dt     : constant String := "tests/data/derivatives_t" & Suffix & ".tsv";
-         Dn     : constant String := "tests/data/derivatives_n" & Suffix & ".tsv";
+         Dt : constant String := "tests/data/derivatives_t.tsv";
+         Dn : constant String := "tests/data/derivatives_n.tsv";
       begin
          Replay (Dt, "wilson_ln_gamma_dt", 10);
          Replay (Dt, "wilson_excess_enthalpy", 10);
