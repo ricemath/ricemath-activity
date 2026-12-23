@@ -246,7 +246,7 @@ sub nrtl_dt {
         my $detail = Math::RiceMath::Activity::FFI::Detail->new;
         check( $native->call( @call, $detail ), $detail );
         @{$out}  = unpack $format . '*', $keep[$out_buffer];
-        @{$work} = unpack 'd*',          $keep[$work_buffer];
+        @{$work} = unpack 'd*', $keep[$work_buffer];
         return $scalar ? $out->[0] : $out;
     };
 }
