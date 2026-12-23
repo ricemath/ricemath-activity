@@ -248,13 +248,16 @@ cargo build --offline --locked $J --release -p ricemath-activity-capi
 mkdir -p target/capi
 step "C library: header names equal the exported symbols"
 nm -D --defined-only target/release/libricemath_activity_capi.so | awk '{print $NF}' | grep '^rm_activity_' | sort > target/capi/exported
-sed -n -E '/^(int32_t |const char \*)/s/^[^(]*[ *](rm_activity_[a-z0-9_]+)\(.*/\1/p' capi/include/ricemath_activity.h | sort > target/capi/declared
+sed -n -E '/^(int32_t |const char \*)/s/^[^(]*[ *](rm_activity_[a-z0-9_]+)\(.*/\1/p' capi/include/ricemath_activity.h capi/include/ricemath_activity_uncertain.h | sort > target/capi/declared
 test -s target/capi/exported
 test -s target/capi/declared
 diff -u target/capi/exported target/capi/declared
 step "C library: header is valid C99 and C++11"
 echo '#include "ricemath_activity.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
 echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
+echo '#include "ricemath_activity_uncertain.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
+echo '#include "ricemath_activity_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/uncertain_c && target/capi/uncertain_c
 step "Java: required JDK tools"
 for tool in javac java javadoc; do require_tool "$tool"; done
 step "Java: release 22 strict compile, header coverage, replay and behavior"
