@@ -1822,3 +1822,6 @@ The result is a hash reference with `value` (the same bits as the plain result),
 The inputs count as independent. When they are not, use `gradient` with your own correlation matrix: variance = sum over i and j of g[i] g[j] u[i] u[j] r[i][j].
 
 An input that is within 2 standard deviations of its limit gives the full result, a `near_limit` entry in `warnings` that names the input, and a call of `carp`. A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. An `Uncertain` object of the RiceMath uncertain library is an error, because its correlations would be lost.
+
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
