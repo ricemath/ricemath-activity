@@ -1,5 +1,5 @@
 //! Replay of `tests/data/uncertain_reference.tsv` (made by `tools/oracle/uncertain_reference.py`,
-//! mpmath at 50 digits): the gradient, the value and the std_dev of each `_propagate` form agree
+//! mpmath at 50 digits): the gradient, the value and the `std_dev` of each `_propagate` form agree
 //! with the reference at a relative tolerance of 1e-9 (f64 forms, no function needs more).
 
 use ricemath_activity::electrolyte::{PitzerSalt, pitzer_osmotic_coefficient};
