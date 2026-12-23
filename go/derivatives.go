@@ -26,7 +26,7 @@ func derivativeOutput[T Float](t T, x []T, s float64, out []T, dot func(int) flo
 	for i, xi := range x {
 		d := dot(i)
 		if !isFinite(d) {
-			return 0, ErrNoValue
+			return 0, &NoValueError{Reason: "nonfinite temperature derivative"}
 		}
 		if out != nil {
 			v, err := binaryValue[T](d)

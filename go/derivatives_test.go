@@ -128,7 +128,7 @@ func derivativeReferences[T Float](t *testing.T) {
 				if math.Abs(float64(v)-want[i]) > bound || !isFinite(v) {
 					t.Fatalf("%s[%d]: %g want %g bound %g", row, i, v, want[i], bound)
 				}
-				if v != T(exact[i]) {
+				if math.Float64bits(float64(v)) != math.Float64bits(float64(T(exact[i]))) {
 					t.Fatal(name, "rounding", v, exact[i])
 				}
 			}
