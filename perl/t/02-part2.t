@@ -96,10 +96,11 @@ for my $line (@rows) {
 open my $pod, '<', $INC{'Math/RiceMath/Activity.pm'} or croak "POD: $!";
 my $text = do { local $/ = undef; <$pod> };
 close $pod or croak "close: $!";
-is( scalar @Math::RiceMath::Activity::EXPORT_OK, 68, '34 functions in both precisions' );
+is( scalar @Math::RiceMath::Activity::EXPORT_OK, 82, '41 functions in both precisions' );
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
     is( $counts{$name}, 2, "$name has two distinct inputs" )
-        if $name =~ /\A(?:margules|van_laar|nrtl|regular)_/xms;
+        if $name =~ /\A(?:margules|van_laar|nrtl|regular)_/xms
+        && $name !~ /(?:_dt|_excess_enthalpy)(?:_f32)?\z/xms;    # those are proved in t/05-derivatives.t
     like( $text, qr/\b\Q$name\E\(/xms, "$name has POD" );
 }
 
