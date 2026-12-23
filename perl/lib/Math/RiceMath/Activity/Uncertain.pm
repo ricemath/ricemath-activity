@@ -127,3 +127,14 @@ sub result {
 }
 
 1;
+__END__
+
+=head1 NAME
+
+Math::RiceMath::Activity::Uncertain - internal support for records with a standard deviation
+
+=head1 DESCRIPTION
+
+Internal helper; use L<Math::RiceMath::Activity>.
+
+=cut
