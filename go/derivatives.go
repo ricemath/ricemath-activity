@@ -12,8 +12,8 @@ func derivativeInputs[T Float](p *Interaction[T], t T, x []T, work []float64, ne
 	if err != nil {
 		return 0, err
 	}
-	if err = modelLength("work", len(work), need, false); err != nil {
-		return 0, err
+	if werr := modelLength("work", len(work), need, false); werr != nil {
+		return 0, werr
 	}
 	if outLen >= 0 {
 		err = modelLength("out", outLen, size, true)
@@ -263,8 +263,8 @@ func groupDerivativeInputs[T Float](groups *Groups[T], p *Interaction[T], t T, x
 	if err != nil {
 		return 0, err
 	}
-	if err = modelLength("work", len(work), need, false); err != nil {
-		return 0, err
+	if werr := modelLength("work", len(work), need, false); werr != nil {
+		return 0, werr
 	}
 	if outLen >= 0 {
 		err = modelLength("out", outLen, size, true)

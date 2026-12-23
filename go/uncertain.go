@@ -62,7 +62,7 @@ func (e *BadStdDevError) Error() string {
 	if e.Input == "" {
 		return "std_dev is negative, infinite or NaN"
 	}
-	return fmt.Sprintf("std_dev of input `%s` is negative, infinite or NaN", e.Input)
+	return fmt.Sprintf("std_dev of input %#q is negative, infinite or NaN", e.Input)
 }
 
 // Is reports whether target is ErrBadStdDev.
@@ -305,7 +305,7 @@ func firstWarning(a, b *Warning) *Warning {
 	return b
 }
 
-func splitMeasured[T Float](m ...Measured[T]) (v []T, s []T) {
+func splitMeasured[T Float](m ...Measured[T]) (v, s []T) {
 	for _, x := range m {
 		v = append(v, x.Value)
 		s = append(s, x.StdDev)

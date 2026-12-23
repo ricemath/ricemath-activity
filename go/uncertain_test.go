@@ -25,7 +25,7 @@ func meas(v, s []float64) []Measured[float64] {
 	return o
 }
 
-func pairOuts(u [2]Uncertain[float64], p [2]Propagated[float64]) []uncertainOut {
+func pairOuts(u [2]Uncertain[float64], p *[2]Propagated[float64]) []uncertainOut {
 	return []uncertainOut{{u[0], p[0].Gradient, p[0].Output.Err}, {u[1], p[1].Gradient, p[1].Output.Err}}
 }
 
@@ -56,8 +56,11 @@ func replayOne(
 ) replayFn {
 	return func(v, s []float64, _ []uint32) []uncertainOut {
 		m := meas(v, s)
-		u, _ := f(m[0], m[1], m[2])
-		g, _ := p(v, s, nil)
+		u, e1 := f(m[0], m[1], m[2])
+		g, e2 := p(v, s, nil)
+		if e1 != nil || e2 != nil {
+			panic("unexpected error")
+		}
 		return oneOuts(u, g)
 	}
 }
@@ -102,8 +105,11 @@ func replayFns() map[string]replayFn {
 		"davies_ln_gamma":       dh(DaviesLnGammaU[float64], DaviesLnGammaPropagate[float64]),
 		"edh_ln_gamma": func(v, s []float64, z []uint32) []uncertainOut {
 			m := meas(v, s)
-			u, _ := EdhLnGammaU(m[0], m[1], z[0], z[1], m[2])
-			g, _ := EdhLnGammaPropagate(v, s, z[0], z[1], nil)
+			u, e1 := EdhLnGammaU(m[0], m[1], z[0], z[1], m[2])
+			g, e2 := EdhLnGammaPropagate(v, s, z[0], z[1], nil)
+			if e1 != nil || e2 != nil {
+				panic("unexpected error")
+			}
 			return oneOuts(u, g)
 		},
 		"pitzer_ln_gamma":            pz(PitzerLnGammaU[float64], PitzerLnGammaPropagate[float64]),
@@ -141,7 +147,8 @@ func TestUncertainReferenceReplay(t *testing.T) {
 	for n, r := range tab.Rows {
 		fn := fns[r[0]]
 		binaryCheck(t, fn != nil, r[0])
-		k, _ := strconv.Atoi(r[1])
+		k, ke := strconv.Atoi(r[1])
+		binaryCheck(t, ke == nil, ke)
 		outs := fn(numbers(t, r[2]), numbers(t, r[3]), ints(t, r[4]))
 		o := outs[k]
 		ctx := []any{n, r[0], r[2], r[3]}
