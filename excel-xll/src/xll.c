@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
@@ -7,6 +8,7 @@
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include "ricemath_activity.h"
+#include "ricemath_activity_uncertain.h"
 static excel_callback callback;
 static int Excel12v(int fn, XLOPER12 *out, int count, XLOPER12 **args) { return callback(fn, count, args, out); }
 static _Thread_local XLOPER12 result;
@@ -170,6 +172,54 @@ XLOPER12 *WINAPI xll_##name(double a, double ba, double zp, double zm, double i)
 __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m); \
 XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m) { double v = 0; \
 int32_t code = rm_activity_##name(a_phi,b0,b1,c_phi,alpha,z_m,z_x,nu_m,nu_x,m,&v,NULL); return binary_result(code,&v,0); }
+static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
+    size_t n = 0;
+    while (n < 255 && text[n] != '\0') { buffer[n + 1] = (unsigned char)text[n]; ++n; }
+    buffer[0] = (XCHAR)n; out->xltype = xltypeStr; out->val.str = buffer;
+}
+static _Thread_local XLOPER12 uncertain_cells[6];
+static _Thread_local XCHAR uncertain_notes[2][256];
+/* Rows of value, std_dev, note. An unavailable output has #N/A twice and the reason as the note. */
+static XLOPER12 *uncertain_result(int32_t code, const rm_measured_out *o, size_t outputs) {
+    if (code != 0) { return binary_result(code, NULL, 0); }
+    for (size_t i = 0; i < outputs; ++i) {
+        XLOPER12 *row = &uncertain_cells[3 * i]; char text[256] = {0}; int32_t kind = o[i].note & 255;
+        if (kind == RM_ACTIVITY_NOTE_UNAVAILABLE) {
+            for (size_t j = 0; j < 2; ++j) { row[j].xltype = xltypeErr; row[j].val.err = xlerrNA; }
+            (void)snprintf(text, sizeof text, "%s", rm_activity_note_text(o[i].note));
+        } else {
+            row[0].xltype = xltypeNum; row[0].val.num = o[i].value; row[1].xltype = xltypeNum; row[1].val.num = o[i].std_dev;
+            if (kind == RM_ACTIVITY_NOTE_NEAR_LIMIT) {
+                (void)snprintf(text, sizeof text, "near_limit: input %d is within 2 standard deviations of its limit", (int)(o[i].note >> 8));
+            }
+        }
+        text_operand(&row[2], uncertain_notes[i], text);
+    }
+    result.xltype = xltypeMulti; result.val.array.lparray = uncertain_cells;
+    result.val.array.rows = (int32_t)outputs; result.val.array.columns = 3;
+    return &result;
+}
+#define UBIN(name, outputs) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1, double sa, double sb, double sx); \
+XLOPER12 *WINAPI xll_##name(double a12, double a21, double x1, double sa, double sb, double sx) { rm_measured_out o[outputs] = {{0}}; \
+int32_t code = rm_activity_##name((rm_measured){a12, sa}, (rm_measured){a21, sb}, (rm_measured){x1, sx}, o, NULL); return uncertain_result(code, o, outputs); }
+#define SHAPE_UB1(name) UBIN(name, 1)
+#define SHAPE_UB2(name) UBIN(name, 2)
+#define SHAPE_UDH(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double zp, double zm, double i, double sa, double si); \
+XLOPER12 *WINAPI xll_##name(double a, double zp, double zm, double i, double sa, double si) { rm_measured_out o[1] = {{0}}; \
+int32_t code = rm_activity_##name((rm_measured){a, sa}, zp, zm, (rm_measured){i, si}, o, NULL); return uncertain_result(code, o, 1); }
+#define SHAPE_UEH(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a, double ba, double zp, double zm, double i, double sa, double sba, double si); \
+XLOPER12 *WINAPI xll_##name(double a, double ba, double zp, double zm, double i, double sa, double sba, double si) { rm_measured_out o[1] = {{0}}; \
+int32_t code = rm_activity_##name((rm_measured){a, sa}, (rm_measured){ba, sba}, zp, zm, (rm_measured){i, si}, o, NULL); return uncertain_result(code, o, 1); }
+#define SHAPE_UPZ(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m, \
+double s_a, double s_b0, double s_b1, double s_c, double s_alpha, double s_m); \
+XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, double alpha, double z_m, double z_x, double nu_m, double nu_x, double m, \
+double s_a, double s_b0, double s_b1, double s_c, double s_alpha, double s_m) { rm_measured_out o[1] = {{0}}; \
+int32_t code = rm_activity_##name((rm_measured){a_phi, s_a}, (rm_measured){b0, s_b0}, (rm_measured){b1, s_b1}, (rm_measured){c_phi, s_c}, (rm_measured){alpha, s_alpha}, \
+z_m, z_x, nu_m, nu_x, (rm_measured){m, s_m}, o, NULL); return uncertain_result(code, o, 1); }
 #define UDF(name, id, shape, help) SHAPE_##shape(name)
 #include "udf_list.h"
 #undef UDF
@@ -183,6 +233,16 @@ int32_t code = rm_activity_##name(a_phi,b0,b1,c_phi,alpha,z_m,z_x,nu_m,nu_x,m,&v
 #define PARAM_B1 "a12,a21,x1"
 #define TYPE_B2 "QBBB$"
 #define PARAM_B2 "a12,a21,x1"
+#define TYPE_UB1 "QBBBBBB$"
+#define PARAM_UB1 "a12,a21,x1,a12_sd,a21_sd,x1_sd"
+#define TYPE_UB2 "QBBBBBB$"
+#define PARAM_UB2 "a12,a21,x1,a12_sd,a21_sd,x1_sd"
+#define TYPE_UDH "QBBBBBB$"
+#define PARAM_UDH "a,z_plus,z_minus,ionic_strength,a_sd,ionic_strength_sd"
+#define TYPE_UEH "QBBBBBBBB$"
+#define PARAM_UEH "a,ba,z_plus,z_minus,ionic_strength,a_sd,ba_sd,ionic_strength_sd"
+#define TYPE_UPZ "QBBBBBBBBBBBBBBBB$"
+#define PARAM_UPZ "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality,a_phi_sd,beta0_sd,beta1_sd,c_phi_sd,alpha_sd,molality_sd"
 #define TYPE_LEN "QBB$"
 #define PARAM_LEN "n,g"
 #define TYPE_WN "QQBQ$"
@@ -225,15 +285,10 @@ int32_t code = rm_activity_##name(a_phi,b0,b1,c_phi,alpha,z_m,z_x,nu_m,nu_x,m,&v
 #define PARAM_QD "r,q,tau,t,x"
 #define TYPE_QG "QQQQBQ$"
 #define PARAM_QG "r,q,tau,t,x"
-static void text_operand(XLOPER12 *out, XCHAR *buffer, const char *text) {
-    size_t n = 0;
-    while (n < 255 && text[n] != '\0') { buffer[n + 1] = (unsigned char)text[n]; ++n; }
-    buffer[0] = (XCHAR)n; out->xltype = xltypeStr; out->val.str = buffer;
-}
 static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *type, const char *parameters, const char *help) {
     const char *const texts[] = {procedure, type, name, parameters, "", "ricemath activity", "", "", help};
-    XLOPER12 operands[20] = {0}; XLOPER12 *args[20] = {0}; XLOPER12 registration = {0}; XCHAR buffers[19][256] = {{0}};
-    size_t length = strlen(type); if (length < 4 || length > 12) { return 0; }
+    XLOPER12 operands[32] = {0}; XLOPER12 *args[32] = {0}; XLOPER12 registration = {0}; XCHAR buffers[31][256] = {{0}};
+    size_t length = strlen(type); if (length < 4 || length > 24) { return 0; }
     int count = (int)length + 8; args[0] = module;
     for (int i = 0; i < count - 1; ++i) { text_operand(&operands[i + 1], buffers[i], i < 9 ? texts[i] : help); args[i + 1] = &operands[i + 1]; }
     args[5] = &operands[5]; args[5]->xltype = xltypeNum; args[5]->val.num = 1;

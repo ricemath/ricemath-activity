@@ -32,8 +32,12 @@ static int text_is(const XLOPER12 *value, const char *text) {
     return 1;
 }
 typedef struct { const char *type; const char *params; } metadata;
-static metadata shape_info(char kind) {
-    switch (kind) {
+static metadata shape_info(const char *shape) {
+    if (strcmp(shape, "UB1") == 0 || strcmp(shape, "UB2") == 0) { return (metadata){"QBBBBBB$", "a12,a21,x1,a12_sd,a21_sd,x1_sd"}; }
+    if (strcmp(shape, "UDH") == 0) { return (metadata){"QBBBBBB$", "a,z_plus,z_minus,ionic_strength,a_sd,ionic_strength_sd"}; }
+    if (strcmp(shape, "UEH") == 0) { return (metadata){"QBBBBBBBB$", "a,ba,z_plus,z_minus,ionic_strength,a_sd,ba_sd,ionic_strength_sd"}; }
+    if (strcmp(shape, "UPZ") == 0) { return (metadata){"QBBBBBBBBBBBBBBBB$", "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality,a_phi_sd,beta0_sd,beta1_sd,c_phi_sd,alpha_sd,molality_sd"}; }
+    switch (shape[0]) {
         case 'B': return (metadata){"QBBB$", "a12,a21,x1"};
         case 'L': return (metadata){"QBB$", "n,g"};
         case 'W': return (metadata){"QQBQ$", "lambda,t,x"};
@@ -53,7 +57,7 @@ static void registration(int count, XLOPER12 **args) {
     for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
         char name[96]; (void)snprintf(name, sizeof name, "ACTIVITY.%s", names[i]);
         if (text_is(args[3], name)) {
-            metadata m = shape_info(shapes[i][0]); check(text_is(args[2], m.type));
+            metadata m = shape_info(shapes[i]); check(text_is(args[2], m.type));
             check(count == (int)strlen(m.type) + 8); check(text_is(args[4], m.params)); ++seen[i]; ++matches;
         }
     }
@@ -65,7 +69,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count < 12 || count > 20) { ++failures; return 1; }
+    if (fn != xlfRegister || count < 12 || count > 40) { ++failures; return 1; }
     if (reject_registration) { return 1; }
     registration(count, args); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
 }
@@ -124,6 +128,7 @@ static void test_manager(HMODULE dll) {
 #include "docs.h"
 #include "electrolyte.h"
 #include "derivatives.h"
+#include "uncertain.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -146,6 +151,7 @@ int main(int argc, char **argv) {
     failures += docs_check(dll);
     failures += electrolyte_check(dll);
     failures += derivatives_check(dll);
+    failures += uncertain_check(dll);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
