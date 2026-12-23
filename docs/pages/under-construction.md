@@ -16,12 +16,6 @@ Under construction. The package will let you call the activity coefficient and v
 
 Under construction. The package will let you call the activity coefficient and vapour-liquid functions from Kotlin code. Use the [JavaScript and TypeScript page](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) until it is ready.
 
-<a id="csharp"></a>
-
-## C# and .NET
-
-Under construction. The package will let you call the activity coefficient and vapour-liquid functions from C# and .NET code. Use the [C page](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) until it is ready.
-
 <a id="php"></a>
 
 ## PHP
