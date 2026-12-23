@@ -28,6 +28,8 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
 
 impl<'a, T: Float> Groups<'a, T> {
     /// Checks and makes the groups of a mixture of `n` components with `m` main groups.
+    /// Describes the molecules of a mixture as sets of groups. You need it before you call a UNIFAC
+    /// function.
     ///
     /// # Usage
     ///
@@ -59,6 +61,16 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// [`Self::nu`] returns the counts; [`crate::unifac_ln_gamma`] uses original UNIFAC;
     /// [`crate::unifac_dortmund_ln_gamma`] uses the Dortmund model.
+    ///
+    /// # How it fits
+    ///
+    /// Call it once for a mixture. Then pass the result to
+    /// [`unifac_ln_gamma`](crate::unifac_ln_gamma),
+    /// [`unifac_gibbs_excess`](crate::unifac_gibbs_excess),
+    /// [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma) or
+    /// [`unifac_dortmund_gibbs_excess`](crate::unifac_dortmund_gibbs_excess), together with an
+    /// interaction table from [`Interaction::new`](crate::Interaction::new). Background: the
+    /// [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
     pub fn new(
         n: usize,
         m: usize,
@@ -113,6 +125,7 @@ impl<'a, T: Float> Groups<'a, T> {
     }
 
     /// The number of components `n`.
+    /// Tells you how many components the mixture has. You need it to size the composition array.
     ///
     /// # Usage
     ///
@@ -131,12 +144,19 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::main_groups`] sizes the main-group interaction table.
+    ///
+    /// # How it fits
+    ///
+    /// Use it with [`unifac_work_len`](crate::unifac_work_len), which needs `n` and the number from
+    /// [`Groups::subgroups`](crate::Groups::subgroups). Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn components(&self) -> usize {
         self.n
     }
 
     /// The number of subgroups `g`.
+    /// Tells you how many subgroups the groups have. You need it to size the work slice.
     ///
     /// # Usage
     ///
@@ -156,12 +176,19 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::main_groups`] counts main groups; [`Self::r`] returns subgroup volumes.
+    ///
+    /// # How it fits
+    ///
+    /// Pass it to [`unifac_work_len`](crate::unifac_work_len) to get the length of the work slice.
+    /// Use [`Groups::components`](crate::Groups::components) for the other size. Background: the
+    /// [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn subgroups(&self) -> usize {
         self.r.len()
     }
 
     /// The number of main groups `m`.
+    /// Tells you how many main groups there are. The interaction table of UNIFAC needs this size.
     ///
     /// # Usage
     ///
@@ -181,12 +208,20 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::main`] maps subgroups to main groups; [`crate::Interaction::new`] builds their table.
+    ///
+    /// # How it fits
+    ///
+    /// Use it to size the `psi` table that you build with
+    /// [`Interaction::new`](crate::Interaction::new) for
+    /// [`unifac_ln_gamma`](crate::unifac_ln_gamma). Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn main_groups(&self) -> usize {
         self.m
     }
 
     /// `R_k` of each subgroup.
+    /// Gives you back the size numbers of the subgroups that you passed in.
     ///
     /// # Usage
     ///
@@ -206,12 +241,19 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::q`] returns area parameters; [`Self::subgroups`] gives the slice length.
+    ///
+    /// # How it fits
+    ///
+    /// You gave these numbers to [`Groups::new`](crate::Groups::new). Read the surface numbers with
+    /// [`Groups::q`](crate::Groups::q). Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn r(&self) -> &'a [T] {
         self.r
     }
 
     /// `Q_k` of each subgroup.
+    /// Gives you back the surface numbers of the subgroups that you passed in.
     ///
     /// # Usage
     ///
@@ -231,12 +273,19 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::r`] returns volume parameters; [`Self::subgroups`] gives the slice length.
+    ///
+    /// # How it fits
+    ///
+    /// You gave these numbers to [`Groups::new`](crate::Groups::new). Read the volume numbers with
+    /// [`Groups::r`](crate::Groups::r). Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn q(&self) -> &'a [T] {
         self.q
     }
 
     /// The main group of each subgroup.
+    /// Gives you back the main group of each subgroup.
     ///
     /// # Usage
     ///
@@ -256,12 +305,19 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::subgroups`] counts mapping entries; [`Self::nu`] gives component counts.
+    ///
+    /// # How it fits
+    ///
+    /// Use it with [`Groups::main_groups`](crate::Groups::main_groups). You gave these indexes to
+    /// [`Groups::new`](crate::Groups::new). Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn main(&self) -> &'a [usize] {
         self.main
     }
 
     /// The row-major `n x g` counts `nu_ik`.
+    /// Gives you back how many times each subgroup is in each component.
     ///
     /// # Usage
     ///
@@ -282,6 +338,13 @@ impl<'a, T: Float> Groups<'a, T> {
     /// # See also
     ///
     /// [`Self::components`] counts rows; [`Self::subgroups`] gives the row width.
+    ///
+    /// # How it fits
+    ///
+    /// You gave these counts to [`Groups::new`](crate::Groups::new).
+    /// [`unifac_ln_gamma`](crate::unifac_ln_gamma) uses them to turn group effects into molecule
+    /// effects. Background: the [group-contribution
+    /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
     #[must_use]
     pub fn nu(&self) -> &'a [T] {
         self.nu

@@ -38,6 +38,8 @@ fn sums<T: Float>(lambda: &Interaction<'_, T>, t: f64, x: &[T], s: f64, work: &m
 }
 
 /// The natural logarithms of the activity coefficients of the Wilson model.
+/// Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. You
+/// need it when you want one activity number for each component.
 ///
 /// # Usage
 ///
@@ -74,6 +76,14 @@ fn sums<T: Float>(lambda: &Interaction<'_, T>, t: f64, x: &[T], s: f64, work: &m
 ///
 /// [`wilson_gibbs_excess`] returns the mixture excess energy.
 /// [`crate::uniquac_ln_gamma`] includes molecular size and area terms.
+///
+/// # How it fits
+///
+/// Make `lambda` with [`Interaction::new`](crate::Interaction::new). Use [`wilson_gibbs_excess`]
+/// for the energy of the whole mixture, or [`uniquac_ln_gamma`](crate::uniquac_ln_gamma) when the
+/// size of the molecules matters. Pass the result to [`bubble_pressure`](crate::bubble_pressure) or
+/// [`dew_pressure`](crate::dew_pressure) through a closure. Background: [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient).
 pub fn wilson_ln_gamma<T: Float>(
     lambda: &Interaction<'_, T>,
     t: T,
@@ -99,6 +109,8 @@ pub fn wilson_ln_gamma<T: Float>(
 }
 
 /// The excess Gibbs energy of the Wilson model, as `gE / (R t)` (no unit).
+/// Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model.
+/// You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -133,6 +145,13 @@ pub fn wilson_ln_gamma<T: Float>(
 ///
 /// [`wilson_ln_gamma`] returns individual activity logarithms.
 /// [`crate::uniquac_ln_gamma`] includes molecular size and area terms.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`wilson_ln_gamma`], but no work slice. Use
+/// [`wilson_excess_enthalpy`](crate::derivatives_t::wilson_excess_enthalpy) when you need the heat
+/// of mixing. Background: [activity
+/// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient).
 pub fn wilson_gibbs_excess<T: Float>(
     lambda: &Interaction<'_, T>,
     t: T,

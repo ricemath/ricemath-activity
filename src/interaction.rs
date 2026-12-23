@@ -54,6 +54,8 @@ fn entry<T: Float>(m: &[T], idx: usize) -> f64 {
 
 impl<'a, T: Float> Interaction<'a, T> {
     /// Checks and makes a table of `n` rows and columns.
+    /// Makes a table of interaction numbers between the components of a mixture. You need it for
+    /// Wilson, NRTL, UNIQUAC and UNIFAC. The numbers can change with temperature.
     ///
     /// # Usage
     ///
@@ -84,6 +86,15 @@ impl<'a, T: Float> Interaction<'a, T> {
     /// [`crate::nrtl_ln_gamma`] uses `E` as `tau`;
     /// [`crate::wilson_ln_gamma`] uses `E` as `ln Lambda`;
     /// [`crate::Groups::new`] supplies UNIFAC group parameters.
+    ///
+    /// # How it fits
+    ///
+    /// Call it first. Then pass the table to [`wilson_ln_gamma`](crate::wilson_ln_gamma),
+    /// [`nrtl_ln_gamma`](crate::nrtl_ln_gamma), [`uniquac_ln_gamma`](crate::uniquac_ln_gamma) or,
+    /// with [`Groups::new`](crate::Groups::new), to [`unifac_ln_gamma`](crate::unifac_ln_gamma).
+    /// Use [`Interaction::count`](crate::Interaction::count) to read the number of rows.
+    /// Background: [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient)
+    /// models.
     pub fn new(n: usize, a: &'a [T], b: &'a [T], e: &'a [T], f: &'a [T]) -> Result<Self, Error> {
         if n == 0 {
             return Err(Error::InvalidInput {
@@ -99,6 +110,8 @@ impl<'a, T: Float> Interaction<'a, T> {
     }
 
     /// The number of rows (and columns) of the table.
+    /// Tells you how many rows the interaction table has. You need it to size the arrays that you
+    /// give to a model.
     ///
     /// # Usage
     ///
@@ -118,6 +131,13 @@ impl<'a, T: Float> Interaction<'a, T> {
     ///
     /// [`Self::new`] checks the table dimension; [`crate::Groups::main_groups`] gives
     /// UNIFAC's interaction-table dimension.
+    ///
+    /// # How it fits
+    ///
+    /// Call it after [`Interaction::new`](crate::Interaction::new). Use the result to size the
+    /// arrays for [`wilson_ln_gamma`](crate::wilson_ln_gamma) and the other model functions.
+    /// Background: [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient)
+    /// models.
     #[must_use]
     pub fn count(&self) -> usize {
         self.n

@@ -81,6 +81,8 @@ fn inputs<T: Float>(a12: T, a21: T, x1: T, van_laar: bool) -> Result<(f64, f64, 
 }
 
 /// The dimensionless Margules activity logarithms `[ln gamma_1, ln gamma_2]`.
+/// Tells you how far each of two liquids is from ideal behaviour, with the Margules equation. You
+/// need it when you have fitted `a12` and `a21` for your pair.
 ///
 /// # Usage
 ///
@@ -109,6 +111,12 @@ fn inputs<T: Float>(a12: T, a21: T, x1: T, van_laar: bool) -> Result<(f64, f64, 
 ///
 /// [`margules_gibbs_excess`] gives mixture energy;
 /// [`van_laar_ln_gamma`] uses the van Laar model.
+///
+/// # How it fits
+///
+/// Fit `a12` and `a21` to your own data first. Use [`margules_gibbs_excess`] for the mixture energy
+/// and [`van_laar_ln_gamma`] for the other two-parameter form. Method: the [Margules
+/// equation](https://en.wikipedia.org/wiki/Margules_activity_model).
 pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -119,6 +127,8 @@ pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 }
 
 /// The dimensionless Margules excess Gibbs energy `gE / (R t)`.
+/// Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules
+/// equation. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -147,6 +157,11 @@ pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 ///
 /// [`margules_ln_gamma`] gives component activity logarithms;
 /// [`van_laar_gibbs_excess`] uses the van Laar model.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`margules_ln_gamma`]. Compare [`van_laar_gibbs_excess`]. Method: the
+/// [Margules equation](https://en.wikipedia.org/wiki/Margules_activity_model).
 pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -154,6 +169,8 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 }
 
 /// The dimensionless van Laar activity logarithms `[ln gamma_1, ln gamma_2]`.
+/// Tells you how far each of two liquids is from ideal behaviour, with the Van Laar equation. You
+/// need it when you have fitted `a12` and `a21` for your pair.
 ///
 /// # Usage
 ///
@@ -183,6 +200,12 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 ///
 /// [`van_laar_gibbs_excess`] gives mixture energy;
 /// [`margules_ln_gamma`] uses the Margules model.
+///
+/// # How it fits
+///
+/// Fit `a12` and `a21` to your own data first. Use [`van_laar_gibbs_excess`] for the mixture energy
+/// and [`margules_ln_gamma`] for the other two-parameter form. Method: the [Van Laar
+/// equation](https://en.wikipedia.org/wiki/Van_Laar_equation).
 pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -196,6 +219,8 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 }
 
 /// The dimensionless van Laar excess Gibbs energy `gE / (R t)`.
+/// Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar
+/// equation. You need it for an energy check.
 ///
 /// # Usage
 ///
@@ -225,6 +250,11 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 ///
 /// [`van_laar_ln_gamma`] gives component activity logarithms;
 /// [`margules_gibbs_excess`] uses the Margules model.
+///
+/// # How it fits
+///
+/// Use the same inputs as [`van_laar_ln_gamma`]. Compare [`margules_gibbs_excess`]. Method: the
+/// [Van Laar equation](https://en.wikipedia.org/wiki/Van_Laar_equation).
 pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -236,6 +266,9 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 }
 
 /// The Margules derivatives `[d ln gamma_1/dx1, d ln gamma_2/dx1]`.
+/// Tells you how fast each Margules activity logarithm changes when the mole fraction of component
+/// 1 changes. Use it to check whether a two-liquid mixture stays in one phase.
+///
 /// # Usage
 ///
 /// Differentiate along `x2 = 1 - x1`; inputs follow the module rules, including endpoints.
@@ -251,6 +284,12 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 /// ```
 /// # See also
 /// [`margules_ln_gamma`] and [`margules_stability`].
+///
+/// # How it fits
+///
+/// Use it with the same inputs as [`margules_ln_gamma`]. [`margules_stability`] builds on it.
+/// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
+/// its [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -263,6 +302,9 @@ pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 }
 
 /// The Margules stability function `D = 1 + x1 d ln gamma_1/dx1`.
+/// Tells you whether a two-liquid mixture is stable at a given composition. A negative result means
+/// the uniform mixture is unstable, that is, inside the spinodal.
+///
 /// # Usage
 ///
 /// Use the same parameters and mole fraction as [`margules_ln_gamma_dx`].
@@ -278,12 +320,21 @@ pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 /// ```
 /// # See also
 /// [`margules_ln_gamma_dx`] and [`margules_ln_gamma`].
+///
+/// # How it fits
+///
+/// The [spinodal](https://en.wikipedia.org/wiki/Spinodal) is the edge of the region where a uniform
+/// mixture is unstable. Compare [`margules_ln_gamma_dx`], which gives the derivative that this
+/// function uses.
 pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = margules_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])
 }
 
 /// The van Laar derivatives `[d ln gamma_1/dx1, d ln gamma_2/dx1]`.
+/// Tells you how fast each Van Laar activity logarithm changes when the mole fraction of component
+/// 1 changes. Use it to check whether a two-liquid mixture stays in one phase.
+///
 /// # Usage
 ///
 /// Differentiate along `x2 = 1 - x1`; inputs follow the module rules, including endpoints.
@@ -299,6 +350,12 @@ pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
 /// ```
 /// # See also
 /// [`van_laar_ln_gamma`] and [`van_laar_stability`].
+///
+/// # How it fits
+///
+/// Use it with the same inputs as [`van_laar_ln_gamma`]. [`van_laar_stability`] builds on it.
+/// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
+/// its [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -318,6 +375,9 @@ pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 }
 
 /// The van Laar stability function `D = 1 + x1 d ln gamma_1/dx1`.
+/// Tells you whether a two-liquid mixture is stable at a given composition. A negative result means
+/// the uniform mixture is unstable, that is, inside the spinodal.
+///
 /// # Usage
 ///
 /// Use the same parameters and mole fraction as [`van_laar_ln_gamma_dx`].
@@ -333,6 +393,12 @@ pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 /// ```
 /// # See also
 /// [`van_laar_ln_gamma_dx`] and [`van_laar_ln_gamma`].
+///
+/// # How it fits
+///
+/// The [spinodal](https://en.wikipedia.org/wiki/Spinodal) is the edge of the region where a uniform
+/// mixture is unstable. Compare [`van_laar_ln_gamma_dx`], which gives the derivative that this
+/// function uses.
 pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = van_laar_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])

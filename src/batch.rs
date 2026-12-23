@@ -37,6 +37,7 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 /// Return the active batch kernel name.
+/// Tells you which code path the batch functions use: `avx2`, `neon` or `scalar`.
 ///
 /// # Usage
 /// Use this to identify the kernel used by the batch functions.
@@ -46,6 +47,12 @@ impl core::error::Error for BatchError {}
 /// ```
 /// # See also
 /// [`margules_ln_gamma_batch`].
+///
+/// # How it fits
+///
+/// It reports the kernel of the batch functions, for example [`margules_ln_gamma_batch`].
+/// `force_scalar_kernel` changes it. Background:
+/// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
 #[must_use]
 #[cfg(not(feature = "simd"))]
 pub const fn batch_kernel() -> &'static str {
@@ -53,6 +60,7 @@ pub const fn batch_kernel() -> &'static str {
 }
 
 /// Return the active batch kernel name: `"avx2"`, `"neon"` or `"scalar"`.
+/// Tells you which code path the batch functions use: `avx2`, `neon` or `scalar`.
 ///
 /// # Usage
 /// Use this to identify the kernel used by the batch functions.
@@ -62,6 +70,12 @@ pub const fn batch_kernel() -> &'static str {
 /// ```
 /// # See also
 /// [`margules_ln_gamma_batch`].
+///
+/// # How it fits
+///
+/// It reports the kernel of the batch functions, for example [`margules_ln_gamma_batch`].
+/// `force_scalar_kernel` changes it. Background:
+/// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
 #[must_use]
 #[cfg(feature = "simd")]
 pub fn batch_kernel() -> &'static str {
@@ -69,6 +83,8 @@ pub fn batch_kernel() -> &'static str {
 }
 
 /// Force the scalar kernel on (`true`) or release it (`false`). A test hook.
+/// Switches the batch functions to the plain scalar code. You need it only to test or to compare
+/// results.
 ///
 /// # Usage
 /// Call this to compare the scalar kernel with the SIMD kernel.
@@ -80,12 +96,20 @@ pub fn batch_kernel() -> &'static str {
 /// ```
 /// # See also
 /// [`batch_kernel`].
+///
+/// # How it fits
+///
+/// It changes the kernel that [`batch_kernel`] reports for the batch functions, for example
+/// [`margules_ln_gamma_batch`]. Background:
+/// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
 #[cfg(feature = "simd")]
 pub fn force_scalar_kernel(on: bool) {
     crate::simd::FORCE_SCALAR.store(on, core::sync::atomic::Ordering::Relaxed);
 }
 
 /// Evaluate [`binary::margules_ln_gamma`] for independent lanes.
+/// Does the same calculation as [`margules_ln_gamma`](crate::margules_ln_gamma) for many mixtures
+/// in one call. It can use a SIMD kernel (`avx2` or `neon`).
 ///
 /// # Usage
 /// Supply dimensionless parameters and mole fractions in `[0, 1]`, one per lane.
@@ -103,6 +127,12 @@ pub fn force_scalar_kernel(on: bool) {
 /// ```
 /// # See also
 /// [`binary::margules_ln_gamma`] defines each lane's bits and errors.
+///
+/// # How it fits
+///
+/// Use it when you have many two-liquid mixtures; for one mixture call
+/// [`margules_ln_gamma`](crate::margules_ln_gamma). [`batch_kernel`] tells you which kernel runs.
+/// Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
 pub fn margules_ln_gamma_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -121,6 +151,8 @@ pub fn margules_ln_gamma_batch<T: Float>(
 }
 
 /// Evaluate [`binary::margules_gibbs_excess`] for independent lanes.
+/// Does the same calculation as [`margules_gibbs_excess`](crate::margules_gibbs_excess) for many
+/// mixtures in one call. It can use a SIMD kernel (`avx2` or `neon`).
 ///
 /// # Usage
 /// Supply dimensionless parameters and mole fractions in `[0, 1]`, one per lane.
@@ -138,6 +170,13 @@ pub fn margules_ln_gamma_batch<T: Float>(
 /// ```
 /// # See also
 /// [`binary::margules_gibbs_excess`] defines each lane's bits and errors.
+///
+/// # How it fits
+///
+/// Use it when you have many two-liquid mixtures; for one mixture call
+/// [`margules_gibbs_excess`](crate::margules_gibbs_excess). [`batch_kernel`] tells you which kernel
+/// runs. Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)
+/// kernels.
 pub fn margules_gibbs_excess_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -156,6 +195,8 @@ pub fn margules_gibbs_excess_batch<T: Float>(
 }
 
 /// Evaluate [`binary::van_laar_ln_gamma`] for independent lanes.
+/// Does the same calculation as [`van_laar_ln_gamma`](crate::van_laar_ln_gamma) for many mixtures
+/// in one call. It can use a SIMD kernel (`avx2` or `neon`).
 ///
 /// # Usage
 /// Supply dimensionless parameters and mole fractions in `[0, 1]`, one per lane.
@@ -173,6 +214,12 @@ pub fn margules_gibbs_excess_batch<T: Float>(
 /// ```
 /// # See also
 /// [`binary::van_laar_ln_gamma`] defines each lane's bits and errors.
+///
+/// # How it fits
+///
+/// Use it when you have many two-liquid mixtures; for one mixture call
+/// [`van_laar_ln_gamma`](crate::van_laar_ln_gamma). [`batch_kernel`] tells you which kernel runs.
+/// Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
 pub fn van_laar_ln_gamma_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -191,6 +238,8 @@ pub fn van_laar_ln_gamma_batch<T: Float>(
 }
 
 /// Evaluate [`binary::van_laar_gibbs_excess`] for independent lanes.
+/// Does the same calculation as [`van_laar_gibbs_excess`](crate::van_laar_gibbs_excess) for many
+/// mixtures in one call. It can use a SIMD kernel (`avx2` or `neon`).
 ///
 /// # Usage
 /// Supply dimensionless parameters and mole fractions in `[0, 1]`, one per lane.
@@ -208,6 +257,13 @@ pub fn van_laar_ln_gamma_batch<T: Float>(
 /// ```
 /// # See also
 /// [`binary::van_laar_gibbs_excess`] defines each lane's bits and errors.
+///
+/// # How it fits
+///
+/// Use it when you have many two-liquid mixtures; for one mixture call
+/// [`van_laar_gibbs_excess`](crate::van_laar_gibbs_excess). [`batch_kernel`] tells you which kernel
+/// runs. Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)
+/// kernels.
 pub fn van_laar_gibbs_excess_batch<T: Float>(
     a12: &[T],
     a21: &[T],

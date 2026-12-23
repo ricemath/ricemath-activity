@@ -24,6 +24,8 @@ use crate::error::{Error, composition, length, positive, value};
 use crate::{Float, GAS_CONSTANT, Groups, Interaction};
 
 /// Scratch length `7 * g` in `f64` entries for the UNIFAC temperature derivatives.
+/// Tells you how long the work slice must be for the UNIFAC temperature derivatives. You need it
+/// before you call them.
 ///
 /// # Usage
 /// Use the number of subgroups `g` from [`Groups`] to size `work` for the functions
@@ -36,12 +38,20 @@ use crate::{Float, GAS_CONSTANT, Groups, Interaction};
 ///
 /// # See also
 /// [`unifac_dn_work_len`] sizes the composition derivative scratch.
+///
+/// # How it fits
+///
+/// Use the result to size `work` for [`unifac_ln_gamma_dt`] and [`unifac_excess_enthalpy`].
+/// [`unifac_dn_work_len`] sizes the other derivative functions. Background: the [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 #[must_use]
 pub const fn unifac_dt_work_len(g: usize) -> usize {
     7 * g
 }
 
 /// Scratch length `6 * g` in `f64` entries for the UNIFAC composition derivatives.
+/// Tells you how long the work slice must be for the UNIFAC composition derivatives. You need it
+/// before you call them.
 ///
 /// # Usage
 /// Use the number of subgroups `g` from [`Groups`] to size `work` for
@@ -54,6 +64,12 @@ pub const fn unifac_dt_work_len(g: usize) -> usize {
 ///
 /// # See also
 /// [`unifac_dt_work_len`] sizes the temperature derivative scratch.
+///
+/// # How it fits
+///
+/// Use the result to size `work` for [`unifac_ln_gamma_dn`]. [`unifac_dt_work_len`] sizes the
+/// temperature derivative functions. Background: the [group-contribution
+/// method](https://en.wikipedia.org/wiki/Group-contribution_method).
 #[must_use]
 pub const fn unifac_dn_work_len(g: usize) -> usize {
     6 * g
@@ -219,6 +235,8 @@ fn dt_value<T: Float>(
 }
 
 /// Writes `d ln gamma_i / dT` in 1/K for original UNIFAC at fixed mole amounts.
+/// Tells you how fast each original UNIFAC activity logarithm changes when the temperature rises by
+/// one kelvin.
 ///
 /// # Usage
 /// The inputs are those of [`crate::unifac_ln_gamma`]; `psi` holds `ln psi` through the
@@ -245,6 +263,13 @@ fn dt_value<T: Float>(
 ///
 /// # See also
 /// [`unifac_excess_enthalpy`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// Call it with the inputs of [`unifac_ln_gamma`](crate::unifac_ln_gamma), with `work` sized by
+/// [`unifac_dt_work_len`]. [`unifac_excess_enthalpy`] turns the derivatives into a heat of mixing.
+/// Background: the [Gibbs-Helmholtz
+/// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn unifac_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -261,6 +286,7 @@ pub fn unifac_ln_gamma_dt<T: Float>(
 }
 
 /// Molar excess enthalpy in J/mol for original UNIFAC, at fixed mole amounts.
+/// Tells you the heat that mixing takes up or gives out with the original UNIFAC model, in J/mol.
 ///
 /// # Usage
 /// The inputs are those of [`unifac_ln_gamma_dt`]; `work` needs at least
@@ -283,6 +309,12 @@ pub fn unifac_ln_gamma_dt<T: Float>(
 ///
 /// # See also
 /// [`unifac_ln_gamma_dt`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// It uses the result of [`unifac_ln_gamma_dt`] through the Gibbs-Helmholtz relation `hE = -R T^2
+/// sum_i x_i d ln gamma_i / dT`. Read the [excess
+/// enthalpy](https://en.wikipedia.org/wiki/Excess_molar_quantity) as the heat of mixing, in J/mol.
 pub fn unifac_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -301,6 +333,8 @@ pub fn unifac_excess_enthalpy<T: Float>(
 }
 
 /// Writes `d ln gamma_i / dT` in 1/K for Dortmund UNIFAC at fixed mole amounts.
+/// Tells you how fast each Dortmund UNIFAC activity logarithm changes when the temperature rises by
+/// one kelvin.
 ///
 /// # Usage
 /// The inputs are those of [`crate::unifac_dortmund_ln_gamma`]. The residual part equals the
@@ -326,6 +360,13 @@ pub fn unifac_excess_enthalpy<T: Float>(
 ///
 /// # See also
 /// [`unifac_dortmund_excess_enthalpy`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// Call it with the inputs of [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma), with
+/// `work` sized by [`unifac_dt_work_len`]. [`unifac_dortmund_excess_enthalpy`] turns the
+/// derivatives into a heat of mixing. Background: the [Gibbs-Helmholtz
+/// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
 pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -338,6 +379,7 @@ pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
 }
 
 /// Molar excess enthalpy in J/mol for Dortmund UNIFAC, at fixed mole amounts.
+/// Tells you the heat that mixing takes up or gives out with the Dortmund UNIFAC model, in J/mol.
 ///
 /// # Usage
 /// The inputs are those of [`unifac_dortmund_ln_gamma_dt`]; `work` needs at least
@@ -359,6 +401,12 @@ pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
 ///
 /// # See also
 /// [`unifac_dortmund_ln_gamma_dt`] uses the same temperature model and scratch length.
+///
+/// # How it fits
+///
+/// It uses the result of [`unifac_dortmund_ln_gamma_dt`] through the Gibbs-Helmholtz relation `hE =
+/// -R T^2 sum_i x_i d ln gamma_i / dT`. Read the [excess
+/// enthalpy](https://en.wikipedia.org/wiki/Excess_molar_quantity) as the heat of mixing, in J/mol.
 pub fn unifac_dortmund_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -530,6 +578,8 @@ fn dn_run<T: Float>(
 }
 
 /// The matrix `s d(ln gamma_i)/d(N_j)` of original UNIFAC at `N = x`, row-major.
+/// Tells you how each original UNIFAC activity logarithm changes when you add a little of one
+/// component. The result is a matrix, row by row.
 ///
 /// # Usage
 /// The inputs are those of [`crate::unifac_ln_gamma`]; `t` is fixed and `s = sum(x)`.
@@ -557,6 +607,13 @@ fn dn_run<T: Float>(
 /// # See also
 /// [`unifac_dortmund_ln_gamma_dn`] uses the other combinatorial model.
 /// [`unifac_ln_gamma_dt`] gives the temperature derivative.
+///
+/// # How it fits
+///
+/// Call it with the inputs of [`unifac_ln_gamma`](crate::unifac_ln_gamma), with `work` sized by
+/// [`unifac_dn_work_len`]. The Dortmund model has [`unifac_dortmund_ln_gamma_dn`]. Background: the
+/// [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
+/// [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn unifac_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -569,6 +626,8 @@ pub fn unifac_ln_gamma_dn<T: Float>(
 }
 
 /// The matrix `s d(ln gamma_i)/d(N_j)` of Dortmund UNIFAC at `N = x`, row-major.
+/// Tells you how each Dortmund UNIFAC activity logarithm changes when you add a little of one
+/// component. The result is a matrix, row by row.
 ///
 /// # Usage
 /// The inputs are those of [`crate::unifac_dortmund_ln_gamma`]; `t` is fixed and
@@ -596,6 +655,13 @@ pub fn unifac_ln_gamma_dn<T: Float>(
 /// # See also
 /// [`unifac_ln_gamma_dn`] uses the other combinatorial model.
 /// [`unifac_dortmund_ln_gamma_dt`] gives the temperature derivative.
+///
+/// # How it fits
+///
+/// Call it with the inputs of [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma), with
+/// `work` sized by [`unifac_dn_work_len`]. The original model has [`unifac_ln_gamma_dn`].
+/// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
+/// its [derivative](https://en.wikipedia.org/wiki/Derivative).
 pub fn unifac_dortmund_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
