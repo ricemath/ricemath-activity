@@ -73,3 +73,11 @@ Go now provides all 13 functions above and both UNIFAC scratch helpers.
 checks both float types at the Rust tolerances, and rejects zero temperature.
 Ada, WebAssembly/JavaScript and the Excel add-in still need these native-port
 and wrapper additions, reference tests and checked user examples.
+
+The Excel XLL now provides the Wilson, NRTL and UNIQUAC functions `*_ln_gamma_dt`
+and `*_excess_enthalpy`, and `wilson_ln_gamma_dn`, as `ACTIVITY.*` functions that call
+the C library. `excel-xll/tests/derivatives.h` compares them with `tests/data/derivatives_t.tsv`
+and `tests/data/derivatives_n.tsv` and checks that zero temperature gives #NUM!.
+The XLL has no UNIFAC derivative functions and no uncertainty functions: they are not in this row.
+The harness run under wine was not done in the session that wrote this note.
+Ada and WebAssembly/JavaScript still need their additions.
