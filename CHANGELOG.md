@@ -13,6 +13,8 @@
 
 ## Unreleased
 
+- Perl and MATLAB: the Margules, van Laar and electrolyte functions accept a record `{ value, std_dev }` for a measured input (Perl hash, MATLAB scalar struct); plain calls do not change. The MEX gateway has new `_u` entries made by `tools/matlab/gen_mex.py`.
+
 - Tests and docs for uncertain numbers (no library change): `tests/plain_api_unchanged.rs` pins the plain signatures, the C header functions and result bits; `docs/uncertainty-scope.md` lists the functions, limits and seams; `benches/plain_calls.rs` times single calls.
 
 - Go: native temperature derivatives, excess enthalpy and missing Wilson/UNIFAC/Dortmund amount derivatives, with independent reference replay and checked examples.

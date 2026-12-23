@@ -8,10 +8,10 @@
 #include <string.h>
 
 #include "mex.h"
-#include "ricemath_activity.h"
+#include "ricemath_activity_uncertain.h"
 
 #define RM_MEX_MAX_IN 16
-#define RM_MEX_MAX_OUT 2
+#define RM_MEX_MAX_OUT 32
 #define RM_MEX_INVALID "ricemath:activity:invalid_input"
 
 /* A whole number that fits a size_t, else the largest size_t (the library rejects it). */
@@ -245,7 +245,7 @@ static void rm_mex_apply(const rm_mex_entry *e, int nlhs, mxArray **plhs, size_t
         mexErrMsgIdAndTxt(RM_MEX_INVALID, "%s returns at most %d outputs", e->name, (int)e->nout);
     }
     rm_activity_error_detail detail = {0};
-    mxArray *res[RM_MEX_MAX_OUT] = {NULL, NULL};
+    mxArray *res[RM_MEX_MAX_OUT] = {NULL};
     int32_t code;
     if (e->array64 != NULL) {
         int any_single = 0;

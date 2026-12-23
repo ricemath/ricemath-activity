@@ -7,7 +7,7 @@ const read = (name) => readFileSync(new URL(name, dir), 'utf8');
 const js = read('activity.js');
 const dts = read('activity.d.ts');
 const pkg = JSON.parse(read('package.json'));
-const names = (text, re) => [...text.matchAll(re)].map((x) => x[1]).sort();
+const names = (text, re) => [...new Set([...text.matchAll(re)].map((x) => x[1]))].sort();
 const problems = [];
 
 if (/^export\s*\{/m.test(js) || /^export\s+default/m.test(js)) {

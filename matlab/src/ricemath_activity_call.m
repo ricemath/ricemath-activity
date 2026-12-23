@@ -28,6 +28,13 @@ function varargout = ricemath_activity_call(name, varargin)
         varargout{1} = ricemath_activity_mex(name);
         return
     end
+    if any(cellfun(@isstruct, varargin))
+        [mask, ~, ~] = ricemath_activity_u_layout(name);
+        if ~isempty(mask)
+            [varargout{1:max(nargout, 1)}] = ricemath_activity_uncertain(name, varargin{:});
+            return
+        end
+    end
     pairs = {'margules_ln_gamma', 'van_laar_ln_gamma', 'margules_ln_gamma_dx', ...
              'van_laar_ln_gamma_dx', 'bubble_pressure', 'dew_pressure'};
     count = 1 + any(strcmp(name, pairs));

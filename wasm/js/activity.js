@@ -99,6 +99,22 @@ const TABLE = [
   results: results.split(' '),
 }));
 
+
+/** Members that accept a record `{ value, stdDev }` for a real input. */
+const UNCERTAIN_MEMBERS = new Set([
+  'margules_ln_gamma', 'margules_gibbs_excess', 'van_laar_ln_gamma', 'van_laar_gibbs_excess',
+  'margules_ln_gamma_dx', 'margules_stability', 'van_laar_ln_gamma_dx', 'van_laar_stability',
+  'dhll_ln_gamma', 'edh_ln_gamma', 'davies_ln_gamma', 'pitzer_ln_gamma', 'pitzer_osmotic_coefficient',
+]);
+/** Whole-number inputs: charges and counts are exact. */
+const isCount = (/** @type {string} */ key) => /^(z_|nu_)/.test(key);
+/** @param {unknown} v */
+const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && !ArrayBuffer.isView(v)
+  && typeof (/** @type {any} */ (v)).value === 'number' && 'stdDev' in v;
+/** An `Uncertain` object of the uncertain library: its correlations would be lost. @param {unknown} v */
+const isUncertainObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v) && !isRecord(v)
+  && (/** @type {any} */ (v)).constructor?.name === 'Uncertain';
+
 const DETAIL_SIZE = 208;
 const TWO53 = 2 ** 53;
 
@@ -248,11 +264,86 @@ export async function load(source, callbacks = []) {
 
   /** @param {string} callName */
   const precision = (callName) => {
+
+  /**
+   * Call with records `{ value, stdDev }`; the inputs count as independent.
+   * @param {Entry} entry
+   * @param {number} number
+   * @param {Record<string, any>} args
+   */
+  const runUncertain = (entry, number, args) => {
+    /** @param {string} why */
+    const bad = (why) => new ActivityError(STATUS.BAD_CALL, 'bad_call', '', why);
+    if (!UNCERTAIN_MEMBERS.has(entry.name)) throw bad(`${entry.name} does not take an uncertain number`);
+    const slots = [];
+    for (const key of entry.args) {
+      const v = args[key];
+      if (isUncertainObject(v)) {
+        throw bad(`${key}: an Uncertain object cannot be used here because its correlations would be lost; give { value, stdDev } and the correlation is not used`);
+      }
+      if (isCount(key)) {
+        if (typeof v !== 'number') throw bad(`${key} must be a plain number (exact)`);
+        slots.push(v);
+      } else if (typeof v === 'number') {
+        slots.push(v, 0);
+      } else if (isRecord(v)) {
+        slots.push(v.value, v.stdDev);
+      } else {
+        throw bad(`${key} must be a number or { value, stdDev }`);
+      }
+    }
+    const at = e('u_args')(slots.length);
+    if (at === 0 && slots.length > 0) throw fail(STATUS.BAD_CALL);
+    new Float64Array(memory.buffer, at, slots.length).set(slots);
+    const status = e('u_call')(number, callName === 'call_f32' ? 1 : 0);
+    const textAt = e('u_text_ptr')();
+    const bytes = new Uint8Array(memory.buffer, textAt, e('u_text_len')());
+    const texts = new TextDecoder().decode(bytes).split('\0');
+    texts.pop();
+    if (status !== 0) {
+      if (status === STATUS.BAD_CALL) throw fail(status);
+      const named = e('u_status_name')(status);
+      const code = named ? text(named) : text(e('status_name')(status));
+      throw new ActivityError(status, code, '', texts[0] ?? '');
+    }
+    const all = Array.from(new Float64Array(memory.buffer, e('u_result_ptr')(), e('u_result_len')()));
+    const width = all.length / texts.length;
+    const warnings = [];
+    /** @type {Record<string, string>} */
+    const unavailable = {};
+    const outputs = [];
+    const base = entry.results[0].replace(/\[\]$/, '');
+    for (let i = 0; i < texts.length; i += 1) {
+      const row = all.slice(i * width, (i + 1) * width);
+      const key = texts.length > 1 ? `${base}[${i}]` : base;
+      if (row[0] === 2) {
+        unavailable[key] = texts[i];
+        outputs.push(null);
+      } else {
+        if (row[0] === 1) {
+          const message = `near_limit: ${texts[i]} is within 2 standard deviations of its limit`;
+          warnings.push(message);
+          console.warn(message);
+        }
+        outputs.push(Object.freeze({ value: row[1], stdDev: row[2], gradient: Object.freeze(row.slice(3)) }));
+      }
+    }
+    return Object.freeze({
+      [base]: texts.length > 1 ? Object.freeze(outputs) : outputs[0],
+      warnings: Object.freeze(warnings),
+      unavailable: Object.freeze(unavailable),
+    });
+  };
     /** @type {Call} */
     const run = (name, args) => {
       const number = functionNames.indexOf(name);
       const entry = TABLE.find((t) => t.name === name);
       if (number < 0 || !entry) throw new ActivityError(STATUS.BAD_CALL, 'bad_call', '', `unknown function ${name}`);
+      // A record is looked for only when the plain path finds an argument that is not a number.
+      if (args && !Array.isArray(args) && !ArrayBuffer.isView(args)
+        && Object.values(args).some((v) => typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v))) {
+        return runUncertain(entry, number, /** @type {NamedArgs} */ (args));
+      }
       const slots = Array.isArray(args) || ArrayBuffer.isView(args) ? Array.from(/** @type {NumberList} */ (args)) : flatten(entry, /** @type {NamedArgs} */ (args ?? {}));
       const at = e('args')(slots.length);
       if (at === 0 && slots.length > 0) throw fail(STATUS.BAD_CALL);
