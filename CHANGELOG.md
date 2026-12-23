@@ -1,5 +1,7 @@
 # Changelog
 
+- Java: `Measured` and `MeasuredResult` records and overloads of the same name for the in-scope functions, calling the C `_propagate` functions.
+
 - Add C, Java and MATLAB/Octave bindings for Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and Wilson composition derivatives.
 
 
