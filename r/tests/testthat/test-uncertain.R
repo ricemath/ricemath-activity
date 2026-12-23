@@ -11,7 +11,7 @@ measured <- function(nominal, std_dev) {
 }
 nominal <- function(x) if (inherits(x, "uncertain")) x$nominal else x
 .terms <- function(x) if (inherits(x, "uncertain")) x$terms else list()
-std_dev <- function(x) sqrt(sum(unlist(.terms(x))^2))
+std_dev <- function(x) if (is.null(x$raw)) sqrt(sum(unlist(.terms(x))^2)) else x$raw
 combine <- function(value, a, b, fa, fb) {
   ta <- .terms(a)
   tb <- .terms(b)
@@ -67,8 +67,10 @@ test_that("a rejected input is the binding error and a limit gives a warning", {
     class = "ricemath_activity_invalid_input"
   )
   expect_identical(e$field, "x1")
+  negative <- measured(1.3, 1)
+  negative$raw <- -1
   expect_error(
-    margules_ln_gamma(measured(1.3, -1), 0.7, 0.35),
+    margules_ln_gamma(negative, 0.7, 0.35),
     class = "ricemath_activity_error"
   )
   w <- expect_warning(
