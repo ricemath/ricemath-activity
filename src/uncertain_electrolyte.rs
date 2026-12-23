@@ -11,7 +11,9 @@ use crate::electrolyte::{
 };
 use crate::float::Float;
 use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning};
-use crate::uncertain_core::{Dual, at, check_std_devs, corr_to_f64, finish_propagate, finish_u, near, split, to_f64s};
+use crate::uncertain_core::{
+    Dual, at, check_std_devs, corr_to_f64, finish_propagate, finish_u, near, split, to_f64s,
+};
 
 /// A one-salt Pitzer parameter set where each real parameter is a [`Measured`] number.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -97,7 +99,6 @@ const R6: [&str; 6] = [
     "no finite slope with respect to alpha",
     "no finite slope with respect to molality",
 ];
-
 
 fn un(u: Unavailable) -> UncertainError {
     UncertainError::Unavailable(u)

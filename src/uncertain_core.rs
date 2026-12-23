@@ -6,7 +6,7 @@ use libm::sqrt;
 
 use crate::float::Float;
 use crate::uncertain::{
-    Field, Measured, Propagated, Uncertain, UncertainError, Unavailable, Warning, WarningKind,
+    Field, Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning, WarningKind,
 };
 
 /// A value with the partial derivatives with respect to `N` inputs.

@@ -8,7 +8,6 @@
 
 use core::fmt;
 
-
 use crate::error::Error;
 use crate::float::Float;
 
@@ -243,4 +242,3 @@ pub struct Propagated<T, const N: usize> {
     /// The partial derivative with respect to each input, also of an exact input.
     pub gradient: [T; N],
 }
-

@@ -14,8 +14,12 @@ use crate::binary::{
 };
 use crate::error::Error;
 use crate::float::Float;
-use crate::uncertain::{Field, Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning, WarningKind};
-use crate::uncertain_core::{Dual, check_std_devs, corr_to_f64, finish_propagate, finish_u, near, split, to_f64s};
+use crate::uncertain::{
+    Field, Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning, WarningKind,
+};
+use crate::uncertain_core::{
+    Dual, check_std_devs, corr_to_f64, finish_propagate, finish_u, near, split, to_f64s,
+};
 
 const REASONS: [&str; 3] = [
     "no single finite slope with respect to a12",
@@ -111,13 +115,7 @@ fn eval<T: Float>(
         // direction.
         [[nan, nan, 0.0]; 2]
     } else {
-        let [p, q] = model_duals(
-            van_laar,
-            f,
-            D::var(a12, 0),
-            D::var(a21, 1),
-            D::var(x1, 2),
-        );
+        let [p, q] = model_duals(van_laar, f, D::var(a12, 0), D::var(a21, 1), D::var(x1, 2));
         [p.d, q.d]
     };
     if van_laar && !zero {
