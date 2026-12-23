@@ -12,7 +12,8 @@ use crate::electrolyte::{
 use crate::float::Float;
 use crate::uncertain::{Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning};
 use crate::uncertain_core::{
-    Dual, at, check_std_dev, corr_to_f64, finish_propagate, finish_u, near, split, to_f64s,
+    Dual, at, check_std_dev, check_std_devs, corr_to_f64, finish_propagate, finish_u, near, split,
+    to_f64s,
 };
 
 /// A one-salt Pitzer parameter set where each real parameter is a [`Measured`] number.
@@ -149,6 +150,10 @@ fn dh_dual<const N: usize>(k: Dh, zz: f64, a: D1<N>, ba: D1<N>, i: D1<N>) -> D1<
     }
 }
 
+fn tat<T: Float, const N: usize>(a: &[T; N], i: usize) -> T {
+    a.get(i).copied().unwrap_or_else(|| T::from_f64(0.0))
+}
+
 fn sds<const N: usize>(s: &[impl Float; N]) -> [f64; N] {
     to_f64s(s)
 }
@@ -165,39 +170,49 @@ fn dh_eval<T: Float, const N: usize>(
     s: &[f64; N],
 ) -> Result<DhOut<T, N>, UncertainError> {
     let last = N - 1;
+    let (va, vba, vi) = (tat(v, 0), tat(v, 1), tat(v, last));
     let plain = match k {
-        Dh::Dhll => dhll_ln_gamma(v[0], z_plus, z_minus, v[last])?,
-        Dh::Davies => davies_ln_gamma(v[0], z_plus, z_minus, v[last])?,
-        Dh::Edh => edh_ln_gamma(v[0], v[1], z_plus, z_minus, v[last])?,
+        Dh::Dhll => dhll_ln_gamma(va, z_plus, z_minus, vi)?,
+        Dh::Davies => davies_ln_gamma(va, z_plus, z_minus, vi)?,
+        Dh::Edh => edh_ln_gamma(va, vba, z_plus, z_minus, vi)?,
     };
     let x = to_f64s(v);
     let zz = f64::from(z_plus) * f64::from(z_minus);
     let mut g = [0.0; N];
-    if x[last] == 0.0 {
+    if at(&x, last) == 0.0 {
         // The slope in the ionic strength is infinite; the other slopes are 0.
-        g[last] = f64::NAN;
+        if let Some(e) = g.get_mut(last) {
+            *e = f64::NAN;
+        }
     } else {
         let ba = if N == 3 { at(&x, 1) } else { 0.0 };
         let d = dh_dual(
             k,
             zz,
-            D1::<N>::var(x[0], 0),
+            D1::<N>::var(at(&x, 0), 0),
             if N == 3 {
                 D1::<N>::var(ba, 1)
             } else {
                 D1::c(ba)
             },
-            D1::<N>::var(x[last], last),
+            D1::<N>::var(at(&x, last), last),
         );
         g = d.d;
     }
-    let mut w = near("a", x[0], s[0], Some(0.0), None, true);
+    let mut w = near("a", at(&x, 0), at(s, 0), Some(0.0), None, true);
     if N == 3 {
-        w = first(w, near("ba", x[1], s[1], Some(0.0), None, false));
+        w = first(w, near("ba", at(&x, 1), at(s, 1), Some(0.0), None, false));
     }
     w = first(
         w,
-        near("ionic_strength", x[last], s[last], Some(0.0), None, false),
+        near(
+            "ionic_strength",
+            at(&x, last),
+            at(s, last),
+            Some(0.0),
+            None,
+            false,
+        ),
     );
     Ok((plain, g, w))
 }
@@ -343,7 +358,7 @@ pub fn edh_ln_gamma_propagate<T: Float>(
 
 fn pitzer_dual(x: &[f64; 6], salt: (f64, f64, f64, f64)) -> [D1<6>; 2] {
     let (z_m, z_x, nu_m, nu_x) = salt;
-    let v = |i: usize| D1::<6>::var(x[i], i);
+    let v = |i: usize| D1::<6>::var(at(x, i), i);
     let (a_phi, beta0, beta1, c_phi, alpha, m) = (v(0), v(1), v(2), v(3), v(4), v(5));
     let c = D1::c;
     let root = (c(0.5) * m * c(nu_m * z_m * z_m + nu_x * z_x * z_x)).sqrt();
@@ -391,7 +406,7 @@ fn pitzer_eval<T: Float>(
         salt.alpha.value().to_f64(),
         molality.to_f64(),
     ];
-    let g = if x[5] == 0.0 {
+    let g = if at(&x, 5) == 0.0 {
         // Both outputs are constant in the parameters at molality 0; the slope in molality is
         // infinite.
         [0.0, 0.0, 0.0, 0.0, 0.0, f64::NAN]
@@ -402,12 +417,17 @@ fn pitzer_eval<T: Float>(
             f64::from(salt.nu_m),
             f64::from(salt.nu_x),
         );
-        pitzer_dual(&x, st)[which].d
+        pitzer_dual(&x, st)
+            .get(which)
+            .map_or([f64::NAN; 6], |d| d.d)
     };
     let mut w = None;
-    w = first(w, near("a_phi", x[0], s[0], Some(0.0), None, true));
-    w = first(w, near("alpha", x[4], s[4], Some(0.0), None, true));
-    w = first(w, near("molality", x[5], s[5], Some(0.0), None, false));
+    w = first(w, near("a_phi", at(&x, 0), at(s, 0), Some(0.0), None, true));
+    w = first(w, near("alpha", at(&x, 4), at(s, 4), Some(0.0), None, true));
+    w = first(
+        w,
+        near("molality", at(&x, 5), at(s, 5), Some(0.0), None, false),
+    );
     Ok((plain, g, w))
 }
 
@@ -455,10 +475,7 @@ macro_rules! pitzer_fns {
             nu_x: u32,
             correlation: Option<&[[T; 6]; 6]>,
         ) -> Result<Propagated<T, 6>, UncertainError> {
-            let mut s = [0.0; 6];
-            for i in 0..6 {
-                s[i] = check_std_dev(NAMES6[i], std_dev[i])?;
-            }
+            let s = check_std_devs(&NAMES6, &std_dev)?;
             let r = corr_to_f64(correlation)?;
             let salt = PitzerSaltU {
                 a_phi: Measured::exact(value[0]),
