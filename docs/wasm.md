@@ -141,6 +141,21 @@ try {
 }
 ```
 
+## Numbers with an uncertainty
+
+Plain calls do not change. The module has a second set of exports `rm_activity_wasm_u_args`, `_u_call(function, single)`, `_u_result_ptr`, `_u_result_len`, `_u_text_ptr`, `_u_text_len` and `_u_status_name` for the 13 functions that docs/uncertainty-scope.md marks as in scope (function numbers 0 to 3, 19 to 22 and 29 to 33). The arguments are the plain arguments, but each real input is a pair (value, std_dev); charges and counts stay single numbers. Each output is `kind` (0 valid, 1 near_limit, 2 unavailable), `value`, `std_dev` and the full gradient. The text buffer has one NUL-ended text per output (the input of a warning, or the reason of an unavailable output); after an error it has the message. Status codes 101 (bad std_dev), 102 (bad correlation) and 103 (unavailable) are new. The inputs count as independent.
+
+In JavaScript, pass `{ value, stdDev }` in place of a number: the plain call comes first and does not change.
+
+```js
+const plain = activity.f64.margulesGibbsExcess({ a12: 1.3, a21: 0.7, x1: 0.35 });
+const measured = activity.f64.margulesGibbsExcess({
+  a12: { value: 1.3, stdDev: 0.01 }, a21: { value: 0.7, stdDev: 0.01 }, x1: { value: 0.35, stdDev: 0.01 },
+});
+```
+
+`wasm/tests/uncertain.mjs` compares value, std_dev and gradient with `tests/data/uncertain_reference.tsv`, also for a `stdDev` of 0.
+
 ## Install from npm
 
 ```sh
