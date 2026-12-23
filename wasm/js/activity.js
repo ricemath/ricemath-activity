@@ -85,6 +85,13 @@ const TABLE = [
   ['daviesLnGamma', 'davies_ln_gamma', 'a z_plus z_minus ionic_strength', 'ln_gamma'],
   ['pitzerLnGamma', 'pitzer_ln_gamma', SALT, 'ln_gamma'],
   ['pitzerOsmoticCoefficient', 'pitzer_osmotic_coefficient', SALT, 'osmotic_coefficient'],
+  ['wilsonLnGammaDt', 'wilson_ln_gamma_dt', `${I} t x...`, 'derivatives[]'],
+  ['wilsonExcessEnthalpy', 'wilson_excess_enthalpy', `${I} t x...`, 'excess_enthalpy'],
+  ['nrtlLnGammaDt', 'nrtl_ln_gamma_dt', `${I} alpha[] alpha_dt[] t x...`, 'derivatives[]'],
+  ['nrtlExcessEnthalpy', 'nrtl_excess_enthalpy', `${I} alpha[] alpha_dt[] t x...`, 'excess_enthalpy'],
+  ['uniquacLnGammaDt', 'uniquac_ln_gamma_dt', `r[] q[] ${I} t x...`, 'derivatives[]'],
+  ['uniquacExcessEnthalpy', 'uniquac_excess_enthalpy', `r[] q[] ${I} t x...`, 'excess_enthalpy'],
+  ['wilsonLnGammaDn', 'wilson_ln_gamma_dn', `${I} t x...`, 'derivatives[]'],
 ].map(([member, name, args, results]) => ({
   member,
   name,

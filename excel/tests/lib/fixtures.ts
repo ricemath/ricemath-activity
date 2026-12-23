@@ -35,6 +35,7 @@ export function argumentsFor(name: string, slots: number[]): (number | number[][
   if (name.startsWith("unifac")) prefix.push(packed(2));
   prefix.push(packed(1));
   if (name.startsWith("nrtl")) prefix.push([list()]);
+  if (/^nrtl_(ln_gamma_dt|excess_enthalpy)$/.test(name)) prefix.push([list()]);
   return [...prefix, data.shift() ?? NaN, [data]];
 }
 export function fixtureKeys(): Set<string> {

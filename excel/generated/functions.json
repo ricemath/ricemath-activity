@@ -1143,6 +1143,257 @@
         "type": "number",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "WILSON_LN_GAMMA_DT",
+      "name": "WILSON_LN_GAMMA_DT",
+      "description": "Wilson temperature derivatives of the activity logarithms.",
+      "parameters": [
+        {
+          "name": "lambda",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WILSON_EXCESS_ENTHALPY",
+      "name": "WILSON_EXCESS_ENTHALPY",
+      "description": "Wilson excess enthalpy.",
+      "parameters": [
+        {
+          "name": "lambda",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NRTL_LN_GAMMA_DT",
+      "name": "NRTL_LN_GAMMA_DT",
+      "description": "NRTL temperature derivatives of the activity logarithms.",
+      "parameters": [
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite nonnegative dimensionless n*n entries, row-major.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha_dt",
+          "description": "Finite temperature derivative of alpha, n*n entries, row-major, 1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NRTL_EXCESS_ENTHALPY",
+      "name": "NRTL_EXCESS_ENTHALPY",
+      "description": "NRTL excess enthalpy.",
+      "parameters": [
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite nonnegative dimensionless n*n entries, row-major.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "alpha_dt",
+          "description": "Finite temperature derivative of alpha, n*n entries, row-major, 1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIQUAC_LN_GAMMA_DT",
+      "name": "UNIQUAC_LN_GAMMA_DT",
+      "description": "UNIQUAC temperature derivatives of the activity logarithms.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite positive dimensionless volume parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite positive dimensionless area parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIQUAC_EXCESS_ENTHALPY",
+      "name": "UNIQUAC_EXCESS_ENTHALPY",
+      "description": "UNIQUAC excess enthalpy.",
+      "parameters": [
+        {
+          "name": "r",
+          "description": "Finite positive dimensionless volume parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "q",
+          "description": "Finite positive dimensionless area parameters, n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "tau",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WILSON_LN_GAMMA_DN",
+      "name": "WILSON_LN_GAMMA_DN",
+      "description": "Wilson scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "lambda",
+          "description": "Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
