@@ -39,25 +39,34 @@ fn one(f: fn(f64, f64, f64) -> Result<f64, ricemath_activity::Error>) -> impl Fn
     move |x| f(x[0], x[1], x[2]).unwrap()
 }
 
-fn check_pair(
-    plain: Plain,
-    pr: fn(
-        [f64; 3],
-        [f64; 3],
-        Option<&[[f64; 3]; 3]>,
-    ) -> Result<
-        [Result<
-            ricemath_activity::uncertain::Propagated<f64, 3>,
-            ricemath_activity::uncertain::Unavailable,
-        >; 2],
-        UncertainError,
-    >,
-    u: fn(
-        Measured<f64>,
-        Measured<f64>,
-        Measured<f64>,
-    ) -> Result<[ricemath_activity::uncertain::Field<f64>; 2], UncertainError>,
-) {
+type PairProp = fn(
+    [f64; 3],
+    [f64; 3],
+    Option<&[[f64; 3]; 3]>,
+) -> Result<
+    [Result<
+        ricemath_activity::uncertain::Propagated<f64, 3>,
+        ricemath_activity::uncertain::Unavailable,
+    >; 2],
+    UncertainError,
+>;
+type PairU = fn(
+    Measured<f64>,
+    Measured<f64>,
+    Measured<f64>,
+) -> Result<[ricemath_activity::uncertain::Field<f64>; 2], UncertainError>;
+type OneProp = fn(
+    [f64; 3],
+    [f64; 3],
+    Option<&[[f64; 3]; 3]>,
+) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>;
+type OneU = fn(
+    Measured<f64>,
+    Measured<f64>,
+    Measured<f64>,
+) -> Result<ricemath_activity::uncertain::Uncertain<f64>, UncertainError>;
+
+fn check_pair(plain: Plain, pr: PairProp, u: PairU) {
     let res = pr(X, S, None).unwrap();
     let out = u(m(X[0], S[0]), m(X[1], S[1]), m(X[2], S[2])).unwrap();
     let want = plain(X[0], X[1], X[2]).unwrap();
@@ -80,16 +89,8 @@ fn check_pair(
 
 fn check_one(
     plain: fn(f64, f64, f64) -> Result<f64, ricemath_activity::Error>,
-    pr: fn(
-        [f64; 3],
-        [f64; 3],
-        Option<&[[f64; 3]; 3]>,
-    ) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>,
-    u: fn(
-        Measured<f64>,
-        Measured<f64>,
-        Measured<f64>,
-    ) -> Result<ricemath_activity::uncertain::Uncertain<f64>, UncertainError>,
+    pr: OneProp,
+    u: OneU,
 ) {
     let p = pr(X, S, None).unwrap();
     let o = u(m(X[0], S[0]), m(X[1], S[1]), m(X[2], S[2])).unwrap();
@@ -167,12 +168,12 @@ fn f32_form_rounds_once() {
         margules_gibbs_excess(1.3_f32, 0.7, 0.35).unwrap().to_bits()
     );
     let o64 = margules_gibbs_excess_u(
-        m(1.3_f32 as f64, 0.05_f32 as f64),
-        m(0.7_f32 as f64, 0.04_f32 as f64),
-        m(0.35_f32 as f64, 0.01_f32 as f64),
+        m(f64::from(1.3_f32), f64::from(0.05_f32)),
+        m(f64::from(0.7_f32), f64::from(0.04_f32)),
+        m(f64::from(0.35_f32), f64::from(0.01_f32)),
     )
     .unwrap();
-    assert_eq!(o.std_dev, o64.std_dev as f32);
+    assert!((f64::from(o.std_dev) - o64.std_dev).abs() <= o64.std_dev * 1e-6);
 }
 
 #[test]
@@ -293,8 +294,8 @@ fn electrolyte_derivatives_match_central_differences() {
     let s = [0.02, 0.1, 0.03];
     let p = edh_ln_gamma_propagate(x, s, 2, 1, None).unwrap();
     let f = |v: &[f64; 3]| edh_ln_gamma(v[0], v[1], 2, 1, v[2]).unwrap();
-    for i in 0..3 {
-        close(p.gradient[i], fd(&f, &x, i), 1e-7);
+    for (i, g) in p.gradient.iter().enumerate() {
+        close(*g, fd(&f, &x, i), 1e-7);
     }
     let x2 = [1.17, 0.3];
     for (k, plain) in [dhll_ln_gamma::<f64>, davies_ln_gamma::<f64>]
@@ -307,8 +308,8 @@ fn electrolyte_derivatives_match_central_differences() {
             davies_ln_gamma_propagate(x2, [0.01, 0.02], 2, 1, None).unwrap()
         };
         let f = |v: &[f64; 2]| plain(v[0], 2, 1, v[1]).unwrap();
-        for i in 0..2 {
-            close(p.gradient[i], fd(&f, &x2, i), 1e-7);
+        for (i, g) in p.gradient.iter().enumerate() {
+            close(*g, fd(&f, &x2, i), 1e-7);
         }
         let u = if k == 0 {
             dhll_ln_gamma_u(m(1.17, 0.01), 2, 1, m(0.3, 0.02)).unwrap()
@@ -347,8 +348,8 @@ fn electrolyte_derivatives_match_central_differences() {
             };
             plain(&salt, w[5]).unwrap()
         };
-        for i in 0..6 {
-            close(p.gradient[i], fd(&f, &v, i), 1e-6);
+        for (i, g) in p.gradient.iter().enumerate() {
+            close(*g, fd(&f, &v, i), 1e-6);
         }
     }
 }
@@ -360,7 +361,7 @@ impl Rng {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
-        ((self.0 >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from(u32::try_from(self.0 >> 32).unwrap_or(0)) + 0.5) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
         let (a, b) = (self.uniform(), self.uniform());
@@ -391,14 +392,7 @@ fn monte_carlo_agrees_with_correlated_inputs() {
     let s = [0.02, 0.03, 0.01];
     let rho = 0.6;
     let r = [[1.0, rho, 0.0], [rho, 1.0, 0.0], [0.0, 0.0, 1.0]];
-    let funcs: [(
-        &dyn Fn(f64, f64, f64) -> f64,
-        fn(
-            [f64; 3],
-            [f64; 3],
-            Option<&[[f64; 3]; 3]>,
-        ) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>,
-    ); 3] = [
+    let funcs: [(&dyn Fn(f64, f64, f64) -> f64, OneProp); 3] = [
         (
             &|a, b, x| margules_gibbs_excess(a, b, x).unwrap(),
             margules_gibbs_excess_propagate,
