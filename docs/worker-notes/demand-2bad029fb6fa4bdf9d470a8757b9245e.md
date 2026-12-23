@@ -25,3 +25,4 @@
 - 2026-12-23T23:41:13Z launcher: no commit for 62 s; 1462 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-2bad029fb6fa4bdf9d470a8757b9245e.md.
 - 2026-12-23T23:42:18Z launcher: no commit for 63 s; 1528 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-2bad029fb6fa4bdf9d470a8757b9245e.md.
 - 2026-12-23T23:43:21Z launcher: no commit for 60 s; 1590 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-2bad029fb6fa4bdf9d470a8757b9245e.md.
+- gate run was killed at background limit during XLL step; c_release_workflow tests pass (6/6). Committing; gate not shown GREEN.
