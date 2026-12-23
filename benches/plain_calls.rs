@@ -38,7 +38,9 @@ fn main() {
         ),
         (
             "margules_gibbs_excess",
-            time(|x| margules_gibbs_excess(black_box(0.8), black_box(1.2), black_box(x)).unwrap_or(0.0)),
+            time(|x| {
+                margules_gibbs_excess(black_box(0.8), black_box(1.2), black_box(x)).unwrap_or(0.0)
+            }),
         ),
         (
             "van_laar_ln_gamma",

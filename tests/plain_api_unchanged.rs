@@ -51,14 +51,20 @@ fn bits<T: Float>(v: T, wide: bool) -> String {
     if wide {
         format!("{:016x}", v.to_f64().to_bits())
     } else {
-        format!("{:08x}", f32::from_bits(v.to_f64().to_bits() as u32).to_bits())
+        format!(
+            "{:08x}",
+            f32::from_bits(v.to_f64().to_bits() as u32).to_bits()
+        )
     }
 }
 
 fn show<T: Float>(r: Result<T, Error>) -> String {
     match r {
         Ok(v) => format!("ok:{}", bits(v, T::MANTISSA_DIGITS == 53)),
-        Err(e) => format!("err:{}", format!("{e:?}").split([' ', '{']).next().unwrap_or("")),
+        Err(e) => format!(
+            "err:{}",
+            format!("{e:?}").split([' ', '{']).next().unwrap_or("")
+        ),
     }
 }
 
@@ -68,7 +74,10 @@ fn show2<T: Float>(r: Result<[T; 2], Error>) -> String {
             let w = T::MANTISSA_DIGITS == 53;
             format!("ok:{},{}", bits(a, w), bits(b, w))
         }
-        Err(e) => format!("err:{}", format!("{e:?}").split([' ', '{']).next().unwrap_or("")),
+        Err(e) => format!(
+            "err:{}",
+            format!("{e:?}").split([' ', '{']).next().unwrap_or("")
+        ),
     }
 }
 
@@ -139,8 +148,16 @@ fn cases() -> Vec<String> {
             (binary_call::<f32>, ion_call::<f32>, pitzer_call::<f32>)
         };
         out.extend(run(&fb, &BINARY, &bp));
-        out.extend(run(&fi, &["dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"], &ip));
-        out.extend(run(&fp, &["pitzer_ln_gamma", "pitzer_osmotic_coefficient"], &pp));
+        out.extend(run(
+            &fi,
+            &["dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"],
+            &ip,
+        ));
+        out.extend(run(
+            &fp,
+            &["pitzer_ln_gamma", "pitzer_osmotic_coefficient"],
+            &pp,
+        ));
     }
     out
 }
@@ -169,8 +186,18 @@ fn signatures() -> Vec<String> {
                 sig.push(' ');
                 sig.push_str(lines.next().unwrap());
             }
-            let sig = sig.trim_end_matches(['{', ';']).trim().replace("( ", "(").replace(", )", ")");
-            let name = sig.split("fn ").nth(1).unwrap().split(['<', '(']).next().unwrap();
+            let sig = sig
+                .trim_end_matches(['{', ';'])
+                .trim()
+                .replace("( ", "(")
+                .replace(", )", ")");
+            let name = sig
+                .split("fn ")
+                .nth(1)
+                .unwrap()
+                .split(['<', '('])
+                .next()
+                .unwrap();
             out.push(format!("sig|{file}|{name}|{sig}"));
         }
     }
@@ -183,7 +210,13 @@ fn declarations() -> Vec<String> {
         .lines()
         .filter(|l| l.contains("rm_activity_") && l.ends_with(");") && !l.starts_with("typedef"))
         .map(|l| {
-            let name = l.split('(').next().unwrap().rsplit([' ', '*']).next().unwrap();
+            let name = l
+                .split('(')
+                .next()
+                .unwrap()
+                .rsplit([' ', '*'])
+                .next()
+                .unwrap();
             format!("hdr|{name}|{l}")
         })
         .collect()
@@ -193,14 +226,20 @@ fn declarations() -> Vec<String> {
 #[ignore = "writes the data on stdout; see the command in the header"]
 fn print_data() {
     println!();
-    for l in signatures().into_iter().chain(declarations()).chain(cases()) {
+    for l in signatures()
+        .into_iter()
+        .chain(declarations())
+        .chain(cases())
+    {
         println!("{l}");
     }
 }
 
 /// Names the function of a pinned line.
 fn function_of(line: &str) -> &str {
-    line.split('|').nth(if line.starts_with("hdr") { 1 } else { 2 }).unwrap_or("?")
+    line.split('|')
+        .nth(if line.starts_with("hdr") { 1 } else { 2 })
+        .unwrap_or("?")
 }
 
 fn check(kind: &str, now: Vec<String>) {
@@ -242,11 +281,23 @@ fn data_covers_each_scalar_function() {
             .chain(&["dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"])
             .chain(&["pitzer_ln_gamma", "pitzer_osmotic_coefficient"])
         {
-            let n = DATA.lines().filter(|l| l.starts_with(&format!("res|{ty}|{name}|"))).count();
+            let n = DATA
+                .lines()
+                .filter(|l| l.starts_with(&format!("res|{ty}|{name}|")))
+                .count();
             assert!(n >= 3, "{name} {ty}: {n} points");
         }
     }
-    assert!(DATA.lines().any(|l| l.starts_with("hdr|rm_activity_margules_ln_gamma|")));
-    assert!(DATA.lines().any(|l| l.starts_with("sig|binary.rs|margules_ln_gamma|")));
-    assert!(!DATA.contains("err:"), "a pinned point must be a normal point");
+    assert!(
+        DATA.lines()
+            .any(|l| l.starts_with("hdr|rm_activity_margules_ln_gamma|"))
+    );
+    assert!(
+        DATA.lines()
+            .any(|l| l.starts_with("sig|binary.rs|margules_ln_gamma|"))
+    );
+    assert!(
+        !DATA.contains("err:"),
+        "a pinned point must be a normal point"
+    );
 }
