@@ -3,6 +3,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use Carp qw(croak);
 use File::Spec;
 use Math::RiceMath::Activity qw(
     margules_ln_gamma margules_gibbs_excess dhll_ln_gamma pitzer_osmotic_coefficient
@@ -25,9 +26,11 @@ sub close_to {
     return abs( $got - $want ) <= 1e-9 * $scale;
 }
 
-open my $fh, '<', $table or die "cannot open $table: $!";
+open my $fh, '<', $table or croak "cannot open $table: $!";
+my @lines = <$fh>;
+close $fh or croak "cannot close $table: $!";
 my $checked = 0;
-while ( my $line = <$fh> ) {
+for my $line (@lines) {
     chomp $line;
     next if $line eq q{} || $line =~ /\A\#/xms;
     my ( $fn, $out, $ints, $point, $value, $gradient ) = split /\t/xms, $line;
@@ -55,7 +58,6 @@ while ( my $line = <$fh> ) {
         $checked++;
     }
 }
-close $fh or die "cannot close $table: $!";
 ok( $checked > 0, 'rows checked' );
 
 # A std_dev of 0 gives std_dev 0; a bad std_dev is an error that names std_dev.
@@ -77,3 +79,5 @@ ok( @{ $near->{warnings} } && $near->{warnings}[0] =~ /near_limit.*x1/xms, 'near
 ok( scalar @warned, 'carp was called' );
 
 done_testing;
+
+1;

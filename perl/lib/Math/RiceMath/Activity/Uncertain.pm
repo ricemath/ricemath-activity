@@ -94,12 +94,14 @@ sub build {
         my @s = unpack $format . '*', $keep[$is];
         my @k = unpack 'l*',          $keep[$in];
         my @g = unpack $format . '*', $keep[$ig];
-        return result( $fname, $names, $outputs, $n, \@v, \@s, \@k, \@g );
+        return result( { fname => $fname, names => $names, outputs => $outputs, n => $n, v => \@v, s => \@s, k => \@k, g => \@g } );
     };
 }
 
 sub result {
-    my ( $fname, $names, $outputs, $n, $v, $s, $k, $g ) = @_;
+    my ($in) = @_;
+    my ( $fname, $names, $outputs, $n ) = @{$in}{qw(fname names outputs n)};
+    my ( $v, $s, $k, $g ) = @{$in}{qw(v s k g)};
     my ( @warnings, %unavailable );
     for my $o ( 0 .. $outputs - 1 ) {
         my $note = $k->[$o];
