@@ -89,6 +89,7 @@ internal static class Dispatch
             15 => Res(ActivityApi.UnifacGibbsExcess(c.Unifac(), c.S(), c.Rest())),
             16 => Res(ActivityApi.UnifacDortmundLnGamma(c.Unifac(), c.S(), c.Rest())),
             17 => Res(ActivityApi.UnifacDortmundGibbsExcess(c.Unifac(), c.S(), c.Rest())),
+            18 => Res(ActivityApi.UnifacWorkLen((nuint)c.Next(), (nuint)c.Next())),
             19 => Res(ActivityApi.MargulesLnGammaDx(c.S(), c.S(), c.S())),
             20 => Res(ActivityApi.MargulesStability(c.S(), c.S(), c.S())),
             21 => Res(ActivityApi.VanLaarLnGammaDx(c.S(), c.S(), c.S())),
