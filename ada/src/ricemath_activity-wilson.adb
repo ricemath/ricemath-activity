@@ -133,8 +133,8 @@ is
       U : Terms;
       F : constant Status := Checked (Tau, T, X, U);
 
-      function Lambda (I, J : Natural) return Long_Float
-      is (Wide.Exp (Eval (Tau, I, J, U.T, U.Ln_T)));
+      function Lambda (Row, Col : Natural) return Long_Float
+      is (Wide.Exp (Eval (Tau, Row, Col, U.T, U.Ln_T)));
    begin
       if F.Kind /= Success then
          return F;
@@ -172,12 +172,11 @@ is
          begin
             for J in 0 .. N - 1 loop
                declare
-                  Sj : constant Long_Float := Work (Work'First + J);
+                  Sj  : constant Long_Float := Work (Work'First + J);
+                  Lji : constant Long_Float := Lambda (J, I);
+                  Ljk : constant Long_Float := Lambda (J, K);
                begin
-                  Acc :=
-                    Acc
-                    + ((Amount (X, J) / U.S) * Lambda (J, I) / Sj)
-                      * (Lambda (J, K) / Sj);
+                  Acc := Acc + ((Amount (X, J) / U.S) * Lji / Sj) * (Ljk / Sj);
                end;
             end loop;
             declare
