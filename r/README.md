@@ -212,6 +212,111 @@ Here `result` is `"t"`. An input of the wrong type, such as text, gives an ordin
 - `margules_stability`, `van_laar_stability` `(a12, a21, x1)`: a number without unit that tests whether the liquid stays as one phase.
 - `nrtl_ln_gamma_dn`, `uniquac_ln_gamma_dn`, `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`: the same inputs as the `ln_gamma` function of the model. Result: an `n` by `n` matrix of changes with the mole amounts, no unit.
 
+## Temperature slopes and excess enthalpy
+
+### wilson_ln_gamma_dt
+
+**In plain words:** Tells you how the activity numbers change with temperature, with the Wilson model. You need it when the temperature moves.
+
+`wilson_ln_gamma_dt(lambda, t, x)`. Inputs: a table from `interaction_table`, `t` in K (finite, above 0), mole amounts `x` (each at least 0, sum above 0). Result: one number for each component, the change of `ln gamma` per kelvin, in 1/K. Errors: a rejected input is an error of class `ricemath_activity_error`.
+
+```r
+lambda <- interaction_table(n = 2, a = matrix(c(0, 0.4, -0.2, 0), 2, byrow = TRUE), b = matrix(0, 2, 2))
+cat(sprintf("%.6f", wilson_ln_gamma_dt(lambda, 330, c(0.3, 0.7))), fill = TRUE)
+```
+
+```text
+-0.000000 -0.000000
+```
+
+### wilson_excess_enthalpy
+
+**In plain words:** Calculates the excess enthalpy of the mixture, with the Wilson model.
+
+`wilson_excess_enthalpy(lambda, t, x)`. Same inputs as above. Result: one number, in J/mol of mixture. Errors: as above.
+
+```r
+cat(sprintf("%.6f", wilson_excess_enthalpy(lambda, 330, c(0.3, 0.7))), fill = TRUE)
+```
+
+```text
+-0.000000
+```
+
+### wilson_ln_gamma_dn
+
+**In plain words:** Tells you how the activity numbers change when you add more of one component, with the Wilson model.
+
+`wilson_ln_gamma_dn(lambda, t, x)`. Same inputs as above. Result: an `n` by `n` matrix, row by row; entry `i, k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`, no unit. Errors: as above.
+
+```r
+cat(sprintf("%.6f", wilson_ln_gamma_dn(lambda, 330, c(0.3, 0.7))), fill = TRUE)
+```
+
+```text
+0.202969 -0.086987 -0.086987 0.037280
+```
+
+### nrtl_ln_gamma_dt
+
+**In plain words:** Tells you how the activity numbers change with temperature, with the NRTL model.
+
+`nrtl_ln_gamma_dt(tau, alpha, t, x, alpha_dt)`. Inputs: as for `nrtl_ln_gamma`, and `alpha_dt`, the change of each `alpha` with temperature, `n * n` numbers in 1/K. Result: one number for each component, in 1/K. Errors: a rejected input is an error of class `ricemath_activity_error`.
+
+```r
+tau <- interaction_table(n = 2, a = matrix(c(0, -0.3, 0.2, 0), 2, byrow = TRUE), b = matrix(c(0, -150, -420, 0), 2, byrow = TRUE))
+alpha <- c(0, 0.3, 0.3, 0)
+cat(sprintf("%.6f", nrtl_ln_gamma_dt(tau, alpha, 330, c(0.3, 0.7), alpha / 1024)), fill = TRUE)
+```
+
+```text
+0.003249 0.000453
+```
+
+### nrtl_excess_enthalpy
+
+**In plain words:** Calculates the excess enthalpy of the mixture, with the NRTL model.
+
+`nrtl_excess_enthalpy(tau, alpha, t, x, alpha_dt)`. Same inputs as above. Result: one number, in J/mol of mixture. Errors: as above.
+
+```r
+cat(sprintf("%.6f", nrtl_excess_enthalpy(tau, alpha, 330, c(0.3, 0.7), alpha / 1024)), fill = TRUE)
+```
+
+```text
+-1169.804224
+```
+
+### uniquac_ln_gamma_dt
+
+**In plain words:** Tells you how the activity numbers change with temperature, with the UNIQUAC model.
+
+`uniquac_ln_gamma_dt(r, q, tau, t, x)`. Inputs: as for `uniquac_ln_gamma`. Result: one number for each component, in 1/K. Errors: a rejected input is an error of class `ricemath_activity_error`.
+
+```r
+cat(sprintf("%.6f", uniquac_ln_gamma_dt(c(1.2, 0.9), c(1.1, 0.8), tau, 330, c(0.3, 0.7))), fill = TRUE)
+```
+
+```text
+-0.001009 -0.000474
+```
+
+### uniquac_excess_enthalpy
+
+**In plain words:** Calculates the excess enthalpy of the mixture, with the UNIQUAC model.
+
+`uniquac_excess_enthalpy(r, q, tau, t, x)`. Same inputs as above. Result: one number, in J/mol of mixture. Errors: as above.
+
+```r
+cat(sprintf("%.6f", uniquac_excess_enthalpy(c(1.2, 0.9), c(1.1, 0.8), tau, 330, c(0.3, 0.7))), fill = TRUE)
+```
+
+```text
+574.790956
+```
+
+Each of the seven also has a `_f32` form that computes in single precision.
+
 ## Salt solutions
 
 - `dhll_ln_gamma(a, z_plus, z_minus, ionic_strength)`: the Debye-Hueckel limiting law.
