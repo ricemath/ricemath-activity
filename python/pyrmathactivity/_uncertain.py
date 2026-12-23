@@ -129,7 +129,7 @@ class _Binding:
                 if p in live and q in live:
                     r = _correlation(objects[q], objects[p], spread[q], spread[p])
                     cells[i * n + j] = cells[j * n + i] = r
-        if not any(cells[i] for i in range(len(cells)) if i % (n + 1)):
+        if not any(cell for i, cell in enumerate(cells) if i % (n + 1)):
             return None
         return (self.scalar * len(cells))(*cells)
 
@@ -162,7 +162,8 @@ class _Binding:
         for k, note in enumerate(notes):
             kind, position = note & 255, (note >> 8) - 1
             if kind == _NEAR_LIMIT and 0 <= position < len(self.params):
-                near.append(self.params[position]) if self.params[position] not in near else None
+                if self.params[position] not in near:
+                    near.append(self.params[position])
             elif kind == _UNAVAILABLE:
                 gone[self.fields[k]] = _note_text(note).decode()
         for p in near:
