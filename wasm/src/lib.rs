@@ -2,8 +2,8 @@
 use core::cell::RefCell;
 use core::ffi::CStr;
 use ricemath_activity::{
-    Error, Float, Groups, Interaction, binary, electrolyte, nrtl, regular, unifac, unifac_dortmund,
-    uniquac, vle, wilson,
+    Error, Float, Groups, Interaction, binary, derivatives_n, derivatives_t, electrolyte, nrtl,
+    regular, unifac, unifac_dortmund, uniquac, vle, wilson,
 };
 use ricemath_activity_capi::{self as capi, RmActivityErrorDetail};
 /// Malformed wire call.
@@ -11,7 +11,7 @@ pub const RM_ACTIVITY_WASM_BAD_CALL: i32 = 100;
 const MAX: usize = 16_777_216;
 /// Stable function numbers, preserving the current C export order first.
 #[rustfmt::skip]
-pub const FUNCTION_NAMES: [&CStr; 34] = [
+pub const FUNCTION_NAMES: [&CStr; 41] = [
     c"margules_ln_gamma", c"margules_gibbs_excess", c"van_laar_ln_gamma",
     c"van_laar_gibbs_excess", c"wilson_ln_gamma", c"wilson_gibbs_excess",
     c"nrtl_ln_gamma", c"nrtl_gibbs_excess", c"uniquac_ln_gamma",
@@ -23,6 +23,9 @@ pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"regular_ln_gamma_dn", c"regular_flory_huggins_ln_gamma_dn", c"uniquac_ln_gamma_dn",
     c"bubble_pressure", c"dew_pressure", c"dhll_ln_gamma", c"edh_ln_gamma",
     c"davies_ln_gamma", c"pitzer_ln_gamma", c"pitzer_osmotic_coefficient",
+    c"wilson_ln_gamma_dt", c"wilson_excess_enthalpy", c"nrtl_ln_gamma_dt",
+    c"nrtl_excess_enthalpy", c"uniquac_ln_gamma_dt", c"uniquac_excess_enthalpy",
+    c"wilson_ln_gamma_dn",
 ];
 /// Wire error or unchanged core error.
 #[derive(Debug)]
@@ -103,6 +106,10 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> 
         26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
         27 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
         28 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
+        34 | 40 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; let mut values = vec![T::from_f64(0.0); if function == 34 { n } else { bounded(n, n)? }]; if function == 34 { derivatives_t::wilson_ln_gamma_dt(&model,t,&x,&mut work,&mut values)?; } else { derivatives_n::wilson_ln_gamma_dn(&model,t,&x,&mut work,&mut values)?; } result!(out, values); }
+        35 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let mut work = vec![0.0; bounded(model.count(), 4)?]; out.push(derivatives_t::wilson_excess_enthalpy(&model,t,&x,&mut work)?.to_f64()); }
+        36 | 37 => { table!(r, model); let alpha = r.slice::<T>()?; let alpha_dt = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; if function == 37 { out.push(derivatives_t::nrtl_excess_enthalpy(&model,&alpha,&alpha_dt,t,&x,&mut work)?.to_f64()); } else { let mut values = vec![T::from_f64(0.0); n]; derivatives_t::nrtl_ln_gamma_dt(&model,&alpha,&alpha_dt,t,&x,&mut work,&mut values)?; result!(out, values); } }
+        38 | 39 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; if function == 39 { out.push(derivatives_t::uniquac_excess_enthalpy(&v,&q,&model,t,&x,&mut work)?.to_f64()); } else { let mut values = vec![T::from_f64(0.0); n]; derivatives_t::uniquac_ln_gamma_dt(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); } }
         29..=33 => out.push(electrolyte_call::<T>(function, r)?.to_f64()),
         _ => return Err(bad()),
     }
@@ -151,7 +158,7 @@ const ZERO: RmActivityErrorDetail = RmActivityErrorDetail { code: 0, set: 0, exp
 struct State { args: Vec<f64>, out: Vec<f64>, detail: RmActivityErrorDetail, }
 std::thread_local! { static STATE: RefCell<State> = const { RefCell::new(State { args:Vec::new(), out:Vec::new(), detail:ZERO }) }; }
 #[rustfmt::skip]
-fn parameters(function: u32) -> &'static [&'static [&'static str]] { match function { 0..=3 | 19..=22 => &[&["a12"], &["a21"], &["x1"], &["out"]], 4..=9 | 14..=17 | 23 | 26 => &[ &[ "lambda", "model", "n", "m", "a", "b", "e", "f", "alpha", "r", "q", "main", "nu", "psi", ], &["t"], &["x"], &["x_len"], &["work"], &["work_len"], &["out"], ], 10..=13 | 24..=25 => &[ &["model", "v", "delta"], &["t"], &["x"], &["x_len"], &["out"], ], 29 | 31 => &[&["a"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 30 => &[&["a"], &["ba"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 32 | 33 => &[&["a_phi"], &["beta0"], &["beta1"], &["c_phi"], &["alpha"], &["z_m"], &["z_x"], &["nu_m"], &["nu_x"], &["molality"], &["out"]], _ =>&[&["psat"], &["x", "y"], &["ln_gamma"], &["work"], &["out"]], } }
+fn parameters(function: u32) -> &'static [&'static [&'static str]] { match function { 0..=3 | 19..=22 => &[&["a12"], &["a21"], &["x1"], &["out"]], 4..=9 | 14..=17 | 23 | 26 | 34 | 35 | 38 | 39 | 40 => &[ &[ "lambda", "model", "n", "m", "a", "b", "e", "f", "alpha", "r", "q", "main", "nu", "psi", ], &["t"], &["x"], &["x_len"], &["work"], &["work_len"], &["out"], ], 36 | 37 => &[ &[ "lambda", "model", "n", "m", "a", "b", "e", "f", "alpha", "r", "q", "main", "nu", "psi", ], &["t"], &["x"], &["x_len"], &["alpha_dt"], &["alpha_dt_len"], &["work"], &["work_len"], &["out"], ], 10..=13 | 24..=25 => &[ &["model", "v", "delta"], &["t"], &["x"], &["x_len"], &["out"], ], 29 | 31 => &[&["a"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 30 => &[&["a"], &["ba"], &["z_plus"], &["z_minus"], &["ionic_strength"], &["out"]], 32 | 33 => &[&["a_phi"], &["beta0"], &["beta1"], &["c_phi"], &["alpha"], &["z_m"], &["z_x"], &["nu_m"], &["nu_x"], &["molality"], &["out"]], _ =>&[&["psat"], &["x", "y"], &["ln_gamma"], &["work"], &["out"]], } }
 #[rustfmt::skip]
 fn run<T: Float>(function: u32) -> i32 { let args = STATE.with(|s| core::mem::take(&mut s.borrow_mut().args)); let mut out = Vec::new(); let detail = match call::<T>(function, &args, &mut out) { Ok(()) => ZERO, Err(Fault::Core(e)) => capi::fault_of(&e, parameters(function)).detail(), Err(Fault::BadCall(_)) => RmActivityErrorDetail { code: RM_ACTIVITY_WASM_BAD_CALL, ..ZERO }, }; let code = detail.code; STATE.with(|s| *s.borrow_mut() = State { args, out, detail }); code }
 fn address<T>(ptr: *const T) -> u32 {
@@ -178,7 +185,7 @@ export!(rm_activity_wasm_result_len() -> u32, STATE.with(|s| u32::try_from(s.bor
 #[rustfmt::skip]
 export!(rm_activity_wasm_error_ptr() -> u32, STATE.with(|s| address(core::ptr::from_ref(&s.borrow().detail))));
 #[rustfmt::skip]
-export!(rm_activity_wasm_function_count() -> u32, 34);
+export!(rm_activity_wasm_function_count() -> u32, 41);
 #[rustfmt::skip]
 export!( rm_activity_wasm_function_name(function: u32) -> u32, FUNCTION_NAMES .get(usize::try_from(function).unwrap_or(usize::MAX)) .map_or(0, |s| address(s.as_ptr())) );
 #[rustfmt::skip]
@@ -191,7 +198,7 @@ mod tests {
     use super::*;
     #[test]
     fn bad_calls_clear_results() {
-        for (f, a) in [(0, vec![]), (34, vec![1.0; 3]), (0, vec![1.0; 4])] {
+        for (f, a) in [(0, vec![]), (41, vec![1.0; 3]), (0, vec![1.0; 4])] {
             STATE.with(|s| s.borrow_mut().args = a);
             assert_eq!(run::<f64>(f), RM_ACTIVITY_WASM_BAD_CALL);
             STATE.with(|s| assert_eq!(s.borrow().out.len(), 0));
