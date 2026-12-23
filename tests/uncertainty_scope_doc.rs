@@ -12,7 +12,9 @@ fn public_names() -> BTreeSet<String> {
         }
         let text = std::fs::read_to_string(&path).unwrap();
         for line in text.lines().map(str::trim) {
-            let rest = line.strip_prefix("pub const fn ").or_else(|| line.strip_prefix("pub fn "));
+            let rest = line
+                .strip_prefix("pub const fn ")
+                .or_else(|| line.strip_prefix("pub fn "));
             if let Some(rest) = rest {
                 names.insert(rest.split(['<', '(']).next().unwrap().to_string());
             }
@@ -27,7 +29,11 @@ fn rows() -> Vec<(String, String, String)> {
         .filter(|l| l.starts_with("| `"))
         .map(|l| {
             let c: Vec<&str> = l.trim_matches('|').split('|').map(str::trim).collect();
-            (c[0].trim_matches('`').to_string(), c[1].to_string(), c[2].to_string())
+            (
+                c[0].trim_matches('`').to_string(),
+                c[1].to_string(),
+                c[2].to_string(),
+            )
         })
         .collect()
 }
@@ -40,7 +46,11 @@ fn each_public_function_is_in_the_table() {
     for name in public_names() {
         let row = rows.iter().find(|r| r.0 == name);
         let row = row.unwrap_or_else(|| panic!("{name} is not in docs/uncertainty-scope.md"));
-        assert!(row.1 == "in scope" || row.1 == "not in scope", "{name}: {}", row.1);
+        assert!(
+            row.1 == "in scope" || row.1 == "not in scope",
+            "{name}: {}",
+            row.1
+        );
         assert!(!row.2.is_empty(), "{name}: no reason");
     }
 }

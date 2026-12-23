@@ -10,6 +10,7 @@
 //! ```
 //!
 //! A new function is allowed: the test checks only the pinned lines.
+use core::fmt::Write as _;
 use ricemath_activity::electrolyte::{
     PitzerSalt, davies_ln_gamma, dhll_ln_gamma, edh_ln_gamma, pitzer_ln_gamma,
     pitzer_osmotic_coefficient,
@@ -19,7 +20,6 @@ use ricemath_activity::{
     van_laar_ln_gamma,
 };
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 
 const DATA: &str = include_str!("data/plain_api.txt");
 const HEADER: &str = include_str!("../capi/include/ricemath_activity.h");
@@ -51,10 +51,7 @@ fn bits<T: Float>(v: T, wide: bool) -> String {
     if wide {
         format!("{:016x}", v.to_f64().to_bits())
     } else {
-        format!(
-            "{:08x}",
-            f32::from_bits(v.to_f64().to_bits() as u32).to_bits()
-        )
+        format!("{:08x}", <f32 as Float>::from_f64(v.to_f64()).to_bits())
     }
 }
 
@@ -97,7 +94,7 @@ fn binary_call<T: Float>(name: &str, p: &[f64]) -> String {
 
 fn ion_call<T: Float>(name: &str, p: &[f64]) -> String {
     let (a, ba, i) = (T::from_f64(p[0]), T::from_f64(p[1]), T::from_f64(p[4]));
-    let (zp, zm) = (p[2] as u32, p[3] as u32);
+    let (zp, zm) = (small(p[2]), small(p[3]));
     match name {
         "dhll_ln_gamma" => show(dhll_ln_gamma(a, zp, zm, i)),
         "edh_ln_gamma" => show(edh_ln_gamma(a, ba, zp, zm, i)),
@@ -112,10 +109,10 @@ fn pitzer_call<T: Float>(name: &str, p: &[f64]) -> String {
         beta1: T::from_f64(p[2]),
         c_phi: T::from_f64(p[3]),
         alpha: T::from_f64(p[4]),
-        z_m: p[5] as u32,
-        z_x: p[6] as u32,
-        nu_m: p[7] as u32,
-        nu_x: p[8] as u32,
+        z_m: small(p[5]),
+        z_x: small(p[6]),
+        nu_m: small(p[7]),
+        nu_x: small(p[8]),
     };
     let m = T::from_f64(p[9]);
     if name == "pitzer_ln_gamma" {
@@ -300,4 +297,11 @@ fn data_covers_each_scalar_function() {
         !DATA.contains("err:"),
         "a pinned point must be a normal point"
     );
+}
+
+/// A small whole number (a charge or a count) from its `f64` form in a point.
+fn small(v: f64) -> u32 {
+    (0..=8_u32)
+        .find(|k| (f64::from(*k) - v).abs() < 0.5)
+        .unwrap()
 }
