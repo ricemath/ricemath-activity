@@ -149,6 +149,13 @@ Arrays are array references. Some inputs are hashes:
 | [`davies_ln_gamma`](#davies_ln_gamma) | Tells you how far the ions of a salt in water are from ideal behaviour, with the Davies equation |
 | [`pitzer_ln_gamma`](#pitzer_ln_gamma) | Tells you how far the ions of one salt in water are from ideal behaviour, with the Pitzer equation |
 | [`pitzer_osmotic_coefficient`](#pitzer_osmotic_coefficient) | Tells you the osmotic coefficient of one salt in water, with the Pitzer equation |
+| [`wilson_ln_gamma_dt`](#wilson_ln_gamma_dt) | Tells you how the activity numbers change with temperature with the Wilson model |
+| [`wilson_excess_enthalpy`](#wilson_excess_enthalpy) | Calculates the excess enthalpy with the Wilson model |
+| [`wilson_ln_gamma_dn`](#wilson_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component with the Wilson model |
+| [`nrtl_ln_gamma_dt`](#nrtl_ln_gamma_dt) | Tells you how the activity numbers change with temperature with the NRTL model |
+| [`nrtl_excess_enthalpy`](#nrtl_excess_enthalpy) | Calculates the excess enthalpy with the NRTL model |
+| [`uniquac_ln_gamma_dt`](#uniquac_ln_gamma_dt) | Tells you how the activity numbers change with temperature with the UNIQUAC model |
+| [`uniquac_excess_enthalpy`](#uniquac_excess_enthalpy) | Calculates the excess enthalpy with the UNIQUAC model |
 
 ### `wilson_ln_gamma`
 
@@ -1464,6 +1471,282 @@ printf "%.6f\n", pitzer_osmotic_coefficient(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 1)
 - **Method:** It evaluates the Pitzer equation for one salt from the derivative of the excess Gibbs energy.
 
 - **Single precision:** `pitzer_osmotic_coefficient_f32` takes and gives native float values.
+
+### `wilson_ln_gamma_dt`
+
+- **In plain words:** Tells you how the activity numbers change with temperature with the Wilson model.
+
+- **Call:** `wilson_ln_gamma_dt($lambda, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | hash ref | none | The interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+| `out` | array ref | none | The place for the answers, with the length named under Result. | See Result. |
+
+- **Result:** It returns the `out` array reference with `n` numbers, one for each component: the change of `ln gamma` per kelvin, in 1/K.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(wilson_ln_gamma_dt);
+my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $out = [ (0) x 2 ];
+my $val = wilson_ln_gamma_dt( $lambda, 330, $x, $work, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$val} ), "\n";
+```
+
+```text
+-0.000000 -0.000000
+```
+
+- **Single precision:** `wilson_ln_gamma_dt_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `wilson_excess_enthalpy`
+
+- **In plain words:** Calculates the excess enthalpy with the Wilson model.
+
+- **Call:** `wilson_excess_enthalpy($lambda, $t, $x, $work)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | hash ref | none | The interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+
+- **Result:** It returns one number: the excess enthalpy of the mixture, for one mole of mixture. It uses the unit J/mol.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(wilson_excess_enthalpy);
+my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $result = wilson_excess_enthalpy( $lambda, 330, $x, $work );
+print sprintf( q{%.6f}, $result ), "\n";
+```
+
+```text
+-0.000000
+```
+
+- **Single precision:** `wilson_excess_enthalpy_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `wilson_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers change when you add more of one component with the Wilson model.
+
+- **Call:** `wilson_ln_gamma_dn($lambda, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | hash ref | none | The interaction table. | For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+| `out` | array ref | none | The place for the answers, with the length named under Result. | See Result. |
+
+- **Result:** It returns the `out` array reference with `n * n` numbers, row by row. Entry `i * n + k` is the total amount times the change of `ln gamma` of component `i` when you add component `k`. They have no unit.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(wilson_ln_gamma_dn);
+my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $out = [ (0) x 4 ];
+my $val = wilson_ln_gamma_dn( $lambda, 330, $x, $work, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$val} ), "\n";
+```
+
+```text
+0.202969 -0.086987 -0.086987 0.037280
+```
+
+- **Single precision:** `wilson_ln_gamma_dn_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `nrtl_ln_gamma_dt`
+
+- **In plain words:** Tells you how the activity numbers change with temperature with the NRTL model.
+
+- **Call:** `nrtl_ln_gamma_dt($tau, $alpha, $t, $x, $alpha_dt, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | hash ref | none | The interaction table. | Its size sets `n`. |
+| `alpha` | array ref | none | The non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `alpha_dt` | array ref | 1/K | The change of each `alpha` with temperature, `n * n` entries. | See Result. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+| `out` | array ref | none | The place for the answers, with the length named under Result. | See Result. |
+
+- **Result:** It returns the `out` array reference with `n` numbers, one for each component: the change of `ln gamma` per kelvin, in 1/K.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(nrtl_ln_gamma_dt);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $alpha = [ 0, 0.3, 0.3, 0 ];
+my $alpha_dt = [ map { $_ / 1024 } @{$alpha} ];
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $out = [ (0) x 2 ];
+my $val = nrtl_ln_gamma_dt( $tau, $alpha, 330, $x, $alpha_dt, $work, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$val} ), "\n";
+```
+
+```text
+0.003249 0.000453
+```
+
+- **Single precision:** `nrtl_ln_gamma_dt_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `nrtl_excess_enthalpy`
+
+- **In plain words:** Calculates the excess enthalpy with the NRTL model.
+
+- **Call:** `nrtl_excess_enthalpy($tau, $alpha, $t, $x, $alpha_dt, $work)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | hash ref | none | The interaction table. | Its size sets `n`. |
+| `alpha` | array ref | none | The non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `alpha_dt` | array ref | 1/K | The change of each `alpha` with temperature, `n * n` entries. | See Result. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+
+- **Result:** It returns one number: the excess enthalpy of the mixture, for one mole of mixture. It uses the unit J/mol.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(nrtl_excess_enthalpy);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $alpha = [ 0, 0.3, 0.3, 0 ];
+my $alpha_dt = [ map { $_ / 1024 } @{$alpha} ];
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $result = nrtl_excess_enthalpy( $tau, $alpha, 330, $x, $alpha_dt, $work );
+print sprintf( q{%.6f}, $result ), "\n";
+```
+
+```text
+-1169.804224
+```
+
+- **Single precision:** `nrtl_excess_enthalpy_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `uniquac_ln_gamma_dt`
+
+- **In plain words:** Tells you how the activity numbers change with temperature with the UNIQUAC model.
+
+- **Call:** `uniquac_ln_gamma_dt($r, $q, $tau, $t, $x, $work, $out)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | array ref | none | The size number of each component. | Each must be finite and above 0. |
+| `q` | array ref | none | The surface number of each component. | The same length as `r`. Each must be finite and above 0. |
+| `tau` | hash ref | none | The interaction table. | Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+| `out` | array ref | none | The place for the answers, with the length named under Result. | See Result. |
+
+- **Result:** It returns the `out` array reference with `n` numbers, one for each component: the change of `ln gamma` per kelvin, in 1/K.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(uniquac_ln_gamma_dt);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $r = [ 1.2, 0.9 ];
+my $q = [ 1.1, 0.8 ];
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $out = [ (0) x 2 ];
+my $val = uniquac_ln_gamma_dt( $r, $q, $tau, 330, $x, $work, $out );
+print join( q{ }, map { sprintf q{%.6f}, $_ } @{$val} ), "\n";
+```
+
+```text
+-0.001009 -0.000474
+```
+
+- **Single precision:** `uniquac_ln_gamma_dt_f32` takes and gives native float values. Scratch arrays stay double.
+
+### `uniquac_excess_enthalpy`
+
+- **In plain words:** Calculates the excess enthalpy with the UNIQUAC model.
+
+- **Call:** `uniquac_excess_enthalpy($r, $q, $tau, $t, $x, $work)`
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | array ref | none | The size number of each component. | Each must be finite and above 0. |
+| `q` | array ref | none | The surface number of each component. | The same length as `r`. Each must be finite and above 0. |
+| `tau` | hash ref | none | The interaction table. | Its size sets `n`. |
+| `t` | number | K | The temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | array ref | one amount unit (for example mol) | The amount of each component. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+| `work` | array ref | count of double entries | Spare memory of double numbers. | Give at least `4 * n` entries. |
+
+- **Result:** It returns one number: the excess enthalpy of the mixture, for one mole of mixture. It uses the unit J/mol.
+
+- **Errors:** An input check fails (`InvalidInput` names the input), or `NoValue` when the result is not finite or does not fit in the output type.
+
+- **Example:**
+
+```perl
+use Math::RiceMath::Activity qw(uniquac_excess_enthalpy);
+my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $r = [ 1.2, 0.9 ];
+my $q = [ 1.1, 0.8 ];
+my $x = [ 0.3, 0.7 ];
+my $work = [ (0) x 8 ];
+my $result = uniquac_excess_enthalpy( $r, $q, $tau, 330, $x, $work );
+print sprintf( q{%.6f}, $result ), "\n";
+```
+
+```text
+574.790956
+```
+
+- **Single precision:** `uniquac_excess_enthalpy_f32` takes and gives native float values. Scratch arrays stay double.
 
 ## Errors
 
