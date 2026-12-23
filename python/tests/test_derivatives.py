@@ -54,7 +54,7 @@ ROWS = read_rows()
 def call(name: str, case: dict[str, list[float]], t: float, x: list[float]) -> list[float]:
     """Call one function and return its values as a list."""
     n = int(case["n"][0])
-    table = activity.Interaction(n, case["a"], case["b"], case["e"], case["f"])
+    table = activity.Interaction(n, *(case.get(k, []) for k in "abef"))
     size = n * n if name.endswith("_dn") else n
     out = [0.0] * size
     work = [0.0] * (4 * n)
