@@ -46,3 +46,5 @@
   The gate compares `docs/validation-report.json` against the measured report; README and PLAN
   show its largest normalized route O errors.
 - Owner release checklist; version 0.1.0 with `publish = false` retained. No parameter tables.
+
+- Go: `U` functions (one `Measured` per input) and `Propagate` functions (slices, correlation matrix, gradient) for the Margules, van Laar, Debye-Hueckel and Pitzer functions in scope, replaying `tests/data/uncertain_reference.tsv`; the plain calls do not change.

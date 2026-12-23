@@ -155,4 +155,17 @@ is
          + Entry_Of (Tau.E, Index) * Ln_T)
         + Entry_Of (Tau.F, Index) * T;
    end Eval;
+
+   function Eval_Dt
+     (Tau : Values.Interaction; I, J : Natural; T : Long_Float)
+      return Long_Float
+   is
+      Index : constant Natural := I * Tau.N + J;
+   begin
+      return
+        (-Entry_Of (Tau.B, Index) / T)
+        / T
+        + Entry_Of (Tau.E, Index) / T
+        + Entry_Of (Tau.F, Index);
+   end Eval_Dt;
 end Ricemath_Activity.Model_Support;
