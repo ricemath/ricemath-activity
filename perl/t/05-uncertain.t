@@ -10,14 +10,18 @@ use Math::RiceMath::Activity qw(
 );
 
 my $in_perl = -d 'perl';
-my $table   = File::Spec->catfile( ( $in_perl ? q{.} : q{..} ), qw(tests data uncertain_reference.tsv) );
+my $table
+    = File::Spec->catfile( ( $in_perl ? q{.} : q{..} ), qw(tests data uncertain_reference.tsv) );
 plan( skip_all => 'repository checkout required' ) if !-f $table;
 
 my %code = (
-    margules_ln_gamma          => [ \&margules_ln_gamma,          [qw(a12 a21 x1)], 2 ],
-    margules_gibbs_excess      => [ \&margules_gibbs_excess,      [qw(a12 a21 x1)], 1 ],
-    dhll_ln_gamma              => [ \&dhll_ln_gamma,              [qw(a z_plus z_minus ionic_strength)], 1 ],
-    pitzer_osmotic_coefficient => [ \&pitzer_osmotic_coefficient, [qw(a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)], 1 ],
+    margules_ln_gamma     => [ \&margules_ln_gamma,     [qw(a12 a21 x1)],                      2 ],
+    margules_gibbs_excess => [ \&margules_gibbs_excess, [qw(a12 a21 x1)],                      1 ],
+    dhll_ln_gamma         => [ \&dhll_ln_gamma,         [qw(a z_plus z_minus ionic_strength)], 1 ],
+    pitzer_osmotic_coefficient => [
+        \&pitzer_osmotic_coefficient,
+        [qw(a_phi beta0 beta1 c_phi alpha z_m z_x nu_m nu_x molality)], 1
+    ],
 );
 
 sub close_to {
@@ -39,18 +43,23 @@ for my $line (@lines) {
     my @reals = split /,/xms, $point;
     my @whole = length $ints ? split( /,/xms, $ints ) : ();
     my @grad  = split /,/xms, $gradient;
+
     for my $sd ( 0.01, 0 ) {
         my ( @args, @plain );
-        my ( $r, $c ) = ( 0, 0 );
+        my ( $r,    $c ) = ( 0, 0 );
         for my $name ( @{$names} ) {
-            if ( $name =~ /\A(?:z_|nu_)/xms ) { push @args, $whole[ $c++ ]; push @plain, $args[-1]; next }
-            push @args,  { value => $reals[$r], std_dev => $sd };
+            if ( $name =~ /\A(?:z_|nu_)/xms ) {
+                push @args,  $whole[ $c++ ];
+                push @plain, $args[-1];
+                next;
+            }
+            push @args, { value => $reals[$r], std_dev => $sd };
             push @plain, $reals[ $r++ ];
         }
         my $result = $call->(@args);
         my $base   = $call->(@plain);
         my $cell   = $outputs > 1 ? $result->{value}[$out] : $result->{value};
-        my $want   = $outputs > 1 ? $base->[$out]         : $base;
+        my $want   = $outputs > 1 ? $base->[$out]          : $base;
         is( $cell, $want, "$fn: value has the bits of the plain call" );
         ok( close_to( $cell, $value ), "$fn: value agrees with the table" );
         my $g = $outputs > 1 ? $result->{gradient}[$out] : $result->{gradient};
@@ -76,7 +85,7 @@ my @warned;
 local $SIG{__WARN__} = sub { push @warned, @_ };
 my $near = margules_gibbs_excess( 1.3, 0.7, { value => 0.99, std_dev => 0.01 } );
 ok( @{ $near->{warnings} } && $near->{warnings}[0] =~ /near_limit.*x1/xms, 'near_limit names x1' );
-ok( scalar @warned, 'carp was called' );
+ok( scalar @warned,                                                        'carp was called' );
 
 done_testing;
 

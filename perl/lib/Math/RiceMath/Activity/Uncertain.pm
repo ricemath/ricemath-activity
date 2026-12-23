@@ -1,7 +1,7 @@
 package Math::RiceMath::Activity::Uncertain;
 use strict;
 use warnings;
-use Carp qw(carp croak);
+use Carp         qw(carp croak);
 use Scalar::Util qw(blessed);
 use Math::RiceMath::Activity::FFI;
 
@@ -17,7 +17,8 @@ sub is_whole {
 sub reject_object {
     my ( $name, $arg, $v ) = @_;
     return if !blessed $v;
-    croak "$name: argument $arg is an object (" . ref($v)
+    croak "$name: argument $arg is an object ("
+        . ref($v)
         . '); an Uncertain object of the RiceMath uncertain library is not accepted, '
         . 'because its correlations would be lost; pass { value => ..., std_dev => ... }';
 }
@@ -55,19 +56,20 @@ sub check_std_dev {
 sub build {
     my ( $base, $names, $outputs, $f32, $plain ) = @_;
     my $fname  = $base . ( $f32 ? '_f32' : q{} );
-    my $format = $f32 ? 'f' : 'd';
+    my $format = $f32 ? 'f'     : 'd';
     my $type   = $f32 ? 'float' : 'double';
     my $ffi    = 'Math::RiceMath::Activity::FFI';
     my $native;
     return sub {
         my @args = @_;
-        return $plain->(@args) if !grep { ref } @args;
+        return $plain->(@args)                                  if !grep {ref} @args;
         croak "$fname takes " . scalar @{$names} . ' arguments' if @args != @{$names};
         my ( $value, $std_dev, $ints ) = split_args( $fname, $names, \@args );
         check_std_dev( $fname, $names, $std_dev );
         my $n     = @{$value};
         my @types = (
-            'opaque', 'opaque', ( ($type) x scalar @{$ints} ),
+            'opaque', 'opaque',
+            ( ($type) x scalar @{$ints} ),
             qw(opaque opaque opaque opaque opaque),
             'record(Math::RiceMath::Activity::FFI::Detail)*'
         );
@@ -92,16 +94,26 @@ sub build {
         $ffi->can('check')->( $native->call( @call, $detail ), $detail );
         my @v = unpack $format . '*', $keep[$iv];
         my @s = unpack $format . '*', $keep[$is];
-        my @k = unpack 'l*',          $keep[$in];
+        my @k = unpack 'l*', $keep[$in];
         my @g = unpack $format . '*', $keep[$ig];
-        return result( { fname => $fname, names => $names, outputs => $outputs, n => $n, v => \@v, s => \@s, k => \@k, g => \@g } );
+        return result(
+            {   fname   => $fname,
+                names   => $names,
+                outputs => $outputs,
+                n       => $n,
+                v       => \@v,
+                s       => \@s,
+                k       => \@k,
+                g       => \@g
+            }
+        );
     };
 }
 
 sub result {
     my ($in) = @_;
-    my ( $fname, $names, $outputs, $n ) = @{$in}{qw(fname names outputs n)};
-    my ( $v, $s, $k, $g ) = @{$in}{qw(v s k g)};
+    my ( $fname,    $names, $outputs, $n ) = @{$in}{qw(fname names outputs n)};
+    my ( $v,        $s,     $k,       $g ) = @{$in}{qw(v s k g)};
     my ( @warnings, %unavailable );
     for my $o ( 0 .. $outputs - 1 ) {
         my $note = $k->[$o];
@@ -109,11 +121,13 @@ sub result {
         my $kind = $note % 256;
         my $pos  = int( $note / 256 ) - 1;
         if ( $kind == 1 ) {
-            my $w = "near_limit: $fname: input $names->[$pos] is within 2 standard deviations of its limit";
+            my $w
+                = "near_limit: $fname: input $names->[$pos] is within 2 standard deviations of its limit";
             push @warnings, $w if !grep { $_ eq $w } @warnings;
         }
         else {
-            $unavailable{$o} = "unavailable: the rule of the formula changes near input $names->[$pos]";
+            $unavailable{$o}
+                = "unavailable: the rule of the formula changes near input $names->[$pos]";
         }
     }
     carp $_ for @warnings;
