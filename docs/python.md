@@ -202,6 +202,20 @@ returns `None`. A callback exception is re-raised after the native call returns.
 | `wilson_ln_gamma_f32` | `rm_activity_wilson_ln_gamma_f32` | tuple[float, ...] |
 | `wilson_gibbs_excess` | `rm_activity_wilson_gibbs_excess` | float |
 | `wilson_gibbs_excess_f32` | `rm_activity_wilson_gibbs_excess_f32` | float |
+| `wilson_ln_gamma_dn` | `rm_activity_wilson_ln_gamma_dn` | tuple[float, ...] |
+| `wilson_ln_gamma_dn_f32` | `rm_activity_wilson_ln_gamma_dn_f32` | tuple[float, ...] |
+| `wilson_ln_gamma_dt` | `rm_activity_wilson_ln_gamma_dt` | tuple[float, ...] |
+| `wilson_ln_gamma_dt_f32` | `rm_activity_wilson_ln_gamma_dt_f32` | tuple[float, ...] |
+| `wilson_excess_enthalpy` | `rm_activity_wilson_excess_enthalpy` | float |
+| `wilson_excess_enthalpy_f32` | `rm_activity_wilson_excess_enthalpy_f32` | float |
+| `nrtl_ln_gamma_dt` | `rm_activity_nrtl_ln_gamma_dt` | tuple[float, ...] |
+| `nrtl_ln_gamma_dt_f32` | `rm_activity_nrtl_ln_gamma_dt_f32` | tuple[float, ...] |
+| `nrtl_excess_enthalpy` | `rm_activity_nrtl_excess_enthalpy` | float |
+| `nrtl_excess_enthalpy_f32` | `rm_activity_nrtl_excess_enthalpy_f32` | float |
+| `uniquac_ln_gamma_dt` | `rm_activity_uniquac_ln_gamma_dt` | tuple[float, ...] |
+| `uniquac_ln_gamma_dt_f32` | `rm_activity_uniquac_ln_gamma_dt_f32` | tuple[float, ...] |
+| `uniquac_excess_enthalpy` | `rm_activity_uniquac_excess_enthalpy` | float |
+| `uniquac_excess_enthalpy_f32` | `rm_activity_uniquac_excess_enthalpy_f32` | float |
 
 ## Threads
 

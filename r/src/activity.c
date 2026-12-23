@@ -203,9 +203,10 @@ static rm_activity_interaction_f32 table_f32(const rm_activity_interaction *t) {
 }
 
 /* The operation of a model function. */
-enum { LN_GAMMA = 0, GIBBS = 1, DN = 2 };
+enum { LN_GAMMA = 0, GIBBS = 1, DN = 2, DT = 3, ENTHALPY = 4 };
 
-#define OUTPUTS(n, op) ((op) == LN_GAMMA ? (n) : (op) == DN ? (n) * (n) : 1)
+#define OUTPUTS(n, op) \
+  ((op) == LN_GAMMA || (op) == DT ? (n) : (op) == DN ? (n) * (n) : 1)
 
 static double *output(size_t count) {
   if ((double)count > MAX_COUNT) {
@@ -218,6 +219,7 @@ static double *output(size_t count) {
 #define WITH_WORK(fn, m, tt, xx, o) fn(&m, tt, xx, x_len, work, work_len, o, len, &d)
 #define NO_WORK(fn, m, tt, xx, o) fn(&m, tt, xx, x_len, o, len, &d)
 #define SINGLE(fn, m, tt, xx, o) fn(&m, tt, xx, x_len, o, &d)
+#define WORK_ONE(fn, m, tt, xx, o) fn(&m, tt, xx, x_len, work, work_len, o, &d)
 #define BOTH(shape, fn, m, ms)                                       \
   code = f32 ? shape(fn##_f32, ms, (float)t, xs, small)              \
              : shape(fn, m, t, x, out)
@@ -245,11 +247,17 @@ static SEXP C_model(SEXP kind_, SEXP op_, SEXP f32_, SEXP model, SEXP t_, SEXP x
   if (kind == 0) {
     rm_activity_interaction m = table(model);
     rm_activity_interaction_f32 s = table_f32(&m);
-    size_t work_len = RM_ACTIVITY_WILSON_WORK * m.n;
+    size_t work_len = (op >= DN ? 4 : RM_ACTIVITY_WILSON_WORK) * m.n;
     double *work = output(work_len);
     PREPARE(m.n);
     if (op == LN_GAMMA) {
       BOTH(WITH_WORK, rm_activity_wilson_ln_gamma, m, s);
+    } else if (op == DN) {
+      BOTH(WITH_WORK, rm_activity_wilson_ln_gamma_dn, m, s);
+    } else if (op == DT) {
+      BOTH(WITH_WORK, rm_activity_wilson_ln_gamma_dt, m, s);
+    } else if (op == ENTHALPY) {
+      BOTH(WORK_ONE, rm_activity_wilson_excess_enthalpy, m, s);
     } else {
       BOTH(SINGLE, rm_activity_wilson_gibbs_excess, m, s);
     }
@@ -261,10 +269,19 @@ static SEXP C_model(SEXP kind_, SEXP op_, SEXP f32_, SEXP model, SEXP t_, SEXP x
     s.tau = table_f32(&m.tau);
     s.alpha = narrow(m.alpha, m.alpha_len);
     s.alpha_len = m.alpha_len;
-    size_t work_len = RM_ACTIVITY_NRTL_WORK * m.tau.n;
+    size_t work_len = (op >= DT ? 4 : RM_ACTIVITY_NRTL_WORK) * m.tau.n;
     double *work = output(work_len);
+    size_t adt_len = 0;
+    const double *adt = op >= DT ? reals(element(model, "alpha_dt"), "alpha_dt", &adt_len) : NULL;
+    const float *adts = narrow(adt, adt_len);
     PREPARE(m.tau.n);
-    if (op == LN_GAMMA) {
+    if (op == DT) {
+      code = f32 ? rm_activity_nrtl_ln_gamma_dt_f32(&s, (float)t, xs, x_len, adts, adt_len, work, work_len, small, len, &d)
+                 : rm_activity_nrtl_ln_gamma_dt(&m, t, x, x_len, adt, adt_len, work, work_len, out, len, &d);
+    } else if (op == ENTHALPY) {
+      code = f32 ? rm_activity_nrtl_excess_enthalpy_f32(&s, (float)t, xs, x_len, adts, adt_len, work, work_len, small, &d)
+                 : rm_activity_nrtl_excess_enthalpy(&m, t, x, x_len, adt, adt_len, work, work_len, out, &d);
+    } else if (op == LN_GAMMA) {
       BOTH(WITH_WORK, rm_activity_nrtl_ln_gamma, m, s);
     } else if (op == GIBBS) {
       BOTH(SINGLE, rm_activity_nrtl_gibbs_excess, m, s);
@@ -282,10 +299,14 @@ static SEXP C_model(SEXP kind_, SEXP op_, SEXP f32_, SEXP model, SEXP t_, SEXP x
     s.r_len = m.r_len;
     s.q = narrow(m.q, m.q_len);
     s.q_len = m.q_len;
-    size_t work_len = RM_ACTIVITY_UNIQUAC_WORK * m.tau.n;
+    size_t work_len = (op >= DT ? 4 : RM_ACTIVITY_UNIQUAC_WORK) * m.tau.n;
     double *work = output(work_len);
     PREPARE(m.tau.n);
-    if (op == LN_GAMMA) {
+    if (op == DT) {
+      BOTH(WITH_WORK, rm_activity_uniquac_ln_gamma_dt, m, s);
+    } else if (op == ENTHALPY) {
+      BOTH(WORK_ONE, rm_activity_uniquac_excess_enthalpy, m, s);
+    } else if (op == LN_GAMMA) {
       BOTH(WITH_WORK, rm_activity_uniquac_ln_gamma, m, s);
     } else if (op == GIBBS) {
       BOTH(SINGLE, rm_activity_uniquac_gibbs_excess, m, s);

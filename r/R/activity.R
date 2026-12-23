@@ -128,6 +128,18 @@ unifac_groups <- function(n, m, r, q, main, nu) {
   }
 }
 
+.nrtl_t <- function(op, f32) {
+  force(op)
+  force(f32)
+  function(tau, alpha, t, x, alpha_dt) {
+    model <- list(
+      tau = tau, alpha = .num(alpha, "alpha"),
+      alpha_dt = .num(alpha_dt, "alpha_dt")
+    )
+    .model(1L, op, f32, model, t, x)
+  }
+}
+
 .uniquac <- function(op, f32) {
   force(op)
   force(f32)
@@ -240,6 +252,23 @@ uniquac_gibbs_excess <- .uniquac(1L, FALSE)
 uniquac_gibbs_excess_f32 <- .uniquac(1L, TRUE)
 uniquac_ln_gamma_dn <- .uniquac(2L, FALSE)
 uniquac_ln_gamma_dn_f32 <- .uniquac(2L, TRUE)
+
+wilson_ln_gamma_dn <- .wilson(2L, FALSE)
+wilson_ln_gamma_dn_f32 <- .wilson(2L, TRUE)
+wilson_ln_gamma_dt <- .wilson(3L, FALSE)
+wilson_ln_gamma_dt_f32 <- .wilson(3L, TRUE)
+wilson_excess_enthalpy <- .wilson(4L, FALSE)
+wilson_excess_enthalpy_f32 <- .wilson(4L, TRUE)
+
+nrtl_ln_gamma_dt <- .nrtl_t(3L, FALSE)
+nrtl_ln_gamma_dt_f32 <- .nrtl_t(3L, TRUE)
+nrtl_excess_enthalpy <- .nrtl_t(4L, FALSE)
+nrtl_excess_enthalpy_f32 <- .nrtl_t(4L, TRUE)
+
+uniquac_ln_gamma_dt <- .uniquac(3L, FALSE)
+uniquac_ln_gamma_dt_f32 <- .uniquac(3L, TRUE)
+uniquac_excess_enthalpy <- .uniquac(4L, FALSE)
+uniquac_excess_enthalpy_f32 <- .uniquac(4L, TRUE)
 
 regular_ln_gamma <- .regular(3L, 0L, FALSE)
 regular_ln_gamma_f32 <- .regular(3L, 0L, TRUE)
