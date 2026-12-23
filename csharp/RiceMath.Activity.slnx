@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/RiceMath.Activity.csproj" />
+  <Project Path="tests/RiceMath.Activity.Tests.csproj" />
+</Solution>
