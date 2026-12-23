@@ -8,6 +8,7 @@
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
 #include "ricemath_activity.h"
+#include "ricemath_activity_uncertain.h"
 
 #define MAX_COUNT 1048576.0
 
@@ -444,6 +445,95 @@ static SEXP C_pressure(SEXP dew_, SEXP f32_, SEXP psat_, SEXP z_, SEXP ln_gamma)
   return result(code, &d, values, f32 ? small : NULL, n + 1);
 }
 
+
+/* Numbers with an uncertainty: list(value, std_dev, note, gradient, error). Same ids as C_scalar.
+ * value, std_dev and corr (or NULL) hold the real inputs; exact holds the whole-number inputs. */
+#define UNP(...) __VA_ARGS__
+#define PROP(fn, X32, X64)                                                     \
+  code = f32 ? fn##_f32_propagate(sv, ss, UNP X32 scorr, sov, sos, note, sgrad, &d) \
+             : fn##_propagate(v, sd, UNP X64 corr, ov, os, note, grad, &d)
+
+static SEXP C_propagate(SEXP id_, SEXP f32_, SEXP value_, SEXP std_, SEXP exact_, SEXP corr_) {
+  int id = Rf_asInteger(id_);
+  int f32 = Rf_asLogical(f32_);
+  size_t n = 0, m = 0, e = 0, c = 0;
+  const double *v = reals(value_, "value", &n);
+  const double *sd = reals(std_, "std_dev", &m);
+  const double *x = reals(exact_, "exact", &e);
+  static const size_t inputs[] = {3, 3, 3, 3, 3, 3, 3, 3, 2, 3, 2, 6, 6};
+  static const size_t whole_count[] = {0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 4, 4};
+  if (id < 0 || id > 12 || n != inputs[id] || m != n || e != whole_count[id]) {
+    Rf_error("wrong arguments");
+  }
+  const double *corr = NULL;
+  if (corr_ != R_NilValue) {
+    corr = reals(corr_, "corr", &c);
+    if (c != n * n) {
+      Rf_error("corr must have %d numbers", (int)(n * n));
+    }
+  }
+  size_t rows = (id == 0 || id == 2 || id == 4 || id == 6) ? 2 : 1;
+  double ov[2] = {0, 0}, os[2] = {0, 0}, grad[12];
+  float sov[2] = {0, 0}, sos[2] = {0, 0}, sgrad[12];
+  int32_t note[2] = {0, 0};
+  for (size_t i = 0; i < 12; i++) {
+    grad[i] = 0.0;
+    sgrad[i] = 0.0f;
+  }
+  const float *sv = narrow(v, n);
+  const float *ss = narrow(sd, n);
+  const float *scorr = corr != NULL ? narrow(corr, c) : NULL;
+  double z0 = e > 0 ? x[0] : 0.0, z1 = e > 1 ? x[1] : 0.0, z2 = e > 2 ? x[2] : 0.0, z3 = e > 3 ? x[3] : 0.0;
+  float t0 = (float)z0, t1 = (float)z1, t2 = (float)z2, t3 = (float)z3;
+  rm_activity_error_detail d;
+  int32_t code = 0;
+  switch (id) {
+  case 0: PROP(rm_activity_margules_ln_gamma, (), ()); break;
+  case 1: PROP(rm_activity_margules_gibbs_excess, (), ()); break;
+  case 2: PROP(rm_activity_van_laar_ln_gamma, (), ()); break;
+  case 3: PROP(rm_activity_van_laar_gibbs_excess, (), ()); break;
+  case 4: PROP(rm_activity_margules_ln_gamma_dx, (), ()); break;
+  case 5: PROP(rm_activity_margules_stability, (), ()); break;
+  case 6: PROP(rm_activity_van_laar_ln_gamma_dx, (), ()); break;
+  case 7: PROP(rm_activity_van_laar_stability, (), ()); break;
+  case 8: PROP(rm_activity_dhll_ln_gamma, (t0, t1,), (z0, z1,)); break;
+  case 9: PROP(rm_activity_edh_ln_gamma, (t0, t1,), (z0, z1,)); break;
+  case 10: PROP(rm_activity_davies_ln_gamma, (t0, t1,), (z0, z1,)); break;
+  case 11:
+    PROP(rm_activity_pitzer_ln_gamma, (t0, t1, t2, t3,), (z0, z1, z2, z3,));
+    break;
+  default:
+    PROP(rm_activity_pitzer_osmotic_coefficient, (t0, t1, t2, t3,), (z0, z1, z2, z3,));
+    break;
+  }
+  SEXP out = PROTECT(Rf_allocVector(VECSXP, 5));
+  if (code == RM_ACTIVITY_OK) {
+    SEXP val = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)rows));
+    SEXP std = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)rows));
+    SEXP nts = PROTECT(Rf_allocVector(INTSXP, (R_xlen_t)rows));
+    SEXP gr = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)(rows * n)));
+    for (size_t k = 0; k < rows; k++) {
+      REAL(val)[k] = f32 ? (double)sov[k] : ov[k];
+      REAL(std)[k] = f32 ? (double)sos[k] : os[k];
+      INTEGER(nts)[k] = note[k];
+    }
+    for (size_t k = 0; k < rows * n; k++) {
+      REAL(gr)[k] = f32 ? (double)sgrad[k] : grad[k];
+    }
+    SET_VECTOR_ELT(out, 0, val);
+    SET_VECTOR_ELT(out, 1, std);
+    SET_VECTOR_ELT(out, 2, nts);
+    SET_VECTOR_ELT(out, 3, gr);
+    UNPROTECT(4);
+  } else {
+    SET_VECTOR_ELT(out, 4, failure(code, &d));
+  }
+  UNPROTECT(1);
+  return out;
+}
+
+static SEXP C_note_text(SEXP note) { return Rf_mkString(rm_activity_note_text(Rf_asInteger(note))); }
+
 static SEXP C_version(void) { return Rf_mkString(rm_activity_version()); }
 
 static const R_CallMethodDef calls[] = {
@@ -451,6 +541,8 @@ static const R_CallMethodDef calls[] = {
     {"C_model", (DL_FUNC)&C_model, 6},
     {"C_work_len", (DL_FUNC)&C_work_len, 2},
     {"C_pressure", (DL_FUNC)&C_pressure, 5},
+    {"C_propagate", (DL_FUNC)&C_propagate, 6},
+    {"C_note_text", (DL_FUNC)&C_note_text, 1},
     {"C_version", (DL_FUNC)&C_version, 0},
     {NULL, NULL, 0}};
 
