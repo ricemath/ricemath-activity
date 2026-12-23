@@ -11,20 +11,18 @@ gradient of the output with respect to the point (comma separated).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from mpmath import diff, exp, expm1, log1p, mp, mpf, sqrt
+from mpmath import diff, exp, expm1, log1p, mp, mpf, sqrt, workdps
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-mp.dps = 50
-PITZER_B = mpf("1.2")
-Row = tuple[str, int, str, list[mpf], mpf, list[mpf]]
-Model = "Callable[[mpf, mpf, mpf], tuple[mpf, mpf, mpf]]"
+Num = Any
+Row = tuple[str, int, str, list[Num], Num, list[Num]]
 
 
-def margules(a12: mpf, a21: mpf, x1: mpf) -> tuple[mpf, mpf, mpf]:
+def margules(a12: Num, a21: Num, x1: Num) -> tuple[Num, Num, Num]:
     """Return (ln gamma 1, ln gamma 2, gE / (R t))."""
     x2 = 1 - x1
     return (
@@ -34,7 +32,7 @@ def margules(a12: mpf, a21: mpf, x1: mpf) -> tuple[mpf, mpf, mpf]:
     )
 
 
-def van_laar(a12: mpf, a21: mpf, x1: mpf) -> tuple[mpf, mpf, mpf]:
+def van_laar(a12: Num, a21: Num, x1: Num) -> tuple[Num, Num, Num]:
     """Return (ln gamma 1, ln gamma 2, gE / (R t)); the parameters are not both 0."""
     x2 = 1 - x1
     d = a12 * x1 + a21 * x2
@@ -43,13 +41,13 @@ def van_laar(a12: mpf, a21: mpf, x1: mpf) -> tuple[mpf, mpf, mpf]:
     return (a12 * u * u, a21 * w * w, a12 * a21 * x1 * x2 / d)
 
 
-def gradient(f: Callable[..., mpf], x: list[mpf]) -> list[mpf]:
+def gradient(f: Callable[..., Num], x: list[Num]) -> list[Num]:
     """Return the gradient of f at x."""
     n = len(x)
     return [diff(f, tuple(x), tuple(int(j == i) for j in range(n))) for i in range(n)]
 
 
-def partial(f: Callable[..., mpf], x: list[mpf], order: tuple[int, ...]) -> mpf:
+def partial(f: Callable[..., Num], x: list[Num], order: tuple[int, ...]) -> Num:
     """Return the partial derivative of f of the given order at x."""
     return diff(f, tuple(x), order)
 
@@ -64,8 +62,8 @@ def binary_rows() -> list[Row]:
     for name, model in (("margules", margules), ("van_laar", van_laar)):
         for pt in points:
 
-            def out(k: int, model: Callable[..., tuple[mpf, ...]] = model) -> Callable[..., mpf]:
-                def f(a: mpf, b: mpf, x: mpf) -> mpf:
+            def out(k: int, model: Callable[..., tuple[Num, ...]] = model) -> Callable[..., Num]:
+                def f(a: Num, b: Num, x: Num) -> Num:
                     return model(a, b, x)[k]
 
                 return f
@@ -84,7 +82,7 @@ def binary_rows() -> list[Row]:
     return rows
 
 
-def dh(kind: str, zz: int, a: mpf, ba: mpf, i: mpf) -> mpf:
+def dh(kind: str, zz: int, a: Num, ba: Num, i: Num) -> Num:
     """Debye-Hueckel limiting law, extended form and Davies form of ln gamma."""
     root = sqrt(i)
     if kind == "dhll":
@@ -94,27 +92,28 @@ def dh(kind: str, zz: int, a: mpf, ba: mpf, i: mpf) -> mpf:
     return -a * zz * (root / (1 + root) - mpf("0.3") * i)
 
 
-def pitzer(salt: tuple[int, int, int, int], p: tuple[mpf, ...]) -> tuple[mpf, mpf]:
+def pitzer(salt: tuple[int, int, int, int], p: tuple[Num, ...]) -> tuple[Num, Num]:
     """One-salt Pitzer: (ln gamma, osmotic coefficient) for six real inputs `p`."""
     z_m, z_x, nu_m, nu_x = salt
     a_phi, beta0, beta1, c_phi, alpha, m = p
+    pitzer_b = mpf("1.2")
     root = sqrt(m * (nu_m * z_m * z_m + nu_x * z_x * z_x) / 2)
     pairs, nu = nu_m * nu_x, nu_m + nu_x
     second = m * 2 * pairs / nu
     third = m * m * 2 * pairs * sqrt(pairs) / nu
     x = alpha * root
-    dhv = root / (1 + PITZER_B * root)
-    f = -a_phi * (dhv + (2 / PITZER_B) * log1p(PITZER_B * root))
+    dhv = root / (1 + pitzer_b * root)
+    f = -a_phi * (dhv + (2 / pitzer_b) * log1p(pitzer_b * root))
     h = (-expm1(-x) - (x - x * x / 2) * exp(-x)) / (x * x)
     ln_gamma = z_m * z_x * f + second * (2 * beta0 + 2 * beta1 * h) + third * (mpf("1.5") * c_phi)
     phi = 1 + z_m * z_x * (-a_phi * dhv) + second * (beta0 + beta1 * exp(-x)) + third * c_phi
     return ln_gamma, phi
 
 
-def pitzer_output(salt: tuple[int, int, int, int], which: int) -> Callable[..., mpf]:
+def pitzer_output(salt: tuple[int, int, int, int], which: int) -> Callable[..., Num]:
     """Return the Pitzer output `which` of the salt as a function of its six real inputs."""
 
-    def f(*p: mpf) -> mpf:
+    def f(*p: Num) -> Num:
         return pitzer(salt, p)[which]
 
     return f
@@ -129,13 +128,13 @@ def electrolyte_rows() -> list[Row]:
         pt2 = [mpf("1.17"), mpf("0.3")]
         for kind in ("dhll", "davies"):
 
-            def f2(a: mpf, i: mpf, kind: str = kind, zz: int = zz) -> mpf:
+            def f2(a: Num, i: Num, kind: str = kind, zz: int = zz) -> Num:
                 return dh(kind, zz, a, mpf(0), i)
 
             rows.append((f"{kind}_ln_gamma", 0, ints, pt2, f2(*pt2), gradient(f2, pt2)))
         pt3 = [mpf("1.17"), mpf("1.5"), mpf("0.3")]
 
-        def f3(a: mpf, ba: mpf, i: mpf, zz: int = zz) -> mpf:
+        def f3(a: Num, ba: Num, i: Num, zz: int = zz) -> Num:
             return dh("edh", zz, a, ba, i)
 
         rows.append(("edh_ln_gamma", 0, ints, pt3, f3(*pt3), gradient(f3, pt3)))
@@ -150,15 +149,21 @@ def electrolyte_rows() -> list[Row]:
 
 def main() -> None:
     """Print the table."""
+    with workdps(50):
+        emit()
+
+
+def emit() -> None:
+    """Print the rows."""
     print("# function\toutput\tints\tpoint\tvalue\tgradient")
     for name, k, ints, pt, val, grad in binary_rows() + electrolyte_rows():
         cells = [
             name,
             str(k),
             ints,
-            ",".join(mp.nstr(v, 45) for v in pt),
-            mp.nstr(val, 45),
-            ",".join(mp.nstr(g, 40) for g in grad),
+            ",".join(str(mp.nstr(v, 45)) for v in pt),
+            str(mp.nstr(val, 45)),
+            ",".join(str(mp.nstr(g, 40)) for g in grad),
         ]
         print("\t".join(cells))
 
