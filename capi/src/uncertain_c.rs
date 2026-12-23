@@ -201,13 +201,13 @@ pub(crate) unsafe fn prop_entry<T: Float, const N: usize, const M: usize>(
         let vs = unsafe { core::slice::from_raw_parts(value, N) };
         // SAFETY: as above.
         let ss = unsafe { core::slice::from_raw_parts(std_dev, N) };
-        let v: [T; N] = core::array::from_fn(|i| vs.get(i).copied().unwrap_or_default());
-        let s: [T; N] = core::array::from_fn(|i| ss.get(i).copied().unwrap_or_default());
+        let v: [T; N] = core::array::from_fn(|i| vs.get(i).copied().unwrap_or(T::from_f64(0.0)));
+        let s: [T; N] = core::array::from_fn(|i| ss.get(i).copied().unwrap_or(T::from_f64(0.0)));
         let c: Option<[[T; N]; N]> = (!corr.is_null()).then(|| {
             // SAFETY: the C contract gives N*N readable numbers when corr is not null.
             let cs = unsafe { core::slice::from_raw_parts(corr, N * N) };
             core::array::from_fn(|i| {
-                core::array::from_fn(|j| cs.get(i * N + j).copied().unwrap_or_default())
+                core::array::from_fn(|j| cs.get(i * N + j).copied().unwrap_or(T::from_f64(0.0)))
             })
         });
         compute(spec, || f(v, s, c.as_ref()))
