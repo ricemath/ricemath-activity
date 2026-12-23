@@ -22,6 +22,7 @@
 - Python package `python/` (ctypes, equal-bit fixture replay and thread tests, checked example, `docs/python.md`, not published; no wheel).
 - C library `capi/` (18 model functions in f64 and f32, with the bits of the Rust result, and unifac_work_len, stateless error codes with optional caller-owned error details, generated header `capi/include/ricemath_activity.h`, `no_std` static library, not published).
 - WebAssembly module and JavaScript wrapper `wasm/` (29 functions in f64 and f32, types, fixture replay and example run by the gate, `docs/wasm.md`, not published).
+- WebAssembly, JavaScript and the Excel add-in: `nrtl_excess_enthalpy`, `nrtl_ln_gamma_dt`, `uniquac_excess_enthalpy`, `uniquac_ln_gamma_dt`, `wilson_excess_enthalpy`, `wilson_ln_gamma_dn` and `wilson_ln_gamma_dt` (docs/excel.md has the pages).
 
 ## 0.1.2 (2026-12-14)
 

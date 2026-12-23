@@ -99,6 +99,9 @@ function mixture(table: R, t: number, x: R): Api.InteractionArgs {
 function nrtl(tau: R, alpha: R, t: number, x: R): Api.NrtlArgs {
   return { ...mixture(tau, t, x), alpha: alpha.flat() };
 }
+function nrtlDt(tau: R, alpha: R, alpha_dt: R, t: number, x: R): Api.NrtlDtArgs {
+  return { ...nrtl(tau, alpha, t, x), alpha_dt: alpha_dt.flat() };
+}
 function uniquac(r: R, q: R, tau: R, t: number, x: R): Api.UniquacArgs {
   return { ...mixture(tau, t, x), r: r.flat(), q: q.flat() };
 }
@@ -441,4 +444,77 @@ export function wilson_ln_gamma(lambda: R, t: number, x: R): R {
  * @returns Dimensionless gE/(R t). */
 export function wilson_gibbs_excess(lambda: R, t: number, x: R): number {
   return call(() => engine().f64.wilsonGibbsExcess(mixture(lambda, t, x)).gibbs_excess);
+}
+/** Wilson temperature derivatives of the activity logarithms.
+ * @customfunction WILSON_LN_GAMMA_DT
+ * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns d(ln gamma_i)/dT in 1/K as a column */
+export function wilson_ln_gamma_dt(lambda: R, t: number, x: R): R {
+  return call(() => column(engine().f64.wilsonLnGammaDt(mixture(lambda, t, x))));
+}
+/** Wilson excess enthalpy.
+ * @customfunction WILSON_EXCESS_ENTHALPY
+ * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Excess enthalpy hE/R in K */
+export function wilson_excess_enthalpy(lambda: R, t: number, x: R): number {
+  return call(() => engine().f64.wilsonExcessEnthalpy(mixture(lambda, t, x)).excess_enthalpy);
+}
+/** NRTL temperature derivatives of the activity logarithms.
+ * @customfunction NRTL_LN_GAMMA_DT
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
+ * @param alpha_dt Finite temperature derivative of alpha, n*n entries, row-major, 1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns d(ln gamma_i)/dT in 1/K as a column */
+export function nrtl_ln_gamma_dt(tau: R, alpha: R, alpha_dt: R, t: number, x: R): R {
+  return call(() => column(engine().f64.nrtlLnGammaDt(nrtlDt(tau, alpha, alpha_dt, t, x))));
+}
+/** NRTL excess enthalpy.
+ * @customfunction NRTL_EXCESS_ENTHALPY
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param alpha Finite nonnegative dimensionless n*n entries, row-major.
+ * @param alpha_dt Finite temperature derivative of alpha, n*n entries, row-major, 1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Excess enthalpy hE/R in K */
+export function nrtl_excess_enthalpy(tau: R, alpha: R, alpha_dt: R, t: number, x: R): number {
+  return call(
+    () => engine().f64.nrtlExcessEnthalpy(nrtlDt(tau, alpha, alpha_dt, t, x)).excess_enthalpy,
+  );
+}
+/** UNIQUAC temperature derivatives of the activity logarithms.
+ * @customfunction UNIQUAC_LN_GAMMA_DT
+ * @param r Finite positive dimensionless volume parameters, n entries.
+ * @param q Finite positive dimensionless area parameters, n entries.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns d(ln gamma_i)/dT in 1/K as a column */
+export function uniquac_ln_gamma_dt(r: R, q: R, tau: R, t: number, x: R): R {
+  return call(() => column(engine().f64.uniquacLnGammaDt(uniquac(r, q, tau, t, x))));
+}
+/** UNIQUAC excess enthalpy.
+ * @customfunction UNIQUAC_EXCESS_ENTHALPY
+ * @param r Finite positive dimensionless volume parameters, n entries.
+ * @param q Finite positive dimensionless area parameters, n entries.
+ * @param tau Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Excess enthalpy hE/R in K */
+export function uniquac_excess_enthalpy(r: R, q: R, tau: R, t: number, x: R): number {
+  return call(() => engine().f64.uniquacExcessEnthalpy(uniquac(r, q, tau, t, x)).excess_enthalpy);
+}
+/** Wilson scaled mole-amount derivatives.
+ * @customfunction WILSON_LN_GAMMA_DN
+ * @param lambda Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column */
+export function wilson_ln_gamma_dn(lambda: R, t: number, x: R): R {
+  return call(() => column(engine().f64.wilsonLnGammaDn(mixture(lambda, t, x))));
 }

@@ -32,7 +32,7 @@ The checked example program runs more formulas. It is in the technical notes at 
 
 ## Functions
 
-All calls use double precision. Excel has no single-precision form. There are 32 functions; the XLL and the add-in both have the electrolyte functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
+All calls use double precision. Excel has no single-precision form. There are 39 functions; the XLL and the add-in both have the electrolyte functions. The two functions `bubble_pressure` and `dew_pressure` need a callback and have no cell form.
 
 Not in this language: bubble_pressure, dew_pressure
 
@@ -72,6 +72,13 @@ Not in this language: bubble_pressure, dew_pressure
 | [`ACTIVITY.VAN_LAAR_STABILITY`](#van_laar_stability) | Tells you a number `D` that shows if a two-component mixture is stable, with the Van Laar equation. |
 | [`ACTIVITY.WILSON_GIBBS_EXCESS`](#wilson_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. |
 | [`ACTIVITY.WILSON_LN_GAMMA`](#wilson_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Wilson model. |
+| [`ACTIVITY.NRTL_EXCESS_ENTHALPY`](#nrtl_excess_enthalpy) | Tells you the excess enthalpy of the mixture, in the unit of the coefficients, with the NRTL model. |
+| [`ACTIVITY.NRTL_LN_GAMMA_DT`](#nrtl_ln_gamma_dt) | Tells you how each activity logarithm changes with temperature, with the NRTL model. |
+| [`ACTIVITY.UNIQUAC_EXCESS_ENTHALPY`](#uniquac_excess_enthalpy) | Tells you the excess enthalpy of the mixture, with the UNIQUAC model. |
+| [`ACTIVITY.UNIQUAC_LN_GAMMA_DT`](#uniquac_ln_gamma_dt) | Tells you how each activity logarithm changes with temperature, with the UNIQUAC model. |
+| [`ACTIVITY.WILSON_EXCESS_ENTHALPY`](#wilson_excess_enthalpy) | Tells you the excess enthalpy of the mixture, with the Wilson model. |
+| [`ACTIVITY.WILSON_LN_GAMMA_DN`](#wilson_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the Wilson model. |
+| [`ACTIVITY.WILSON_LN_GAMMA_DT`](#wilson_ln_gamma_dt) | Tells you how each activity logarithm changes with temperature, with the Wilson model. |
 
 ### `margules_gibbs_excess`
 
@@ -900,6 +907,217 @@ Cell values:
 
 - **Method:** It sums the interaction terms of each component and takes the logarithm.
 
+### `nrtl_excess_enthalpy`
+
+- **In plain words:** Tells you the excess enthalpy of the mixture, in the unit of the coefficients, with the NRTL model.
+
+- **Call:** `=ACTIVITY.NRTL_EXCESS_ENTHALPY(tau,alpha,alpha_dt,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `alpha` | cell or range | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `alpha_dt` | cell or range | 1/K | the temperature derivative of `alpha`, `n * n` entries, row by row. | Each must be finite. Unit 1/K. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** One cell: the excess enthalpy, in the energy unit that follows from the coefficients.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.NRTL_EXCESS_ENTHALPY({2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},{0,0.3,0.3,0},{0,0.001,0.001,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+303.756840612
+```
+
+- **Method:** It gives the excess enthalpy of the mixture for the NRTL model.
+
+### `nrtl_ln_gamma_dt`
+
+- **In plain words:** Tells you how each activity logarithm changes with temperature, with the NRTL model.
+
+- **Call:** `=ACTIVITY.NRTL_LN_GAMMA_DT(tau,alpha,alpha_dt,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `alpha` | cell or range | none | the non-randomness numbers, `n * n` entries, row by row. | Each must be finite and at least 0. No unit. |
+| `alpha_dt` | cell or range | 1/K | the temperature derivative of `alpha`, `n * n` entries, row by row. | Each must be finite. Unit 1/K. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n` cells. Unit: 1/K times the unit of the activity logarithm.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.NRTL_LN_GAMMA_DT({2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},{0,0.3,0.3,0},{0,0.001,0.001,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-0.000450617852198 ; -0.000196643208472
+```
+
+- **Method:** It gives the derivative of each activity logarithm with respect to temperature for the NRTL model.
+
+### `uniquac_excess_enthalpy`
+
+- **In plain words:** Tells you the excess enthalpy of the mixture, with the UNIQUAC model.
+
+- **Call:** `=ACTIVITY.UNIQUAC_EXCESS_ENTHALPY(r,q,tau,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | cell or range | none | the size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | cell or range | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** One cell: the excess enthalpy, in the energy unit that follows from the coefficients.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIQUAC_EXCESS_ENTHALPY({1;2},{1;1.5},{2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-354.389194165
+```
+
+- **Method:** It gives the excess enthalpy of the mixture for the UNIQUAC model.
+
+### `uniquac_ln_gamma_dt`
+
+- **In plain words:** Tells you how each activity logarithm changes with temperature, with the UNIQUAC model.
+
+- **Call:** `=ACTIVITY.UNIQUAC_LN_GAMMA_DT(r,q,tau,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | cell or range | none | the size number of each component. | Each must be finite and above 0. No unit. |
+| `q` | cell or range | none | the surface number of each component. | The same length as `r`. Each must be finite and above 0. No unit. |
+| `tau` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n` cells. Unit: 1/K times the unit of the activity logarithm.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIQUAC_LN_GAMMA_DT({1;2},{1;1.5},{2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.000624976790465 ; 0.000163256602065
+```
+
+- **Method:** It gives the derivative of each activity logarithm with respect to temperature for the UNIQUAC model.
+
+### `wilson_excess_enthalpy`
+
+- **In plain words:** Tells you the excess enthalpy of the mixture, with the Wilson model.
+
+- **Call:** `=ACTIVITY.WILSON_EXCESS_ENTHALPY(lambda,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** One cell: the excess enthalpy, in the energy unit that follows from the coefficients.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.WILSON_EXCESS_ENTHALPY({2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-319.219298983
+```
+
+- **Method:** It gives the excess enthalpy of the mixture for the Wilson model.
+
+### `wilson_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the Wilson model.
+
+- **Call:** `=ACTIVITY.WILSON_LN_GAMMA_DN(lambda,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.WILSON_LN_GAMMA_DN({2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.269471507981 ; -0.179647671988 ; -0.179647671988 ; 0.119765114658
+```
+
+- **Method:** It gives the scaled derivative of each activity logarithm with respect to each mole amount for the Wilson model.
+
+### `wilson_ln_gamma_dt`
+
+- **In plain words:** Tells you how each activity logarithm changes with temperature, with the Wilson model.
+
+- **Call:** `=ACTIVITY.WILSON_LN_GAMMA_DT(lambda,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda` | range (packed numbers) | none | the interaction table. | Packed numbers: `n`, then the length and the values of each of the four coefficient lists. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n` cells. Unit: 1/K times the unit of the activity logarithm.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.WILSON_LN_GAMMA_DT({2,4,0,-0.3,0.2,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.000443435157713 ; 0.000226733797766
+```
+
+- **Method:** It gives the derivative of each activity logarithm with respect to temperature for the Wilson model.
+
 ## Errors
 
 | Cell shows | Cause | What to correct |
@@ -1007,6 +1225,13 @@ The `unifac_work_len` utility accepts zero counts as well as positive counts.
 | `ACTIVITY.UNIQUAC_GIBBS_EXCESS(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_gibbs_excess` |
 | `ACTIVITY.WILSON_LN_GAMMA(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `wilson_ln_gamma` |
 | `ACTIVITY.WILSON_GIBBS_EXCESS(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `wilson_gibbs_excess` |
+| `ACTIVITY.NRTL_EXCESS_ENTHALPY(tau, alpha, alpha_dt, t, x)` | **tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**alpha**: Finite nonnegative dimensionless n*n entries, row-major.<br>**alpha_dt**: Finite temperature derivative of alpha, n*n entries, row-major, 1/K.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `nrtl_excess_enthalpy` |
+| `ACTIVITY.NRTL_LN_GAMMA_DT(tau, alpha, alpha_dt, t, x)` | **tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**alpha**: Finite nonnegative dimensionless n*n entries, row-major.<br>**alpha_dt**: Finite temperature derivative of alpha, n*n entries, row-major, 1/K.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `nrtl_ln_gamma_dt` |
+| `ACTIVITY.UNIQUAC_EXCESS_ENTHALPY(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_excess_enthalpy` |
+| `ACTIVITY.UNIQUAC_LN_GAMMA_DT(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_ln_gamma_dt` |
+| `ACTIVITY.WILSON_EXCESS_ENTHALPY(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `wilson_excess_enthalpy` |
+| `ACTIVITY.WILSON_LN_GAMMA_DN(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `wilson_ln_gamma_dn` |
+| `ACTIVITY.WILSON_LN_GAMMA_DT(lambda, t, x)` | **lambda**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `wilson_ln_gamma_dt` |
 
 For van Laar, both parameters must be zero or nonzero with the same sign, for
 all four van Laar functions. NRTL alpha is an n*n row-major dimensionless range,
