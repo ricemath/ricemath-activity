@@ -36,9 +36,7 @@ class UncertainResult(Sequence):
 
     __slots__ = ("fields", "unavailable", "values")
 
-    def __init__(
-        self, values: Sequence, fields: Sequence[str], unavailable: dict
-    ) -> None:
+    def __init__(self, values: Sequence, fields: Sequence[str], unavailable: dict) -> None:
         """Keep the values, their names and the reasons of the unavailable fields."""
         self.values, self.fields, self.unavailable = (
             tuple(values),
@@ -46,7 +44,7 @@ class UncertainResult(Sequence):
             dict(unavailable),
         )
 
-    def __getitem__(self, index: Any) -> Any:
+    def __getitem__(self, index: int | slice) -> object:
         """Return one field by position."""
         return self.values[index]
 
@@ -78,7 +76,7 @@ def _correlation(a: object, b: object, sa: float, sb: float) -> float:
     if not callable(cov):
         return 0.0
     try:
-        value = float(cast(Any, cov(b)))
+        value = float(cast("Any", cov(b)))
     except (TypeError, ValueError, AttributeError):
         return 0.0
     return max(-1.0, min(1.0, value / (sa * sb)))
@@ -95,14 +93,8 @@ class _Binding:
         self.scalar = c.c_float if suffix else c.c_double
         names = ("dhll", "edh", "davies", "pitzer")
         self.rows = 2 if "ln_gamma" in name and not name.startswith(names) else 1
-        stem = (
-            name.removesuffix(suffix)
-            .removeprefix("margules_")
-            .removeprefix("van_laar_")
-        )
-        self.fields = (
-            [f"{stem}_{i + 1}" for i in range(2)] if self.rows == 2 else [stem]
-        )
+        stem = name.removesuffix(suffix).removeprefix("margules_").removeprefix("van_laar_")
+        self.fields = [f"{stem}_{i + 1}" for i in range(2)] if self.rows == 2 else [stem]
         pointer = c.POINTER(self.scalar)
         self.native = _declare(
             "rm_activity_" + name + "_propagate",
@@ -140,13 +132,8 @@ class _Binding:
     def call(self, bound: dict, objects: dict) -> tuple:
         """Call the C function; return the outputs, the notes and the gradient."""
         n, rows, kind = len(self.measured), self.rows, self.scalar
-        nominal = [
-            float(objects[p].nominal if p in objects else bound[p])
-            for p in self.measured
-        ]
-        spread = {
-            p: float(objects[p].std_dev) if p in objects else 0.0 for p in self.measured
-        }
+        nominal = [float(objects[p].nominal if p in objects else bound[p]) for p in self.measured]
+        spread = {p: float(objects[p].std_dev) if p in objects else 0.0 for p in self.measured}
         out = (
             (kind * rows)(),
             (kind * rows)(),
@@ -171,9 +158,7 @@ class _Binding:
         for k, note in enumerate(notes):
             kind, position = note & 255, (note >> 8) - 1
             if kind == _NEAR_LIMIT and 0 <= position < len(self.params):
-                near.append(self.params[position]) if self.params[
-                    position
-                ] not in near else None
+                near.append(self.params[position]) if self.params[position] not in near else None
             elif kind == _UNAVAILABLE:
                 gone[self.fields[k]] = _note_text(note).decode()
         for p in near:
@@ -194,13 +179,9 @@ class _Binding:
             total = None if self.fields[k] in gone else out_value[k]
             for i, p in enumerate(self.measured):
                 if total is not None and p in objects and out_grad[k * n + i] != 0.0:
-                    total = total + out_grad[k * n + i] * (
-                        objects[p] - objects[p].nominal
-                    )
+                    total = total + out_grad[k * n + i] * (objects[p] - objects[p].nominal)
             values.append(total)
-        return (
-            UncertainResult(values, self.fields, gone) if self.rows == 2 else values[0]
-        )
+        return UncertainResult(values, self.fields, gone) if self.rows == 2 else values[0]
 
 
 def wrap(name: str, plain: Callable, parameters: str, suffix: str) -> Callable:
