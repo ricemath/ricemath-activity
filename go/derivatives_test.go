@@ -31,35 +31,9 @@ func derivativeCase[T Float](t *testing.T, c replayCase, name string, temp T, x 
 		da[i] = T(float64(a) / 1024)
 	}
 	if group {
-		main := make([]int, len(c["main"]))
-		for i, v := range c["main"] {
-			main[i] = int(v)
-		}
-		groups, e := NewGroups(n, dimension, conv[T](c["R"]), conv[T](c["Q"]), main, conv[T](c["nu"]))
-		if e != nil {
-			return nil, e
-		}
-		work = make([]float64, UnifacDtWorkLen(groups.Subgroups()))
-		switch name {
-		case "unifac_ln_gamma_dt":
-			err = UnifacLnGammaDt(&groups, &p, temp, x, work, out)
-		case "unifac_dortmund_ln_gamma_dt":
-			err = UnifacDortmundLnGammaDt(&groups, &p, temp, x, work, out)
-		case "unifac_ln_gamma_dn":
-			err = UnifacLnGammaDn(&groups, &p, temp, x, work, out)
-		case "unifac_dortmund_ln_gamma_dn":
-			err = UnifacDortmundLnGammaDn(&groups, &p, temp, x, work, out)
-		case "unifac_excess_enthalpy":
-			v, e := UnifacExcessEnthalpy(&groups, &p, temp, x, work)
-			return []T{v}, e
-		case "unifac_dortmund_excess_enthalpy":
-			v, e := UnifacDortmundExcessEnthalpy(&groups, &p, temp, x, work)
-			return []T{v}, e
-		default:
-			t.Fatal(name)
-		}
-		return out, err
+		return groupDerivativeCase(t, c, name, temp, x, &p, out)
 	}
+
 	switch name {
 	case "wilson_ln_gamma_dt":
 		err = WilsonLnGammaDt(&p, temp, x, work, out)
@@ -77,6 +51,40 @@ func derivativeCase[T Float](t *testing.T, c replayCase, name string, temp T, x 
 		return []T{v}, e
 	case "uniquac_excess_enthalpy":
 		v, e := UniquacExcessEnthalpy(conv[T](c["r"]), conv[T](c["q"]), &p, temp, x, work)
+		return []T{v}, e
+	default:
+		t.Fatal(name)
+	}
+	return out, err
+}
+
+func groupDerivativeCase[T Float](t *testing.T, c replayCase, name string, temp T, x []T, p *Interaction[T], out []T) ([]T, error) {
+	t.Helper()
+	n, dimension := len(x), p.n
+	var err error
+	main := make([]int, len(c["main"]))
+	for i, v := range c["main"] {
+		main[i] = int(v)
+	}
+	groups, e := NewGroups(n, dimension, conv[T](c["R"]), conv[T](c["Q"]), main, conv[T](c["nu"]))
+	if e != nil {
+		return nil, e
+	}
+	work := make([]float64, UnifacDtWorkLen(groups.Subgroups()))
+	switch name {
+	case "unifac_ln_gamma_dt":
+		err = UnifacLnGammaDt(&groups, p, temp, x, work, out)
+	case "unifac_dortmund_ln_gamma_dt":
+		err = UnifacDortmundLnGammaDt(&groups, p, temp, x, work, out)
+	case "unifac_ln_gamma_dn":
+		err = UnifacLnGammaDn(&groups, p, temp, x, work, out)
+	case "unifac_dortmund_ln_gamma_dn":
+		err = UnifacDortmundLnGammaDn(&groups, p, temp, x, work, out)
+	case "unifac_excess_enthalpy":
+		v, e := UnifacExcessEnthalpy(&groups, p, temp, x, work)
+		return []T{v}, e
+	case "unifac_dortmund_excess_enthalpy":
+		v, e := UnifacDortmundExcessEnthalpy(&groups, p, temp, x, work)
 		return []T{v}, e
 	default:
 		t.Fatal(name)

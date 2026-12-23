@@ -94,8 +94,8 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 		t.Fatal("missing Rust-to-Go ports map")
 	}
 	entries := regexp.MustCompile(`"[a-z_]+": ([A-Za-z]+)(?:\[float64\])?,`).FindAllStringSubmatch(ports[1], -1)
-	if len(entries) != 29 {
-		t.Fatalf("function map: got %d entries, want 29", len(entries))
+	if len(entries) != 44 {
+		t.Fatalf("function map: got %d entries, want 44", len(entries))
 	}
 	for _, entry := range entries {
 		if !strings.Contains(guide, "`"+entry[1]+"`") {

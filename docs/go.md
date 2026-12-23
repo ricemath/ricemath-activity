@@ -63,6 +63,21 @@ The type set `Float` accepts `float32`, `float64` and their underlying types. Ge
 | `dew_pressure` | `DewPressure` |
 | `wilson_ln_gamma` | `WilsonLnGamma` |
 | `wilson_gibbs_excess` | `WilsonGibbsExcess` |
+| `wilson_ln_gamma_dt` | `WilsonLnGammaDt` |
+| `wilson_excess_enthalpy` | `WilsonExcessEnthalpy` |
+| `wilson_ln_gamma_dn` | `WilsonLnGammaDn` |
+| `nrtl_ln_gamma_dt` | `NrtlLnGammaDt` |
+| `nrtl_excess_enthalpy` | `NrtlExcessEnthalpy` |
+| `uniquac_ln_gamma_dt` | `UniquacLnGammaDt` |
+| `uniquac_excess_enthalpy` | `UniquacExcessEnthalpy` |
+| `unifac_ln_gamma_dt` | `UnifacLnGammaDt` |
+| `unifac_excess_enthalpy` | `UnifacExcessEnthalpy` |
+| `unifac_ln_gamma_dn` | `UnifacLnGammaDn` |
+| `unifac_dortmund_ln_gamma_dt` | `UnifacDortmundLnGammaDt` |
+| `unifac_dortmund_excess_enthalpy` | `UnifacDortmundExcessEnthalpy` |
+| `unifac_dortmund_ln_gamma_dn` | `UnifacDortmundLnGammaDn` |
+| `unifac_dt_work_len` | `UnifacDtWorkLen` |
+| `unifac_dn_work_len` | `UnifacDnWorkLen` |
 
 | Rust type, method, error variant or constant | Go name |
 |---|---|
