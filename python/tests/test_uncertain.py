@@ -7,8 +7,9 @@ import struct
 import sys
 import warnings
 from pathlib import Path
+from typing import Any
 
-import pyrmathactivity as activity
+import pyrmathactivity as _activity
 import pytest
 from pyrmathactivity import _functions
 
@@ -16,6 +17,7 @@ TABLE = Path(__file__).resolve().parents[2] / "tests/data/uncertain_reference.ts
 SD = 0.01
 _ids = itertools.count()
 _sources: dict = {}
+activity: Any = _activity
 
 
 class Lin:
@@ -85,7 +87,13 @@ def rows() -> list[tuple[str, int, list[float], float, list[float]]]:
         if not ints:
             numbers = [float(v) for v in point.split(",")]
             result.append(
-                (name, int(output), numbers, float(value), [float(g) for g in gradient.split(",")])
+                (
+                    name,
+                    int(output),
+                    numbers,
+                    float(value),
+                    [float(g) for g in gradient.split(",")],
+                )
             )
     return result
 
@@ -106,7 +114,9 @@ def test_reference_values_and_std_dev() -> None:
     for name, output, point, value, gradient in rows():
         inputs = [Lin.source(v, SD) for v in point]
         result = getattr(activity, name)(*inputs)
-        field = result[output] if isinstance(result, activity.UncertainResult) else result
+        field = (
+            result[output] if isinstance(result, activity.UncertainResult) else result
+        )
         assert field.nominal == pytest.approx(value, rel=1e-9)
         expected = math.sqrt(sum((g * SD) ** 2 for g in gradient))
         assert field.std_dev == pytest.approx(expected, rel=1e-9)
@@ -114,7 +124,9 @@ def test_reference_values_and_std_dev() -> None:
 
 def test_mixed_exact_and_uncertain_inputs() -> None:
     """Given one uncertain input and plain numbers, then only that input adds variance."""
-    gradient = next(g for n, o, p, _, g in rows() if n == "margules_ln_gamma" and o == 0)
+    gradient = next(
+        g for n, o, p, _, g in rows() if n == "margules_ln_gamma" and o == 0
+    )
     result = activity.margules_ln_gamma(Lin.source(1.3, SD), 0.7, 0.35)
     assert result[0].std_dev == pytest.approx(abs(gradient[0]) * SD, rel=1e-9)
 
@@ -122,7 +134,9 @@ def test_mixed_exact_and_uncertain_inputs() -> None:
 def test_same_input_in_two_calls_keeps_correlation() -> None:
     """Given one input in two calls, when subtracted, then std_dev is that of g1 - g2."""
     g1 = next(g for n, o, _, _, g in rows() if n == "margules_ln_gamma" and o == 0)[0]
-    g2 = next(g for n, o, _, _, g in rows() if n == "margules_gibbs_excess" and o == 0)[0]
+    g2 = next(g for n, o, _, _, g in rows() if n == "margules_gibbs_excess" and o == 0)[
+        0
+    ]
     x = Lin.source(1.3, SD)
     first = activity.margules_ln_gamma(x, 0.7, 0.35)[0]
     second = activity.margules_gibbs_excess(x, 0.7, 0.35)

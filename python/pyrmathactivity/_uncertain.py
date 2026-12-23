@@ -9,14 +9,22 @@ correlations of the inputs are kept.
 
 import ctypes as c
 import warnings
+from typing import Any, cast
 from collections.abc import Callable, Iterator, Sequence
 from inspect import Parameter, Signature
 
 from ._errors import check
 from ._native import LIB, Detail
 
-LIB.rm_activity_note_text.restype = c.c_char_p
-LIB.rm_activity_note_text.argtypes = [c.c_int32]
+
+def _declare(name: str, result: object, arguments: list) -> Callable:
+    """Return the C function of the name with its result and argument types set."""
+    function = getattr(LIB, name)
+    function.restype, function.argtypes = result, arguments
+    return function
+
+
+_declare("rm_activity_note_text", c.c_char_p, [c.c_int32])
 _EXACT = ("z_", "nu_")
 _NEAR_LIMIT, _UNAVAILABLE = 1, 2
 
@@ -30,11 +38,17 @@ class UncertainResult(Sequence):
 
     __slots__ = ("fields", "unavailable", "values")
 
-    def __init__(self, values: Sequence, fields: Sequence[str], unavailable: dict) -> None:
+    def __init__(
+        self, values: Sequence, fields: Sequence[str], unavailable: dict
+    ) -> None:
         """Keep the values, their names and the reasons of the unavailable fields."""
-        self.values, self.fields, self.unavailable = tuple(values), tuple(fields), dict(unavailable)
+        self.values, self.fields, self.unavailable = (
+            tuple(values),
+            tuple(fields),
+            dict(unavailable),
+        )
 
-    def __getitem__(self, index: int) -> object:
+    def __getitem__(self, index: Any) -> Any:
         """Return one field by position."""
         return self.values[index]
 
@@ -66,7 +80,7 @@ def _correlation(a: object, b: object, sa: float, sb: float) -> float:
     if not callable(cov):
         return 0.0
     try:
-        value = float(cov(b))
+        value = float(cast(Any, cov(b)))
     except (TypeError, ValueError, AttributeError):
         return 0.0
     return max(-1.0, min(1.0, value / (sa * sb)))
@@ -83,26 +97,37 @@ class _Binding:
         self.scalar = c.c_float if suffix else c.c_double
         names = ("dhll", "edh", "davies", "pitzer")
         self.rows = 2 if "ln_gamma" in name and not name.startswith(names) else 1
-        stem = name.removesuffix(suffix).removeprefix("margules_").removeprefix("van_laar_")
-        self.fields = [f"{stem}_{i + 1}" for i in range(2)] if self.rows == 2 else [stem]
+        stem = (
+            name.removesuffix(suffix)
+            .removeprefix("margules_")
+            .removeprefix("van_laar_")
+        )
+        self.fields = (
+            [f"{stem}_{i + 1}" for i in range(2)] if self.rows == 2 else [stem]
+        )
         pointer = c.POINTER(self.scalar)
-        self.native = getattr(LIB, "rm_activity_" + name + "_propagate")
-        self.native.restype = c.c_int32
-        self.native.argtypes = [
-            pointer,
-            pointer,
-            *[self.scalar] * len(self.exact),
-            pointer,
-            pointer,
-            pointer,
-            c.POINTER(c.c_int32),
-            pointer,
-            c.POINTER(Detail),
-        ]
+        self.native = _declare(
+            "rm_activity_" + name + "_propagate",
+            c.c_int32,
+            [
+                pointer,
+                pointer,
+                *[self.scalar] * len(self.exact),
+                pointer,
+                pointer,
+                pointer,
+                c.POINTER(c.c_int32),
+                pointer,
+                c.POINTER(Detail),
+            ],
+        )
 
     def matrix(self, objects: dict, spread: dict) -> object:
         """Return the correlation matrix of the inputs, or None when they are independent."""
-        n, live = len(self.measured), [p for p in self.measured if p in objects and spread[p] > 0]
+        n, live = (
+            len(self.measured),
+            [p for p in self.measured if p in objects and spread[p] > 0],
+        )
         cells = [0.0] * (n * n)
         for i, p in enumerate(self.measured):
             cells[i * n + i] = 1.0
@@ -117,9 +142,19 @@ class _Binding:
     def call(self, bound: dict, objects: dict) -> tuple:
         """Call the C function; return the outputs, the notes and the gradient."""
         n, rows, kind = len(self.measured), self.rows, self.scalar
-        nominal = [float(objects[p].nominal if p in objects else bound[p]) for p in self.measured]
-        spread = {p: float(objects[p].std_dev) if p in objects else 0.0 for p in self.measured}
-        out = ((kind * rows)(), (kind * rows)(), (c.c_int32 * rows)(), (kind * (rows * n))())
+        nominal = [
+            float(objects[p].nominal if p in objects else bound[p])
+            for p in self.measured
+        ]
+        spread = {
+            p: float(objects[p].std_dev) if p in objects else 0.0 for p in self.measured
+        }
+        out = (
+            (kind * rows)(),
+            (kind * rows)(),
+            (c.c_int32 * rows)(),
+            (kind * (rows * n))(),
+        )
         detail = Detail()
         status = self.native(
             (kind * n)(*nominal),
@@ -138,7 +173,9 @@ class _Binding:
         for k, note in enumerate(notes):
             kind, position = note & 255, (note >> 8) - 1
             if kind == _NEAR_LIMIT and 0 <= position < len(self.params):
-                near.append(self.params[position]) if self.params[position] not in near else None
+                near.append(self.params[position]) if self.params[
+                    position
+                ] not in near else None
             elif kind == _UNAVAILABLE:
                 gone[self.fields[k]] = LIB.rm_activity_note_text(note).decode()
         for p in near:
@@ -159,9 +196,13 @@ class _Binding:
             total = None if self.fields[k] in gone else out_value[k]
             for i, p in enumerate(self.measured):
                 if total is not None and p in objects and out_grad[k * n + i] != 0.0:
-                    total = total + out_grad[k * n + i] * (objects[p] - objects[p].nominal)
+                    total = total + out_grad[k * n + i] * (
+                        objects[p] - objects[p].nominal
+                    )
             values.append(total)
-        return UncertainResult(values, self.fields, gone) if self.rows == 2 else values[0]
+        return (
+            UncertainResult(values, self.fields, gone) if self.rows == 2 else values[0]
+        )
 
 
 def wrap(name: str, plain: Callable, parameters: str, suffix: str) -> Callable:
