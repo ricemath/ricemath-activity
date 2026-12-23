@@ -98,10 +98,10 @@ my $text = do { local $/ = undef; <$pod> };
 close $pod or croak "close: $!";
 is( scalar @Math::RiceMath::Activity::EXPORT_OK, 82, '41 functions in both precisions' );
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
-    is( $counts{$name}, 2, "$name has two distinct inputs" )
-        if $name =~ /\A(?:margules|van_laar|nrtl|regular)_/xms
-        && $name !~ /(?:_dt|_excess_enthalpy)(?:_f32)?\z/xms;    # those are proved in t/05-derivatives.t
     like( $text, qr/\b\Q$name\E\(/xms, "$name has POD" );
+    next if $name =~ /(?:_dt|_excess_enthalpy)(?:_f32)?\z/xms;    # see t/05-derivatives.t
+    is( $counts{$name}, 2, "$name has two distinct inputs" )
+        if $name =~ /\A(?:margules|van_laar|nrtl|regular)_/xms;
 }
 
 # Given invalid inputs in every module, when called, then C detail survives.
