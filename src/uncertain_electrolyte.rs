@@ -98,17 +98,6 @@ const R6: [&str; 6] = [
     "no finite slope with respect to molality",
 ];
 
-fn sds<const N: usize, T: Float>(s: &[T; N]) -> [f64; N] {
-    let mut o = [0.0; N];
-    for i in 0..N {
-        o[i] = s[i].to_f64();
-    }
-    o
-}
-
-fn vals<const N: usize, T: Float>(v: &[T; N]) -> [f64; N] {
-    sds(v)
-}
 
 fn un(u: Unavailable) -> UncertainError {
     UncertainError::Unavailable(u)
@@ -157,46 +146,6 @@ fn dh_dual<const N: usize>(k: Dh, zz: f64, a: D1<N>, ba: D1<N>, i: D1<N>) -> D1<
         Dh::Edh => -a * z * (root / (one + ba * root)),
         Dh::Davies => -a * z * (root / (one + root) - D1::c(0.3) * i),
     }
-}
-
-/// Plain value, gradient (`a`, [`ba`], `I`), and warning for the Debye-Hueckel family.
-fn dh_eval<T: Float, const N: usize>(
-    k: Dh,
-    v: &[T; N],
-    zp: u32,
-    zm: u32,
-    s: &[f64; N],
-) -> Result<(T, [f64; N], Option<Warning>), UncertainError> {
-    let (plain, names): (T, [&'static str; N]) = {
-        let mut names = [""; N];
-        names[0] = "a";
-        names[N - 1] = "ionic_strength";
-        let p = match k {
-            Dh::Dhll => dhll_ln_gamma(v[0], zp, zm, v[N - 1])?,
-            Dh::Edh => edh_ln_gamma(v[0], v[1], zp, zm, v[N - 1])?,
-            Dh::Davies => davies_ln_gamma(v[0], zp, zm, v[N - 1])?,
-        };
-        if N == 3 {
-            names[1] = "ba";
-        }
-        (p, names)
-    };
-    let x = vals(v);
-    let zz = f64::from(zp) * f64::from(zm);
-    let mut g = [0.0; N];
-    if x[N - 1] == 0.0 {
-        // The slopes with respect to a and ba are 0; the slope with respect to I is infinite.
-        g[N - 1] = f64::NAN;
-    } else {
-        let ba = if N == 3 { D1::var(x[1], 1) } else { D1::c(0.0) };
-        g = dh_dual(k, zz, D1::var(x[0], 0), ba, D1::var(x[N - 1], N - 1)).d;
-    }
-    let mut w = None;
-    for i in 0..N {
-        let strict = i == 0;
-        w = first(w, near(names[i], x[i], s[i], Some(0.0), None, strict));
-    }
-    Ok((plain, g, w))
 }
 
 macro_rules! dh2 {
