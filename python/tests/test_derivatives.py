@@ -29,7 +29,7 @@ def read_cases() -> dict[int, dict[str, list[float]]]:
     """Read the parameter cases that the Rust tests read."""
     cases: dict[int, dict[str, list[float]]] = {}
     for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
-        if line.startswith("#") or line.startswith("case\t"):
+        if line.startswith(("#", "case\t")):
             continue
         number, field, values = line.split("\t")
         cases.setdefault(int(number), {})[field] = floats(values)

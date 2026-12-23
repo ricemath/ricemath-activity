@@ -159,11 +159,49 @@ def wilson_excess_enthalpy(lambda_: Interaction, t: _F, x: _V, work: _O) -> _F: 
 def wilson_excess_enthalpy_f32(lambda_: Interaction, t: _F, x: _V, work: _O) -> _F: ...
 def wilson_ln_gamma_dn(lambda_: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R: ...
 def wilson_ln_gamma_dn_f32(lambda_: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R: ...
-def nrtl_ln_gamma_dt(tau: Interaction, alpha: _V, t: _F, x: _V, alpha_dt: _V, work: _O, out: _O) -> _R: ...
-def nrtl_ln_gamma_dt_f32(tau: Interaction, alpha: _V, t: _F, x: _V, alpha_dt: _V, work: _O, out: _O) -> _R: ...
-def nrtl_excess_enthalpy(tau: Interaction, alpha: _V, t: _F, x: _V, alpha_dt: _V, work: _O) -> _F: ...
-def nrtl_excess_enthalpy_f32(tau: Interaction, alpha: _V, t: _F, x: _V, alpha_dt: _V, work: _O) -> _F: ...
+def nrtl_ln_gamma_dt(
+    tau: Interaction,
+    alpha: _V,
+    t: _F,
+    x: _V,
+    alpha_dt: _V,
+    work: _O,
+    out: _O,
+) -> _R: ...
+def nrtl_ln_gamma_dt_f32(
+    tau: Interaction,
+    alpha: _V,
+    t: _F,
+    x: _V,
+    alpha_dt: _V,
+    work: _O,
+    out: _O,
+) -> _R: ...
+def nrtl_excess_enthalpy(
+    tau: Interaction,
+    alpha: _V,
+    t: _F,
+    x: _V,
+    alpha_dt: _V,
+    work: _O,
+) -> _F: ...
+def nrtl_excess_enthalpy_f32(
+    tau: Interaction,
+    alpha: _V,
+    t: _F,
+    x: _V,
+    alpha_dt: _V,
+    work: _O,
+) -> _F: ...
 def uniquac_ln_gamma_dt(r: _V, q: _V, tau: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R: ...
-def uniquac_ln_gamma_dt_f32(r: _V, q: _V, tau: Interaction, t: _F, x: _V, work: _O, out: _O) -> _R: ...
+def uniquac_ln_gamma_dt_f32(
+    r: _V,
+    q: _V,
+    tau: Interaction,
+    t: _F,
+    x: _V,
+    work: _O,
+    out: _O,
+) -> _R: ...
 def uniquac_excess_enthalpy(r: _V, q: _V, tau: Interaction, t: _F, x: _V, work: _O) -> _F: ...
 def uniquac_excess_enthalpy_f32(r: _V, q: _V, tau: Interaction, t: _F, x: _V, work: _O) -> _F: ...
