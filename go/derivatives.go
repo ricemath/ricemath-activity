@@ -57,7 +57,7 @@ func wilsonTemperature[T Float](p *Interaction[T], t T, x []T, work []float64, o
 	for i := range x {
 		work[i], work[n+i] = 0, 0
 		for j, xj := range x {
-			w := (float64(xj) / s) * math.Exp(p.eval(i, j, tf, lt))
+			w := float64((float64(xj) / s) * math.Exp(p.eval(i, j, tf, lt)))
 			work[i] += w
 			work[n+i] += float64(w * p.evalDt(i, j, tf))
 		}
@@ -219,7 +219,7 @@ func uniquacTemperature[T Float](r, q []T, p *Interaction[T], t T, x []T, work [
 	for i := range x {
 		den, dd := 0.0, 0.0
 		for j := range x {
-			w := theta(j) * math.Exp(p.eval(j, i, tf, lt))
+			w := float64(theta(j) * math.Exp(p.eval(j, i, tf, lt)))
 			den += w
 			dd += float64(w * p.evalDt(j, i, tf))
 		}
@@ -401,15 +401,15 @@ func groupCombDn[T Float](groups *Groups[T], i, j int, z [3]float64, dortmund bo
 	v := r / z[0]
 	u := v / (q / z[1])
 	du := u * (dq/z[1] - dr/z[0])
-	second := (5 * q) * ((1/u - 1) * du)
+	second := float64((5 * q) * ((1/u - 1) * du))
 	first := 0.0
 	if dortmund {
 		w := math.Pow(r, 0.75) / z[2]
 		dw := -w * ((math.Pow(rj, 0.75) - z[2]) / z[2])
-		first = (1/w - 1) * dw
+		first = float64((1/w - 1) * dw)
 	} else {
 		dv := -v * (dr / z[0])
-		first = (1/v - 1) * dv
+		first = float64((1/v - 1) * dv)
 	}
 	return first - second
 }
