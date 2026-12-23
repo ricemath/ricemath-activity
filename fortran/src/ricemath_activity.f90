@@ -1056,6 +1056,218 @@ module ricemath_activity
             type(rm_activity_error_detail), intent(out), optional :: detail
             integer(c_int32_t) :: code
         end function pitzer_osmotic_coefficient_f32
+
+        function wilson_ln_gamma_dt(lambda, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_wilson_ln_gamma_dt")
+            import
+            type(rm_activity_interaction), intent(in) :: lambda
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_ln_gamma_dt
+
+        function wilson_ln_gamma_dt_f32(lambda, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_wilson_ln_gamma_dt_f32")
+            import
+            type(rm_activity_interaction_f32), intent(in) :: lambda
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_ln_gamma_dt_f32
+
+        function wilson_ln_gamma_dn(lambda, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_wilson_ln_gamma_dn")
+            import
+            type(rm_activity_interaction), intent(in) :: lambda
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_ln_gamma_dn
+
+        function wilson_ln_gamma_dn_f32(lambda, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_wilson_ln_gamma_dn_f32")
+            import
+            type(rm_activity_interaction_f32), intent(in) :: lambda
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_ln_gamma_dn_f32
+
+        function wilson_excess_enthalpy(lambda, t, x, x_len, work, work_len, out, detail) &
+            result(code) bind(c, name="rm_activity_wilson_excess_enthalpy")
+            import
+            type(rm_activity_interaction), intent(in) :: lambda
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_excess_enthalpy
+
+        function wilson_excess_enthalpy_f32(lambda, t, x, x_len, work, work_len, out, detail) &
+            result(code) bind(c, name="rm_activity_wilson_excess_enthalpy_f32")
+            import
+            type(rm_activity_interaction_f32), intent(in) :: lambda
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function wilson_excess_enthalpy_f32
+
+        function nrtl_ln_gamma_dt(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, out, &
+            out_len, detail) result(code) bind(c, name="rm_activity_nrtl_ln_gamma_dt")
+            import
+            type(rm_activity_nrtl), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(in) :: alpha_dt(*)
+            integer(c_size_t), value :: alpha_dt_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function nrtl_ln_gamma_dt
+
+        function nrtl_ln_gamma_dt_f32(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, out, &
+            out_len, detail) result(code) bind(c, name="rm_activity_nrtl_ln_gamma_dt_f32")
+            import
+            type(rm_activity_nrtl_f32), intent(in) :: model
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_float), intent(in) :: alpha_dt(*)
+            integer(c_size_t), value :: alpha_dt_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function nrtl_ln_gamma_dt_f32
+
+        function nrtl_excess_enthalpy(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, out, &
+            detail) result(code) bind(c, name="rm_activity_nrtl_excess_enthalpy")
+            import
+            type(rm_activity_nrtl), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(in) :: alpha_dt(*)
+            integer(c_size_t), value :: alpha_dt_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function nrtl_excess_enthalpy
+
+        function nrtl_excess_enthalpy_f32(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, &
+            out, detail) result(code) bind(c, name="rm_activity_nrtl_excess_enthalpy_f32")
+            import
+            type(rm_activity_nrtl_f32), intent(in) :: model
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_float), intent(in) :: alpha_dt(*)
+            integer(c_size_t), value :: alpha_dt_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function nrtl_excess_enthalpy_f32
+
+        function uniquac_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_uniquac_ln_gamma_dt")
+            import
+            type(rm_activity_uniquac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function uniquac_ln_gamma_dt
+
+        function uniquac_ln_gamma_dt_f32(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_uniquac_ln_gamma_dt_f32")
+            import
+            type(rm_activity_uniquac_f32), intent(in) :: model
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function uniquac_ln_gamma_dt_f32
+
+        function uniquac_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail) &
+            result(code) bind(c, name="rm_activity_uniquac_excess_enthalpy")
+            import
+            type(rm_activity_uniquac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function uniquac_excess_enthalpy
+
+        function uniquac_excess_enthalpy_f32(model, t, x, x_len, work, work_len, out, detail) &
+            result(code) bind(c, name="rm_activity_uniquac_excess_enthalpy_f32")
+            import
+            type(rm_activity_uniquac_f32), intent(in) :: model
+            real(c_float), value :: t
+            real(c_float), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_float), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function uniquac_excess_enthalpy_f32
     end interface
 
 contains
