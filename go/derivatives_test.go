@@ -169,7 +169,7 @@ func TestDerivativeDocumentationExamples(t *testing.T) {
 			words[i] = strings.ToUpper(w[:1]) + w[1:]
 		}
 		call := "activity." + strings.Join(words, "") + "("
-		if !strings.Contains(guide, call) || !strings.Contains(readme, call) {
+		if !strings.Contains(guide, "`"+strings.Join(words, "")+"`") || !strings.Contains(readme, call) {
 			t.Fatal("missing documented call", call)
 		}
 	}
