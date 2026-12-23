@@ -1,5 +1,7 @@
 # Changelog
 
+- Excel XLL: add ACTIVITY.WILSON_LN_GAMMA_DN, WILSON_LN_GAMMA_DT, WILSON_EXCESS_ENTHALPY, NRTL_LN_GAMMA_DT, NRTL_EXCESS_ENTHALPY, UNIQUAC_LN_GAMMA_DT and UNIQUAC_EXCESS_ENTHALPY, with a harness check against tests/data.
+
 - Add C, Java and MATLAB/Octave bindings for Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and Wilson composition derivatives.
 
 
