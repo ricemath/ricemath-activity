@@ -1,1 +1,2 @@
 - start: review says gate fails on strcpy insecure warning in excel-xll/tests/derivatives.h:36; fix that.
+- 2026-12-23T13:22:23Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/pages/functions.md, docs/worker-notes/demand-5e1d69de75b140dca466ebaae5c032e0.md, excel-xll/tests/derivatives.h, tests/data/uncertain_reference.tsv, tests/sverif.rs, tests/uncertain_reference.rs, tools/oracle/uncertain_reference.py.
