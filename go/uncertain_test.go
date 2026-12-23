@@ -173,7 +173,7 @@ func TestUncertainReferenceReplay(t *testing.T) {
 func TestUncertainReferenceCopiesAreEqual(t *testing.T) {
 	a, e := os.ReadFile("testdata/uncertain_reference.tsv")
 	binaryCheck(t, e == nil, e)
-	b, e := os.ReadFile(repoPath(t, "tests/data/uncertain_reference.tsv"))
+	b, e := os.ReadFile(repoPath(t, "tests/data/uncertain_reference_go.tsv"))
 	binaryCheck(t, e == nil, e)
 	binaryCheck(t, string(a) == string(b), "go/testdata copy differs from tests/data")
 }
