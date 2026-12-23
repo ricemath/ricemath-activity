@@ -121,4 +121,74 @@ is
       end loop;
       return Value (-Acc);
    end Wilson_Gibbs_Excess;
+
+   function Wilson_Ln_Gamma_Dn
+     (Tau        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array) return Status
+   is
+      N : constant Natural := Tau.N;
+      U : Terms;
+      F : constant Status := Checked (Tau, T, X, U);
+
+      function Lambda (Row, Col : Natural) return Long_Float
+      is (Wide.Exp (Eval (Tau, Row, Col, U.T, U.Ln_T)));
+   begin
+      if F.Kind /= Success then
+         return F;
+      end if;
+      declare
+         Wf  : constant Status :=
+           Length ("work", Work'Length, Wilson_Work * N, False);
+         Ofs : constant Status :=
+           (if Wf.Kind = Success
+            then Length ("out", Out_Values'Length, N * N, True)
+            else Wf);
+      begin
+         if Ofs.Kind /= Success then
+            return Ofs;
+         end if;
+      end;
+      for I in 0 .. N - 1 loop
+         declare
+            Acc : Long_Float := 0.0;
+         begin
+            for J in 0 .. N - 1 loop
+               Acc := Acc + Weight (Tau, U, X, I, J);
+            end loop;
+            Work (Work'First + I) := Acc;
+         end;
+      end loop;
+      for Index in 0 .. N * N - 1 loop
+         declare
+            I   : constant Natural := Index / N;
+            K   : constant Natural := Index mod N;
+            Si  : constant Long_Float := Work (Work'First + I);
+            Sk  : constant Long_Float := Work (Work'First + K);
+            Acc : Long_Float :=
+              -(Lambda (I, K) - Si) / Si - Lambda (K, I) / Sk;
+         begin
+            for J in 0 .. N - 1 loop
+               declare
+                  Sj  : constant Long_Float := Work (Work'First + J);
+                  Lji : constant Long_Float := Lambda (J, I);
+                  Ljk : constant Long_Float := Lambda (J, K);
+               begin
+                  Acc := Acc + ((Amount (X, J) / U.S) * Lji / Sj) * (Ljk / Sj);
+               end;
+            end loop;
+            declare
+               V : constant Scalar_Result := Value (Acc);
+            begin
+               if not V.Ok then
+                  return V.Fault;
+               end if;
+               Out_Values (Out_Values'First + Index) := V.Value;
+            end;
+         end;
+      end loop;
+      return Good;
+   end Wilson_Ln_Gamma_Dn;
 end Ricemath_Activity.Wilson;
