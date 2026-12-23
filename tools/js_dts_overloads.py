@@ -11,7 +11,11 @@ types = """
 /** A measured number: a value and its standard deviation (in the unit of the value). */
 export interface Measured { value: number; stdDev: number }
 /** An uncertain output: the value has the bits of the plain result. */
-export interface MeasuredOut { readonly value: number; readonly stdDev: number; readonly gradient: readonly number[] }
+export interface MeasuredOut {
+  readonly value: number;
+  readonly stdDev: number;
+  readonly gradient: readonly number[];
+}
 /** Warnings (near_limit) and the outputs that are unavailable, with the reason. */
 export interface UncertainExtras {
   readonly warnings: readonly string[];
@@ -19,18 +23,26 @@ export interface UncertainExtras {
 }
 type Real = number | Measured;
 export interface UBinaryArgs { a12: Real; a21: Real; x1: Real }
-export interface UDhllArgs { a: Real; z_plus: number; z_minus: number; ionic_strength: Real }
+export interface UDhllArgs {
+  a: Real; z_plus: number; z_minus: number; ionic_strength: Real;
+}
 export interface UEdhArgs extends UDhllArgs { ba: Real }
 export interface UPitzerArgs {
   a_phi: Real; beta0: Real; beta1: Real; c_phi: Real; alpha: Real;
   z_m: number; z_x: number; nu_m: number; nu_x: number; molality: Real;
 }
-export interface ULnGammaResult extends UncertainExtras { readonly ln_gamma: readonly (MeasuredOut | null)[] }
-export interface UDerivativesResult extends UncertainExtras { readonly derivatives: readonly (MeasuredOut | null)[] }
+export interface ULnGammaResult extends UncertainExtras {
+  readonly ln_gamma: readonly (MeasuredOut | null)[];
+}
+export interface UDerivativesResult extends UncertainExtras {
+  readonly derivatives: readonly (MeasuredOut | null)[];
+}
 export interface UGibbsExcessResult extends UncertainExtras { readonly gibbs_excess: MeasuredOut }
 export interface UStabilityResult extends UncertainExtras { readonly stability: MeasuredOut }
 export interface UIonLnGammaResult extends UncertainExtras { readonly ln_gamma: MeasuredOut }
-export interface UOsmoticResult extends UncertainExtras { readonly osmotic_coefficient: MeasuredOut }
+export interface UOsmoticResult extends UncertainExtras {
+  readonly osmotic_coefficient: MeasuredOut;
+}
 """
 s = s.replace("export interface Functions {", types + "\nexport interface Functions {", 1)
 ov = {

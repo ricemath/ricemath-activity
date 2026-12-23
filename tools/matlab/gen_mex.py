@@ -315,7 +315,7 @@ def unc_call(u: Unc) -> str:
 
 
 def layout(funcs: list[Unc]) -> str:
-    """The m-file that tells the dispatcher which inputs are measured numbers."""
+    """Build the m-file that tells the dispatcher which inputs are measured numbers."""
     out = [
         "function [real, outputs, names] = ricemath_activity_u_layout(name)",
         f"% {BANNER}",
