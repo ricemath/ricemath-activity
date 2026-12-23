@@ -885,7 +885,7 @@ public static unsafe class ActivityApi
 
     public static unsafe PhaseResult<double> BubblePressure(ReadOnlySpan<double> psat, ReadOnlySpan<double> x, ActivityCallback lnGamma)
     {
-        var box = new CallbackBoxF64(lnGamma);
+        var box = new CallbackBox64(lnGamma);
         var o_y = new double[psat.Length];
         double o_out = default;
         NDetail detail = default;
@@ -910,7 +910,7 @@ public static unsafe class ActivityApi
 
     public static unsafe PhaseResult<float> BubblePressure(ReadOnlySpan<float> psat, ReadOnlySpan<float> x, ActivityCallbackF32 lnGamma)
     {
-        var box = new CallbackBoxF32(lnGamma);
+        var box = new CallbackBox32(lnGamma);
         var o_y = new float[psat.Length];
         float o_out = default;
         NDetail detail = default;
@@ -935,7 +935,7 @@ public static unsafe class ActivityApi
 
     public static unsafe PhaseResult<double> DewPressure(ReadOnlySpan<double> psat, ReadOnlySpan<double> y, ActivityCallback lnGamma)
     {
-        var box = new CallbackBoxF64(lnGamma);
+        var box = new CallbackBox64(lnGamma);
         var o_work = new double[Math.Max(1, psat.Length)];
         var o_x = new double[psat.Length];
         double o_out = default;
@@ -965,7 +965,7 @@ public static unsafe class ActivityApi
 
     public static unsafe PhaseResult<float> DewPressure(ReadOnlySpan<float> psat, ReadOnlySpan<float> y, ActivityCallbackF32 lnGamma)
     {
-        var box = new CallbackBoxF32(lnGamma);
+        var box = new CallbackBox32(lnGamma);
         var o_work = new float[Math.Max(1, psat.Length)];
         var o_x = new float[psat.Length];
         float o_out = default;

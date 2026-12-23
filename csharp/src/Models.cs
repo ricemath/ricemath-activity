@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Kevin J. Rice
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -228,9 +229,9 @@ internal sealed unsafe class Pins : IDisposable
     }
 }
 
-internal delegate double NativeCallbackF64(double* x, nuint n, double* output);
+internal unsafe delegate double NativeCallbackF64(double* x, nuint n, double* output);
 
-internal delegate float NativeCallbackF32(float* x, nuint n, float* output);
+internal unsafe delegate float NativeCallbackF32(float* x, nuint n, float* output);
 
 internal sealed unsafe class CallbackBox64
 {
