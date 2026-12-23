@@ -16,7 +16,7 @@ LANGUAGES = (
     f" | [Java]({B}java/README.md) | [Ada (under construction)]({U}ada)"
     f" | [Kotlin (under construction)]({U}kotlin)"
     f" | [Fortran]({B}fortran/README.md)"
-    f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET (under construction)]({U}csharp)"
+    f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET]({B}csharp/README.md)"
     f" | [Excel]({B}docs/excel.md) | [PHP (under construction)]({U}php)"
     f" | [Swift (under construction)]({U}swift) | [Visual Basic (under construction)]({U}vb)"
 )
@@ -33,7 +33,7 @@ BANNED = BAD.split("|")
 PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**")
 SKIP = ("functions.md", "under-construction.md")
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
-EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md")
+EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md", "csharp/README.md")
 
 
 def norm(name: str) -> str:
