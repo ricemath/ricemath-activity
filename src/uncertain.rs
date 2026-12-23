@@ -64,6 +64,21 @@ impl<T: Float> Measured<T> {
     }
 
     /// An exact number: the standard deviation is 0.
+    ///
+    /// # Usage
+    ///
+    /// Use for an input that has no uncertainty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::uncertain::Measured;
+    /// assert_eq!(Measured::exact(3.0_f64).std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Measured::new`] for a number with a standard deviation.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -73,12 +88,42 @@ impl<T: Float> Measured<T> {
     }
 
     /// The value.
+    ///
+    /// # Usage
+    ///
+    /// Reads the nominal value that was given to the constructor.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::uncertain::Measured;
+    /// assert_eq!(Measured::exact(3.0_f64).value(), 3.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Measured::std_dev`] reads the standard deviation.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
     }
 
     /// The standard deviation.
+    ///
+    /// # Usage
+    ///
+    /// Reads the standard deviation that was given to the constructor.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::uncertain::Measured;
+    /// assert_eq!(Measured::new(3.0_f64, 0.5).unwrap().std_dev(), 0.5);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`Measured::value`] reads the value.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev

@@ -40,6 +40,29 @@ pub struct PitzerSaltU<T: Float> {
 
 impl<T: Float> PitzerSaltU<T> {
     /// A parameter set with an exact value for each parameter (standard deviation 0).
+    ///
+    /// # Usage
+    ///
+    /// Start from a plain [`PitzerSalt`]; replace a field by a `Measured` number to add an
+    /// uncertainty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_activity::electrolyte::PitzerSalt;
+    /// use ricemath_activity::uncertain::Measured;
+    /// use ricemath_activity::uncertain_electrolyte::{PitzerSaltU, pitzer_ln_gamma_u};
+    /// let s = PitzerSalt { a_phi: 0.39_f64, beta0: 0.0765, beta1: 0.2664, c_phi: 0.00127,
+    ///     alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 };
+    /// let mut u = PitzerSaltU::new_u(&s);
+    /// u.beta0 = Measured::new(0.0765, 0.005).unwrap();
+    /// let r = pitzer_ln_gamma_u(&u, Measured::exact(0.5)).unwrap();
+    /// assert!(r.std_dev > 0.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// [`pitzer_ln_gamma_u`] and [`pitzer_osmotic_coefficient_u`] take this set.
     #[must_use]
     pub fn new_u(salt: &PitzerSalt<T>) -> Self {
         Self {
@@ -239,6 +262,24 @@ dh2!(
 
 /// Uncertain form of [`edh_ln_gamma`]; the real inputs are `a`, `ba` and `ionic_strength`.
 ///
+/// # Usage
+///
+/// Give a `Measured` for `a`, `ba` and the ionic strength; the charges stay plain integers.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::uncertain::Measured;
+/// use ricemath_activity::uncertain_electrolyte::edh_ln_gamma_u;
+/// let m = |v, s| Measured::new(v, s).unwrap();
+/// let r = edh_ln_gamma_u(m(1.17_f64, 0.01), m(1.5, 0.1), 1, 1, m(0.3, 0.02)).unwrap();
+/// assert!(r.std_dev > 0.0);
+/// ```
+///
+/// # See also
+///
+/// [`edh_ln_gamma_propagate`] gives the gradient.
+///
 /// # Errors
 ///
 /// [`UncertainError::Plain`] for an input the plain call refuses;
@@ -259,6 +300,22 @@ pub fn edh_ln_gamma_u<T: Float>(
 
 /// Lower-level form of [`edh_ln_gamma_u`]: arrays (`a`, `ba`, `ionic_strength`), an optional
 /// correlation matrix, and the full gradient.
+///
+/// # Usage
+///
+/// Give arrays of value and standard deviation; `None` is the identity correlation.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_activity::uncertain_electrolyte::edh_ln_gamma_propagate;
+/// let p = edh_ln_gamma_propagate([1.17_f64, 1.5, 0.3], [0.01, 0.1, 0.02], 1, 1, None).unwrap();
+/// assert!(p.gradient[2].is_finite());
+/// ```
+///
+/// # See also
+///
+/// [`edh_ln_gamma_u`] is the form with `Measured` arguments.
 ///
 /// # Errors
 ///
