@@ -17,7 +17,7 @@ from ._errors import check
 from ._native import LIB, Detail
 
 
-def _declare(name: str, result: object, arguments: list) -> Callable:
+def _declare(name: str, result: "type[c._SimpleCData] | None", arguments: list) -> Callable:
     """Return the C function of the name with its result and argument types set."""
     return c.CFUNCTYPE(result, *arguments)((name, LIB))
 
