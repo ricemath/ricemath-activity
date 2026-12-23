@@ -1801,3 +1801,24 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Numbers with an uncertainty
+
+Plain calls do not change: the same arguments give the same result, with the same bits.
+
+A caller who knows the standard deviation of a measured input passes a hash reference for that argument. The other arguments stay plain numbers. This covers the Margules, van Laar and electrolyte functions that docs/uncertainty-scope.md marks as in scope. Charges and counts stay whole numbers.
+
+```perl
+use Math::RiceMath::Activity qw(margules_gibbs_excess);
+
+my $plain     = margules_gibbs_excess( 1.3, 0.7, 0.35 );
+my $uncertain = margules_gibbs_excess(
+    { value => 1.3, std_dev => 0.05 }, 0.7, { value => 0.35, std_dev => 0.01 } );
+printf "%.6f +/- %.6f\n", $uncertain->{value}, $uncertain->{std_dev};
+```
+
+The result is a hash reference with `value` (the same bits as the plain result), `std_dev`, `gradient` (the partial derivatives of every real input, in the order of the plain function), `warnings` (an array) and `unavailable` (a hash that maps the output number to the reason). A function with two outputs gives array references in `value`, `std_dev` and `gradient`. A number without a hash is exact (`std_dev` 0).
+
+The inputs count as independent. When they are not, use `gradient` with your own correlation matrix: variance = sum over i and j of g[i] g[j] u[i] u[j] r[i][j].
+
+An input that is within 2 standard deviations of its limit gives the full result, a `near_limit` entry in `warnings` that names the input, and a call of `carp`. A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. An `Uncertain` object of the RiceMath uncertain library is an error, because its correlations would be lost.

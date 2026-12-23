@@ -6,6 +6,7 @@ use ricemath_activity::{
     regular, unifac, unifac_dortmund, uniquac, vle, wilson,
 };
 use ricemath_activity_capi::{self as capi, RmActivityErrorDetail};
+pub mod uncertain;
 /// Malformed wire call.
 pub const RM_ACTIVITY_WASM_BAD_CALL: i32 = 100;
 const MAX: usize = 16_777_216;

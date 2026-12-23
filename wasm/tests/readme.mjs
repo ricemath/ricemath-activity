@@ -77,7 +77,7 @@ test('sections are in the order of the row and the title names the language', ()
 test('every function of the type declarations has a section with all parts', () => {
   const dts = readFileSync(join(js, 'activity.d.ts'), 'utf8');
   const iface = dts.slice(dts.indexOf('export interface Functions'), dts.indexOf('export interface Precision'));
-  const names = [...iface.matchAll(/^\s+(\w+)\(args/gm)].map((m) => m[1]);
+  const names = [...new Set([...iface.matchAll(/^\s+(\w+)\(args/gm)].map((m) => m[1]))];
   assert.equal(names.length, 41);
   for (const name of names) {
     const start = lines.indexOf(`### \`${name}\``);

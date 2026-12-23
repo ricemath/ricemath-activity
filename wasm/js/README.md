@@ -1765,6 +1765,24 @@ The Rust results were compared with a 60-digit reference. The unit of the error 
 
 The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
 
+## Numbers with an uncertainty
+
+Plain calls do not change. To give a measured number, pass `{ value, stdDev }` in place of a number, for the same names and in the same order. The value of the result has the same bits as the plain result. `stdDev` is in the unit of the input; for a temperature it is a difference. A `stdDev` of 0 is an exact input.
+
+```js
+const plain = activity.f64.margulesGibbsExcess({ a12: 1.3, a21: 0.7, x1: 0.35 });
+const measured = activity.f64.margulesGibbsExcess({
+  a12: { value: 1.3, stdDev: 0.01 },
+  a21: { value: 0.7, stdDev: 0.01 },
+  x1: { value: 0.35, stdDev: 0.01 },
+});
+// measured.gibbs_excess is { value, stdDev, gradient }; measured.warnings and measured.unavailable are also set.
+```
+
+The inputs count as independent. When they are not, use `gradient` (the partial derivatives, in the order of the inputs) with your own correlation matrix: the variance is the sum over i and j of `g[i] g[j] u[i] u[j] r[i][j]`.
+
+When the nominal value plus or minus 2 standard deviations leaves the range of an input, the result is complete, `warnings` names the input and `console.warn` is called. An output with no single correct slope is `null`, and `unavailable` maps its name to the reason. A `stdDev` that is negative, infinite or NaN gives an error that names `std_dev`. An `Uncertain` object of the uncertain library gives an error, because its correlations would be lost.
+
 ## Help
 
 Report a fault or ask a question on the [issues page](https://github.com/ricemath/ricemath-activity/issues).

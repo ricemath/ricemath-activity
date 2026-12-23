@@ -7,6 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 HEADER = ROOT / "capi/include/ricemath_activity.h"
+HEADER_U = ROOT / "capi/include/ricemath_activity_uncertain.h"
+LAYOUT = ROOT / "matlab/generated/ricemath_activity_u_layout.m"
 OUT = ROOT / "matlab/generated"
 TABLE = OUT / "ricemath_activity_mex_table.h"
 WRAP = OUT / "+ricemath/+activity"
@@ -243,13 +245,100 @@ def callbacks() -> list[str]:
              ("float", "_f32", "mxSINGLE_CLASS", "(float)", "NAN"))]
 
 
+class Unc:
+    """One in-scope function with numbers that carry an uncertainty (the _u header form)."""
+
+    def __init__(self, name: str, params: list[str]) -> None:
+        """Split the parameters of the _u declaration into measured and whole-number inputs."""
+        self.name = name
+        self.real: list[bool] = []
+        self.args: list[str] = []
+        for p in params[:-2]:
+            self.real.append(p.rsplit(" ", 1)[0] == "rm_measured")
+            self.args.append(p.rsplit(" ", 1)[1])
+        self.n = sum(self.real)
+        self.ints = len(self.real) - self.n
+        pair = name.endswith(("ln_gamma", "ln_gamma_dx")) and not name.startswith(
+            ("dhll_", "edh_", "davies_", "pitzer_"))
+        self.outs = 2 if pair else 1
+
+    @property
+    def nin(self) -> int:
+        """Gateway inputs: values, standard deviations, whole numbers."""
+        return 2 * self.n + self.ints
+
+    @property
+    def nout(self) -> int:
+        """Gateway outputs: value, std_dev, note and the gradient of each output."""
+        return self.outs * (self.n + 3)
+
+
+def parse_uncertain() -> list[Unc]:
+    """Return the _u functions (double form) of the uncertain header."""
+    found = []
+    for line in HEADER_U.read_text(encoding="utf-8").splitlines():
+        m = DECL.match(line)
+        if m and m.group(1).endswith("_u") and "_f32_" not in m.group(1):
+            found.append(Unc(m.group(1)[:-2], [p.strip() for p in m.group(2).split(",")]))
+    return found
+
+
+def unc_call(u: Unc) -> str:
+    """Adapter of one _propagate call: in = values, std_devs, whole numbers."""
+    n, w = u.n, u.n + 3
+    ints = "".join(f"in[{2 * n + i}], " for i in range(u.ints))
+    lines = [
+        f"static int32_t rm_mex_{u.name}_u(const double *in, double *out,",
+        "    rm_activity_error_detail *detail)",
+        "{",
+        f"    double value[{u.outs}] = {{0.0}};",
+        f"    double std_dev[{u.outs}] = {{0.0}};",
+        f"    int32_t note[{u.outs}] = {{0}};",
+        f"    double grad[{u.outs * n}] = {{0.0}};",
+        f"    const int32_t code = rm_activity_{u.name}_propagate(in, in + {n}, {ints}NULL,",
+        "        value, std_dev, note, grad, detail);",
+        "    if (code != 0) {",
+        "        return code;",
+        "    }",
+        f"    for (size_t o = 0; o < {u.outs}; o++) {{",
+        f"        out[o * {w}] = value[o];",
+        f"        out[o * {w} + 1] = std_dev[o];",
+        f"        out[o * {w} + 2] = (double)note[o];",
+        f"        for (size_t i = 0; i < {n}; i++) {{",
+        f"            out[o * {w} + 3 + i] = grad[o * {n} + i];",
+        "        }",
+        "    }",
+        "    return 0;",
+        "}",
+    ]
+    return "\n".join(lines)
+
+
+def layout(funcs: list[Unc]) -> str:
+    """Build the m-file that tells the dispatcher which inputs are measured numbers."""
+    out = [
+        "function [real, outputs, names] = ricemath_activity_u_layout(name)",
+        f"% {BANNER}",
+        "% Mask of the measured (real) inputs and the number of outputs of an uncertain call.",
+        "    switch name",
+    ]
+    for u in funcs:
+        mask = "[" + " ".join("true" if r else "false" for r in u.real) + "]"
+        out += [f"        case '{u.name}'", f"            real = {mask};",
+                f"            outputs = {u.outs};",
+                "            names = {" + ", ".join(f"'{a}'" for a in u.args) + "};"]
+    out += ["        otherwise", "            real = [];", "            outputs = 0;",
+            "            names = {};", "    end", "end", ""]
+    return "\n".join(out)
+
+
 def table(bound: list[Fn]) -> str:
     """Generate the gateway table header."""
     out = [
         f"/* {BANNER} */",
         "#ifndef RICEMATH_ACTIVITY_MEX_TABLE_H",
         "#define RICEMATH_ACTIVITY_MEX_TABLE_H",
-        '#include "ricemath_activity.h"',
+        '#include "ricemath_activity_uncertain.h"',
         "typedef struct {",
         "    const char *name;",
         "    size_t nin;",
@@ -268,7 +357,11 @@ def table(bound: list[Fn]) -> str:
         out.append(call(fn, ""))
         if fn.f32:
             out.append(call(fn, "_f32"))
+    unc = parse_uncertain()
+    out.extend(unc_call(u) for u in unc)
     out.append("static const rm_mex_entry rm_mex_table[] = {")
+    for u in unc:
+        out.append(f'    {{"{u.name}_u", {u.nin}, {u.nout}, rm_mex_{u.name}_u, NULL, NULL, NULL}},')
     for fn in bound:
         if fn.complex:
             out.append(f'    {{"{fn.name}", {len(names(fn))}, {outputs(fn)}, NULL, NULL, '
@@ -359,6 +452,7 @@ def generate() -> dict[Path, str]:
     bound, _ = parse(HEADER.read_text(encoding="utf-8"))
     files = {TABLE: table(bound), WRAP / "version.m": version_wrapper()}
     files[OUT / "miss_hit.cfg"] = "enable: false\n"
+    files[LAYOUT] = layout(parse_uncertain())
     for fn in bound:
         files[WRAP / f"{fn.name}.m"] = wrapper(fn)
     return files

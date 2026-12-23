@@ -5,6 +5,8 @@ function test_replay()
     assert(~isempty(path), 'RICEMATH_ACTIVITY_RESULTS must name the native results file');
     lines = strsplit(strtrim(fileread(path)), char(10));
     names = ricemath_activity_mex('functions');
+    % The uncertain gateway names come first in the table; test_uncertain.m checks them.
+    names = names(cellfun(@isempty, regexp(names, '_u$')));
     seen = false(size(names));
     differences = {};
     rows = 0;
