@@ -317,8 +317,10 @@ fn one<T, const N: usize>(
 ) -> Result<Outs<T, N, 1>, UncertainError> {
     r.map(|p| [Ok(p)])
 }
-fn pair<T, const N: usize>(r: Outs<T, N, 2>) -> Result<Outs<T, N, 2>, UncertainError> {
-    Ok(r)
+fn pair<T, const N: usize>(
+    r: Result<Outs<T, N, 2>, UncertainError>,
+) -> Result<Outs<T, N, 2>, UncertainError> {
+    r
 }
 bin3!("Uncertain Margules ln gamma.", rm_activity_margules_ln_gamma_u, rm_activity_margules_ln_gamma_f32_u, rm_activity_margules_ln_gamma_propagate, rm_activity_margules_ln_gamma_f32_propagate, 2, uncertain_binary::margules_ln_gamma_propagate, pair);
 bin3!("Uncertain Margules excess Gibbs energy.", rm_activity_margules_gibbs_excess_u, rm_activity_margules_gibbs_excess_f32_u, rm_activity_margules_gibbs_excess_propagate, rm_activity_margules_gibbs_excess_f32_propagate, 1, uncertain_binary::margules_gibbs_excess_propagate, one);
