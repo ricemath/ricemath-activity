@@ -113,7 +113,10 @@ static unsigned derivatives_check(HMODULE dll) {
     const char *const der_names[] = {"wilson_ln_gamma_dt", "wilson_ln_gamma_dn", "wilson_excess_enthalpy", "nrtl_ln_gamma_dt",
         "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy"};
     for (size_t i = 0; i < sizeof der_names / sizeof der_names[0]; ++i) {
-        const XLOPER12 *invalid = NULL; der_call(dll, der_names[i], der_names[i][0] == 'w' ? 1 : (der_names[i][0] == 'n' ? 101 : 201), 0.0, &x, &invalid);
+        size_t k = 201;
+        if (der_names[i][0] == 'w') { k = 1; }
+        if (der_names[i][0] == 'n') { k = 101; }
+        const XLOPER12 *invalid = NULL; der_call(dll, der_names[i], k, 0.0, &x, &invalid);
         if (invalid == NULL || invalid->xltype != xltypeErr || invalid->val.err != xlerrNum) { ++bad; (void)fprintf(stderr, "XLL %s: no #NUM!\n", der_names[i]); }
     }
     (void)printf("XLL derivatives: %u failures\n", bad); return bad;
