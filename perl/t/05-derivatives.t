@@ -27,7 +27,10 @@ sub read_lines {
     return @lines;
 }
 
-sub numbers { return $_[0] eq q{-} ? [] : [ split /,/xms, $_[0] ] }
+sub numbers {
+    my ($text) = @_;
+    return $text eq q{-} ? [] : [ split /,/xms, $text ];
+}
 
 my %cases;
 for my $line ( read_lines(qw(tests fixtures cases.tsv)) ) {
@@ -53,7 +56,7 @@ sub call_function {
     return ref $result ? $result : [$result];
 }
 
-my ( %rows, %seen );
+my %seen;
 for my $file (qw(derivatives_t.tsv derivatives_n.tsv)) {
     for my $line ( read_lines( 'tests', 'data', $file ) ) {
         next if $line =~ /\A(?:\#|function\t)/xms;
@@ -88,3 +91,5 @@ for my $name (@names) {
 }
 
 done_testing;
+
+1;
