@@ -264,7 +264,7 @@ step "Java: release 22 strict compile, header coverage, replay and behavior"
 mkdir -p target/java/classes
 nice -n 10 javac --release 22 -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/activity/*.java java/src/test/java/com/ricemath/activity/*.java
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/java/fixture_results.tsv
-for test in CoverageTest ReplayTest PressureFixtureTest BehaviorTest LoaderTest; do
+for test in CoverageTest ReplayTest PressureFixtureTest BehaviorTest LoaderTest UncertainTest; do
   timeout 60 java --enable-native-access=ALL-UNNAMED -Dricemath.activity.lib="$PWD/target/release/libricemath_activity_capi.so" -cp target/java/classes "com.ricemath.activity.$test" target/java/fixture_results.tsv
 done
 step "Java: javadoc with full doclint and no warnings"
@@ -435,7 +435,7 @@ cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p r
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/activity.wasm
 node wasm/tests/check-types.mjs target/wasm/activity.wasm
-cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/wasm/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte derivatives > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 node wasm/tests/named-generic.mjs target/wasm/activity.wasm
 node wasm/tests/uncertain.mjs target/wasm/activity.wasm tests/data/uncertain_reference.tsv

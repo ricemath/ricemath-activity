@@ -16,7 +16,10 @@ public final class ActivityException extends RuntimeException {
         /** The solver did not converge. */ NOT_CONVERGED,
         /** A required pointer was null. */ NULL_POINTER,
         /** A native panic was caught. */ PANIC,
-        /** Unrecognized error. */ UNKNOWN_ERROR;
+        /** Unrecognized error. */ UNKNOWN_ERROR,
+        /** A standard deviation that is negative, infinite or NaN. */ BAD_STD_DEV,
+        /** A correlation matrix that is not valid. */ BAD_CORRELATION,
+        /** An output that is unavailable. */ UNAVAILABLE;
 
         static ErrorKind from(int value) {
             return value >= 0 && value < values().length ? values()[value] : UNKNOWN_ERROR;
@@ -56,6 +59,20 @@ public final class ActivityException extends RuntimeException {
         foundValue = detail.get(ValueLayout.JAVA_DOUBLE, 40);
         field = detail.getString(48);
         reason = detail.getString(80);
+    }
+
+    ActivityException(ErrorKind kind, String field, String reason) {
+        super(kind + " position=-1 field=" + field + " reason=" + reason);
+        this.kind = kind;
+        position = -1;
+        set = 0;
+        expected = 0;
+        found = 0;
+        index = 0;
+        expectedValue = 0;
+        foundValue = 0;
+        this.field = field;
+        this.reason = reason;
     }
 
     private static String message(int code, MemorySegment d) {

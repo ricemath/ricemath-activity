@@ -24,6 +24,7 @@ export type List = readonly number[] | Float64Array;
 export interface BinaryArgs { a12: number; a21: number; x1: number }
 export interface InteractionArgs { n: number; a: List; b: List; e: List; f: List; t: number; x: List }
 export interface NrtlArgs extends InteractionArgs { alpha: List }
+export interface NrtlDtArgs extends NrtlArgs { alpha_dt: List }
 export interface UniquacArgs extends InteractionArgs { r: List; q: List }
 export interface RegularArgs { v: List; delta: List; t: number; x: List }
 export interface UnifacArgs extends InteractionArgs {
@@ -45,13 +46,15 @@ export interface OsmoticResult { readonly osmotic_coefficient: number }
 export interface LnGammaResult { readonly ln_gamma: readonly number[] }
 export interface GibbsExcessResult { readonly gibbs_excess: number }
 export interface DerivativesResult { readonly derivatives: readonly number[] }
+export interface ExcessEnthalpyResult { readonly excess_enthalpy: number }
 export interface StabilityResult { readonly stability: number }
 export interface WorkLenResult { readonly work_len: number | bigint }
 export interface BubbleResult { readonly pressure: number; readonly y: readonly number[] }
 export interface DewResult { readonly pressure: number; readonly x: readonly number[] }
 export type AnyResult =
   | LnGammaResult | GibbsExcessResult | DerivativesResult | StabilityResult
-  | WorkLenResult | BubbleResult | DewResult | IonLnGammaResult | OsmoticResult;
+  | WorkLenResult | BubbleResult | DewResult | IonLnGammaResult | OsmoticResult
+  | ExcessEnthalpyResult;
 
 
 /** A measured number: a value and its standard deviation (in the unit of the value). */
@@ -126,6 +129,13 @@ export interface Functions {
   pitzerLnGamma(args: UPitzerArgs): UIonLnGammaResult;
   pitzerOsmoticCoefficient(args: PitzerArgs): OsmoticResult;
   pitzerOsmoticCoefficient(args: UPitzerArgs): UOsmoticResult;
+  wilsonLnGammaDt(args: InteractionArgs): DerivativesResult;
+  wilsonExcessEnthalpy(args: InteractionArgs): ExcessEnthalpyResult;
+  nrtlLnGammaDt(args: NrtlDtArgs): DerivativesResult;
+  nrtlExcessEnthalpy(args: NrtlDtArgs): ExcessEnthalpyResult;
+  uniquacLnGammaDt(args: UniquacArgs): DerivativesResult;
+  uniquacExcessEnthalpy(args: UniquacArgs): ExcessEnthalpyResult;
+  wilsonLnGammaDn(args: InteractionArgs): DerivativesResult;
 }
 
 export interface Precision extends Functions {
