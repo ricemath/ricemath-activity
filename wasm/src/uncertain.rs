@@ -211,6 +211,7 @@ pub fn call_u<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>, text: &
     code
 }
 
+/// Reserve the argument area; returns its address, or 0.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_args(count: u32) -> u32 {
@@ -227,26 +228,31 @@ pub extern "C" fn rm_activity_wasm_u_args(count: u32) -> u32 {
         address(st.args.as_ptr())
     })
 }
+/// Run a function; `single` is 0 for f64, else f32.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_call(function: u32, single: u32) -> i32 {
     if single == 0 { run::<f64>(function) } else { run::<f32>(function) }
 }
+/// Address of the result numbers.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_result_ptr() -> u32 {
     STORE.with(|c| address(c.borrow().out.as_ptr()))
 }
+/// Count of result numbers.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_result_len() -> u32 {
     STORE.with(|c| u32::try_from(c.borrow().out.len()).unwrap_or(0))
 }
+/// Address of the text buffer.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_text_ptr() -> u32 {
     STORE.with(|c| address(c.borrow().text.as_ptr()))
 }
+/// Length of the text buffer in bytes.
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_text_len() -> u32 {
