@@ -65,4 +65,9 @@ is
       I, J : Natural;
       T    : Long_Float;
       Ln_T : Long_Float) return Long_Float;
+
+   --  dE_ij/dt = ((-b/t)/t + e/t) + f in f64, in 1/K; a missing entry is 0.
+   function Eval_Dt
+     (Tau : Values.Interaction; I, J : Natural; T : Long_Float)
+      return Long_Float;
 end Ricemath_Activity.Model_Support;
