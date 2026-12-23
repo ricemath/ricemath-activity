@@ -41,8 +41,22 @@ fn one(f: fn(f64, f64, f64) -> Result<f64, ricemath_activity::Error>) -> impl Fn
 
 fn check_pair(
     plain: Plain,
-    pr: fn([f64; 3], [f64; 3], Option<&[[f64; 3]; 3]>) -> Result<[Result<ricemath_activity::uncertain::Propagated<f64, 3>, ricemath_activity::uncertain::Unavailable>; 2], UncertainError>,
-    u: fn(Measured<f64>, Measured<f64>, Measured<f64>) -> Result<[ricemath_activity::uncertain::Field<f64>; 2], UncertainError>,
+    pr: fn(
+        [f64; 3],
+        [f64; 3],
+        Option<&[[f64; 3]; 3]>,
+    ) -> Result<
+        [Result<
+            ricemath_activity::uncertain::Propagated<f64, 3>,
+            ricemath_activity::uncertain::Unavailable,
+        >; 2],
+        UncertainError,
+    >,
+    u: fn(
+        Measured<f64>,
+        Measured<f64>,
+        Measured<f64>,
+    ) -> Result<[ricemath_activity::uncertain::Field<f64>; 2], UncertainError>,
 ) {
     let res = pr(X, S, None).unwrap();
     let out = u(m(X[0], S[0]), m(X[1], S[1]), m(X[2], S[2])).unwrap();
@@ -66,8 +80,16 @@ fn check_pair(
 
 fn check_one(
     plain: fn(f64, f64, f64) -> Result<f64, ricemath_activity::Error>,
-    pr: fn([f64; 3], [f64; 3], Option<&[[f64; 3]; 3]>) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>,
-    u: fn(Measured<f64>, Measured<f64>, Measured<f64>) -> Result<ricemath_activity::uncertain::Uncertain<f64>, UncertainError>,
+    pr: fn(
+        [f64; 3],
+        [f64; 3],
+        Option<&[[f64; 3]; 3]>,
+    ) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>,
+    u: fn(
+        Measured<f64>,
+        Measured<f64>,
+        Measured<f64>,
+    ) -> Result<ricemath_activity::uncertain::Uncertain<f64>, UncertainError>,
 ) {
     let p = pr(X, S, None).unwrap();
     let o = u(m(X[0], S[0]), m(X[1], S[1]), m(X[2], S[2])).unwrap();
@@ -79,7 +101,10 @@ fn check_one(
         var += (g * S[i]) * (g * S[i]);
     }
     close(o.std_dev, var.sqrt(), 1e-7);
-    assert_eq!(o.value.to_bits(), plain(X[0], X[1], X[2]).unwrap().to_bits());
+    assert_eq!(
+        o.value.to_bits(),
+        plain(X[0], X[1], X[2]).unwrap().to_bits()
+    );
     // all inputs exact: std_dev 0
     let e = u(m(X[0], 0.0), m(X[1], 0.0), m(X[2], 0.0)).unwrap();
     assert_eq!(e.std_dev, 0.0);
@@ -87,14 +112,46 @@ fn check_one(
 
 #[test]
 fn binary_derivatives_bits_and_exact_inputs() {
-    check_pair(margules_ln_gamma, margules_ln_gamma_propagate, margules_ln_gamma_u);
-    check_pair(margules_ln_gamma_dx, margules_ln_gamma_dx_propagate, margules_ln_gamma_dx_u);
-    check_pair(van_laar_ln_gamma, van_laar_ln_gamma_propagate, van_laar_ln_gamma_u);
-    check_pair(van_laar_ln_gamma_dx, van_laar_ln_gamma_dx_propagate, van_laar_ln_gamma_dx_u);
-    check_one(margules_gibbs_excess, margules_gibbs_excess_propagate, margules_gibbs_excess_u);
-    check_one(margules_stability, margules_stability_propagate, margules_stability_u);
-    check_one(van_laar_gibbs_excess, van_laar_gibbs_excess_propagate, van_laar_gibbs_excess_u);
-    check_one(van_laar_stability, van_laar_stability_propagate, van_laar_stability_u);
+    check_pair(
+        margules_ln_gamma,
+        margules_ln_gamma_propagate,
+        margules_ln_gamma_u,
+    );
+    check_pair(
+        margules_ln_gamma_dx,
+        margules_ln_gamma_dx_propagate,
+        margules_ln_gamma_dx_u,
+    );
+    check_pair(
+        van_laar_ln_gamma,
+        van_laar_ln_gamma_propagate,
+        van_laar_ln_gamma_u,
+    );
+    check_pair(
+        van_laar_ln_gamma_dx,
+        van_laar_ln_gamma_dx_propagate,
+        van_laar_ln_gamma_dx_u,
+    );
+    check_one(
+        margules_gibbs_excess,
+        margules_gibbs_excess_propagate,
+        margules_gibbs_excess_u,
+    );
+    check_one(
+        margules_stability,
+        margules_stability_propagate,
+        margules_stability_u,
+    );
+    check_one(
+        van_laar_gibbs_excess,
+        van_laar_gibbs_excess_propagate,
+        van_laar_gibbs_excess_u,
+    );
+    check_one(
+        van_laar_stability,
+        van_laar_stability_propagate,
+        van_laar_stability_u,
+    );
     let e = margules_ln_gamma_u(m(1.0, 0.0), m(1.0, 0.0), m(0.5, 0.0)).unwrap();
     assert_eq!(e[0].unwrap().std_dev, 0.0);
 }
@@ -105,8 +162,16 @@ fn f32_form_rounds_once() {
     let b = Measured::new(0.7_f32, 0.04).unwrap();
     let x = Measured::new(0.35_f32, 0.01).unwrap();
     let o = margules_gibbs_excess_u(a, b, x).unwrap();
-    assert_eq!(o.value.to_bits(), margules_gibbs_excess(1.3_f32, 0.7, 0.35).unwrap().to_bits());
-    let o64 = margules_gibbs_excess_u(m(1.3_f32 as f64, 0.05_f32 as f64), m(0.7_f32 as f64, 0.04_f32 as f64), m(0.35_f32 as f64, 0.01_f32 as f64)).unwrap();
+    assert_eq!(
+        o.value.to_bits(),
+        margules_gibbs_excess(1.3_f32, 0.7, 0.35).unwrap().to_bits()
+    );
+    let o64 = margules_gibbs_excess_u(
+        m(1.3_f32 as f64, 0.05_f32 as f64),
+        m(0.7_f32 as f64, 0.04_f32 as f64),
+        m(0.35_f32 as f64, 0.01_f32 as f64),
+    )
+    .unwrap();
     assert_eq!(o.std_dev, o64.std_dev as f32);
 }
 
@@ -124,7 +189,10 @@ fn near_limit_warning_names_the_input() {
     ));
     let o = dhll_ln_gamma_u(m(1.2, 0.1), 1, 1, m(0.01, 0.01)).unwrap();
     assert_eq!(o.warning.unwrap().input, "ionic_strength");
-    assert_eq!(format!("{}", o.warning.unwrap()), "near_limit: ionic_strength");
+    assert_eq!(
+        format!("{}", o.warning.unwrap()),
+        "near_limit: ionic_strength"
+    );
     let o = davies_ln_gamma_u(m(0.3, 0.2), 1, 1, m(0.5, 0.01)).unwrap();
     assert_eq!(o.warning.unwrap().input, "a");
 }
@@ -255,7 +323,10 @@ fn electrolyte_derivatives_match_central_differences() {
     let sd = [0.01, 0.005, 0.01, 0.0002, 0.0, 0.02];
     for which in 0..2 {
         let (p, plain): (_, fn(&PitzerSalt<f64>, f64) -> _) = if which == 0 {
-            (pitzer_ln_gamma_propagate(v, sd, 1, 1, 1, 1, None).unwrap(), pitzer_ln_gamma)
+            (
+                pitzer_ln_gamma_propagate(v, sd, 1, 1, 1, 1, None).unwrap(),
+                pitzer_ln_gamma,
+            )
         } else {
             (
                 pitzer_osmotic_coefficient_propagate(v, sd, 1, 1, 1, 1, None).unwrap(),
@@ -303,7 +374,11 @@ fn mc_std(f: &dyn Fn(f64, f64, f64) -> f64, mean: [f64; 3], s: [f64; 3], rho_01:
     for _ in 0..n {
         let (z0, z1, z2) = (rng.normal(), rng.normal(), rng.normal());
         let w1 = rho_01 * z0 + (1.0 - rho_01 * rho_01).sqrt() * z1;
-        let y = f(mean[0] + s[0] * z0, mean[1] + s[1] * w1, mean[2] + s[2] * z2);
+        let y = f(
+            mean[0] + s[0] * z0,
+            mean[1] + s[1] * w1,
+            mean[2] + s[2] * z2,
+        );
         sum += y;
         sq += y * y;
     }
@@ -316,15 +391,35 @@ fn monte_carlo_agrees_with_correlated_inputs() {
     let s = [0.02, 0.03, 0.01];
     let rho = 0.6;
     let r = [[1.0, rho, 0.0], [rho, 1.0, 0.0], [0.0, 0.0, 1.0]];
-    let funcs: [(&dyn Fn(f64, f64, f64) -> f64, fn([f64; 3], [f64; 3], Option<&[[f64; 3]; 3]>) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>); 3] = [
-        (&|a, b, x| margules_gibbs_excess(a, b, x).unwrap(), margules_gibbs_excess_propagate),
-        (&|a, b, x| van_laar_gibbs_excess(a, b, x).unwrap(), van_laar_gibbs_excess_propagate),
-        (&|a, b, x| margules_stability(a, b, x).unwrap(), margules_stability_propagate),
+    let funcs: [(
+        &dyn Fn(f64, f64, f64) -> f64,
+        fn(
+            [f64; 3],
+            [f64; 3],
+            Option<&[[f64; 3]; 3]>,
+        ) -> Result<ricemath_activity::uncertain::Propagated<f64, 3>, UncertainError>,
+    ); 3] = [
+        (
+            &|a, b, x| margules_gibbs_excess(a, b, x).unwrap(),
+            margules_gibbs_excess_propagate,
+        ),
+        (
+            &|a, b, x| van_laar_gibbs_excess(a, b, x).unwrap(),
+            van_laar_gibbs_excess_propagate,
+        ),
+        (
+            &|a, b, x| margules_stability(a, b, x).unwrap(),
+            margules_stability_propagate,
+        ),
     ];
     for (plain, prop) in funcs {
         let p = prop(X, s, Some(&r)).unwrap();
         let mc = mc_std(plain, X, s, rho);
-        assert!((p.output.std_dev / mc - 1.0).abs() < 0.02, "{} vs {mc}", p.output.std_dev);
+        assert!(
+            (p.output.std_dev / mc - 1.0).abs() < 0.02,
+            "{} vs {mc}",
+            p.output.std_dev
+        );
         // the correlation changes the answer
         let q = prop(X, s, None).unwrap();
         assert!((q.output.std_dev - p.output.std_dev).abs() > 1e-6);

@@ -11,7 +11,7 @@ use crate::electrolyte::{
 };
 use crate::float::Float;
 use crate::uncertain::{
-    Dual, Measured, Propagated, Uncertain, UncertainError, Unavailable, Warning, check_std_dev,
+    Dual, Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning, check_std_dev,
     corr_to_f64, finish_propagate, finish_u, near, split,
 };
 
@@ -353,13 +353,10 @@ fn pitzer_dual(x: &[f64; 6], salt: (f64, f64, f64, f64)) -> [D1<6>; 2] {
     let dh = root / (c(1.0) + c(PITZER_B) * root);
     let f = -a_phi * (dh + c(2.0 / PITZER_B) * (c(PITZER_B) * root).log1p());
     let h = ((-(-xx).expm1()) - (xx - c(0.5) * xx * xx) * (-xx).exp()) / (xx * xx);
-    let ln_gamma = c(zz) * f
-        + second * (c(2.0) * beta0 + c(2.0) * beta1 * h)
-        + third * (c(1.5) * c_phi);
-    let phi = c(1.0)
-        + c(zz) * (-a_phi * dh)
-        + second * (beta0 + beta1 * (-xx).exp())
-        + third * c_phi;
+    let ln_gamma =
+        c(zz) * f + second * (c(2.0) * beta0 + c(2.0) * beta1 * h) + third * (c(1.5) * c_phi);
+    let phi =
+        c(1.0) + c(zz) * (-a_phi * dh) + second * (beta0 + beta1 * (-xx).exp()) + third * c_phi;
     [ln_gamma, phi]
 }
 
@@ -416,7 +413,9 @@ fn pitzer_eval<T: Float>(
 const NAMES6: [&str; 6] = ["a_phi", "beta0", "beta1", "c_phi", "alpha", "molality"];
 
 fn salt_split<T: Float>(salt: &PitzerSaltU<T>, m: Measured<T>) -> [f64; 6] {
-    let (_, s) = split(&[salt.a_phi, salt.beta0, salt.beta1, salt.c_phi, salt.alpha, m]);
+    let (_, s) = split(&[
+        salt.a_phi, salt.beta0, salt.beta1, salt.c_phi, salt.alpha, m,
+    ]);
     sds(&s)
 }
 

@@ -15,8 +15,8 @@ use crate::binary::{
 use crate::error::Error;
 use crate::float::Float;
 use crate::uncertain::{
-    Dual, Field, Measured, Propagated, Uncertain, UncertainError, Unavailable, Warning, check_std_dev,
-    corr_to_f64, finish_propagate, finish_u, near, split,
+    Dual, Field, Measured, Propagated, Unavailable, Uncertain, UncertainError, Warning,
+    check_std_dev, corr_to_f64, finish_propagate, finish_u, near, split,
 };
 
 const REASONS: [&str; 3] = [
@@ -124,7 +124,10 @@ fn eval<T: Float>(
         let seam = |i: usize| x[i].abs() <= 2.0 * u[i];
         if seam(0) && seam(1) && (u[0] > 0.0 || u[1] > 0.0) {
             // within 2 standard deviations of the point where the slope has no single value
-            grads = [[f64::NAN, f64::NAN, grads[0][2]], [f64::NAN, f64::NAN, grads[1][2]]];
+            grads = [
+                [f64::NAN, f64::NAN, grads[0][2]],
+                [f64::NAN, f64::NAN, grads[1][2]],
+            ];
         } else {
             for i in 0..2 {
                 if warning.is_none() && u[i] > 0.0 && x[i].abs() <= 2.0 * u[i] {
@@ -152,7 +155,9 @@ fn run_u<T: Float>(
     let (v, s) = split(m);
     let u = [s[0].to_f64(), s[1].to_f64(), s[2].to_f64()];
     let e = eval(van_laar, f, &v, &u)?;
-    let mut out = [Err(Unavailable { reason: "no such output" }); 2];
+    let mut out = [Err(Unavailable {
+        reason: "no such output",
+    }); 2];
     for k in 0..outputs {
         out[k] = finish_u(e.plain[k], &e.grads[k], &u, None, e.warning, &REASONS);
     }
@@ -176,7 +181,9 @@ fn run_propagate<T: Float>(
     if van_laar && value[0].to_f64() == 0.0 && value[1].to_f64() == 0.0 {
         e.grads = [[f64::NAN, f64::NAN, 0.0]; 2];
     }
-    let mut out = [Err(Unavailable { reason: "no such output" }); 2];
+    let mut out = [Err(Unavailable {
+        reason: "no such output",
+    }); 2];
     for k in 0..outputs {
         out[k] = finish_propagate(e.plain[k], &e.grads[k], &u, r.as_ref(), e.warning, &REASONS);
     }
