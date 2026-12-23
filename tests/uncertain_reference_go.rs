@@ -307,3 +307,5 @@ fn reference_table_matches_the_crate() {
     assert_eq!(
         on_disk, t,
         "run with UNCERTAIN_REFERENCE_WRITE=1 to rewrite"
+    );
+}
