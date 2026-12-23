@@ -1,6 +1,7 @@
 # Changelog
 
 - Excel XLL: add ACTIVITY.WILSON_LN_GAMMA_DN, WILSON_LN_GAMMA_DT, WILSON_EXCESS_ENTHALPY, NRTL_LN_GAMMA_DT, NRTL_EXCESS_ENTHALPY, UNIQUAC_LN_GAMMA_DT and UNIQUAC_EXCESS_ENTHALPY, with a harness check against tests/data.
+- Java: `Measured` and `MeasuredResult` records and overloads of the same name for the in-scope functions, calling the C `_propagate` functions.
 
 - Add C, Java and MATLAB/Octave bindings for Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and Wilson composition derivatives.
 
@@ -48,3 +49,5 @@
   The gate compares `docs/validation-report.json` against the measured report; README and PLAN
   show its largest normalized route O errors.
 - Owner release checklist; version 0.1.0 with `publish = false` retained. No parameter tables.
+
+- Go: `U` functions (one `Measured` per input) and `Propagate` functions (slices, correlation matrix, gradient) for the Margules, van Laar, Debye-Hueckel and Pitzer functions in scope, replaying `tests/data/uncertain_reference.tsv`; the plain calls do not change.
