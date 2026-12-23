@@ -10,6 +10,15 @@ fn public_names() -> BTreeSet<String> {
         if path.extension().is_none_or(|x| x != "rs") {
             continue;
         }
+        // The uncertain modules hold the `_u` and `_propagate` forms; the table lists the
+        // plain functions that they extend.
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("uncertain"))
+        {
+            continue;
+        }
         let text = std::fs::read_to_string(&path).unwrap();
         for line in text.lines().map(str::trim) {
             let rest = line
