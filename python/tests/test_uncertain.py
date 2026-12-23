@@ -9,8 +9,9 @@ import warnings
 from pathlib import Path
 from typing import Any
 
-import pyrmathactivity as _activity
 import pytest
+
+import pyrmathactivity as _activity
 from pyrmathactivity import _functions
 
 TABLE = Path(__file__).resolve().parents[2] / "tests/data/uncertain_reference.tsv"

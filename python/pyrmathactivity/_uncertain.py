@@ -9,9 +9,9 @@ correlations of the inputs are kept.
 
 import ctypes as c
 import warnings
-from typing import Any, cast
 from collections.abc import Callable, Iterator, Sequence
 from inspect import Parameter, Signature
+from typing import Any, cast
 
 from ._errors import check
 from ._native import LIB, Detail
