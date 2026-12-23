@@ -1,311 +1,137 @@
-//! Writes and checks `tests/data/uncertain_reference.tsv`, the table that the Go port (and the
-//! other ports) replay. Each row is one output of one `_u` function at one point: the value,
-//! the `std_dev`, the warning or the reason it is unavailable (from the `_u` call), and the full
-//! gradient (from the `_propagate` call). The inputs are test points; every output is made by
-//! the crate. Set `UNCERTAIN_REFERENCE_WRITE=1` to rewrite the file.
-use core::fmt::Write;
-use ricemath_activity::electrolyte::PitzerSalt;
-use ricemath_activity::uncertain::{Measured, Uncertain};
+//! Replay of `tests/data/uncertain_reference.tsv` (made by `tools/oracle/uncertain_reference.py`,
+//! mpmath at 50 digits): the gradient, the value and the `std_dev` of each `_propagate` form agree
+//! with the reference at a relative tolerance of 1e-9 (f64 forms, no function needs more).
+
+use ricemath_activity::electrolyte::{PitzerSalt, pitzer_osmotic_coefficient};
+use ricemath_activity::uncertain::{Propagated, Unavailable, UncertainError};
 use ricemath_activity::uncertain_binary::*;
 use ricemath_activity::uncertain_electrolyte::*;
 
-const PATH: &str = "tests/data/uncertain_reference.tsv";
-const HEADER: &str =
-    "function\toutput\tvalues\tstd_devs\tints\tvalue\tstd_dev\twarning\tunavailable\tgradient\n";
+const TABLE: &str = include_str!("data/uncertain_reference.tsv");
+const SD: f64 = 0.01;
+const TOL: f64 = 1e-9;
 
-fn m(v: f64, s: f64) -> Measured<f64> {
-    Measured::new(v, s).unwrap()
+fn list(s: &str) -> Vec<f64> {
+    s.split(',').map(|v| v.parse().unwrap()).collect()
 }
 
-fn list(v: &[f64]) -> String {
-    v.iter()
-        .map(|x| format!("{x:?}"))
-        .collect::<Vec<_>>()
-        .join(",")
+fn near(a: f64, b: f64, what: &str) {
+    assert!((a - b).abs() <= TOL * b.abs() + 1e-13, "{what}: {a} vs {b}");
 }
 
-fn row(
-    out: &mut String,
-    (name, k): (&str, usize),
-    (vals, sds): (&[f64], &[f64]),
-    ints: &str,
-    u: Result<Uncertain<f64>, String>,
-    g: Option<Vec<f64>>,
-) {
-    let (value, sd, warn, un) = match u {
-        Ok(r) => (
-            format!("{:?}", r.value),
-            format!("{:?}", r.std_dev),
-            r.warning.map_or("-".to_string(), |w| w.input.to_string()),
-            "-".to_string(),
-        ),
-        Err(reason) => ("NaN".into(), "NaN".into(), "-".into(), reason),
-    };
-    let grad = g.map_or("-".to_string(), |g| list(&g));
-    let _ = writeln!(
-        out,
-        "{name}\t{k}\t{}\t{}\t{ints}\t{value}\t{sd}\t{warn}\t{un}\t{grad}",
-        list(vals),
-        list(sds)
-    );
-}
-
-const BIN: [([f64; 3], [f64; 3]); 7] = [
-    ([0.5, 0.8, 0.3], [0.02, 0.03, 0.01]),
-    ([1.2, 0.4, 0.55], [0.0, 0.05, 0.02]),
-    ([0.5, 0.8, 0.99], [0.02, 0.03, 0.01]),
-    ([0.5, 0.8, 0.3], [0.0, 0.0, 0.0]),
-    ([0.0, 0.0, 0.4], [0.0, 0.0, 0.05]),
-    ([0.0, 0.0, 0.4], [0.1, 0.0, 0.05]),
-    ([0.01, 0.02, 0.4], [0.02, 0.02, 0.0]),
-];
-
-macro_rules! pair {
-    ($out:expr, $name:literal, $u:ident, $p:ident) => {
-        for (v, s) in BIN {
-            let u = $u(m(v[0], s[0]), m(v[1], s[1]), m(v[2], s[2])).unwrap();
-            let p = $p(v, s, None).unwrap();
-            for k in 0..2 {
-                row(
-                    $out,
-                    ($name, k),
-                    (&v, &s),
-                    "-",
-                    u[k].map_err(|e| e.reason.to_string()),
-                    p[k].map(|x| x.gradient.to_vec()).ok(),
-                );
-            }
-        }
-    };
-}
-
-macro_rules! one {
-    ($out:expr, $name:literal, $u:ident, $p:ident) => {
-        for (v, s) in BIN {
-            let u = $u(m(v[0], s[0]), m(v[1], s[1]), m(v[2], s[2]));
-            let p = $p(v, s, None);
-            row(
-                $out,
-                ($name, 0),
-                (&v, &s),
-                "-",
-                u.map_err(|e| {
-                    e.to_string()
-                        .trim_start_matches("unavailable: ")
-                        .to_string()
-                }),
-                p.map(|x| x.gradient.to_vec()).ok(),
-            );
-        }
-    };
-}
-
-const DH2: [([f64; 2], [f64; 2]); 5] = [
-    ([1.17, 0.5], [0.01, 0.02]),
-    ([1.17, 0.01], [0.01, 0.02]),
-    ([1.17, 0.0], [0.01, 0.0]),
-    ([1.17, 0.0], [0.01, 0.02]),
-    ([1.17, 0.3], [0.0, 0.0]),
-];
-
-macro_rules! dh2 {
-    ($out:expr, $name:literal, $u:ident, $p:ident) => {
-        for (v, s) in DH2 {
-            let u = $u(m(v[0], s[0]), 2, 1, m(v[1], s[1]));
-            let p = $p(v, s, 2, 1, None);
-            row(
-                $out,
-                ($name, 0),
-                (&v, &s),
-                "2,1",
-                u.map_err(|e| {
-                    e.to_string()
-                        .trim_start_matches("unavailable: ")
-                        .to_string()
-                }),
-                p.map(|x| x.gradient.to_vec()).ok(),
-            );
-        }
-    };
-}
-
-const EDH: [([f64; 3], [f64; 3]); 4] = [
-    ([1.17, 1.5, 0.3], [0.01, 0.1, 0.02]),
-    ([1.17, 1.5, 0.01], [0.01, 0.1, 0.02]),
-    ([1.17, 1.5, 0.0], [0.01, 0.1, 0.02]),
-    ([1.17, 1.5, 0.3], [0.0, 0.0, 0.0]),
-];
-
-const PITZER: [([f64; 6], [f64; 6]); 5] = [
-    (
-        [0.39, 0.0765, 0.2664, 0.00127, 2.0, 0.5],
-        [0.01, 0.005, 0.01, 0.0002, 0.1, 0.02],
-    ),
-    (
-        [0.39, 0.0765, 0.2664, 0.00127, 2.0, 0.01],
-        [0.0, 0.005, 0.0, 0.0, 0.0, 0.02],
-    ),
-    (
-        [0.39, 0.0765, 0.2664, 0.00127, 2.0, 0.0],
-        [0.01, 0.005, 0.01, 0.0002, 0.1, 0.02],
-    ),
-    (
-        [0.39, 0.0765, 0.2664, 0.00127, 2.0, 0.5],
-        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-    ),
-    (
-        [0.39, 0.0765, 0.2664, 0.00127, 2.0, 1.5],
-        [0.5, 0.0, 0.0, 0.0, 1.0, 0.0],
-    ),
-];
-
-macro_rules! pitzer {
-    ($out:expr, $name:literal, $u:ident, $p:ident) => {
-        for (v, s) in PITZER {
-            let salt = PitzerSaltU::new_u(&PitzerSalt {
-                a_phi: v[0],
-                beta0: v[1],
-                beta1: v[2],
-                c_phi: v[3],
-                alpha: v[4],
-                z_m: 1,
-                z_x: 1,
-                nu_m: 1,
-                nu_x: 1,
-            });
-            let salt = PitzerSaltU {
-                a_phi: m(v[0], s[0]),
-                beta0: m(v[1], s[1]),
-                beta1: m(v[2], s[2]),
-                c_phi: m(v[3], s[3]),
-                alpha: m(v[4], s[4]),
-                ..salt
-            };
-            let u = $u(&salt, m(v[5], s[5]));
-            let p = $p(v, s, 1, 1, 1, 1, None);
-            row(
-                $out,
-                ($name, 0),
-                (&v, &s),
-                "1,1,1,1",
-                u.map_err(|e| {
-                    e.to_string()
-                        .trim_start_matches("unavailable: ")
-                        .to_string()
-                }),
-                p.map(|x| x.gradient.to_vec()).ok(),
-            );
-        }
-    };
-}
-
-fn table() -> String {
-    let mut o = String::from(HEADER);
-    let out = &mut o;
-    pair!(
-        out,
-        "margules_ln_gamma",
-        margules_ln_gamma_u,
-        margules_ln_gamma_propagate
-    );
-    one!(
-        out,
-        "margules_gibbs_excess",
-        margules_gibbs_excess_u,
-        margules_gibbs_excess_propagate
-    );
-    pair!(
-        out,
-        "margules_ln_gamma_dx",
-        margules_ln_gamma_dx_u,
-        margules_ln_gamma_dx_propagate
-    );
-    one!(
-        out,
-        "margules_stability",
-        margules_stability_u,
-        margules_stability_propagate
-    );
-    pair!(
-        out,
-        "van_laar_ln_gamma",
-        van_laar_ln_gamma_u,
-        van_laar_ln_gamma_propagate
-    );
-    one!(
-        out,
-        "van_laar_gibbs_excess",
-        van_laar_gibbs_excess_u,
-        van_laar_gibbs_excess_propagate
-    );
-    pair!(
-        out,
-        "van_laar_ln_gamma_dx",
-        van_laar_ln_gamma_dx_u,
-        van_laar_ln_gamma_dx_propagate
-    );
-    one!(
-        out,
-        "van_laar_stability",
-        van_laar_stability_u,
-        van_laar_stability_propagate
-    );
-    table_electrolyte(out);
-    o
-}
-
-fn table_electrolyte(out: &mut String) {
-    dh2!(
-        out,
-        "dhll_ln_gamma",
-        dhll_ln_gamma_u,
-        dhll_ln_gamma_propagate
-    );
-    dh2!(
-        out,
-        "davies_ln_gamma",
-        davies_ln_gamma_u,
-        davies_ln_gamma_propagate
-    );
-    for (v, s) in EDH {
-        let u = edh_ln_gamma_u(m(v[0], s[0]), m(v[1], s[1]), 2, 1, m(v[2], s[2]));
-        let p = edh_ln_gamma_propagate(v, s, 2, 1, None);
-        row(
-            out,
-            ("edh_ln_gamma", 0),
-            (&v, &s),
-            "2,1",
-            u.map_err(|e| {
-                e.to_string()
-                    .trim_start_matches("unavailable: ")
-                    .to_string()
-            }),
-            p.map(|x| x.gradient.to_vec()).ok(),
-        );
+fn check<const N: usize>(p: &Propagated<f64, N>, value: f64, grad: &[f64], what: &str) {
+    assert_eq!(grad.len(), N);
+    near(p.output.value, value, what);
+    let mut var = 0.0;
+    for (i, g) in grad.iter().enumerate() {
+        near(p.gradient[i], *g, what);
+        var += (g * SD) * (g * SD);
     }
-    pitzer!(
-        out,
-        "pitzer_ln_gamma",
-        pitzer_ln_gamma_u,
-        pitzer_ln_gamma_propagate
-    );
-    pitzer!(
-        out,
-        "pitzer_osmotic_coefficient",
-        pitzer_osmotic_coefficient_u,
-        pitzer_osmotic_coefficient_propagate
-    );
+    near(p.output.std_dev, f64::sqrt(var), what);
+}
+
+type PairResult = Result<[Result<Propagated<f64, 3>, Unavailable>; 2], UncertainError>;
+type Pair = fn([f64; 3], [f64; 3], Option<&[[f64; 3]; 3]>) -> PairResult;
+type One =
+    fn([f64; 3], [f64; 3], Option<&[[f64; 3]; 3]>) -> Result<Propagated<f64, 3>, UncertainError>;
+type Dh = fn(
+    [f64; 2],
+    [f64; 2],
+    u32,
+    u32,
+    Option<&[[f64; 2]; 2]>,
+) -> Result<Propagated<f64, 2>, UncertainError>;
+
+fn pair(name: &str) -> Option<Pair> {
+    Some(match name {
+        "margules_ln_gamma" => margules_ln_gamma_propagate::<f64>,
+        "margules_ln_gamma_dx" => margules_ln_gamma_dx_propagate::<f64>,
+        "van_laar_ln_gamma" => van_laar_ln_gamma_propagate::<f64>,
+        "van_laar_ln_gamma_dx" => van_laar_ln_gamma_dx_propagate::<f64>,
+        _ => return None,
+    })
+}
+
+fn one(name: &str) -> Option<One> {
+    Some(match name {
+        "margules_gibbs_excess" => margules_gibbs_excess_propagate::<f64>,
+        "margules_stability" => margules_stability_propagate::<f64>,
+        "van_laar_gibbs_excess" => van_laar_gibbs_excess_propagate::<f64>,
+        "van_laar_stability" => van_laar_stability_propagate::<f64>,
+        _ => return None,
+    })
+}
+
+fn dh(name: &str) -> Option<Dh> {
+    Some(match name {
+        "dhll_ln_gamma" => dhll_ln_gamma_propagate::<f64>,
+        "davies_ln_gamma" => davies_ln_gamma_propagate::<f64>,
+        _ => return None,
+    })
 }
 
 #[test]
-fn reference_table_matches_the_crate() {
-    let t = table();
-    if std::env::var("UNCERTAIN_REFERENCE_WRITE").is_ok() {
-        std::fs::write(PATH, &t).unwrap();
+fn reference_table_agrees_with_every_propagate_form() {
+    let mut seen = std::collections::BTreeSet::new();
+    for line in TABLE.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let (name, k) = (c[0], c[1].parse::<usize>().unwrap());
+        let ints: Vec<u32> = if c[2].is_empty() {
+            vec![]
+        } else {
+            c[2].split(',').map(|v| v.parse().unwrap()).collect()
+        };
+        let (pt, value, grad) = (list(c[3]), c[4].parse::<f64>().unwrap(), list(c[5]));
+        seen.insert(name.to_string());
+        if let Some(f) = pair(name) {
+            let r = f([pt[0], pt[1], pt[2]], [SD; 3], None).unwrap();
+            check(r[k].as_ref().unwrap(), value, &grad, name);
+        } else if let Some(f) = one(name) {
+            check(
+                &f([pt[0], pt[1], pt[2]], [SD; 3], None).unwrap(),
+                value,
+                &grad,
+                name,
+            );
+        } else if let Some(f) = dh(name) {
+            let r = f([pt[0], pt[1]], [SD; 2], ints[0], ints[1], None).unwrap();
+            check(&r, value, &grad, name);
+        } else if name == "edh_ln_gamma" {
+            let r = edh_ln_gamma_propagate([pt[0], pt[1], pt[2]], [SD; 3], ints[0], ints[1], None)
+                .unwrap();
+            check(&r, value, &grad, name);
+        } else {
+            let osmotic = name == "pitzer_osmotic_coefficient";
+            let v = [pt[0], pt[1], pt[2], pt[3], pt[4], pt[5]];
+            let r = if osmotic {
+                pitzer_osmotic_coefficient_propagate(
+                    v, [SD; 6], ints[0], ints[1], ints[2], ints[3], None,
+                )
+            } else {
+                pitzer_ln_gamma_propagate(v, [SD; 6], ints[0], ints[1], ints[2], ints[3], None)
+            }
+            .unwrap();
+            check(&r, value, &grad, name);
+            if osmotic {
+                let salt = PitzerSalt {
+                    a_phi: pt[0],
+                    beta0: pt[1],
+                    beta1: pt[2],
+                    c_phi: pt[3],
+                    alpha: pt[4],
+                    z_m: ints[0],
+                    z_x: ints[1],
+                    nu_m: ints[2],
+                    nu_x: ints[3],
+                };
+                let plain = pitzer_osmotic_coefficient(&salt, pt[5]).unwrap();
+                assert_eq!(r.output.value.to_bits(), plain.to_bits());
+            }
+        }
     }
-    let on_disk = std::fs::read_to_string(PATH).unwrap();
     assert_eq!(
-        on_disk, t,
-        "run with UNCERTAIN_REFERENCE_WRITE=1 to rewrite"
+        seen.len(),
+        13,
+        "every function with a propagate form is in the table: {seen:?}"
     );
 }
