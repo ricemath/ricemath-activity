@@ -279,7 +279,7 @@ internal static class Program
         var ok = ActivityApi.BubblePressure([1.0, 2.0], [0.5, 0.5], (x, o) => o.Clear());
         Check(Math.Abs(ok.Pressure - 1.5) < 1e-12, "ideal bubble pressure " + ok.Pressure);
         var dew = ActivityApi.DewPressure([1.0f, 2.0f], [0.5f, 0.5f], (x, o) => o.Clear());
-        Check(Math.Abs(dew.Pressure - (1.0f / 1.5f)) < 1e-5, "ideal dew pressure " + dew.Pressure);
+        Check(Math.Abs(dew.Pressure - (1.0f / 0.75f)) < 1e-5, "ideal dew pressure " + dew.Pressure);
     }
 
     // Given 4 threads, when each calls the library many times, then every result equals the single thread result.
