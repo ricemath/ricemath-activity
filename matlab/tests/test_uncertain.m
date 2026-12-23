@@ -16,7 +16,7 @@ end
 %! lines = strsplit(fileread(fullfile(root, 'tests', 'data', 'uncertain_reference.tsv')), char(10));
 %! checked = 0;
 %! for k = 1:numel(lines)
-%!   f = strsplit(lines{k}, char(9));
+%!   f = strsplit(lines{k}, char(9), 'CollapseDelimiters', false);
 %!   if numel(f) ~= 6 || ~any(strcmp(f{1}, {'margules_ln_gamma', 'margules_gibbs_excess'}))
 %!     continue
 %!   end
@@ -48,7 +48,7 @@ end
 %! ricemath.activity.margules_gibbs_excess(struct('value', 1.3, 'std_dev', -1), 0.7, 0.35);
 
 %!error <not in scope>
-%! ricemath.activity.margules_gibbs_excess(struct('value', [1 2], 'std_dev', [0 0]), 0.7, 0.35);
+%! ricemath.activity.margules_gibbs_excess(struct('value', {1, 2}, 'std_dev', {0, 0}), 0.7, 0.35);
 
 %!test
 %! % Given an exact input, when the call runs, then std_dev is 0; near a limit it warns.
