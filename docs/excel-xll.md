@@ -18,7 +18,7 @@ The XLL does not support Excel on the web, Mac Excel or 32-bit Excel.
 
 ## Functions
 
-Enter `=ACTIVITY.<ID>(...)` in a worksheet. The table lists all 32 registered UDFs
+Enter `=ACTIVITY.<ID>(...)` in a worksheet. The first table lists the 32 plain UDFs (the `_U` functions are in a second table under Uncertainty)
 and the double-precision C functions they call. There is no Excel f32 variant.
 Ranges flatten in row-major order. Unlike the Office.js route, XLL array results
 are **one horizontal row**: n activity logarithms, two binary derivatives, or
@@ -101,6 +101,43 @@ not converged 3, null pointer 4 and panic 5. They are status kinds, not workshee
 arguments. Packed main-group indices are zero-based. Excel cell errors use the
 ABI codes 36 (`#NUM!`) and 15 (`#VALUE!`); worksheet formulas display the names.
 The callback-based bubble and dew pressure functions have no worksheet UDF.
+
+## Uncertainty
+
+The plain formulas above do not change. When an input is a measurement with a standard deviation, use the formula with `_U` at the end. The same name cannot take a number with an uncertainty, because one cell holds one number. So each `_U` formula is a separate function.
+
+A `_U` formula takes the inputs in the same order as the plain formula, then one standard deviation for each real input in the same order. Whole-number inputs (charges and counts) are exact and have no standard deviation. An empty standard deviation cell counts as 0. The result has one row for each output, and each row has three cells: value, std_dev, note.
+
+Plain formula and `_U` formula side by side:
+
+```text
+=ACTIVITY.MARGULES_GIBBS_EXCESS(1.3,0.7,0.35)
+=ACTIVITY.MARGULES_GIBBS_EXCESS_U(1.3,0.7,0.35,0.05,0.05,0.01)
+```
+
+The first formula gives `0.247975000000`. The second formula gives the same value, the standard deviation `0.00861086033013` and an empty note. Existing formulas do not change.
+
+The note cell holds the `near_limit` warning as text when an input, plus or minus 2 standard deviations, leaves its range. An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell. A standard deviation that is negative, infinite or not a number gives the error of a bad input.
+
+The same rows come from the add-in. Functions that take ranges and the callback functions have no `_U` form.
+
+### The `_U` functions
+
+| Excel name and arguments | Arguments: units and ranges | C function |
+|---|---|---|
+| `ACTIVITY.MARGULES_LN_GAMMA_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_margules_ln_gamma_u` |
+| `ACTIVITY.MARGULES_GIBBS_EXCESS_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_margules_gibbs_excess_u` |
+| `ACTIVITY.VAN_LAAR_LN_GAMMA_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_van_laar_ln_gamma_u` |
+| `ACTIVITY.VAN_LAAR_GIBBS_EXCESS_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_van_laar_gibbs_excess_u` |
+| `ACTIVITY.MARGULES_LN_GAMMA_DX_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_margules_ln_gamma_dx_u` |
+| `ACTIVITY.MARGULES_STABILITY_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_margules_stability_u` |
+| `ACTIVITY.VAN_LAAR_LN_GAMMA_DX_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_van_laar_ln_gamma_dx_u` |
+| `ACTIVITY.VAN_LAAR_STABILITY_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_van_laar_stability_u` |
+| `ACTIVITY.DHLL_LN_GAMMA_U(a, z_plus, z_minus, ionic_strength, a_sd, ionic_strength_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_dhll_ln_gamma_u` |
+| `ACTIVITY.EDH_LN_GAMMA_U(a, ba, z_plus, z_minus, ionic_strength, a_sd, ba_sd, ionic_strength_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_edh_ln_gamma_u` |
+| `ACTIVITY.DAVIES_LN_GAMMA_U(a, z_plus, z_minus, ionic_strength, a_sd, ionic_strength_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_davies_ln_gamma_u` |
+| `ACTIVITY.PITZER_LN_GAMMA_U(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, a_phi_sd, beta0_sd, beta1_sd, c_phi_sd, alpha_sd, molality_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_pitzer_ln_gamma_u` |
+| `ACTIVITY.PITZER_OSMOTIC_COEFFICIENT_U(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, a_phi_sd, beta0_sd, beta1_sd, c_phi_sd, alpha_sd, molality_sd)` | Inputs as in the plain function, then one standard deviation for each real input in the same order, in the unit of that input; an empty cell counts as 0. | `rm_activity_pitzer_osmotic_coefficient_u` |
 
 ## Errors
 

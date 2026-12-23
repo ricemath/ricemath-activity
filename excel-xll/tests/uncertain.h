@@ -65,8 +65,8 @@ static unsigned uncertain_check(HMODULE dll) {
     union { FARPROC address; XLOPER12 *(WINAPI *call)(double, double, double, double, double, double); } gibbs;
     gibbs.address = GetProcAddress(dll, "xll_margules_gibbs_excess_u");
     if (gibbs.address == NULL) { return bad + 1; }
-    const XLOPER12 *near = gibbs.call(1.3, 0.7, 0.99, 0, 0, 0.01);
-    bad += !(near->xltype == xltypeMulti && near->val.array.lparray[2].xltype == xltypeStr && near->val.array.lparray[2].val.str[0] > 0);
+    const XLOPER12 *close_to_limit = gibbs.call(1.3, 0.7, 0.99, 0, 0, 0.01);
+    bad += !(close_to_limit->xltype == xltypeMulti && close_to_limit->val.array.lparray[2].xltype == xltypeStr && close_to_limit->val.array.lparray[2].val.str[0] > 0);
     const XLOPER12 *negative = gibbs.call(1.3, 0.7, 0.35, 0, 0, -1);
     bad += !(negative->xltype == xltypeErr);
     if (bad != 0 || rows < 37) { (void)fprintf(stderr, "XLL uncertain: %u faults in %u rows\n", bad, rows); return bad + (rows < 37 ? 1 : 0); }
