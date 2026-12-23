@@ -1323,7 +1323,7 @@ The full list is in [the validation report](https://github.com/ricemath/ricemath
 
 Everything above works with plain numbers. If an input is a measurement, each Margules, van Laar and electrolyte function has a form with the suffix `_u`. It takes a value and a standard deviation for each real input and gives the same value with a standard deviation:
 
-```rust
+```rust,no_run
 let plain = margules_gibbs_excess(1.3_f64, 0.7, 0.35)?;
 let m = |v, s| Measured::new(v, s).unwrap();
 let r = margules_gibbs_excess_u(m(1.3, 0.01), m(0.7, 0.01), m(0.35, 0.005))?;

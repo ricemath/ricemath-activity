@@ -111,3 +111,38 @@ fn page_order() {
     let example = PAGE.find("\n## One worked example").unwrap();
     assert!(second < example);
 }
+
+const README: &str = include_str!("../README.md");
+const FUNCTIONS: &str = include_str!("../docs/pages/functions.md");
+const SCOPE: &str = include_str!("../docs/uncertainty-scope.md");
+
+// Given README.md, when read, then the plain call comes first and the uncertain section is a
+// later section of 5 to 10 lines that links to the guide.
+#[test]
+fn readme_has_plain_first_and_a_later_short_section() {
+    let quick = README.find("## Quick start").unwrap();
+    let section = README.find("\n## Numbers with an uncertainty\n").unwrap();
+    assert!(quick < section);
+    let body = README[section + 1..].split_once("\n## Sources").unwrap().0;
+    let lines = body.lines().filter(|l| !l.trim().is_empty()).count();
+    assert!((5..=10).contains(&lines), "{lines} lines");
+    assert!(body.contains("numbers-with-an-uncertainty.md"));
+    assert!(!README[..section].contains("Measured"));
+}
+
+// Given each function in scope, when functions.md is read, then it names the uncertain form.
+#[test]
+fn functions_page_names_each_function_in_scope() {
+    let section = FUNCTIONS
+        .split_once("\n## Numbers with an uncertainty\n")
+        .and_then(|(_, r)| r.split_once("\n## Rust uncertain forms"))
+        .map_or("", |(s, _)| s);
+    assert!(section.contains("near_limit") && section.contains("unavailable"));
+    let mut count = 0;
+    for line in SCOPE.lines().filter(|l| l.contains("| in scope |")) {
+        let name = line.split('`').nth(1).unwrap();
+        assert!(section.contains(&format!("`{name}_u`")), "{name}");
+        count += 1;
+    }
+    assert!(count >= 13);
+}
