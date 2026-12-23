@@ -2,7 +2,7 @@
 # them at the tolerance of the Rust test.
 data_dir <- Sys.getenv("RICEMATH_ACTIVITY_DATA")
 root <- if (nzchar(data_dir)) {
-  dirname(normalizePath(data_dir))
+  dirname(dirname(normalizePath(data_dir)))
 } else {
   normalizePath(file.path("..", "..", ".."))
 }
