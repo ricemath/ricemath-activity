@@ -181,7 +181,7 @@ static _Thread_local XLOPER12 uncertain_cells[6];
 static _Thread_local XCHAR uncertain_notes[2][256];
 /* Rows of value, std_dev, note. An unavailable output has #N/A twice and the reason as the note. */
 static XLOPER12 *uncertain_result(int32_t code, const rm_measured_out *o, size_t outputs) {
-    if (code != 0) { return binary_result(code, NULL, 0); }
+    if (code != 0) { const double none = 0; return binary_result(code, &none, 0); }
     for (size_t i = 0; i < outputs; ++i) {
         XLOPER12 *row = &uncertain_cells[3 * i]; char text[256] = {0}; int32_t kind = o[i].note & 255;
         if (kind == RM_ACTIVITY_NOTE_UNAVAILABLE) {
