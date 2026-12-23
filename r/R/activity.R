@@ -42,6 +42,9 @@
 # Functions of scalars only.
 .scalar <- function(id, f32, ...) {
   args <- list(...)
+  if (!all(vapply(args, is.numeric, NA)) && any(vapply(args, .is_uncertain, NA))) {
+    return(.uncertain_call(id, f32, args, parent.frame(2L)))
+  }
   values <- vapply(names(args), function(n) .one(args[[n]], n), double(1))
   .value(.Call(C_scalar, id, f32, unname(values)))
 }
