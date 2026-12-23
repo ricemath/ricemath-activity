@@ -213,34 +213,8 @@ func toCorrelation[T Float](n int, r [][]T) ([][]float64, error) {
 			return nil, bad("has a diagonal other than 1")
 		}
 	}
-	l := make([][]float64, n)
-	for i := range l {
-		l[i] = make([]float64, n)
-	}
-	for j := 0; j < n; j++ {
-		dj := o[j][j]
-		for k := 0; k < j; k++ {
-			dj -= l[j][k] * l[j][k]
-		}
-		if dj < -tol {
-			return nil, bad("is not positive semidefinite")
-		}
-		piv := 0.0
-		if dj > tol {
-			piv = math.Sqrt(dj)
-		}
-		l[j][j] = piv
-		for i := j + 1; i < n; i++ {
-			s := o[i][j]
-			for k := 0; k < j; k++ {
-				s -= l[i][k] * l[j][k]
-			}
-			if piv > 0 {
-				l[i][j] = s / piv
-			} else if math.Abs(s) > 1e-9 {
-				return nil, bad("is not positive semidefinite")
-			}
-		}
+	if err := checkSemidefinite(o, tol); err != nil {
+		return nil, err
 	}
 	return o, nil
 }
@@ -311,12 +285,11 @@ func finishPropagate[T Float](plain T, g, u []float64, r [][]float64, w *Warning
 	return Propagated[T]{Output: Uncertain[T]{Value: plain, StdDev: s, Warning: w}, Gradient: grad}
 }
 
-// near returns a near_limit warning when v +/- 2 s leaves [lo, hi] (use infinities for no
-// limit). With strictLo the lower limit itself is outside the range. An exact input never warns.
-func near(input string, v, s, lo, hi float64, strictLo bool) *Warning {
-	below := v-2*s < lo
+// near returns a near_limit warning when v +/- 2 s leaves [0, hi] (use +Inf for no upper limit). With strictLo the lower limit itself is outside the range. An exact input never warns.
+func near(input string, v, s, hi float64, strictLo bool) *Warning {
+	below := v-2*s < 0
 	if strictLo {
-		below = v-2*s <= lo
+		below = v-2*s <= 0
 	}
 	above := v+2*s > hi
 	if (below || above) && s > 0 {
@@ -360,4 +333,40 @@ func singleP[T Float](p Propagated[T]) (Propagated[T], error) {
 		return p, p.Output.Err
 	}
 	return p, nil
+}
+
+// checkSemidefinite runs a Cholesky factorisation with tolerance.
+func checkSemidefinite(o [][]float64, tol float64) error {
+	bad := func(reason string) error { return &BadCorrelationError{Reason: reason} }
+	n := len(o)
+	l := make([][]float64, n)
+	for i := range l {
+		l[i] = make([]float64, n)
+	}
+	for j := 0; j < n; j++ {
+		dj := o[j][j]
+		for k := 0; k < j; k++ {
+			dj -= l[j][k] * l[j][k]
+		}
+		if dj < -tol {
+			return bad("is not positive semidefinite")
+		}
+		piv := 0.0
+		if dj > tol {
+			piv = math.Sqrt(dj)
+		}
+		l[j][j] = piv
+		for i := j + 1; i < n; i++ {
+			s := o[i][j]
+			for k := 0; k < j; k++ {
+				s -= l[i][k] * l[j][k]
+			}
+			if piv > 0 {
+				l[i][j] = s / piv
+			} else if math.Abs(s) > 1e-9 {
+				return bad("is not positive semidefinite")
+			}
+		}
+	}
+	return nil
 }

@@ -38,6 +38,7 @@ func binaryDuals(van bool, f binaryKind, a12, a21, x1 dual) [2]dual {
 			return [2]dual{x1.mul(x2).mul(a21.mul(x1).add(a12.mul(x2))), dconst(0)}
 		case kindDx:
 			return [2]dual{d1, d2}
+		case kindStab:
 		}
 		return [2]dual{one.add(x1.mul(d1)), dconst(0)}
 	}
@@ -56,18 +57,19 @@ func binaryDuals(van bool, f binaryKind, a12, a21, x1 dual) [2]dual {
 		return [2]dual{a12.mul(a21).mul(x1.mul(x2)).div(d), dconst(0)}
 	case kindDx:
 		return [2]dual{d1, d2}
+	case kindStab:
 	}
 	return [2]dual{one.add(x1.mul(d1)), dconst(0)}
 }
 
 func binaryPlain[T Float](van bool, f binaryKind, v []T) (out [2]T, err error) {
 	a, b, x := v[0], v[1], v[2]
-	switch {
-	case f == kindLn || f == kindDx:
+	switch f {
+	case kindLn, kindDx:
 		out, err = binaryGamma(a, b, x, van, f == kindDx)
-	case f == kindGe:
+	case kindGe:
 		out[0], err = binaryEnergy(a, b, x, van)
-	default:
+	case kindStab:
 		out[0], err = binaryStability(a, b, x, van)
 	}
 	return out, err
@@ -86,7 +88,7 @@ func evalBinary[T Float](van bool, f binaryKind, v []T, u []float64) (binaryEval
 	}
 	x := toF64s(v)
 	a12, a21, x1 := x[0], x[1], x[2]
-	warning := near("x1", x1, u[2], 0, 1, false)
+	warning := near("x1", x1, u[2], 1, false)
 	nan := math.NaN()
 	zero := a12 == 0 && a21 == 0
 	var grads [2][]float64

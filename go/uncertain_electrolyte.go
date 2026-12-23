@@ -41,6 +41,7 @@ func debyeDual(k debyeKind, zz float64, a, ba, i dual) dual {
 		return a.neg().mul(z).mul(root)
 	case kindEdh:
 		return a.neg().mul(z).mul(root.div(one.add(ba.mul(root))))
+	case kindDavies:
 	}
 	return a.neg().mul(z).mul(root.div(one.add(root)).sub(dconst(0.3).mul(i)))
 }
@@ -54,7 +55,7 @@ func debyeEval[T Float](k debyeKind, v []T, zPlus, zMinus uint32, s []float64) (
 		plain, err = DhllLnGamma(v[0], zPlus, zMinus, v[last])
 	case kindDavies:
 		plain, err = DaviesLnGamma(v[0], zPlus, zMinus, v[last])
-	default:
+	case kindEdh:
 		plain, err = EdhLnGamma(v[0], v[1], zPlus, zMinus, v[last])
 	}
 	if err != nil {
@@ -74,11 +75,11 @@ func debyeEval[T Float](k debyeKind, v []T, zPlus, zMinus uint32, s []float64) (
 		d := debyeDual(k, zz, dvar(x[0], 0), ba, dvar(x[last], last))
 		g = d.d[:n]
 	}
-	w = near("a", x[0], s[0], 0, math.Inf(1), true)
+	w = near("a", x[0], s[0], math.Inf(1), true)
 	if n == 3 {
-		w = firstWarning(w, near("ba", x[1], s[1], 0, math.Inf(1), false))
+		w = firstWarning(w, near("ba", x[1], s[1], math.Inf(1), false))
 	}
-	w = firstWarning(w, near("ionic_strength", x[last], s[last], 0, math.Inf(1), false))
+	w = firstWarning(w, near("ionic_strength", x[last], s[last], math.Inf(1), false))
 	return plain, g, w, nil
 }
 
@@ -203,9 +204,9 @@ func pitzerEval[T Float](salt PitzerSalt[T], molality T, which int, s []float64)
 		g = d.d[:6]
 	}
 	inf := math.Inf(1)
-	w = firstWarning(w, near("a_phi", x[0], s[0], 0, inf, true))
-	w = firstWarning(w, near("alpha", x[4], s[4], 0, inf, true))
-	w = firstWarning(w, near("molality", x[5], s[5], 0, inf, false))
+	w = firstWarning(w, near("a_phi", x[0], s[0], inf, true))
+	w = firstWarning(w, near("alpha", x[4], s[4], inf, true))
+	w = firstWarning(w, near("molality", x[5], s[5], inf, false))
 	return plain, g, w, nil
 }
 
