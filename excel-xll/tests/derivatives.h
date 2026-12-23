@@ -40,11 +40,11 @@ static int der_load_cases(void) {
 }
 /* Packed interaction of case k: n, then length and values of a, b, e, f. */
 static size_t der_pack(size_t k, XLOPER12 *cells, size_t capacity) {
-    size_t pos = 0; const char *names[] = {"a", "b", "e", "f"};
+    size_t pos = 0; const char *der_names[] = {"a", "b", "e", "f"};
     const char *n = der_field(k, "n"); if (n == NULL || capacity < 5) { return 0; }
     cells[pos].xltype = xltypeNum; cells[pos++].val.num = strtod(n, NULL);
     for (size_t i = 0; i < 4; ++i) {
-        const char *v = der_field(k, names[i]); size_t m = 0;
+        const char *v = der_field(k, der_names[i]); size_t m = 0;
         cells[pos].xltype = xltypeNum;
         if (v != NULL) { m = der_numbers(v, cells + pos + 1, capacity - pos - 1); }
         cells[pos].val.num = (double)m; pos += m + 1;
@@ -108,11 +108,11 @@ static unsigned derivatives_check(HMODULE dll) {
     unsigned bad = der_file(dll, "tests/data/derivatives_t.tsv") + der_file(dll, "tests/data/derivatives_n.tsv");
     /* One invalid input per function: a zero temperature gives #NUM!. */
     static XLOPER12 xs[8]; size_t xn = der_numbers("1,2", xs, 8); XLOPER12 x = der_view(xs, xn);
-    const char *const names[] = {"wilson_ln_gamma_dt", "wilson_ln_gamma_dn", "wilson_excess_enthalpy", "nrtl_ln_gamma_dt",
+    const char *const der_names[] = {"wilson_ln_gamma_dt", "wilson_ln_gamma_dn", "wilson_excess_enthalpy", "nrtl_ln_gamma_dt",
         "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy"};
-    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
-        const XLOPER12 *invalid = der_call(dll, names[i], 1, 0.0, &x);
-        if (invalid == NULL || invalid->xltype != xltypeErr || invalid->val.err != xlerrNum) { ++bad; (void)fprintf(stderr, "XLL %s: no #NUM!\n", names[i]); }
+    for (size_t i = 0; i < sizeof der_names / sizeof der_names[0]; ++i) {
+        const XLOPER12 *invalid = der_call(dll, der_names[i], 1, 0.0, &x);
+        if (invalid == NULL || invalid->xltype != xltypeErr || invalid->val.err != xlerrNum) { ++bad; (void)fprintf(stderr, "XLL %s: no #NUM!\n", der_names[i]); }
     }
     (void)printf("XLL derivatives: %u failures\n", bad); return bad;
 }
