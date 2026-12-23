@@ -1,4 +1,4 @@
-!> The temperature and composition derivatives against the reference files of tests/data/.
+!> The temperature and composition derivatives against the reference files of tests/data/, one invalid input each.
 module derivative_read
     use, intrinsic :: iso_c_binding, only: c_double
     implicit none
