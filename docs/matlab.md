@@ -1476,3 +1476,20 @@ ln_g = ricemath.activity.davies_ln_gamma(a, z_plus, z_minus, ionic_strength)
 ln_g = ricemath.activity.pitzer_ln_gamma(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)
 phi = ricemath.activity.pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality)
 ```
+
+## Numbers with an uncertainty
+
+Plain calls do not change: the same arguments give the same result, with the same bits.
+
+A caller who knows the standard deviation of a measured input passes a scalar struct with the fields `value` and `std_dev` for that argument. The other arguments stay plain numbers. This covers the Margules, van Laar and electrolyte functions that docs/uncertainty-scope.md marks as in scope.
+
+```matlab
+plain = ricemath.activity.margules_gibbs_excess(1.3, 0.7, 0.35);
+r = ricemath.activity.margules_gibbs_excess(struct('value', 1.3, 'std_dev', 0.05), 0.7, ...
+                                            struct('value', 0.35, 'std_dev', 0.01));
+fprintf('%.6f +/- %.6f\n', r.value, r.std_dev);
+```
+
+The result is a scalar struct with `value` (the same bits as the plain result), `std_dev`, `gradient` (the partial derivatives of every real input), `warnings` (a cell array) and `unavailable` (the reason, or an empty text). A pair function returns two such structs. The inputs count as independent. When they are not, use `gradient` with your own correlation matrix.
+
+An input within 2 standard deviations of its limit gives the full result and a call of `warning` with the identifier `ricemath:activity:near_limit`. A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. An array of structs is not in scope and gives an error. A value of the RiceMath uncertain library is a handle in a plain double: the wrapper cannot recognize it, so do not pass one.
