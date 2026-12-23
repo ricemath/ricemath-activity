@@ -91,8 +91,10 @@ impl From<UncertainError> for UErr {
 }
 
 type Corr<'a, T, const N: usize> = Option<&'a [[T; N]; N]>;
-type PairFn<T> = for<'a> fn([T; 3], [T; 3], Corr<'a, T, 3>) -> Result<Outs<T, 3, 2>, UncertainError>;
-type OneFn<T> = for<'a> fn([T; 3], [T; 3], Corr<'a, T, 3>) -> Result<Propagated<T, 3>, UncertainError>;
+type PairFn<T> =
+    for<'a> fn([T; 3], [T; 3], Corr<'a, T, 3>) -> Result<Outs<T, 3, 2>, UncertainError>;
+type OneFn<T> =
+    for<'a> fn([T; 3], [T; 3], Corr<'a, T, 3>) -> Result<Propagated<T, 3>, UncertainError>;
 
 fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, st: &mut Store) -> Result<(), UErr> {
     let pair: Option<PairFn<T>> = match function {
@@ -156,11 +158,17 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, st: &mut Store) -> Resu
     } else {
         return Err(UErr::Wire);
     }
-    if r.0.is_empty() { Ok(()) } else { Err(UErr::Wire) }
+    if r.0.is_empty() {
+        Ok(())
+    } else {
+        Err(UErr::Wire)
+    }
 }
 
 fn plain_code(e: &Error, function: u32) -> i32 {
-    ricemath_activity_capi::fault_of(e, parameters(function)).detail().code
+    ricemath_activity_capi::fault_of(e, parameters(function))
+        .detail()
+        .code
 }
 
 fn run<T: Float>(function: u32) -> i32 {
@@ -200,7 +208,12 @@ fn run<T: Float>(function: u32) -> i32 {
 
 /// Call a function with uncertain arguments; see the module doc for the wire format. The
 /// return value is the status code (0, the plain codes, or 100 to 103).
-pub fn call_u<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>, text: &mut Vec<u8>) -> i32 {
+pub fn call_u<T: Float>(
+    function: u32,
+    args: &[f64],
+    out: &mut Vec<f64>,
+    text: &mut Vec<u8>,
+) -> i32 {
     STORE.with(|cell| cell.borrow_mut().args = args.to_vec());
     let code = run::<T>(function);
     STORE.with(|cell| {
@@ -232,7 +245,11 @@ pub extern "C" fn rm_activity_wasm_u_args(count: u32) -> u32 {
 // SAFETY: unique symbol with the documented C ABI.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_activity_wasm_u_call(function: u32, single: u32) -> i32 {
-    if single == 0 { run::<f64>(function) } else { run::<f32>(function) }
+    if single == 0 {
+        run::<f64>(function)
+    } else {
+        run::<f32>(function)
+    }
 }
 /// Address of the result numbers.
 // SAFETY: unique symbol with the documented C ABI.
@@ -284,7 +301,10 @@ mod tests {
         assert_eq!(code, 0);
         let mut plain = Vec::new();
         super::super::call::<f64>(1, &[1.3, 0.7, 0.35], &mut plain).unwrap();
-        assert_eq!(out.get(1).map(|v| v.to_bits()), plain.first().map(|v| v.to_bits()));
+        assert_eq!(
+            out.get(1).map(|v| v.to_bits()),
+            plain.first().map(|v| v.to_bits())
+        );
         assert_eq!(out.get(2).copied(), Some(0.0));
     }
     #[test]
