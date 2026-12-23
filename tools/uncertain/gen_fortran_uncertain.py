@@ -162,8 +162,7 @@ def procs() -> str:
             "",
         ]
         for idx, a in enumerate(r, 1):
-            out.append(f"        v({idx}) = {a}%value")
-            out.append(f"        s({idx}) = {a}%std_dev")
+            out.extend((f"        v({idx}) = {a}%value", f"        s({idx}) = {a}%std_dev"))
         out += [
             "        cp = c_null_ptr",
             "        if (present(corr)) then",

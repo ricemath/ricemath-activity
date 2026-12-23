@@ -2,13 +2,14 @@
 import importlib
 import pathlib
 import sys
+from types import ModuleType
 
 HERE = pathlib.Path(__file__).resolve().parent
 TEMPLATE = HERE / "uncertain_test.f90.in"
 OUT = HERE.parents[1] / "fortran" / "test" / "uncertain.f90"
 
 
-def cases(g: object) -> str:
+def cases(g: ModuleType) -> str:
     """Return the select-case lines of the test."""
     lines = []
     for name, _m, args in g.FUNCS:
@@ -22,8 +23,10 @@ def cases(g: object) -> str:
             else:
                 ii += 1
                 call.append(f"iv({ii})")
-        lines.append(f'            case ("{name}")')
-        lines.append(f"                code = {name}({', '.join(call)}, res)")
+        lines.extend((
+            f'            case ("{name}")',
+            f"                code = {name}({', '.join(call)}, res)",
+        ))
     return "\n".join(lines)
 
 
