@@ -1,6 +1,6 @@
 # C# and .NET activity models
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-activity/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-activity/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-activity/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-activity/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-activity/blob/main/java/README.md) | [Ada (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-activity/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-activity/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/under-construction.md#vb)
 
 This library calculates activity coefficients for liquid mixtures, excess Gibbs energies,
 composition derivatives and bubble and dew pressures. It also provides electrolyte models.
@@ -755,31 +755,14 @@ Returns an osmotic coefficient.
 
 ## Temperature and amount derivatives
 
-`string ErrorKindName(ErrorKind kind)`
-
 ### wilsonLnGammaDt
 
 
-```java
-double[] result = Activity.wilsonLnGammaDt(model, 320.0, amounts);
-```
-
-Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+Inputs are an `Interaction` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is 1/K, n entries.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-System.out.println(Activity.wilsonLnGammaDt(table, 320.0, new double[] {1})[0] + 0.0);
-```
-
-```text
-0.0
-```
 
 `double[] WilsonLnGammaDt(Interaction<double> lambda, double t, ReadOnlySpan<double> x)`
 
@@ -788,26 +771,11 @@ System.out.println(Activity.wilsonLnGammaDt(table, 320.0, new double[] {1})[0] +
 ### wilsonExcessEnthalpy
 
 
-```java
-double result = Activity.wilsonExcessEnthalpy(model, 320.0, amounts);
-```
-
-Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+Inputs are an `Interaction` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is J/mol.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-System.out.println(Activity.wilsonExcessEnthalpy(table, 320.0, new double[] {1}) + 0.0);
-```
-
-```text
-0.0
-```
 
 `double WilsonExcessEnthalpy(Interaction<double> lambda, double t, ReadOnlySpan<double> x)`
 
@@ -816,27 +784,12 @@ System.out.println(Activity.wilsonExcessEnthalpy(table, 320.0, new double[] {1})
 ### wilsonLnGammaDn
 
 
-```java
-double[] result = Activity.wilsonLnGammaDn(model, 320.0, amounts);
-```
-
-Inputs are a `Interaction` model, positive temperature in K, and nonnegative mole amounts
+Inputs are an `Interaction` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is dimensionless, n by n row-major.
 Matrix entry (i,j) is sum(amounts) times d ln(gamma_i)/dN_j.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-System.out.println(Activity.wilsonLnGammaDn(table, 320.0, new double[] {1})[0] + 0.0);
-```
-
-```text
-0.0
-```
 
 `double[] WilsonLnGammaDn(Interaction<double> lambda, double t, ReadOnlySpan<double> x)`
 
@@ -845,28 +798,12 @@ System.out.println(Activity.wilsonLnGammaDn(table, 320.0, new double[] {1})[0] +
 ### nrtlLnGammaDt
 
 
-```java
-double[] result = Activity.nrtlLnGammaDt(model, 320.0, amounts, alphaDt);
-```
-
 Inputs are a `Nrtl` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is 1/K, n entries.
 Supply alpha in the model at the given temperature and `alphaDt`, an n by n row-major array in 1/K.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-var ideal = new Activity.Nrtl(table, new double[] {0});
-System.out.println(Activity.nrtlLnGammaDt(ideal, 320.0, new double[] {1}, new double[] {0})[0] + 0.0);
-```
-
-```text
-0.0
-```
 
 `double[] NrtlLnGammaDt(Nrtl<double> model, double t, ReadOnlySpan<double> x, ReadOnlySpan<double> alphaDt)`
 
@@ -875,28 +812,12 @@ System.out.println(Activity.nrtlLnGammaDt(ideal, 320.0, new double[] {1}, new do
 ### nrtlExcessEnthalpy
 
 
-```java
-double result = Activity.nrtlExcessEnthalpy(model, 320.0, amounts, alphaDt);
-```
-
 Inputs are a `Nrtl` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is J/mol.
 Supply alpha in the model at the given temperature and `alphaDt`, an n by n row-major array in 1/K.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-var ideal = new Activity.Nrtl(table, new double[] {0});
-System.out.println(Activity.nrtlExcessEnthalpy(ideal, 320.0, new double[] {1}, new double[] {0}) + 0.0);
-```
-
-```text
-0.0
-```
 
 `double NrtlExcessEnthalpy(Nrtl<double> model, double t, ReadOnlySpan<double> x, ReadOnlySpan<double> alphaDt)`
 
@@ -905,27 +826,11 @@ System.out.println(Activity.nrtlExcessEnthalpy(ideal, 320.0, new double[] {1}, n
 ### uniquacLnGammaDt
 
 
-```java
-double[] result = Activity.uniquacLnGammaDt(model, 320.0, amounts);
-```
-
-Inputs are a `Uniquac` model, positive temperature in K, and nonnegative mole amounts
+Inputs are a `Uniquac<T>` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is 1/K, n entries.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-var ideal = new Activity.Uniquac(table, new double[] {1}, new double[] {1});
-System.out.println(Activity.uniquacLnGammaDt(ideal, 320.0, new double[] {1})[0] + 0.0);
-```
-
-```text
-0.0
-```
 
 `double[] UniquacLnGammaDt(Uniquac<double> model, double t, ReadOnlySpan<double> x)`
 
@@ -934,34 +839,13 @@ System.out.println(Activity.uniquacLnGammaDt(ideal, 320.0, new double[] {1})[0] 
 ### uniquacExcessEnthalpy
 
 
-```java
-double result = Activity.uniquacExcessEnthalpy(model, 320.0, amounts);
-```
-
-Inputs are a `Uniquac` model, positive temperature in K, and nonnegative mole amounts
+Inputs are a `Uniquac<T>` model, positive temperature in K, and nonnegative mole amounts
 with a positive finite sum. The result is J/mol.
 The float overload uses the corresponding F32 model, float temperature and float arrays.
 Invalid model values, temperature, amounts or array lengths raise `ActivityException`.
 Nonfinite calculations report no value. Scratch storage belongs to each call.
 
 This ideal example prints `0.0`; the addition makes either signed zero print alike.
-
-```java
-var model = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-System.out.println(Activity.wilsonLnGammaDt(model, 320.0, new double[] {1})[0] + 0.0);
-```
-
-```text
-0.0
-```
-
-Ideal example:
-
-```java
-var table = new Activity.Interaction(1, new double[0], new double[0], new double[0], new double[0]);
-var ideal = new Activity.Uniquac(table, new double[] {1}, new double[] {1});
-System.out.println(Activity.uniquacExcessEnthalpy(ideal, 320.0, new double[] {1}) + 0.0);
-```
 
 ```text
 0.0
