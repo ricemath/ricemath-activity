@@ -33,7 +33,7 @@ static int der_load_cases(void) {
         size_t k = (size_t)strtoul(id, NULL, 10); size_t len = strlen(values) + 1;
         if (k >= DER_CASES || used + len > sizeof buffer || der_cases[k].count == DER_FIELD || strlen(field) > 7) { continue; }
         (void)memcpy(buffer + used, values, len);
-        (void)strcpy(der_cases[k].name[der_cases[k].count], field);
+        (void)memcpy(der_cases[k].name[der_cases[k].count], field, strlen(field) + 1);
         der_cases[k].value[der_cases[k].count++] = buffer + used; used += len;
     }
     (void)fclose(file); return used > 0;

@@ -1,0 +1,1 @@
+- start: review says gate fails on strcpy insecure warning in excel-xll/tests/derivatives.h:36; fix that.
