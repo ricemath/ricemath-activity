@@ -59,7 +59,8 @@ for my $row (@electrolyte) {
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
         my $plain = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base",
             scalar @arguments, $f32 );
-        *{$name} = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, 1, $f32, $plain );
+        *{$name}
+            = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, 1, $f32, $plain );
     }
 }
 
@@ -75,9 +76,11 @@ for my $row (@functions) {
             *{$name} = Math::RiceMath::Activity::FFI::part3( $c_name, $f32 );
         }
         else {
-            my $plain = Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
+            my $plain   = Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
             my $outputs = $base =~ /(?:gibbs_excess|stability)\z/xms ? 1 : 2;
-            $plain = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, $outputs, $f32, $plain )
+            $plain
+                = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, $outputs, $f32,
+                $plain )
                 if $family eq 'binary';
             *{$name} = $plain;
         }
