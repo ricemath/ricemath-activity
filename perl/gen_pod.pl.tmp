@@ -1,0 +1,98 @@
+use strict;
+use warnings;
+use lib 'perl/lib';
+use Math::RiceMath::Activity;
+my $T     = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
+my $L     = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };
+my @alpha = ( 0, 0.3, 0.3, 0 );
+my @adt   = map { $_ / 1024 } @alpha;
+my @x     = ( 0.3, 0.7 );
+my @r     = ( 1.2, 0.9 );
+my @q     = ( 1.1, 0.8 );
+my $lam   = 'my $lambda = { n => 2, a => [ 0, 0.4, -0.2, 0 ] };';
+my $tau   = 'my $tau = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };';
+my %what  = (
+    dt => [
+        'Tells you how the activity numbers change with temperature',
+        'It returns the C<< out >> array reference with C<< n >> numbers, one for each component: the change of C<< ln gamma >> per kelvin, in 1/K.',
+    ],
+    h => [
+        'Calculates the excess enthalpy',
+        'It returns one number: the excess enthalpy of the mixture, for one mole of mixture. It uses the unit J/mol.',
+    ],
+    dn => [
+        'Tells you how the activity numbers change when you add more of one component',
+        'It returns the C<< out >> array reference with C<< n * n >> numbers, row by row. Entry C<< i * n + k >> is the total amount times the change of C<< ln gamma >> of component C<< i >> when you add component C<< k >>. They have no unit.',
+    ],
+);
+my @defs = (
+    [   'wilson_ln_gamma_dt', 'Wilson', 'dt', [qw(lambda t x work out)], $lam,
+        sub { Math::RiceMath::Activity::wilson_ln_gamma_dt( $L, 330, [@x], [ (0) x 4 ], [ 0, 0 ] ) }
+    ],
+    [   'wilson_excess_enthalpy', 'Wilson', 'h', [qw(lambda t x work)], $lam,
+        sub { Math::RiceMath::Activity::wilson_excess_enthalpy( $L, 330, [@x], [ (0) x 4 ] ) }
+    ],
+    [   'wilson_ln_gamma_dn', 'Wilson', 'dn', [qw(lambda t x work out)], $lam,
+        sub { Math::RiceMath::Activity::wilson_ln_gamma_dn( $L, 330, [@x], [ (0) x 4 ], [ (0) x 4 ] ) }
+    ],
+    [   'nrtl_ln_gamma_dt', 'NRTL', 'dt', [qw(tau alpha t x alpha_dt work out)], $tau,
+        sub { Math::RiceMath::Activity::nrtl_ln_gamma_dt( $T, [@alpha], 330, [@x], [@adt], [ (0) x 4 ], [ 0, 0 ] ) }
+    ],
+    [   'nrtl_excess_enthalpy', 'NRTL', 'h', [qw(tau alpha t x alpha_dt work)], $tau,
+        sub { Math::RiceMath::Activity::nrtl_excess_enthalpy( $T, [@alpha], 330, [@x], [@adt], [ (0) x 4 ] ) }
+    ],
+    [   'uniquac_ln_gamma_dt', 'UNIQUAC', 'dt', [qw(r q tau t x work out)], $tau,
+        sub { Math::RiceMath::Activity::uniquac_ln_gamma_dt( [@r], [@q], $T, 330, [@x], [ (0) x 4 ], [ 0, 0 ] ) }
+    ],
+    [   'uniquac_excess_enthalpy', 'UNIQUAC', 'h', [qw(r q tau t x work)], $tau,
+        sub { Math::RiceMath::Activity::uniquac_excess_enthalpy( [@r], [@q], $T, 330, [@x], [ (0) x 4 ] ) }
+    ],
+);
+my %argdoc = (
+    lambda => 'C<< lambda >> (hash ref; none): The interaction table. For Wilson, each entry is the natural logarithm of the Wilson number. Its size sets C<< n >>.',
+    tau    => 'C<< tau >> (hash ref; none): The interaction table. Its size sets C<< n >>.',
+    alpha  => 'C<< alpha >> (array ref; none): The non-randomness numbers, C<< n * n >> entries, row by row. Each must be finite and at least 0.',
+    alpha_dt => 'C<< alpha_dt >> (array ref; 1/K): The change of each C<< alpha >> with temperature, C<< n * n >> entries.',
+    r  => 'C<< r >> (array ref; none): The size number of each component. Each must be finite and above 0.',
+    q  => 'C<< q >> (array ref; none): The surface number of each component. The same length as C<< r >>. Each must be finite and above 0.',
+    t  => 'C<< t >> (number; K): The temperature in kelvin (K). It must be finite and above 0. Do not use degrees Celsius.',
+    x  => 'C<< x >> (array ref; one amount unit (for example mol)): The amount of each component. Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions.',
+    work => 'C<< work >> (array ref; count of double entries): Spare memory of double numbers. Give at least C<< 4 * n >> entries.',
+    out  => 'C<< out >> (array ref; none): The place for the answers, with the length named under Result.',
+);
+my $pod = q{};
+for my $d (@defs) {
+    my ( $name, $model, $kind, $args, $decl, $call ) = @{$d};
+    my $sig    = join ', ', map {"\$$_"} @{$args};
+    my $inputs = join ' ', map { $argdoc{$_} } @{$args};
+    my @decl   = ($decl);
+    push @decl, 'my $alpha = [ 0, 0.3, 0.3, 0 ];', 'my $alpha_dt = [ map { $_ / 1024 } @{$alpha} ];' if $model eq 'NRTL';
+    push @decl, 'my $r = [ 1.2, 0.9 ];',           'my $q = [ 1.1, 0.8 ];'                           if $model eq 'UNIQUAC';
+    push @decl, 'my $x = [ 0.3, 0.7 ];', 'my $work = [ (0) x 4 ];';
+    my $outn = $kind eq 'dn' ? 4 : 2;
+    push @decl, "my \$out = [ (0) x $outn ];" if $kind ne 'h';
+    my $callstr = "$name( " . join( ', ', map { $_ eq 't' ? '330' : "\$$_" } @{$args} ) . ' )';
+    my $val     = $call->();
+    my $stmt    = $kind eq 'h' ? "my \$result = $callstr;" : "my \$val = $callstr;";
+    my $print
+        = $kind eq 'h'
+        ? 'print sprintf( q{%.6f}, $result ), "\n";'
+        : 'print join( q{ }, map { sprintf q{%.6f}, $_ } @{$val} ), "\n";';
+    my $outtxt = ref $val ? join( q{ }, map { sprintf '%.6f', $_ } @{$val} ) : sprintf '%.6f', $val;
+    my $ex   = join "\n", map {"    $_"} "use Math::RiceMath::Activity qw($name);", @decl, $stmt, $print;
+    my $f32  = $name . '_f32';
+    ( my $ex32 = $ex ) =~ s/\b\Q$name\E\b/$f32/g;
+    my $errs = 'Errors: An input check fails (C<< InvalidInput >> names the input), or C<< NoValue >> when the result is not finite or does not fit in the output type.';
+    my $e    = "$what{$kind}[0] with the $model model";
+    $pod .= "=head2 $name\n\n$e.\n\nCall: C<< $name($sig) >>.\n\nInputs: $inputs\n\nResult: $what{$kind}[1]\n\n$errs\n\n$ex\n\nThis prints: C<< $outtxt >>.\n\n";
+    $pod .= "=head2 $f32\n\nSingle precision form of L</$name>.\n\nCall: C<< $f32($sig) >>. See L</NUMBER TYPES AND ACCURACY> for precision. Domains, return structure and errors follow L</$name>.\n\n$ex32\n\n";
+}
+my $file = 'perl/lib/Math/RiceMath/Activity.pm';
+open my $in, '<', $file or die "open: $!";
+local $/ = undef;
+my $s = <$in>;
+close $in or die;
+$s =~ s/^=head1 ERRORS\n/${pod}=head1 ERRORS\n/m or die 'no anchor';
+open my $out, '>', $file or die "write: $!";
+print {$out} $s;
+close $out or die;
