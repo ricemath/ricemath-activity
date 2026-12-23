@@ -322,14 +322,86 @@ fn pair<T, const N: usize>(
 ) -> Result<Outs<T, N, 2>, UncertainError> {
     r
 }
-bin3!("Uncertain Margules ln gamma.", rm_activity_margules_ln_gamma_u, rm_activity_margules_ln_gamma_f32_u, rm_activity_margules_ln_gamma_propagate, rm_activity_margules_ln_gamma_f32_propagate, 2, uncertain_binary::margules_ln_gamma_propagate, pair);
-bin3!("Uncertain Margules excess Gibbs energy.", rm_activity_margules_gibbs_excess_u, rm_activity_margules_gibbs_excess_f32_u, rm_activity_margules_gibbs_excess_propagate, rm_activity_margules_gibbs_excess_f32_propagate, 1, uncertain_binary::margules_gibbs_excess_propagate, one);
-bin3!("Uncertain Margules ln gamma derivative.", rm_activity_margules_ln_gamma_dx_u, rm_activity_margules_ln_gamma_dx_f32_u, rm_activity_margules_ln_gamma_dx_propagate, rm_activity_margules_ln_gamma_dx_f32_propagate, 2, uncertain_binary::margules_ln_gamma_dx_propagate, pair);
-bin3!("Uncertain Margules stability.", rm_activity_margules_stability_u, rm_activity_margules_stability_f32_u, rm_activity_margules_stability_propagate, rm_activity_margules_stability_f32_propagate, 1, uncertain_binary::margules_stability_propagate, one);
-bin3!("Uncertain van Laar ln gamma.", rm_activity_van_laar_ln_gamma_u, rm_activity_van_laar_ln_gamma_f32_u, rm_activity_van_laar_ln_gamma_propagate, rm_activity_van_laar_ln_gamma_f32_propagate, 2, uncertain_binary::van_laar_ln_gamma_propagate, pair);
-bin3!("Uncertain van Laar excess Gibbs energy.", rm_activity_van_laar_gibbs_excess_u, rm_activity_van_laar_gibbs_excess_f32_u, rm_activity_van_laar_gibbs_excess_propagate, rm_activity_van_laar_gibbs_excess_f32_propagate, 1, uncertain_binary::van_laar_gibbs_excess_propagate, one);
-bin3!("Uncertain van Laar ln gamma derivative.", rm_activity_van_laar_ln_gamma_dx_u, rm_activity_van_laar_ln_gamma_dx_f32_u, rm_activity_van_laar_ln_gamma_dx_propagate, rm_activity_van_laar_ln_gamma_dx_f32_propagate, 2, uncertain_binary::van_laar_ln_gamma_dx_propagate, pair);
-bin3!("Uncertain van Laar stability.", rm_activity_van_laar_stability_u, rm_activity_van_laar_stability_f32_u, rm_activity_van_laar_stability_propagate, rm_activity_van_laar_stability_f32_propagate, 1, uncertain_binary::van_laar_stability_propagate, one);
+bin3!(
+    "Uncertain Margules ln gamma.",
+    rm_activity_margules_ln_gamma_u,
+    rm_activity_margules_ln_gamma_f32_u,
+    rm_activity_margules_ln_gamma_propagate,
+    rm_activity_margules_ln_gamma_f32_propagate,
+    2,
+    uncertain_binary::margules_ln_gamma_propagate,
+    pair
+);
+bin3!(
+    "Uncertain Margules excess Gibbs energy.",
+    rm_activity_margules_gibbs_excess_u,
+    rm_activity_margules_gibbs_excess_f32_u,
+    rm_activity_margules_gibbs_excess_propagate,
+    rm_activity_margules_gibbs_excess_f32_propagate,
+    1,
+    uncertain_binary::margules_gibbs_excess_propagate,
+    one
+);
+bin3!(
+    "Uncertain Margules ln gamma derivative.",
+    rm_activity_margules_ln_gamma_dx_u,
+    rm_activity_margules_ln_gamma_dx_f32_u,
+    rm_activity_margules_ln_gamma_dx_propagate,
+    rm_activity_margules_ln_gamma_dx_f32_propagate,
+    2,
+    uncertain_binary::margules_ln_gamma_dx_propagate,
+    pair
+);
+bin3!(
+    "Uncertain Margules stability.",
+    rm_activity_margules_stability_u,
+    rm_activity_margules_stability_f32_u,
+    rm_activity_margules_stability_propagate,
+    rm_activity_margules_stability_f32_propagate,
+    1,
+    uncertain_binary::margules_stability_propagate,
+    one
+);
+bin3!(
+    "Uncertain van Laar ln gamma.",
+    rm_activity_van_laar_ln_gamma_u,
+    rm_activity_van_laar_ln_gamma_f32_u,
+    rm_activity_van_laar_ln_gamma_propagate,
+    rm_activity_van_laar_ln_gamma_f32_propagate,
+    2,
+    uncertain_binary::van_laar_ln_gamma_propagate,
+    pair
+);
+bin3!(
+    "Uncertain van Laar excess Gibbs energy.",
+    rm_activity_van_laar_gibbs_excess_u,
+    rm_activity_van_laar_gibbs_excess_f32_u,
+    rm_activity_van_laar_gibbs_excess_propagate,
+    rm_activity_van_laar_gibbs_excess_f32_propagate,
+    1,
+    uncertain_binary::van_laar_gibbs_excess_propagate,
+    one
+);
+bin3!(
+    "Uncertain van Laar ln gamma derivative.",
+    rm_activity_van_laar_ln_gamma_dx_u,
+    rm_activity_van_laar_ln_gamma_dx_f32_u,
+    rm_activity_van_laar_ln_gamma_dx_propagate,
+    rm_activity_van_laar_ln_gamma_dx_f32_propagate,
+    2,
+    uncertain_binary::van_laar_ln_gamma_dx_propagate,
+    pair
+);
+bin3!(
+    "Uncertain van Laar stability.",
+    rm_activity_van_laar_stability_u,
+    rm_activity_van_laar_stability_f32_u,
+    rm_activity_van_laar_stability_propagate,
+    rm_activity_van_laar_stability_f32_propagate,
+    1,
+    uncertain_binary::van_laar_stability_propagate,
+    one
+);
 
 macro_rules! dh2 {
     ($doc:literal, $u:ident, $u32:ident, $p:ident, $p32:ident, $core:path) => {
@@ -339,8 +411,22 @@ macro_rules! dh2 {
             |v, s, c| one($core(v, s, count_u32("z_plus", z_plus)?, count_u32("z_minus", z_minus)?, c)));
     };
 }
-dh2!("Uncertain Debye-Hueckel limiting law ln gamma.", rm_activity_dhll_ln_gamma_u, rm_activity_dhll_ln_gamma_f32_u, rm_activity_dhll_ln_gamma_propagate, rm_activity_dhll_ln_gamma_f32_propagate, uncertain_electrolyte::dhll_ln_gamma_propagate);
-dh2!("Uncertain Davies ln gamma.", rm_activity_davies_ln_gamma_u, rm_activity_davies_ln_gamma_f32_u, rm_activity_davies_ln_gamma_propagate, rm_activity_davies_ln_gamma_f32_propagate, uncertain_electrolyte::davies_ln_gamma_propagate);
+dh2!(
+    "Uncertain Debye-Hueckel limiting law ln gamma.",
+    rm_activity_dhll_ln_gamma_u,
+    rm_activity_dhll_ln_gamma_f32_u,
+    rm_activity_dhll_ln_gamma_propagate,
+    rm_activity_dhll_ln_gamma_f32_propagate,
+    uncertain_electrolyte::dhll_ln_gamma_propagate
+);
+dh2!(
+    "Uncertain Davies ln gamma.",
+    rm_activity_davies_ln_gamma_u,
+    rm_activity_davies_ln_gamma_f32_u,
+    rm_activity_davies_ln_gamma_propagate,
+    rm_activity_davies_ln_gamma_f32_propagate,
+    uncertain_electrolyte::davies_ln_gamma_propagate
+);
 ufn!("Uncertain extended Debye-Hueckel ln gamma.",
     (rm_activity_edh_ln_gamma_u, rm_activity_edh_ln_gamma_propagate, f64),
     (rm_activity_edh_ln_gamma_f32_u, rm_activity_edh_ln_gamma_f32_propagate, f32),
@@ -357,5 +443,19 @@ macro_rules! pitzer {
             |v, s, c| one($core(v, s, count_u32("z_m", z_m)?, count_u32("z_x", z_x)?, count_u32("nu_m", nu_m)?, count_u32("nu_x", nu_x)?, c)));
     };
 }
-pitzer!("Uncertain Pitzer mean ionic ln gamma.", rm_activity_pitzer_ln_gamma_u, rm_activity_pitzer_ln_gamma_f32_u, rm_activity_pitzer_ln_gamma_propagate, rm_activity_pitzer_ln_gamma_f32_propagate, uncertain_electrolyte::pitzer_ln_gamma_propagate);
-pitzer!("Uncertain Pitzer osmotic coefficient.", rm_activity_pitzer_osmotic_coefficient_u, rm_activity_pitzer_osmotic_coefficient_f32_u, rm_activity_pitzer_osmotic_coefficient_propagate, rm_activity_pitzer_osmotic_coefficient_f32_propagate, uncertain_electrolyte::pitzer_osmotic_coefficient_propagate);
+pitzer!(
+    "Uncertain Pitzer mean ionic ln gamma.",
+    rm_activity_pitzer_ln_gamma_u,
+    rm_activity_pitzer_ln_gamma_f32_u,
+    rm_activity_pitzer_ln_gamma_propagate,
+    rm_activity_pitzer_ln_gamma_f32_propagate,
+    uncertain_electrolyte::pitzer_ln_gamma_propagate
+);
+pitzer!(
+    "Uncertain Pitzer osmotic coefficient.",
+    rm_activity_pitzer_osmotic_coefficient_u,
+    rm_activity_pitzer_osmotic_coefficient_f32_u,
+    rm_activity_pitzer_osmotic_coefficient_propagate,
+    rm_activity_pitzer_osmotic_coefficient_f32_propagate,
+    uncertain_electrolyte::pitzer_osmotic_coefficient_propagate
+);
