@@ -103,6 +103,10 @@ final class NativeSupport {
         return text("error_kind_name", FunctionDescriptor.of(ADDRESS, ValueLayout.JAVA_INT), kind);
     }
 
+    static String noteText(int note) {
+        return text("note_text", FunctionDescriptor.of(ADDRESS, ValueLayout.JAVA_INT), note);
+    }
+
     private static String text(String name, FunctionDescriptor descriptor, Object... args) {
         try (var arena = Arena.ofConfined()) {
             var pointer = (MemorySegment) LINKER.downcallHandle(symbol(name), descriptor).invokeWithArguments(args);
