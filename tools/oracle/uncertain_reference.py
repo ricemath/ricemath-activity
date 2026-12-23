@@ -11,7 +11,6 @@ gradient of the output with respect to the point (comma separated).
 
 from __future__ import annotations
 
-from itertools import product
 from typing import TYPE_CHECKING
 
 from mpmath import diff, exp, expm1, log1p, mp, mpf, sqrt
@@ -140,7 +139,7 @@ def electrolyte_rows() -> list[Row]:
             return dh("edh", zz, a, ba, i)
 
         rows.append(("edh_ln_gamma", 0, ints, pt3, f3(*pt3), gradient(f3, pt3)))
-    for salt, mol in product(((1, 1, 1, 1), (2, 1, 1, 2)), ("0.5", "1.7")):
+    for salt, mol in [(s, m) for s in ((1, 1, 1, 1), (2, 1, 1, 2)) for m in ("0.5", "1.7")]:
         pt = [mpf(v) for v in ("0.39", "0.0765", "0.2664", "0.00127", "2.0", mol)]
         for which, name in enumerate(("pitzer_ln_gamma", "pitzer_osmotic_coefficient")):
             fp = pitzer_output(salt, which)
