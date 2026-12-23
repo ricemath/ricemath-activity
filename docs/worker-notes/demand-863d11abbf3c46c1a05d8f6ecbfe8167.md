@@ -1,1 +1,2 @@
 - start: inspecting branch vs task (JS/Perl/MATLAB uncertain support)
+- perl: Uncertain.pm hooked into Activity.pm (compiles; FFI::Platypus absent so cannot run). next: MATLAB, tests, docs

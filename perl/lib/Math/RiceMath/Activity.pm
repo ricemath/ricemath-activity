@@ -8,6 +8,7 @@ use Exporter 'import';
 our $VERSION = 'v0.1.2';
 our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
+use Math::RiceMath::Activity::Uncertain;
 my @functions = (
     [qw(unifac_work_len rm_activity_unifac_work_len n g)],
     [qw(unifac_ln_gamma rm_activity_unifac_ln_gamma groups psi t x work out)],
@@ -56,8 +57,9 @@ for my $row (@electrolyte) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name} = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base",
+        my $plain = Math::RiceMath::Activity::FFI::scalar_binding( "rm_activity_$base",
             scalar @arguments, $f32 );
+        *{$name} = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, 1, $f32, $plain );
     }
 }
 
@@ -69,10 +71,16 @@ for my $row (@functions) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
-        *{$name}
-            = $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms
-            ? Math::RiceMath::Activity::FFI::part3( $c_name, $f32 )
-            : Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
+        if ( $base =~ /\A(?:unifac|uniquac|wilson|bubble|dew)/xms ) {
+            *{$name} = Math::RiceMath::Activity::FFI::part3( $c_name, $f32 );
+        }
+        else {
+            my $plain = Math::RiceMath::Activity::FFI::binding( $c_name, $family, $scalar, $f32 );
+            my $outputs = $base =~ /(?:gibbs_excess|stability)\z/xms ? 1 : 2;
+            $plain = Math::RiceMath::Activity::Uncertain::build( $base, \@arguments, $outputs, $f32, $plain )
+                if $family eq 'binary';
+            *{$name} = $plain;
+        }
     }
 }
 
