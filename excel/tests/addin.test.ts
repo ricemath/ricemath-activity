@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as functions from "../src/functions.ts";
+import * as uncertain from "../src/uncertain.ts";
 
 const source = new URL("../", import.meta.url);
 const root = mkdtempSync(join(tmpdir(), "activity-addin-"));
@@ -18,7 +19,7 @@ function run(...args: string[]): SpawnSyncReturns<string> {
     timeout: 10000,
   });
 }
-await test("Given JSDoc, when checked, then metadata has all 39 functions and range types", (): void => {
+await test("Given JSDoc, when checked, then metadata has all 52 functions and range types", (): void => {
   const result = run("functions-json", "--check");
   assert.equal(result.status, 0, result.stderr);
   const metadata = JSON.parse(read("generated/functions.json")) as {
@@ -28,12 +29,10 @@ await test("Given JSDoc, when checked, then metadata has all 39 functions and ra
       result: { dimensionality: string };
     }[];
   };
-  assert.equal(metadata.functions.length, 39);
+  assert.equal(metadata.functions.length, 52);
   assert.deepEqual(
     metadata.functions.map((f) => f.id).sort(),
-    Object.keys(functions)
-      .map((f) => f.toUpperCase())
-      .sort(),
+    [...Object.keys(functions), ...Object.keys(uncertain)].map((f) => f.toUpperCase()).sort(),
   );
   assert.equal(
     metadata.functions.find((f) => f.id === "NRTL_LN_GAMMA")?.parameters[0]?.dimensionality,
@@ -113,7 +112,9 @@ await test("Given registration, when Office becomes ready, then every metadata i
     globalThis.fetch = originalFetch;
   }
   const register = read("src/register.ts");
-  const entries = [...register.matchAll(/^  ([A-Z][A-Z_]+): functions\.([a-z_]+),/gm)];
+  const entries = [
+    ...register.matchAll(/^  ([A-Z][A-Z_]+): (?:functions|uncertain)\.([a-z_]+),/gm),
+  ];
   const metadata = JSON.parse(read("generated/functions.json")) as { functions: { id: string }[] };
   assert.deepEqual(
     entries.map((entry) => entry[1]).sort(),

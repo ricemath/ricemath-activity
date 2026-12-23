@@ -1131,6 +1131,31 @@ Cell values:
 - Whole numbers (`n`, `m`, `g`, group counts) must be whole values from 0 to 4294967295.
 - Text and empty cells are not numbers and give an error.
 
+## Uncertainty
+
+The formulas above take plain numbers and do not change. When an input is a measurement with a standard deviation, use the matching formula that ends in `_U`. The same name cannot take a number with an uncertainty, because one cell holds one number. So each `_U` formula is a separate function.
+
+The `_U` formula takes the inputs in the same order, then one standard deviation for each real input in the same order. The whole-number inputs (charges and counts) are exact and have no standard deviation. The result is a row for each output with three cells: the value, the standard deviation, and a note.
+
+Plain formula and `_U` formula side by side:
+
+```text
+=ACTIVITY.MARGULES_GIBBS_EXCESS(1.3,0.7,0.35)
+=ACTIVITY.MARGULES_GIBBS_EXCESS_U(1.3,0.7,0.35,0.05,0.05,0.01)
+```
+
+The first formula shows `0.247975000000`. The second formula shows three cells in a row: the same value `0.247975000000`, the standard deviation `0.00861086033013`, and an empty note. The standard deviation has the unit of the input; for a temperature it is a difference.
+
+- An empty standard deviation cell counts as 0. If all standard deviations are 0, the standard deviation of the result is 0.
+- When an input, plus or minus 2 standard deviations, leaves its range, you still get the full result. The note cell names that input, for example `near_limit: x1 is within 2 standard deviations of its limit`. A nominal value outside the range is an error, as in the plain formula.
+- An output that is unavailable shows `#N/A` in the first two cells and the reason in the note cell. When the only output is unavailable, the cell shows an error.
+- A standard deviation that is negative, infinite or not a number gives an error that names `std_dev`.
+- The inputs count as independent.
+
+Existing formulas do not change: the names, the arguments and the results are the same as before.
+
+Every function that Excel has and that the scope page marks as in scope has a `_U` form. There is no function in scope that Excel does not have. The functions that take ranges (Wilson, NRTL, UNIQUAC, UNIFAC, regular solution) and the functions that need a callback have no `_U` form.
+
 ## Accuracy
 
 The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) covers 20 numerical functions for the two float types.
@@ -1239,6 +1264,26 @@ including the diagonal. UNIQUAC r and q each have n positive dimensionless entri
 Regular solution v and delta each have n entries: positive m³/mol and nonnegative
 Pa½ respectively. Binary x1 is a mole fraction in [0,1]. These numerical checks do
 not establish that caller parameters suit a physical mixture or temperature.
+
+### Uncertain numbers: the `_U` formulas
+
+Each formula takes the inputs of the plain formula in the same order, then one standard deviation for each real input in the same order (an empty cell counts as 0). The result has one row for each output: value, std_dev, note. An output that is unavailable has `#N/A` in the first two cells and the reason in the note cell. Whole-number inputs are exact. The add-in and the XLL give the same rows.
+
+| Formula | Result |
+|---|---|
+| `ACTIVITY.MARGULES_LN_GAMMA_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.MARGULES_GIBBS_EXCESS_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.VAN_LAAR_LN_GAMMA_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.VAN_LAAR_GIBBS_EXCESS_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.MARGULES_LN_GAMMA_DX_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.MARGULES_STABILITY_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.VAN_LAAR_LN_GAMMA_DX_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.VAN_LAAR_STABILITY_U(a12, a21, x1, a12_sd, a21_sd, x1_sd)` | rows value, std_dev, note |
+| `ACTIVITY.DHLL_LN_GAMMA_U(a, z_plus, z_minus, ionic_strength, a_sd, ionic_strength_sd)` | rows value, std_dev, note |
+| `ACTIVITY.EDH_LN_GAMMA_U(a, ba, z_plus, z_minus, ionic_strength, a_sd, ba_sd, ionic_strength_sd)` | rows value, std_dev, note |
+| `ACTIVITY.DAVIES_LN_GAMMA_U(a, z_plus, z_minus, ionic_strength, a_sd, ionic_strength_sd)` | rows value, std_dev, note |
+| `ACTIVITY.PITZER_LN_GAMMA_U(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, a_phi_sd, beta0_sd, beta1_sd, c_phi_sd, alpha_sd, molality_sd)` | rows value, std_dev, note |
+| `ACTIVITY.PITZER_OSMOTIC_COEFFICIENT_U(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, a_phi_sd, beta0_sd, beta1_sd, c_phi_sd, alpha_sd, molality_sd)` | rows value, std_dev, note |
 
 ### Electrolyte models
 

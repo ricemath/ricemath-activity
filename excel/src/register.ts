@@ -1,6 +1,7 @@
 import { load } from "../../wasm/js/activity.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as functions from "./functions.ts";
+import * as uncertain from "./uncertain.ts";
 
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
@@ -48,6 +49,19 @@ const registrations = {
   DAVIES_LN_GAMMA: functions.davies_ln_gamma,
   PITZER_LN_GAMMA: functions.pitzer_ln_gamma,
   PITZER_OSMOTIC_COEFFICIENT: functions.pitzer_osmotic_coefficient,
+  MARGULES_LN_GAMMA_U: uncertain.margules_ln_gamma_u,
+  MARGULES_GIBBS_EXCESS_U: uncertain.margules_gibbs_excess_u,
+  VAN_LAAR_LN_GAMMA_U: uncertain.van_laar_ln_gamma_u,
+  VAN_LAAR_GIBBS_EXCESS_U: uncertain.van_laar_gibbs_excess_u,
+  MARGULES_LN_GAMMA_DX_U: uncertain.margules_ln_gamma_dx_u,
+  MARGULES_STABILITY_U: uncertain.margules_stability_u,
+  VAN_LAAR_LN_GAMMA_DX_U: uncertain.van_laar_ln_gamma_dx_u,
+  VAN_LAAR_STABILITY_U: uncertain.van_laar_stability_u,
+  DHLL_LN_GAMMA_U: uncertain.dhll_ln_gamma_u,
+  EDH_LN_GAMMA_U: uncertain.edh_ln_gamma_u,
+  DAVIES_LN_GAMMA_U: uncertain.davies_ln_gamma_u,
+  PITZER_LN_GAMMA_U: uncertain.pitzer_ln_gamma_u,
+  PITZER_OSMOTIC_COEFFICIENT_U: uncertain.pitzer_osmotic_coefficient_u,
 };
 Office.onReady(async (): Promise<void> => {
   const response = await fetch(new URL("./activity.wasm", import.meta.url));

@@ -31,6 +31,7 @@ _Static_assert(offsetof(XLOPER12, xltype) == 24, "Win64 XLOPER12 tag");
 #define xltypeMissing 0x0080U
 #define xltypeInt 0x0800U
 #define xlerrValue 15
+#define xlerrNA 42
 #define xlerrNum 36
 #define xlretSuccess 0
 #define xlSpecial 0x4000

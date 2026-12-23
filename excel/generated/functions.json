@@ -1394,6 +1394,749 @@
         "type": "number",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "MARGULES_LN_GAMMA_U",
+      "name": "MARGULES_LN_GAMMA_U",
+      "description": "An empty standard deviation cell counts as 0. */\nfunction measured(value: number, std: unknown): Measured {\n  return { value, stdDev: typeof std === \"number\" ? std : 0 };\n}\n/** Rows value, std_dev, note; an unavailable output has #N/A twice and the reason as the note. */\nfunction table<T extends Result>(result: T, field: keyof T & string): Cells {\n  const raw = result[field] as Measured | readonly (Measured | null)[];\n  const list = Array.isArray(raw) ? (raw as readonly (Measured | null)[]) : [raw as Measured];\n  const note = result.warnings.join(\"; \");\n  return list.map((o, i) => {\n    if (o) return [o.value, o.stdDev, note];\n    const reason = result.unavailable[`${field}[${String(i)}]`] ?? \"unavailable\";\n    return [errorCell(\"#N/A\", reason), errorCell(\"#N/A\", reason), reason];\n  });\n}\n\n/** Margules activity logarithms with standard deviations.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MARGULES_GIBBS_EXCESS_U",
+      "name": "MARGULES_GIBBS_EXCESS_U",
+      "description": "Margules excess Gibbs energy with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_LN_GAMMA_U",
+      "name": "VAN_LAAR_LN_GAMMA_U",
+      "description": "Van Laar activity logarithms with standard deviations.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_GIBBS_EXCESS_U",
+      "name": "VAN_LAAR_GIBBS_EXCESS_U",
+      "description": "Van Laar excess Gibbs energy with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MARGULES_LN_GAMMA_DX_U",
+      "name": "MARGULES_LN_GAMMA_DX_U",
+      "description": "Margules binary composition derivatives with standard deviations.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MARGULES_STABILITY_U",
+      "name": "MARGULES_STABILITY_U",
+      "description": "Margules stability with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm of component 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm of component 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_LN_GAMMA_DX_U",
+      "name": "VAN_LAAR_LN_GAMMA_DX_U",
+      "description": "Van Laar binary composition derivatives with standard deviations.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VAN_LAAR_STABILITY_U",
+      "name": "VAN_LAAR_STABILITY_U",
+      "description": "Van Laar stability with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a12",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21",
+          "description": "Finite dimensionless logarithm; both parameters zero or nonzero with the same sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1",
+          "description": "Finite dimensionless mole fraction of component 1 in [0, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a12_sd",
+          "description": "Standard deviation of a12, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a21_sd",
+          "description": "Standard deviation of a21, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x1_sd",
+          "description": "Standard deviation of x1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DHLL_LN_GAMMA_U",
+      "name": "DHLL_LN_GAMMA_U",
+      "description": "Debye-Hueckel limiting-law ln gamma with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive ion-size parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a_sd",
+          "description": "Standard deviation of a, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength_sd",
+          "description": "Standard deviation of ionic_strength, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EDH_LN_GAMMA_U",
+      "name": "EDH_LN_GAMMA_U",
+      "description": "Extended Debye-Hueckel ln gamma with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive ion-size parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ba",
+          "description": "Finite nonnegative ion-size coefficient, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a_sd",
+          "description": "Standard deviation of a, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ba_sd",
+          "description": "Standard deviation of ba, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength_sd",
+          "description": "Standard deviation of ionic_strength, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DAVIES_LN_GAMMA_U",
+      "name": "DAVIES_LN_GAMMA_U",
+      "description": "Davies ln gamma with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Finite positive ion-size parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_plus",
+          "description": "Whole cation charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_minus",
+          "description": "Whole size of the anion charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength",
+          "description": "Finite nonnegative ionic strength, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a_sd",
+          "description": "Standard deviation of a, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "ionic_strength_sd",
+          "description": "Standard deviation of ionic_strength, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PITZER_LN_GAMMA_U",
+      "name": "PITZER_LN_GAMMA_U",
+      "description": "Pitzer mean ionic ln gamma of one salt with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a_phi",
+          "description": "Finite positive osmotic slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi",
+          "description": "Finite salt parameter, (kg/mol)^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite positive salt parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_m",
+          "description": "Whole cation charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_x",
+          "description": "Whole size of the anion charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_m",
+          "description": "Whole cation count, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_x",
+          "description": "Whole anion count, 1 or more (exact); the salt is neutral.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality",
+          "description": "Finite nonnegative molality, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a_phi_sd",
+          "description": "Standard deviation of a_phi, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0_sd",
+          "description": "Standard deviation of beta0, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1_sd",
+          "description": "Standard deviation of beta1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi_sd",
+          "description": "Standard deviation of c_phi, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha_sd",
+          "description": "Standard deviation of alpha, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality_sd",
+          "description": "Standard deviation of molality, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PITZER_OSMOTIC_COEFFICIENT_U",
+      "name": "PITZER_OSMOTIC_COEFFICIENT_U",
+      "description": "Pitzer osmotic coefficient of one salt with a standard deviation.",
+      "parameters": [
+        {
+          "name": "a_phi",
+          "description": "Finite positive osmotic slope, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1",
+          "description": "Finite salt parameter, kg/mol.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi",
+          "description": "Finite salt parameter, (kg/mol)^2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha",
+          "description": "Finite positive salt parameter, (kg/mol)^(1/2).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_m",
+          "description": "Whole cation charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "z_x",
+          "description": "Whole size of the anion charge, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_m",
+          "description": "Whole cation count, 1 or more (exact).",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "nu_x",
+          "description": "Whole anion count, 1 or more (exact); the salt is neutral.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality",
+          "description": "Finite nonnegative molality, mol/kg.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "a_phi_sd",
+          "description": "Standard deviation of a_phi, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta0_sd",
+          "description": "Standard deviation of beta0, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "beta1_sd",
+          "description": "Standard deviation of beta1, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "c_phi_sd",
+          "description": "Standard deviation of c_phi, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "alpha_sd",
+          "description": "Standard deviation of alpha, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "molality_sd",
+          "description": "Standard deviation of molality, same unit; an empty cell counts as 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }
