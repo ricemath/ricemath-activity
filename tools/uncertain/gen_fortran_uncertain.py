@@ -1,4 +1,4 @@
-"""Write the uncertain-number part of fortran/src/ricemath_activity.f90 (idempotent, standard library)."""
+"""Write the uncertain-number part of fortran/src/ricemath_activity.f90 (idempotent)."""
 import pathlib
 import re
 import sys
@@ -12,9 +12,21 @@ for model in ("margules", "van_laar"):
     for suffix, m in (("ln_gamma", 2), ("gibbs_excess", 1), ("ln_gamma_dx", 2), ("stability", 1)):
         FUNCS.append((f"{model}_{suffix}", m, BIN))
 FUNCS += [
-    ("dhll_ln_gamma", 1, [("a", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")]),
-    ("edh_ln_gamma", 1, [("a", "r"), ("ba", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")]),
-    ("davies_ln_gamma", 1, [("a", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")]),
+    (
+        "dhll_ln_gamma",
+        1,
+        [("a", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")],
+    ),
+    (
+        "edh_ln_gamma",
+        1,
+        [("a", "r"), ("ba", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")],
+    ),
+    (
+        "davies_ln_gamma",
+        1,
+        [("a", "r"), ("z_plus", "i"), ("z_minus", "i"), ("ionic_strength", "r")],
+    ),
 ]
 PITZER = [("a_phi", "r"), ("beta0", "r"), ("beta1", "r"), ("c_phi", "r"), ("alpha", "r"),
           ("z_m", "i"), ("z_x", "i"), ("nu_m", "i"), ("nu_x", "i"), ("molality", "r")]
@@ -48,20 +60,31 @@ TYPES = """\
 """
 
 
-def reals(args):
+def reals(args: list) -> list:
+    """Names of the real inputs."""
     return [a for a, k in args if k == "r"]
 
 
-def ints(args):
+def ints(args: list) -> list:
+    """Names of the integer inputs."""
     return [a for a, k in args if k == "i"]
 
 
-def decls():
-    out = ["    interface", '        function c_note_text(note) result(text) bind(c, name="rm_activity_note_text")',
-           "            import", "            integer(c_int32_t), value :: note", "            type(c_ptr) :: text",
-           "        end function c_note_text", "    end interface", ""]
+def decls() -> str:
+    """Fortran declarations of the C interfaces and generic names."""
+    out = [
+        "    interface",
+        '        function c_note_text(note) result(text) bind(c, name="rm_activity_note_text")',
+        "            import",
+        "            integer(c_int32_t), value :: note",
+        "            type(c_ptr) :: text",
+        "        end function c_note_text",
+        "    end interface",
+        "",
+    ]
     for name, _m, args in FUNCS:
-        sig = ", ".join(["value", "std_dev", *ints(args), "corr", "out_value", "out_std_dev", "out_note", "out_grad", "detail"])
+        tail = ["corr", "out_value", "out_std_dev", "out_note", "out_grad", "detail"]
+        sig = ", ".join(["value", "std_dev", *ints(args), *tail])
         out += [
             "    interface",
             f"        function c_{name}_propagate({sig}) result(code) &",
@@ -88,7 +111,8 @@ def decls():
     return "\n".join(out) + "\n"
 
 
-def procs():
+def procs() -> str:
+    """Fortran procedures of the uncertain calls."""
     out = [
         "    !> The text of a note of an uncertain result.",
         "    function note_text(note) result(text)",
@@ -168,7 +192,8 @@ def procs():
     return "\n".join(out) + "\n"
 
 
-def splice(text, tag, body, anchor):
+def splice(text: str, tag: str, body: str, anchor: str) -> str:
+    """Replace the generated block of one tag, placed before the anchor."""
     begin = f"    !> BEGIN GENERATED {tag} (tools/uncertain/gen_fortran_uncertain.py)\n"
     end = f"    !> END GENERATED {tag}\n"
     text = re.sub(re.escape(begin) + ".*?" + re.escape(end), "", text, flags=re.DOTALL)
@@ -177,6 +202,7 @@ def splice(text, tag, body, anchor):
 
 
 def main() -> None:
+    """Regenerate the source file."""
     text = SRC.read_text()
     text = splice(text, "types", TYPES, "    abstract interface\n")
     text = splice(text, "decls", decls(), "\ncontains\n")

@@ -8,7 +8,8 @@ TEMPLATE = HERE / "uncertain_test.f90.in"
 OUT = HERE.parents[1] / "fortran" / "test" / "uncertain.f90"
 
 
-def cases(g):
+def cases(g: object) -> str:
+    """Return the select-case lines of the test."""
     lines = []
     for name, _m, args in g.FUNCS:
         call = []
@@ -27,6 +28,7 @@ def cases(g):
 
 
 def main() -> None:
+    """Write the test program."""
     sys.path.insert(0, str(HERE))
     g = importlib.import_module("gen_fortran_uncertain")
     text = TEMPLATE.read_text().replace("@@CASES@@", cases(g))
