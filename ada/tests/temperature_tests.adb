@@ -71,7 +71,8 @@ package body Temperature_Tests is
       function Typed (Text : String) return Real_Array;
       function Typed (Text : String) return Real_Array is
          Raw    : constant Float_64.Real_Array :=
-           (if Text = "-" then Float_64.Real_Array'(1 .. 0 => 0.0)
+           (if Text = "-"
+            then Float_64.Real_Array'(1 .. 0 => 0.0)
             else Numbers (Text));
          Result : Real_Array (0 .. Raw'Length - 1);
       begin
@@ -208,8 +209,11 @@ package body Temperature_Tests is
          Ones  : constant Real_Array := [1.0, 1.0];
          Made  : constant Interaction_Result :=
            New_Interaction
-             (2, View (Zero), View ([1 .. 0 => 0.0]),
-              View ([1 .. 0 => 0.0]), View ([1 .. 0 => 0.0]));
+             (2,
+              View (Zero),
+              View ([1 .. 0 => 0.0]),
+              View ([1 .. 0 => 0.0]),
+              View ([1 .. 0 => 0.0]));
          Work  : Work_Array (0 .. 7) := [others => 0.0];
          Short : Work_Array (0 .. 2) := [others => 0.0];
          Two   : Real_Array (0 .. 1) := [others => 0.0];
@@ -219,7 +223,8 @@ package body Temperature_Tests is
          function Names (F : Status; Name : String) return Boolean
          is (F.Kind = Invalid_Input and then F.Name = Name);
          function Names (F : Scalar_Result; Name : String) return Boolean
-         is (not F.Ok and then F.Kind = Invalid_Input
+         is (not F.Ok
+             and then F.Kind = Invalid_Input
              and then F.Fault.Name = Name);
       begin
          Assert (Made.Ok, "table");
@@ -227,29 +232,36 @@ package body Temperature_Tests is
            (Names (Wilson_Ln_Gamma_Dt (Made.Value, 0.0, Ones, Work, Two), "t"),
             "wilson dt t");
          Assert
-           (Names (Wilson_Excess_Enthalpy (Made.Value, 300.0, [1.0], Work),
-                   "x"),
+           (Names
+              (Wilson_Excess_Enthalpy (Made.Value, 300.0, [1.0], Work), "x"),
             "wilson enthalpy x");
          Assert
-           (Names (Wilson_Ln_Gamma_Dt (Made.Value, 300.0, Ones, Short, Two),
-                   "work"),
+           (Names
+              (Wilson_Ln_Gamma_Dt (Made.Value, 300.0, Ones, Short, Two),
+               "work"),
             "wilson dt work");
          Assert
-           (Names (Wilson_Ln_Gamma_Dt (Made.Value, 300.0, Ones, Work, One),
-                   "out"),
+           (Names
+              (Wilson_Ln_Gamma_Dt (Made.Value, 300.0, Ones, Work, One), "out"),
             "wilson dt out");
          Assert
-           (Names (W.Wilson_Ln_Gamma_Dn (Made.Value, -1.0, Ones, Work, Four),
-                   "t"),
+           (Names
+              (W.Wilson_Ln_Gamma_Dn (Made.Value, -1.0, Ones, Work, Four), "t"),
             "wilson dn t");
          Assert
-           (Names (W.Wilson_Ln_Gamma_Dn (Made.Value, 300.0, Ones, Work, Two),
-                   "out"),
+           (Names
+              (W.Wilson_Ln_Gamma_Dn (Made.Value, 300.0, Ones, Work, Two),
+               "out"),
             "wilson dn out");
          Assert
            (Names
               (Nrtl_Ln_Gamma_Dt
-                 (Made.Value, [-1.0, 0.0, 0.0, 0.0], Zero, 300.0, Ones, Work,
+                 (Made.Value,
+                  [-1.0, 0.0, 0.0, 0.0],
+                  Zero,
+                  300.0,
+                  Ones,
+                  Work,
                   Two),
                "alpha"),
             "nrtl dt alpha");

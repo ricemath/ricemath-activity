@@ -163,7 +163,8 @@ is
       Index : constant Natural := I * Tau.N + J;
    begin
       return
-        (-Entry_Of (Tau.B, Index) / T) / T
+        (-Entry_Of (Tau.B, Index) / T)
+        / T
         + Entry_Of (Tau.E, Index) / T
         + Entry_Of (Tau.F, Index);
    end Eval_Dt;
