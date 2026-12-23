@@ -79,10 +79,7 @@ position 2
 Plain calls do not change. A function of the Margules, Van Laar, Debye-Hueckel, Davies and Pitzer
 groups also takes a measured number (an object with `nominal` and `std_dev`) for each real input:
 
-```python
-plain = activity.margules_ln_gamma(1.3, 0.7, 0.35)
-measured = activity.margules_ln_gamma(Uncertain(1.3, 0.01), 0.7, 0.35)  # one change per input
-```
+```python import pyrmathactivity as activity  plain = activity.margules_ln_gamma(1.3, 0.7, 0.35) print(type(plain).__name__) ```  Output:  ```text tuple ```  The measured call has one change per input (here `Uncertain` is any class with these attributes):  ```text measured = activity.margules_ln_gamma(Uncertain(1.3, 0.01), 0.7, 0.35) ```
 
 The value of the measured result has the bits of the plain result. See `docs/python.md`.
 

@@ -15,6 +15,7 @@ BLOCK = re.compile(r"```python\n(.*?)```\n(?:\s*Output:\s*```text\n(.*?)```)?", 
 SECTIONS = [
     "Install",
     "Quick start",
+    "Uncertain numbers",
     "Functions",
     "Errors",
     "Number types",
