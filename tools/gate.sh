@@ -280,6 +280,77 @@ nice -n 10 dotnet build csharp/RiceMath.Activity.slnx --no-restore -c Release -w
 nice -n 10 dotnet format csharp/RiceMath.Activity.slnx --verify-no-changes --no-restore
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/csharp/fixture_results.tsv
 RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" timeout 60 dotnet target/csharp/RiceMath.Activity.Tests/bin/Release/net10.0/RiceMath.Activity.Tests.dll target/csharp/fixture_results.tsv capi/include/ricemath_activity.h csharp/README.md
+step "C#: nuget.yml publishes only on a v* tag, pins each action, names no foreign workflow"
+python3 -I - <<'PY'
+import re
+import sys
+text = open('.github/workflows/nuget.yml').read()
+if "tags: ['v*']" not in text:
+    sys.exit('gate: ERROR: nuget.yml must start on a v* tag')
+for number, line in enumerate(text.split('\n'), 1):
+    match = re.match(r'^\s*(?:-\s*)?uses:\s*(\S+)', line)
+    if match:
+        if not re.fullmatch(r'[\w.-]+/[\w.-]+(?:/[\w.-]+)*@[0-9a-f]{40}', match.group(1)):
+            sys.exit('gate: ERROR: nuget.yml:%d: action without a full commit id' % number)
+        if match.group(1).startswith('ricemath/') or '.github/workflows/' in match.group(1):
+            sys.exit('gate: ERROR: nuget.yml:%d: uses a workflow of another repository' % number)
+publish = text[text.index('\n  publish:'):]
+if 'environment: nuget\n' not in publish or "startsWith(github.ref, 'refs/tags/v')" not in publish:
+    sys.exit('gate: ERROR: the publish job must need a v* tag and the environment nuget')
+if text.count('environment:') != 1 or 'refs/tags/v' not in publish.split('steps:')[0]:
+    sys.exit('gate: ERROR: only the publish job may use an environment and a tag condition')
+if 'NUGET_API_KEY' not in publish or 'already on NuGet' not in publish:
+    sys.exit('gate: ERROR: the publish job must check its secret and skip a published version')
+print('nuget.yml OK')
+PY
+step "C#: dotnet pack for this platform into target/nuget, then the package metadata"
+CS_ARCH="$(uname -m | sed 's/^x86_64$/x64/; s/^amd64$/x64/; s/^aarch64$/arm64/')"
+CS_RID="linux-$CS_ARCH"
+rm -rf target/csharp/native-root target/csharp/packages-replay target/csharp/RiceMath.Activity.PackageReplay target/nuget
+mkdir -p "target/csharp/native-root/runtimes/$CS_RID/native" target/nuget
+cp target/release/libricemath_activity_capi.so "target/csharp/native-root/runtimes/$CS_RID/native/"
+nice -n 10 dotnet pack csharp/src/RiceMath.Activity.csproj --no-restore -c Release -o target/nuget -p:NativeRoot="$PWD/target/csharp/native-root"
+python3 -I - "$CS_RID" <<'PY'
+import glob
+import re
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+rid = sys.argv[1]
+cargo = re.search(r'^version = "([^"]+)"', open('Cargo.toml').read(), re.M).group(1)
+files = glob.glob('target/nuget/RiceMath.Activity.*.nupkg')
+if files != ['target/nuget/RiceMath.Activity.%s.nupkg' % cargo]:
+    sys.exit('gate: ERROR: expected only RiceMath.Activity.%s.nupkg in target/nuget, found %s' % (cargo, files))
+archive = zipfile.ZipFile(files[0])
+names = archive.namelist()
+nuspecs = [n for n in names if n.endswith('.nuspec')]
+root = ET.fromstring(archive.read(nuspecs[0]))
+ns = {'n': root.tag[1:root.tag.index('}')]}
+meta = root.find('n:metadata', ns)
+def get(tag):
+    node = meta.find('n:' + tag, ns)
+    return (node.text or '').strip() if node is not None else ''
+for tag, want in [('id', 'RiceMath.Activity'), ('version', cargo), ('license', 'MIT OR Apache-2.0'), ('readme', 'README.md'), ('projectUrl', 'https://ricemath.com')]:
+    if get(tag).rstrip('/') != want:
+        sys.exit('gate: ERROR: nuspec %s is %r, expected %r' % (tag, get(tag), want))
+if not get('description'):
+    sys.exit('gate: ERROR: nuspec has no description')
+repo = meta.find('n:repository', ns)
+if repo is None or not (repo.get('url') or '').startswith('https://github.com/'):
+    sys.exit('gate: ERROR: nuspec has no repository url')
+if meta.findall('.//n:dependency', ns):
+    sys.exit('gate: ERROR: the package must have no package dependency')
+for needed in ['README.md', 'lib/net10.0/RiceMath.Activity.dll', 'lib/net10.0/RiceMath.Activity.xml', 'runtimes/%s/native/libricemath_activity_capi.so' % rid]:
+    if needed not in names:
+        sys.exit('gate: ERROR: the package has no %s' % needed)
+print('nupkg OK, version', cargo)
+PY
+step "C#: replay from the local package with no other source and no library variable"
+CS_VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
+nice -n 10 dotnet restore csharp/package-replay/RiceMath.Activity.PackageReplay.csproj --configfile csharp/package-replay/nuget.config -p:ReplayPackageVersion="$CS_VERSION"
+nice -n 10 dotnet build csharp/package-replay/RiceMath.Activity.PackageReplay.csproj --no-restore -c Release -warnaserror -p:ReplayPackageVersion="$CS_VERSION"
+test -f "target/csharp/RiceMath.Activity.PackageReplay/bin/Release/net10.0/runtimes/$CS_RID/native/libricemath_activity_capi.so"
+env -u RICEMATH_ACTIVITY_LIB timeout 60 dotnet target/csharp/RiceMath.Activity.PackageReplay/bin/Release/net10.0/RiceMath.Activity.PackageReplay.dll target/csharp/fixture_results.tsv capi/include/ricemath_activity.h csharp/README.md
 
 step "Java: pom.xml is well formed, has the Maven Central fields and the version of Cargo.toml"
 python3 -I - <<'PY'
