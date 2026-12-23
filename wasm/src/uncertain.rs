@@ -3,9 +3,9 @@
 //!
 //! Wire format of the arguments: for each real input in the order of the plain function, the
 //! value and then the standard deviation; whole-number inputs (charges, counts) as in the plain
-//! call. Result: for each output, `kind` (0 valid, 1 near_limit, 2 unavailable), `value`,
+//! call. Result: for each output, `kind` (0 valid, 1 `near_limit`, 2 unavailable), `value`,
 //! `std_dev` and the full gradient. The text buffer holds one NUL-ended text for each output
-//! (the input of a near_limit warning or the reason of an unavailable output); after an error it
+//! (the input of a `near_limit` warning or the reason of an unavailable output); after an error it
 //! holds the message. The inputs count as independent.
 use super::{Fault, MAX, Reader, address, count, parameters};
 use core::cell::RefCell;
@@ -311,7 +311,7 @@ mod tests {
     fn bad_std_dev_names_std_dev() {
         let (code, out, text) = run_args(1, &[1.3, -1.0, 0.7, 0.0, 0.35, 0.0]);
         assert_eq!(code, RM_ACTIVITY_WASM_BAD_STD_DEV);
-        assert!(out.is_empty());
+        assert_eq!(out.len(), 0);
         assert!(String::from_utf8_lossy(&text).contains("std_dev"));
     }
     #[test]
