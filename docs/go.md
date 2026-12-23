@@ -259,3 +259,57 @@ go test -run '^$' -bench . -benchtime 100ms ./cgo/
 
 These timings describe these inputs on this CPU; they do not establish a general
 speed bound. The gate also runs all four benchmarks once with `-benchtime 1x`.
+
+
+## Temperature and amount derivatives
+
+Call the functions directly as below. `p` is a checked `Interaction` with
+`E = a + b/T + e ln(T) + f T`. Temperature is positive and finite in K.
+`x` contains n finite nonnegative mole amounts with a positive finite sum.
+For UNIQUAC, `r` and `q` are n positive finite dimensionless sizes held fixed.
+For NRTL, `alpha` has n*n finite nonnegative entries at T, and `alphaDt`
+has n*n finite derivatives in 1/K. Negative derivatives are allowed.
+For UNIFAC, `groups` is checked caller-owned group data and `p` is the
+main-group interaction. No published parameters are supplied.
+
+The examples use a single ideal component: `x = []float64{1}`, n=1,
+`p, _ := activity.NewInteraction[float64](1, nil, nil, nil, nil)`,
+`r = q = []float64{1}`, and `alpha = alphaDt = []float64{0}`.
+Construct `groups` with `activity.NewGroups(1, 1, []float64{1},
+[]float64{1}, []int{0}, []float64{1})`. Use `work := make([]float64, 7)`
+and `out := make([]float64, 1)`. Each call below succeeds; its output is
+checked by `TestDerivativeDocumentationExamples`.
+
+| Function | Plain call | Example result |
+|---|---|---|
+| `WilsonLnGammaDt` | `err := activity.WilsonLnGammaDt(&p, 300.0, x, work, out)` | `out = [0]` 1/K |
+| `WilsonExcessEnthalpy` | `h, err := activity.WilsonExcessEnthalpy(&p, 300.0, x, work)` | `h = 0` J/mol |
+| `WilsonLnGammaDn` | `err := activity.WilsonLnGammaDn(&p, 300.0, x, work, out)` | `out = [0]` (dimensionless) |
+| `NrtlLnGammaDt` | `err := activity.NrtlLnGammaDt(&p, alpha, alphaDt, 300.0, x, work, out)` | `out = [0]` 1/K |
+| `NrtlExcessEnthalpy` | `h, err := activity.NrtlExcessEnthalpy(&p, alpha, alphaDt, 300.0, x, work)` | `h = 0` J/mol |
+| `UniquacLnGammaDt` | `err := activity.UniquacLnGammaDt(r, q, &p, 300.0, x, work, out)` | `out = [0]` 1/K |
+| `UniquacExcessEnthalpy` | `h, err := activity.UniquacExcessEnthalpy(r, q, &p, 300.0, x, work)` | `h = 0` J/mol |
+| `UnifacLnGammaDt` | `err := activity.UnifacLnGammaDt(&groups, &p, 300.0, x, work, out)` | `out = [0]` 1/K |
+| `UnifacExcessEnthalpy` | `h, err := activity.UnifacExcessEnthalpy(&groups, &p, 300.0, x, work)` | `h = 0` J/mol |
+| `UnifacLnGammaDn` | `err := activity.UnifacLnGammaDn(&groups, &p, 300.0, x, work, out)` | `out = [0]` (dimensionless) |
+| `UnifacDortmundLnGammaDt` | `err := activity.UnifacDortmundLnGammaDt(&groups, &p, 300.0, x, work, out)` | `out = [0]` 1/K |
+| `UnifacDortmundExcessEnthalpy` | `h, err := activity.UnifacDortmundExcessEnthalpy(&groups, &p, 300.0, x, work)` | `h = 0` J/mol |
+| `UnifacDortmundLnGammaDn` | `err := activity.UnifacDortmundLnGammaDn(&groups, &p, 300.0, x, work, out)` | `out = [0]` (dimensionless) |
+
+Temperature calls write n derivatives in 1/K. Enthalpy calls return molar
+excess enthalpy in J/mol. Amount calls write n*n dimensionless entries,
+row-major: `out[i*n+j] = sum(x) * d ln gamma_i/dN_j`.
+Divide by sum(x) for unscaled derivatives. Zero amounts are supported.
+All calls compute in float64 and round once to the chosen Float type.
+
+Allocate scratch after choosing the model: Wilson needs 2*n entries for
+temperature or enthalpy and n for amounts; NRTL needs 4*n; UNIQUAC needs
+2*n. UNIFAC and Dortmund need `activity.UnifacDtWorkLen(g)` (7*g) for
+temperature or enthalpy and `activity.UnifacDnWorkLen(g)` (6*g) for amounts.
+For g=1 these helpers return 7 and 6, checked by the example test.
+
+`InvalidInputError` names the first invalid parameter: structural data or
+alpha, then temperature, amounts, work and output. `alphaDt` is checked
+after alpha. Group calls check the main-group count first. `ErrNoValue`
+reports nonfinite calculations or rounding overflow. Output is unspecified
+on error. Enthalpy checks every derivative, including zero-amount components.

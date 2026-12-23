@@ -153,3 +153,58 @@ func xToNumbers[T Float](x []T) []float64 {
 	}
 	return out
 }
+
+// Given one ideal component, when the documented calls run, then every result is zero and scratch lengths are 7 and 6.
+func TestDerivativeDocumentationExamples(t *testing.T) {
+	c := replayCase{"n": {1}, "m": {1}, "r": {1}, "q": {1}, "R": {1}, "Q": {1}, "main": {0}, "nu": {1}, "alpha": {0}}
+	guide := string(repoFile(t, "docs/go.md"))
+	readme := string(repoFile(t, "go/README.md"))
+	for _, name := range []string{"wilson_ln_gamma_dt", "wilson_excess_enthalpy", "wilson_ln_gamma_dn", "nrtl_ln_gamma_dt", "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy", "unifac_ln_gamma_dt", "unifac_excess_enthalpy", "unifac_ln_gamma_dn", "unifac_dortmund_ln_gamma_dt", "unifac_dortmund_excess_enthalpy", "unifac_dortmund_ln_gamma_dn"} {
+		got, err := derivativeCase(t, c, name, 300.0, []float64{1})
+		if err != nil || len(got) != 1 || got[0] != 0 {
+			t.Fatal(name, got, err)
+		}
+		words := strings.Split(name, "_")
+		for i, w := range words {
+			words[i] = strings.ToUpper(w[:1]) + w[1:]
+		}
+		call := "activity." + strings.Join(words, "") + "("
+		if !strings.Contains(guide, call) || !strings.Contains(readme, call) {
+			t.Fatal("missing documented call", call)
+		}
+	}
+	if UnifacDtWorkLen(1) != 7 || UnifacDnWorkLen(1) != 6 {
+		t.Fatal("scratch lengths")
+	}
+}
+
+// Given invalid derivative inputs, when called, then the first named error or nonfinite result is returned.
+func TestDerivativeEdgeErrors(t *testing.T) {
+	p, err := NewInteraction[float64](1, nil, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, o := make([]float64, 7), []float64{0}
+	for _, tc := range []struct {
+		err  error
+		name string
+	}{
+		{WilsonLnGammaDt(&p, 300, []float64{1}, w, nil), "out"},
+		{WilsonLnGammaDt(&p, 300, []float64{1}, nil, o), "work"},
+		{WilsonLnGammaDn(&p, 300, []float64{0}, nil, nil), "x"},
+		{NrtlLnGammaDt(&p, []float64{0}, []float64{math.NaN()}, 0, nil, nil, nil), "alpha_dt"},
+		{UniquacLnGammaDt([]float64{0}, nil, &p, 0, nil, nil, nil), "r"},
+	} {
+		if !errorMatches("InvalidInput:"+tc.name, tc.err) {
+			t.Fatal(tc)
+		}
+	}
+	p, err = NewInteraction(2, []float64{0, 1000, 1000, 0}, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = WilsonExcessEnthalpy(&p, 300, []float64{0, 1}, w)
+	if !errorMatches("NoValue", err) {
+		t.Fatal(err)
+	}
+}
