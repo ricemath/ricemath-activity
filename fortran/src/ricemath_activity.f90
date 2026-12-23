@@ -125,6 +125,32 @@ module ricemath_activity
         type(rm_activity_interaction_f32) :: psi
     end type rm_activity_unifac_f32
 
+    !> BEGIN GENERATED types (tools/uncertain/gen_fortran_uncertain.py)
+    !> A measured number: a value and its standard deviation (same unit as the value).
+    type :: measured
+        real(c_double) :: value = 0.0_c_double
+        real(c_double) :: std_dev = 0.0_c_double
+    end type measured
+
+    !> The result of an uncertain call: values, standard deviations, notes, gradient.
+    !> note(k) is 0, or kind + 256 * (input position + 1); kind 1 is near_limit,
+    !> kind 2 is unavailable (value and std_dev are NaN).
+    type :: uncertain_result
+        integer :: n_out = 0
+        integer :: n_in = 0
+        real(c_double) :: value(2) = 0.0_c_double
+        real(c_double) :: std_dev(2) = 0.0_c_double
+        integer(c_int32_t) :: note(2) = 0_c_int32_t
+        real(c_double) :: grad(2, 10) = 0.0_c_double
+    end type uncertain_result
+
+    integer(c_int), parameter :: RM_ACTIVITY_BAD_STD_DEV = 7
+    integer(c_int), parameter :: RM_ACTIVITY_BAD_CORRELATION = 8
+    integer(c_int), parameter :: RM_ACTIVITY_UNAVAILABLE = 9
+    integer(c_int32_t), parameter :: RM_ACTIVITY_NOTE_NEAR_LIMIT = 1
+    integer(c_int32_t), parameter :: RM_ACTIVITY_NOTE_UNAVAILABLE = 2
+
+    !> END GENERATED types
     abstract interface
         !> Writes n logarithms and returns 0, or returns NaN on failure.
         function rm_activity_callback(x, n, ln_gamma) result(status) bind(c)
@@ -1269,6 +1295,277 @@ module ricemath_activity
             integer(c_int32_t) :: code
         end function uniquac_excess_enthalpy_f32
     end interface
+    !> BEGIN GENERATED decls (tools/uncertain/gen_fortran_uncertain.py)
+    interface
+        function c_note_text(note) result(text) bind(c, name="rm_activity_note_text")
+            import
+            integer(c_int32_t), value :: note
+            type(c_ptr) :: text
+        end function c_note_text
+    end interface
+
+    interface
+        function c_margules_ln_gamma_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_margules_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_margules_ln_gamma_propagate
+    end interface
+    interface margules_ln_gamma
+        module procedure margules_ln_gamma_u
+    end interface margules_ln_gamma
+
+    interface
+        function c_margules_gibbs_excess_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_margules_gibbs_excess_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_margules_gibbs_excess_propagate
+    end interface
+    interface margules_gibbs_excess
+        module procedure margules_gibbs_excess_u
+    end interface margules_gibbs_excess
+
+    interface
+        function c_margules_ln_gamma_dx_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_margules_ln_gamma_dx_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_margules_ln_gamma_dx_propagate
+    end interface
+    interface margules_ln_gamma_dx
+        module procedure margules_ln_gamma_dx_u
+    end interface margules_ln_gamma_dx
+
+    interface
+        function c_margules_stability_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_margules_stability_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_margules_stability_propagate
+    end interface
+    interface margules_stability
+        module procedure margules_stability_u
+    end interface margules_stability
+
+    interface
+        function c_van_laar_ln_gamma_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_van_laar_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_van_laar_ln_gamma_propagate
+    end interface
+    interface van_laar_ln_gamma
+        module procedure van_laar_ln_gamma_u
+    end interface van_laar_ln_gamma
+
+    interface
+        function c_van_laar_gibbs_excess_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_van_laar_gibbs_excess_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_van_laar_gibbs_excess_propagate
+    end interface
+    interface van_laar_gibbs_excess
+        module procedure van_laar_gibbs_excess_u
+    end interface van_laar_gibbs_excess
+
+    interface
+        function c_van_laar_ln_gamma_dx_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_van_laar_ln_gamma_dx_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_van_laar_ln_gamma_dx_propagate
+    end interface
+    interface van_laar_ln_gamma_dx
+        module procedure van_laar_ln_gamma_dx_u
+    end interface van_laar_ln_gamma_dx
+
+    interface
+        function c_van_laar_stability_propagate(value, std_dev, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_van_laar_stability_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_van_laar_stability_propagate
+    end interface
+    interface van_laar_stability
+        module procedure van_laar_stability_u
+    end interface van_laar_stability
+
+    interface
+        function c_dhll_ln_gamma_propagate(value, std_dev, z_plus, z_minus, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_dhll_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            real(c_double), value :: z_plus
+            real(c_double), value :: z_minus
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_dhll_ln_gamma_propagate
+    end interface
+    interface dhll_ln_gamma
+        module procedure dhll_ln_gamma_u
+    end interface dhll_ln_gamma
+
+    interface
+        function c_edh_ln_gamma_propagate(value, std_dev, z_plus, z_minus, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_edh_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            real(c_double), value :: z_plus
+            real(c_double), value :: z_minus
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_edh_ln_gamma_propagate
+    end interface
+    interface edh_ln_gamma
+        module procedure edh_ln_gamma_u
+    end interface edh_ln_gamma
+
+    interface
+        function c_davies_ln_gamma_propagate(value, std_dev, z_plus, z_minus, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_davies_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            real(c_double), value :: z_plus
+            real(c_double), value :: z_minus
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_davies_ln_gamma_propagate
+    end interface
+    interface davies_ln_gamma
+        module procedure davies_ln_gamma_u
+    end interface davies_ln_gamma
+
+    interface
+        function c_pitzer_ln_gamma_propagate(value, std_dev, z_m, z_x, nu_m, nu_x, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_pitzer_ln_gamma_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            real(c_double), value :: z_m
+            real(c_double), value :: z_x
+            real(c_double), value :: nu_m
+            real(c_double), value :: nu_x
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_pitzer_ln_gamma_propagate
+    end interface
+    interface pitzer_ln_gamma
+        module procedure pitzer_ln_gamma_u
+    end interface pitzer_ln_gamma
+
+    interface
+        function c_pitzer_osmotic_coefficient_propagate(value, std_dev, z_m, z_x, nu_m, nu_x, corr, out_value, out_std_dev, out_note, out_grad, detail) result(code) &
+            bind(c, name="rm_activity_pitzer_osmotic_coefficient_propagate")
+            import
+            real(c_double), intent(in) :: value(*)
+            real(c_double), intent(in) :: std_dev(*)
+            real(c_double), value :: z_m
+            real(c_double), value :: z_x
+            real(c_double), value :: nu_m
+            real(c_double), value :: nu_x
+            type(c_ptr), value :: corr
+            real(c_double), intent(out) :: out_value(*)
+            real(c_double), intent(out) :: out_std_dev(*)
+            integer(c_int32_t), intent(out) :: out_note(*)
+            real(c_double), intent(out) :: out_grad(*)
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function c_pitzer_osmotic_coefficient_propagate
+    end interface
+    interface pitzer_osmotic_coefficient
+        module procedure pitzer_osmotic_coefficient_u
+    end interface pitzer_osmotic_coefficient
+
+    !> END GENERATED decls
 
 contains
 
@@ -1470,4 +1767,576 @@ contains
         address = c_null_ptr
         if (size(values) > 0) address = c_loc(values(1))
     end subroutine point_f32
+    !> BEGIN GENERATED procs (tools/uncertain/gen_fortran_uncertain.py)
+    !> The text of a note of an uncertain result.
+    function note_text(note) result(text)
+        integer(c_int32_t), intent(in) :: note
+        character(len=:), allocatable :: text
+
+        text = pointer_text(c_note_text(note))
+    end function note_text
+
+    !> The input position (1-based) that a note names, or 0.
+    pure function note_input(note) result(position)
+        integer(c_int32_t), intent(in) :: note
+        integer :: position
+
+        position = int(note / 256_c_int32_t)
+    end function note_input
+
+    !> The kind of a note: 0 none, 1 near_limit, 2 unavailable.
+    pure function note_kind(note) result(kind)
+        integer(c_int32_t), intent(in) :: note
+        integer :: kind
+
+        kind = int(iand(note, 255_c_int32_t))
+    end function note_kind
+
+    !> Uncertain form of margules_ln_gamma: one measured number for each real input.
+    function margules_ln_gamma_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 2)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 2
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_margules_ln_gamma_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 2
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function margules_ln_gamma_u
+
+    !> Uncertain form of margules_gibbs_excess: one measured number for each real input.
+    function margules_gibbs_excess_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 1)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_margules_gibbs_excess_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function margules_gibbs_excess_u
+
+    !> Uncertain form of margules_ln_gamma_dx: one measured number for each real input.
+    function margules_ln_gamma_dx_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 2)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 2
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_margules_ln_gamma_dx_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 2
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function margules_ln_gamma_dx_u
+
+    !> Uncertain form of margules_stability: one measured number for each real input.
+    function margules_stability_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 1)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_margules_stability_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function margules_stability_u
+
+    !> Uncertain form of van_laar_ln_gamma: one measured number for each real input.
+    function van_laar_ln_gamma_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 2)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 2
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_van_laar_ln_gamma_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 2
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function van_laar_ln_gamma_u
+
+    !> Uncertain form of van_laar_gibbs_excess: one measured number for each real input.
+    function van_laar_gibbs_excess_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 1)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_van_laar_gibbs_excess_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function van_laar_gibbs_excess_u
+
+    !> Uncertain form of van_laar_ln_gamma_dx: one measured number for each real input.
+    function van_laar_ln_gamma_dx_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 2)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 2
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_van_laar_ln_gamma_dx_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 2
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function van_laar_ln_gamma_dx_u
+
+    !> Uncertain form of van_laar_stability: one measured number for each real input.
+    function van_laar_stability_u(a12, a21, x1, res, detail, corr) result(code)
+        type(measured), intent(in) :: a12
+        type(measured), intent(in) :: a21
+        type(measured), intent(in) :: x1
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 1)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a12%value
+        s(1) = a12%std_dev
+        v(2) = a21%value
+        s(2) = a21%std_dev
+        v(3) = x1%value
+        s(3) = x1%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_van_laar_stability_propagate(v, s, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function van_laar_stability_u
+
+    !> Uncertain form of dhll_ln_gamma: one measured number for each real input.
+    function dhll_ln_gamma_u(a, z_plus, z_minus, ionic_strength, res, detail, corr) result(code)
+        type(measured), intent(in) :: a
+        real(c_double), intent(in) :: z_plus
+        real(c_double), intent(in) :: z_minus
+        type(measured), intent(in) :: ionic_strength
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(2), s(2), g(2, 1)
+        real(c_double), target :: c(2, 2)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a%value
+        s(1) = a%std_dev
+        v(2) = ionic_strength%value
+        s(2) = ionic_strength%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 2
+        g = 0.0_c_double
+        code = c_dhll_ln_gamma_propagate(v, s, z_plus, z_minus, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:2) = g(:, j)
+        end do
+    end function dhll_ln_gamma_u
+
+    !> Uncertain form of edh_ln_gamma: one measured number for each real input.
+    function edh_ln_gamma_u(a, ba, z_plus, z_minus, ionic_strength, res, detail, corr) result(code)
+        type(measured), intent(in) :: a
+        type(measured), intent(in) :: ba
+        real(c_double), intent(in) :: z_plus
+        real(c_double), intent(in) :: z_minus
+        type(measured), intent(in) :: ionic_strength
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(3), s(3), g(3, 1)
+        real(c_double), target :: c(3, 3)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a%value
+        s(1) = a%std_dev
+        v(2) = ba%value
+        s(2) = ba%std_dev
+        v(3) = ionic_strength%value
+        s(3) = ionic_strength%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 3 .or. size(corr, 2) /= 3) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 3
+        g = 0.0_c_double
+        code = c_edh_ln_gamma_propagate(v, s, z_plus, z_minus, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:3) = g(:, j)
+        end do
+    end function edh_ln_gamma_u
+
+    !> Uncertain form of davies_ln_gamma: one measured number for each real input.
+    function davies_ln_gamma_u(a, z_plus, z_minus, ionic_strength, res, detail, corr) result(code)
+        type(measured), intent(in) :: a
+        real(c_double), intent(in) :: z_plus
+        real(c_double), intent(in) :: z_minus
+        type(measured), intent(in) :: ionic_strength
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(2), s(2), g(2, 1)
+        real(c_double), target :: c(2, 2)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a%value
+        s(1) = a%std_dev
+        v(2) = ionic_strength%value
+        s(2) = ionic_strength%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 2 .or. size(corr, 2) /= 2) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 2
+        g = 0.0_c_double
+        code = c_davies_ln_gamma_propagate(v, s, z_plus, z_minus, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:2) = g(:, j)
+        end do
+    end function davies_ln_gamma_u
+
+    !> Uncertain form of pitzer_ln_gamma: one measured number for each real input.
+    function pitzer_ln_gamma_u(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, res, detail, corr) result(code)
+        type(measured), intent(in) :: a_phi
+        type(measured), intent(in) :: beta0
+        type(measured), intent(in) :: beta1
+        type(measured), intent(in) :: c_phi
+        type(measured), intent(in) :: alpha
+        real(c_double), intent(in) :: z_m
+        real(c_double), intent(in) :: z_x
+        real(c_double), intent(in) :: nu_m
+        real(c_double), intent(in) :: nu_x
+        type(measured), intent(in) :: molality
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(6), s(6), g(6, 1)
+        real(c_double), target :: c(6, 6)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a_phi%value
+        s(1) = a_phi%std_dev
+        v(2) = beta0%value
+        s(2) = beta0%std_dev
+        v(3) = beta1%value
+        s(3) = beta1%std_dev
+        v(4) = c_phi%value
+        s(4) = c_phi%std_dev
+        v(5) = alpha%value
+        s(5) = alpha%std_dev
+        v(6) = molality%value
+        s(6) = molality%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 6 .or. size(corr, 2) /= 6) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 6
+        g = 0.0_c_double
+        code = c_pitzer_ln_gamma_propagate(v, s, z_m, z_x, nu_m, nu_x, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:6) = g(:, j)
+        end do
+    end function pitzer_ln_gamma_u
+
+    !> Uncertain form of pitzer_osmotic_coefficient: one measured number for each real input.
+    function pitzer_osmotic_coefficient_u(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x, nu_m, nu_x, molality, res, detail, corr) result(code)
+        type(measured), intent(in) :: a_phi
+        type(measured), intent(in) :: beta0
+        type(measured), intent(in) :: beta1
+        type(measured), intent(in) :: c_phi
+        type(measured), intent(in) :: alpha
+        real(c_double), intent(in) :: z_m
+        real(c_double), intent(in) :: z_x
+        real(c_double), intent(in) :: nu_m
+        real(c_double), intent(in) :: nu_x
+        type(measured), intent(in) :: molality
+        type(uncertain_result), intent(out) :: res
+        type(rm_activity_error_detail), intent(out), optional :: detail
+        real(c_double), intent(in), optional :: corr(:, :)
+        integer(c_int32_t) :: code
+        real(c_double) :: v(6), s(6), g(6, 1)
+        real(c_double), target :: c(6, 6)
+        type(c_ptr) :: cp
+        integer :: j
+
+        v(1) = a_phi%value
+        s(1) = a_phi%std_dev
+        v(2) = beta0%value
+        s(2) = beta0%std_dev
+        v(3) = beta1%value
+        s(3) = beta1%std_dev
+        v(4) = c_phi%value
+        s(4) = c_phi%std_dev
+        v(5) = alpha%value
+        s(5) = alpha%std_dev
+        v(6) = molality%value
+        s(6) = molality%std_dev
+        cp = c_null_ptr
+        if (present(corr)) then
+            if (size(corr, 1) /= 6 .or. size(corr, 2) /= 6) then
+                code = RM_ACTIVITY_BAD_CORRELATION
+                return
+            end if
+            c = corr
+            cp = c_loc(c)
+        end if
+        res = uncertain_result()
+        res%n_out = 1
+        res%n_in = 6
+        g = 0.0_c_double
+        code = c_pitzer_osmotic_coefficient_propagate(v, s, z_m, z_x, nu_m, nu_x, cp, res%value, res%std_dev, res%note, g, detail)
+        if (code /= RM_ACTIVITY_OK) return
+        do j = 1, 1
+            res%grad(j, 1:6) = g(:, j)
+        end do
+    end function pitzer_osmotic_coefficient_u
+
+    !> END GENERATED procs
 end module ricemath_activity
