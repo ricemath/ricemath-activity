@@ -82,9 +82,9 @@ Each function also has an `_f32` form, for example `wilson_ln_gamma_f32`. It has
 Input classes: [`Interaction`](#interaction), [`Groups`](#groups).
 
 - Electrolytes: [`dhll_ln_gamma`](#dhll_ln_gamma), [`edh_ln_gamma`](#edh_ln_gamma), [`davies_ln_gamma`](#davies_ln_gamma), [`pitzer_ln_gamma`](#pitzer_ln_gamma), [`pitzer_osmotic_coefficient`](#pitzer_osmotic_coefficient)
-- Wilson: [`wilson_ln_gamma`](#wilson_ln_gamma), [`wilson_gibbs_excess`](#wilson_gibbs_excess)
-- NRTL: [`nrtl_ln_gamma`](#nrtl_ln_gamma), [`nrtl_gibbs_excess`](#nrtl_gibbs_excess), [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn)
-- UNIQUAC: [`uniquac_ln_gamma`](#uniquac_ln_gamma), [`uniquac_gibbs_excess`](#uniquac_gibbs_excess), [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn)
+- Wilson: [`wilson_ln_gamma`](#wilson_ln_gamma), [`wilson_gibbs_excess`](#wilson_gibbs_excess), [`wilson_ln_gamma_dn`](#wilson_ln_gamma_dn), [`wilson_ln_gamma_dt`](#wilson_ln_gamma_dt), [`wilson_excess_enthalpy`](#wilson_excess_enthalpy)
+- NRTL: [`nrtl_ln_gamma`](#nrtl_ln_gamma), [`nrtl_gibbs_excess`](#nrtl_gibbs_excess), [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn), [`nrtl_ln_gamma_dt`](#nrtl_ln_gamma_dt), [`nrtl_excess_enthalpy`](#nrtl_excess_enthalpy)
+- UNIQUAC: [`uniquac_ln_gamma`](#uniquac_ln_gamma), [`uniquac_gibbs_excess`](#uniquac_gibbs_excess), [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn), [`uniquac_ln_gamma_dt`](#uniquac_ln_gamma_dt), [`uniquac_excess_enthalpy`](#uniquac_excess_enthalpy)
 - Original UNIFAC: [`unifac_work_len`](#unifac_work_len), [`unifac_ln_gamma`](#unifac_ln_gamma), [`unifac_gibbs_excess`](#unifac_gibbs_excess)
 - Dortmund UNIFAC: [`unifac_dortmund_ln_gamma`](#unifac_dortmund_ln_gamma), [`unifac_dortmund_gibbs_excess`](#unifac_dortmund_gibbs_excess)
 - Regular solution: [`regular_ln_gamma`](#regular_ln_gamma), [`regular_gibbs_excess`](#regular_gibbs_excess), [`regular_ln_gamma_dn`](#regular_ln_gamma_dn)
@@ -463,6 +463,283 @@ Output:
 ```
 
 - **Method:** It differentiates the NRTL equations with the chain rule, in f64.
+
+### `wilson_ln_gamma_dn`
+
+- **In plain words:** Tells you how the activity numbers of the Wilson model change when you add a little of one component. You need it for stability and phase-split work.
+
+- **Call:** `wilson_ln_gamma_dn(lambda_: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `wilson_ln_gamma_dn_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda_` | `Interaction` | none | Interaction table. Each entry is the natural logarithm of the Wilson number. | Its size sets n, the number of components. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `n` entries. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. | Exactly `n * n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with `n * n` entries, row by row. Entry `[i * n + j]` is the sum of the amounts times the change of `ln gamma` of component `i` when the amount of component `j` changes, at constant temperature. It has no unit. The function also writes the numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `t`, `x`, `work`, `out`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+w = activity.Interaction(2, [0, -0.3, 0.2, 0], [0, -150, -420, 0])
+x = [0.4, 0.6]
+work, out = [0.0] * 2, [0.0] * 4
+result = activity.wilson_ln_gamma_dn(w, 350, x, work, out)
+print(" ".join(f"{value:.6f}" for value in result))
+```
+
+Output:
+
+```text
+-0.913710 0.609140 0.609140 -0.406093
+```
+
+- **Method:** It differentiates the Wilson equations with the chain rule, in f64.
+
+### `wilson_ln_gamma_dt`
+
+- **In plain words:** Tells you how fast each activity number of the Wilson model changes when the liquid gets one kelvin warmer. You need it for heat effects.
+
+- **Call:** `wilson_ln_gamma_dt(lambda_: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `wilson_ln_gamma_dt_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda_` | `Interaction` | none | Interaction table. Each entry is the natural logarithm of the Wilson number. | Its size sets n, the number of components. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `2 * n` entries. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. | Exactly `n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with one entry for each component: the change of its `ln gamma` per kelvin, at fixed amounts. Unit 1/K. The function also writes the numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `t`, `x`, `work`, `out`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+w = activity.Interaction(2, [0, -0.3, 0.2, 0], [0, -150, -420, 0])
+x = [0.4, 0.6]
+work, out = [0.0] * 4, [0.0] * 2
+result = activity.wilson_ln_gamma_dt(w, 350, x, work, out)
+print(" ".join(f"{value:.6f}" for value in result))
+```
+
+Output:
+
+```text
+-0.001029 -0.000332
+```
+
+- **Method:** It differentiates the Wilson equations with respect to the temperature, in f64.
+
+### `wilson_excess_enthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out with the Wilson model. You need it for energy balances of a mixer or a still.
+
+- **Call:** `wilson_excess_enthalpy(lambda_: Interaction, t: float, x: Sequence[float], work: MutableSequence[float]) -> float`
+  - The `_f32` form is `wilson_excess_enthalpy_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `lambda_` | `Interaction` | none | Interaction table. Each entry is the natural logarithm of the Wilson number. | Its size sets n, the number of components. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `2 * n` entries. |
+
+- **Result:** Returns a `float` in J/mol: the heat that mixing takes up (above 0) or gives out (below 0), for one mole of mixture.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `t`, `x`, `work`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+w = activity.Interaction(2, [0, -0.3, 0.2, 0], [0, -150, -420, 0])
+x = [0.4, 0.6]
+work = [0.0] * 4
+result = activity.wilson_excess_enthalpy(w, 350, x, work)
+print(f"{result:.6f}")
+```
+
+Output:
+
+```text
+622.143077
+```
+
+- **Method:** It combines the temperature derivatives of `wilson_ln_gamma_dt` by the Gibbs-Helmholtz equation.
+
+### `nrtl_ln_gamma_dt`
+
+- **In plain words:** Tells you how fast each activity number of the NRTL model changes when the liquid gets one kelvin warmer. You need it for heat effects.
+
+- **Call:** `nrtl_ln_gamma_dt(tau: Interaction, alpha: Sequence[float], t: float, x: Sequence[float], alpha_dt: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `nrtl_ln_gamma_dt_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | `Interaction` | none | Interaction table. Each entry is the number `tau`. | Its size sets n. |
+| `alpha` | `Sequence[float]` | none | Non-randness numbers, n times n entries, row by row. | Each finite and at least 0. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `alpha_dt` | `Sequence[float]` | 1/K | Change of each `alpha` entry per kelvin at `t`. You supply it. | Each finite. n times n entries. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `4 * n` entries. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. | Exactly `n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with one entry for each component: the change of its `ln gamma` per kelvin, at fixed amounts. Unit 1/K. The function also writes the numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `alpha`, `t`, `x`, `alpha_dt`, `work`, `out`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+tau = activity.Interaction(2, [0, 0.5, 0.8, 0], [0, 0.5, 0.8, 0])
+alpha = [0, 0.3, 0.3, 0]
+alpha_dt = [0, 0.001, 0.001, 0]
+x = [0.4, 0.6]
+work, out = [0.0] * 8, [0.0] * 2
+result = activity.nrtl_ln_gamma_dt(tau, alpha, 330, x, alpha_dt, work, out)
+print(" ".join(f"{value:.6f}" for value in result))
+```
+
+Output:
+
+```text
+-0.000200 -0.000035
+```
+
+- **Method:** It differentiates the NRTL equations with respect to the temperature, in f64.
+
+### `nrtl_excess_enthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out with the NRTL model. You need it for energy balances of a mixer or a still.
+
+- **Call:** `nrtl_excess_enthalpy(tau: Interaction, alpha: Sequence[float], t: float, x: Sequence[float], alpha_dt: Sequence[float], work: MutableSequence[float]) -> float`
+  - The `_f32` form is `nrtl_excess_enthalpy_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `tau` | `Interaction` | none | Interaction table. Each entry is the number `tau`. | Its size sets n. |
+| `alpha` | `Sequence[float]` | none | Non-randness numbers, n times n entries, row by row. | Each finite and at least 0. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `alpha_dt` | `Sequence[float]` | 1/K | Change of each `alpha` entry per kelvin at `t`. You supply it. | Each finite. n times n entries. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `4 * n` entries. |
+
+- **Result:** Returns a `float` in J/mol: the heat that mixing takes up (above 0) or gives out (below 0), for one mole of mixture.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `alpha`, `t`, `x`, `alpha_dt`, `work`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+tau = activity.Interaction(2, [0, 0.5, 0.8, 0], [0, 0.5, 0.8, 0])
+alpha = [0, 0.3, 0.3, 0]
+alpha_dt = [0, 0.001, 0.001, 0]
+x = [0.4, 0.6]
+work = [0.0] * 8
+result = activity.nrtl_excess_enthalpy(tau, alpha, 330, x, alpha_dt, work)
+print(f"{result:.6f}")
+```
+
+Output:
+
+```text
+91.660514
+```
+
+- **Method:** It combines the temperature derivatives of `nrtl_ln_gamma_dt` by the Gibbs-Helmholtz equation.
+
+### `uniquac_ln_gamma_dt`
+
+- **In plain words:** Tells you how fast each activity number of the UNIQUAC model changes when the liquid gets one kelvin warmer. You need it for heat effects.
+
+- **Call:** `uniquac_ln_gamma_dt(r: Sequence[float], q: Sequence[float], tau: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `uniquac_ln_gamma_dt_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | `Sequence[float]` | none | Size number of each component. | Length n. |
+| `q` | `Sequence[float]` | none | Surface number of each component. | Length n. |
+| `tau` | `Interaction` | none | Interaction table of UNIQUAC. | Its size sets n. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `4 * n` entries. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. | Exactly `n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with one entry for each component: the change of its `ln gamma` per kelvin, at fixed amounts. Unit 1/K. The function also writes the numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `r`, `q`, `t`, `x`, `work`, `out`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+r, q = [1.0, 2.0], [1.2, 1.8]
+tau = activity.Interaction(2, [0, 0.2, -0.1, 0], [0, 50, -30, 0])
+x = [0.4, 0.6]
+work, out = [0.0] * 8, [0.0] * 2
+result = activity.uniquac_ln_gamma_dt(r, q, tau, 300, x, work, out)
+print(" ".join(f"{value:.6f}" for value in result))
+```
+
+Output:
+
+```text
+0.000189 0.000092
+```
+
+- **Method:** It differentiates the UNIQUAC equations with respect to the temperature, in f64.
+
+### `uniquac_excess_enthalpy`
+
+- **In plain words:** Tells you the heat that mixing takes up or gives out with the UNIQUAC model. You need it for energy balances of a mixer or a still.
+
+- **Call:** `uniquac_excess_enthalpy(r: Sequence[float], q: Sequence[float], tau: Interaction, t: float, x: Sequence[float], work: MutableSequence[float]) -> float`
+  - The `_f32` form is `uniquac_excess_enthalpy_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `r` | `Sequence[float]` | none | Size number of each component. | Length n. |
+| `q` | `Sequence[float]` | none | Surface number of each component. | Length n. |
+| `tau` | `Interaction` | none | Interaction table of UNIQUAC. | Its size sets n. |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `4 * n` entries. |
+
+- **Result:** Returns a `float` in J/mol: the heat that mixing takes up (above 0) or gives out (below 0), for one mole of mixture.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. The function checks the inputs in this order: `r`, `q`, `t`, `x`, `work`. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+r, q = [1.0, 2.0], [1.2, 1.8]
+tau = activity.Interaction(2, [0, 0.2, -0.1, 0], [0, 50, -30, 0])
+x = [0.4, 0.6]
+work = [0.0] * 8
+result = activity.uniquac_excess_enthalpy(r, q, tau, 300, x, work)
+print(f"{result:.6f}")
+```
+
+Output:
+
+```text
+-97.826100
+```
+
+- **Method:** It combines the temperature derivatives of `uniquac_ln_gamma_dt` by the Gibbs-Helmholtz equation.
 
 ### `uniquac_ln_gamma`
 
