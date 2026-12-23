@@ -26,4 +26,15 @@ is
    --  Same errors as above, except that no work or out slice is checked.
    function Wilson_Gibbs_Excess
      (Tau : Values.Interaction; T : Real; X : Real_Array) return Scalar_Result;
+   --  Dimensionless out(i*n+k) = s*d(ln gamma_i)/dN_k at fixed T (K).
+   --  Work holds S_i (Wilson_Work * n entries); out has exactly n*n.
+   --  out(i,k) = -(L_ik - S_i)/S_i - L_ki/S_k
+   --             + sum_j ((xn_j*L_ji)/S_j) * (L_jk/S_j), L = Lambda.
+   --  Same errors and check order as Wilson_Ln_Gamma.
+   function Wilson_Ln_Gamma_Dn
+     (Tau        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array) return Status;
 end Ricemath_Activity.Wilson;
