@@ -19,12 +19,10 @@ from ._native import LIB, Detail
 
 def _declare(name: str, result: object, arguments: list) -> Callable:
     """Return the C function of the name with its result and argument types set."""
-    function = getattr(LIB, name)
-    function.restype, function.argtypes = result, arguments
-    return function
+    return c.CFUNCTYPE(result, *arguments)((name, LIB))
 
 
-_declare("rm_activity_note_text", c.c_char_p, [c.c_int32])
+_note_text = _declare("rm_activity_note_text", c.c_char_p, [c.c_int32])
 _EXACT = ("z_", "nu_")
 _NEAR_LIMIT, _UNAVAILABLE = 1, 2
 
@@ -177,7 +175,7 @@ class _Binding:
                     position
                 ] not in near else None
             elif kind == _UNAVAILABLE:
-                gone[self.fields[k]] = LIB.rm_activity_note_text(note).decode()
+                gone[self.fields[k]] = _note_text(note).decode()
         for p in near:
             text = f"near_limit: input {p} is within 2 standard deviations of its limit"
             warnings.warn(NearLimitWarning(text), stacklevel=4)
