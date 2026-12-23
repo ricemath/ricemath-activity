@@ -106,7 +106,7 @@ fn dispatch<T: Float>(function: u32, r: &mut Reader<'_>, out: &mut Vec<f64>) -> 
         26 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; n]; let mut values = vec![T::from_f64(0.0); bounded(n,n)?]; uniquac::uniquac_ln_gamma_dn(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); }
         27 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; out.push(vle::bubble_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut values)?.to_f64()); result!(out, values); }
         28 => { let psat = r.slice::<T>()?; let x = r.slice::<T>()?; let slot = u32::try_from(r.integer()?).map_err(|_| bad())?; if x.len() != psat.len() { return Err(bad()); } let n = psat.len(); let mut values = vec![T::from_f64(0.0); n]; let mut work = vec![T::from_f64(0.0);n]; out.push(vle::dew_pressure(&psat,&x,|x,lg| callback(slot,x,lg),&mut work,&mut values)?.to_f64()); result!(out, values); }
-        34 | 40 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; let mut values = vec![T::from_f64(0.0); if function == 34 { n } else { bounded(n, n)? }]; if function == 34 { derivatives_t::wilson_ln_gamma_dt(&model,t,&x,&mut work,&mut values)?; } else { derivatives_n::wilson_ln_gamma_dn(&model,t,&x,&mut work,&mut values)?; } result!(out, values); }
+        34 | 40 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; if function == 34 { bounded(n, 4)? } else { n }]; let mut values = vec![T::from_f64(0.0); if function == 34 { n } else { bounded(n, n)? }]; if function == 34 { derivatives_t::wilson_ln_gamma_dt(&model,t,&x,&mut work,&mut values)?; } else { derivatives_n::wilson_ln_gamma_dn(&model,t,&x,&mut work,&mut values)?; } result!(out, values); }
         35 => { table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let mut work = vec![0.0; bounded(model.count(), 4)?]; out.push(derivatives_t::wilson_excess_enthalpy(&model,t,&x,&mut work)?.to_f64()); }
         36 | 37 => { table!(r, model); let alpha = r.slice::<T>()?; let alpha_dt = r.slice::<T>()?; let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; if function == 37 { out.push(derivatives_t::nrtl_excess_enthalpy(&model,&alpha,&alpha_dt,t,&x,&mut work)?.to_f64()); } else { let mut values = vec![T::from_f64(0.0); n]; derivatives_t::nrtl_ln_gamma_dt(&model,&alpha,&alpha_dt,t,&x,&mut work,&mut values)?; result!(out, values); } }
         38 | 39 => { let (v,q) = (r.slice::<T>()?, r.slice::<T>()?); table!(r, model); let t = r.scalar::<T>()?; let x = r.tail::<T>(model.count())?; let n = model.count(); let mut work = vec![0.0; bounded(n, 4)?]; if function == 39 { out.push(derivatives_t::uniquac_excess_enthalpy(&v,&q,&model,t,&x,&mut work)?.to_f64()); } else { let mut values = vec![T::from_f64(0.0); n]; derivatives_t::uniquac_ln_gamma_dt(&v,&q,&model,t,&x,&mut work,&mut values)?; result!(out, values); } }
@@ -205,7 +205,7 @@ mod tests {
         }
     }
     #[test]
-    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .take(18).map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 34); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
+    fn names_follow_c_exports() { let source = include_str!("../../capi/src/lib.rs"); let names: Vec<_> = source .lines() .filter(|s| s.starts_with("export!(\"")) .take(18).map(|s| { s.split("rm_activity_") .nth(1) .unwrap() .split(',') .next() .unwrap() }) .chain(core::iter::once("unifac_work_len")) .collect(); assert_eq!(FUNCTION_NAMES.len(), 41); for (actual, expected) in FUNCTION_NAMES.iter().zip(&names) { assert_eq!(actual.to_str().unwrap(), *expected); } }
     fn check<T: Float>(function: u32, args: &[f64], expected: &[T]) { let mut actual = vec![]; call::<T>(function, args, &mut actual).unwrap(); assert_eq!( actual.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), expected .iter() .map(|v| v.to_f64().to_bits()) .collect::<Vec<_>>(), "function {function}" ); }
     fn bits<T: Float>() {
         let cv = |v: &[f64]| v.iter().copied().map(T::from_f64).collect::<Vec<_>>();
@@ -244,6 +244,21 @@ mod tests {
         check::<T>(24, &[2.0, 0.0001, 0.0002, 2.0, 18000.0, 21000.0, 310.1, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);4]; regular::regular_ln_gamma_dn(&v,&delta,t,&x,&mut expected).unwrap(); expected });
         check::<T>(25, &[2.0, 0.0001, 0.0002, 2.0, 18000.0, 21000.0, 310.1, 0.3, 0.7], &{ let mut expected = vec![T::from_f64(0.0);4]; regular::regular_flory_huggins_ln_gamma_dn(&v,&delta,t,&x,&mut expected).unwrap(); expected });
         check::<T>(26, &[&[2.0, 1.1, 1.7, 2.0, 0.9, 1.3][..], table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &{ let mut expected = vec![T::from_f64(0.0);4]; uniquac::uniquac_ln_gamma_dn(&r,&q,&interaction,t,&x,&mut work,&mut expected).unwrap(); expected });
+        let (alpha_dt, mut dwork) = (cv(&[0.0, 0.3 / 1024.0, 0.3 / 1024.0, 0.0]), vec![0.0; 8]);
+        let mut e2 = vec![T::from_f64(0.0); 2]; let mut e4 = vec![T::from_f64(0.0); 4];
+        derivatives_t::wilson_ln_gamma_dt(&interaction,t,&x,&mut dwork,&mut e2).unwrap();
+        check::<T>(34, &[table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &e2);
+        check::<T>(35, &[table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &[derivatives_t::wilson_excess_enthalpy(&interaction,t,&x,&mut dwork).unwrap()]);
+        derivatives_t::nrtl_ln_gamma_dt(&interaction,&alpha,&alpha_dt,t,&x,&mut dwork,&mut e2).unwrap();
+        let nrtl_wire = [table_wire.as_slice(), &[4.0, 0.0, 0.3, 0.3, 0.0, 4.0, 0.0, 0.3 / 1024.0, 0.3 / 1024.0, 0.0, 310.1, 0.3, 0.7]].concat();
+        check::<T>(36, &nrtl_wire, &e2);
+        check::<T>(37, &nrtl_wire, &[derivatives_t::nrtl_excess_enthalpy(&interaction,&alpha,&alpha_dt,t,&x,&mut dwork).unwrap()]);
+        let uni_wire = [&[2.0, 1.1, 1.7, 2.0, 0.9, 1.3][..], table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat();
+        derivatives_t::uniquac_ln_gamma_dt(&r,&q,&interaction,t,&x,&mut dwork,&mut e2).unwrap();
+        check::<T>(38, &uni_wire, &e2);
+        check::<T>(39, &uni_wire, &[derivatives_t::uniquac_excess_enthalpy(&r,&q,&interaction,t,&x,&mut dwork).unwrap()]);
+        derivatives_n::wilson_ln_gamma_dn(&interaction,t,&x,&mut dwork[..2],&mut e4).unwrap();
+        check::<T>(40, &[table_wire.as_slice(), &[310.1, 0.3, 0.7]].concat(), &e4);
         check::<T>(27, &[2.0, 10.1, 20.3, 2.0, 0.3, 0.7, 7.0], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::bubble_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut expected).unwrap(); expected.insert(0,pressure); expected });
         check::<T>(28, &[2.0, 10.1, 20.3, 2.0, 0.3, 0.7, 7.0], &{ let mut expected = vec![T::from_f64(0.0);2]; let pressure = vle::dew_pressure(&psat,&x,|_, lg| { lg.fill(T::from_f64(0.0)); Ok(()) },&mut [T::from_f64(0.0);2],&mut expected).unwrap(); expected.insert(0,pressure); expected });
     }

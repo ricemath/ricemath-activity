@@ -432,7 +432,7 @@ cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p r
 mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/activity.wasm
 node wasm/tests/check-types.mjs target/wasm/activity.wasm
-cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte > target/wasm/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte derivatives > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/activity.wasm target/wasm/fixture_results.tsv
 node wasm/tests/named-generic.mjs target/wasm/activity.wasm
 RICEMATH_ACTIVITY_WASM="$PWD/target/wasm/activity.wasm" node --test wasm/tests/readme.mjs
