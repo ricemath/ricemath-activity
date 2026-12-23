@@ -55,6 +55,7 @@ procedure Activity_Test_Runner is
       begin
          Model_Tests.Run;
          Vle_Wilson_Tests.Run;
+         Temperature_Tests.Run;
          Unifac_Support_Tests.Run;
       end Check_Models;
       --  Given Cargo.toml, when Version is read, then both versions agree.
