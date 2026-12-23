@@ -995,7 +995,6 @@ WARNING. An output that has a jump is unavailable: `isAvailable()` is false and 
 `ActivityException` with the reason. A negative, infinite or NaN `stdDev` throws an `ActivityException` of kind
 `BAD_STD_DEV`. The methods with the ending `Propagate` take arrays and an optional correlation matrix.
 
----
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
