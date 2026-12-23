@@ -38,11 +38,13 @@ class Groups:
 
 
 # The shipped signatures are the single table of public names and Rust parameter order.
-ALL_FUNCTIONS = [
-    (node.name, " ".join(arg.arg for arg in node.args.args))
-    for node in ast.parse(Path(__file__).with_name("__init__.pyi").read_text()).body
-    if isinstance(node, ast.FunctionDef) and not node.name.endswith("_f32")
-]
+ALL_FUNCTIONS = list(
+    {
+        node.name: (node.name, " ".join(arg.arg for arg in node.args.args))
+        for node in ast.parse(Path(__file__).with_name("__init__.pyi").read_text()).body
+        if isinstance(node, ast.FunctionDef) and not node.name.endswith("_f32")
+    }.values(),
+)
 
 __all__ = ["FUNCTIONS", "Groups", "Interaction"]
 

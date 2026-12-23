@@ -129,6 +129,11 @@ returns `None`. A callback exception is re-raised after the native call returns.
 | `NullPointerError` | `null_pointer` | ActivityError and ValueError |
 | `PanicError` | `panic` | ActivityError |
 | `UnknownError` | `unknown` | ActivityError |
+| `BadStdDevError` | `bad_std_dev` | ActivityError and ValueError |
+| `BadCorrelationError` | `bad_correlation` | ActivityError and ValueError |
+| `UnavailableError` | `unavailable` | ActivityError and ArithmeticError |
+| `NearLimitWarning` | `near_limit` | UserWarning |
+| `UncertainResult` | `—` | Sequence of fields, with `unavailable` |
 | `dhll_ln_gamma` | `rm_activity_dhll_ln_gamma` | float |
 | `dhll_ln_gamma_f32` | `rm_activity_dhll_ln_gamma_f32` | float |
 | `edh_ln_gamma` | `rm_activity_edh_ln_gamma` | float |
@@ -252,6 +257,26 @@ regular ln_gamma: 0.563776664262778 0.125283703169506
 wilson gibbs_excess_f32: 0.323573
 error: 513 kind=1 invalid_input position=1 field=t
 ```
+
+## Uncertain numbers
+
+Plain calls do not change: same signature, same result bits, no new dependency. A function of the
+scalar groups (Margules, Van Laar, Debye-Hueckel forms, Davies, Pitzer) also takes a measured number
+for any real input. A measured number is any object with the attributes `nominal` and `std_dev`
+(for example `pyrmathuncertain.Uncertain`). The package does not import such a library.
+
+```python
+plain = activity.margules_ln_gamma(1.3, 0.7, 0.35)
+measured = activity.margules_ln_gamma(Uncertain(1.3, 0.01), 0.7, 0.35)
+```
+
+The result is value + sum of g[i] * (x[i] - x[i].nominal), made with the operators of your objects, so
+the correlation of inputs that you use in more than one call is kept. When the type has a
+`covariance(other)` method, its correlation of two inputs is passed to the C function. A nominal value
+within 2 standard deviations of a limit gives the result and a `NearLimitWarning` that names the input.
+A field that is unavailable is `None`; the result has `unavailable`, which maps the field name to the
+reason. A negative, infinite or NaN `std_dev` raises `BadStdDevError`. Integer-valued inputs (charges,
+counts) take no uncertainty. Batch and array functions are not in scope.
 
 ## pyo3 module (python/pyo3)
 

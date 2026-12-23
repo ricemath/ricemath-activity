@@ -137,17 +137,23 @@ def test_a_buffer_with_the_wrong_item_format_raises_the_ctypes_class() -> None:
     assert _caught(lambda: pyo3_fn(V, DELTA, T, wrong))[0] is ctypes_cls is TypeError
 
 
+def _bound(name: str) -> object:
+    """Return the function that the package binds, below the measured-number wrapper."""
+    function = getattr(pyrmathactivity, name)
+    return getattr(function, "__wrapped__", function)
+
+
 def test_init_selects_pyo3_else_ctypes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Given the pyo3 module present, then hidden, the package binds pyo3, then ctypes."""
     select: Any = vars(pyrmathactivity)["_select"]
     assert select() is _native_pyo3
     for name in NAMES:
-        assert getattr(pyrmathactivity, name) is getattr(_native_pyo3, name)
+        assert _bound(name) is getattr(_native_pyo3, name)
     with monkeypatch.context() as patch:
         patch.setitem(sys.modules, "pyrmathactivity._native_pyo3", None)
         assert select() is None
         for name in NAMES:
-            assert getattr(pyrmathactivity, name) is getattr(_functions, name)
+            assert _bound(name) is getattr(_functions, name)
     assert select() is _native_pyo3
 
 

@@ -45,6 +45,21 @@ Output:
 0.4704 0.1224
 ```
 
+## Uncertain numbers
+
+Plain calls do not change. A function of the Margules, Van Laar, Debye-Hueckel, Davies and Pitzer
+groups also takes an object of the S3 class `uncertain` for each real input. The package needs only
+the class name and the accessors `nominal()` and `std_dev()`:
+
+```r
+plain <- margules_ln_gamma(1.3, 0.7, 0.35)
+measured <- margules_ln_gamma(measured(1.3, 0.01), 0.7, 0.35)
+```
+
+The result is made with the operators of the class. A nominal value within 2 standard deviations of a
+limit gives the result with a warning of the class `ricemath_activity_near_limit` that names the input.
+A field that is unavailable is `NA`, and the result has the attribute `unavailable`.
+
 ## How to read an error
 
 A rejected input stops the call with an R error. R itself does not stop. The error has these parts:

@@ -9,6 +9,8 @@
 
 - Rust: add Wilson/NRTL/UNIQUAC temperature derivatives and excess enthalpy, plus Wilson composition derivatives; group-model continuation documented.
 
+- Python and R: the scalar functions accept numbers with an uncertainty (`nominal`, `std_dev`) under the same name; plain calls are unchanged.
+
 ## Unreleased
 
 - Perl and MATLAB: the Margules, van Laar and electrolyte functions accept a record `{ value, std_dev }` for a measured input (Perl hash, MATLAB scalar struct); plain calls do not change. The MEX gateway has new `_u` entries made by `tools/matlab/gen_mex.py`.
