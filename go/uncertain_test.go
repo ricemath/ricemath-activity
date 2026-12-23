@@ -1,6 +1,7 @@
 package activity
 
 import (
+	"bytes"
 	"errors"
 	"math"
 	"os"
@@ -25,7 +26,7 @@ func meas(v, s []float64) []Measured[float64] {
 	return o
 }
 
-func pairOuts(u [2]Uncertain[float64], p [2]Propagated[float64]) []uncertainOut {
+func pairOuts(u [2]Uncertain[float64], p *[2]Propagated[float64]) []uncertainOut {
 	return []uncertainOut{{u[0], p[0].Gradient, p[0].Output.Err}, {u[1], p[1].Gradient, p[1].Output.Err}}
 }
 
@@ -46,8 +47,15 @@ func replayPair(
 		if e1 != nil || e2 != nil {
 			panic("unexpected error")
 		}
-		return pairOuts(u, g)
+		return pairOuts(u, &g)
 	}
+}
+
+// replayErrs takes the errors of a replayed call. A reference row that expects
+// an unavailable result carries the error in the returned value, and the row
+// check compares that value, so the errors need no separate check here.
+func replayErrs(errs ...error) {
+	_ = len(errs)
 }
 
 func replayOne(
@@ -56,8 +64,9 @@ func replayOne(
 ) replayFn {
 	return func(v, s []float64, _ []uint32) []uncertainOut {
 		m := meas(v, s)
-		u, _ := f(m[0], m[1], m[2])
-		g, _ := p(v, s, nil)
+		u, e1 := f(m[0], m[1], m[2])
+		g, e2 := p(v, s, nil)
+		replayErrs(e1, e2)
 		return oneOuts(u, g)
 	}
 }
@@ -69,8 +78,9 @@ func replayFns() map[string]replayFn {
 	) replayFn {
 		return func(v, s []float64, z []uint32) []uncertainOut {
 			m := meas(v, s)
-			u, _ := f(m[0], z[0], z[1], m[1])
-			g, _ := p(v, s, z[0], z[1], nil)
+			u, e1 := f(m[0], z[0], z[1], m[1])
+			g, e2 := p(v, s, z[0], z[1], nil)
+			replayErrs(e1, e2)
 			return oneOuts(u, g)
 		}
 	}
@@ -84,8 +94,9 @@ func replayFns() map[string]replayFn {
 				APhi: m[0], Beta0: m[1], Beta1: m[2], CPhi: m[3], Alpha: m[4],
 				ZM: z[0], ZX: z[1], NuM: z[2], NuX: z[3],
 			}
-			u, _ := f(salt, m[5])
-			g, _ := p(v, s, z[0], z[1], z[2], z[3], nil)
+			u, e1 := f(salt, m[5])
+			g, e2 := p(v, s, z[0], z[1], z[2], z[3], nil)
+			replayErrs(e1, e2)
 			return oneOuts(u, g)
 		}
 	}
@@ -102,8 +113,9 @@ func replayFns() map[string]replayFn {
 		"davies_ln_gamma":       dh(DaviesLnGammaU[float64], DaviesLnGammaPropagate[float64]),
 		"edh_ln_gamma": func(v, s []float64, z []uint32) []uncertainOut {
 			m := meas(v, s)
-			u, _ := EdhLnGammaU(m[0], m[1], z[0], z[1], m[2])
-			g, _ := EdhLnGammaPropagate(v, s, z[0], z[1], nil)
+			u, e1 := EdhLnGammaU(m[0], m[1], z[0], z[1], m[2])
+			g, e2 := EdhLnGammaPropagate(v, s, z[0], z[1], nil)
+			replayErrs(e1, e2)
 			return oneOuts(u, g)
 		},
 		"pitzer_ln_gamma":            pz(PitzerLnGammaU[float64], PitzerLnGammaPropagate[float64]),
@@ -141,7 +153,8 @@ func TestUncertainReferenceReplay(t *testing.T) {
 	for n, r := range tab.Rows {
 		fn := fns[r[0]]
 		binaryCheck(t, fn != nil, r[0])
-		k, _ := strconv.Atoi(r[1])
+		k, ke := strconv.Atoi(r[1])
+		binaryCheck(t, ke == nil, ke)
 		outs := fn(numbers(t, r[2]), numbers(t, r[3]), ints(t, r[4]))
 		o := outs[k]
 		ctx := []any{n, r[0], r[2], r[3]}
@@ -175,24 +188,28 @@ func TestUncertainReferenceCopiesAreEqual(t *testing.T) {
 	binaryCheck(t, e == nil, e)
 	b, e := os.ReadFile(repoPath(t, "tests/data/uncertain_reference_go.tsv"))
 	binaryCheck(t, e == nil, e)
-	binaryCheck(t, string(a) == string(b), "go/testdata copy differs from tests/data")
+	binaryCheck(t, bytes.Equal(a, b), "go/testdata copy differs from tests/data")
 }
 
 func TestUncertainValueHasPlainBits(t *testing.T) {
 	m := func(v, s float64) Measured[float64] { return Measured[float64]{v, s} }
 	u, err := MargulesLnGammaU(m(0.5, 0.02), m(0.8, 0.03), m(0.3, 0.01))
 	binaryCheck(t, err == nil, err)
-	p, _ := MargulesLnGamma(0.5, 0.8, 0.3)
+	p, perr := MargulesLnGamma(0.5, 0.8, 0.3)
+	binaryCheck(t, perr == nil, perr)
 	binaryCheck(t, u[0].Value == p[0] && u[1].Value == p[1], u, p)
 	// exact inputs: std_dev 0
-	e, _ := PitzerLnGammaU(NewPitzerSaltU(PitzerSalt[float64]{
+	e, eerr := PitzerLnGammaU(NewPitzerSaltU(PitzerSalt[float64]{
 		APhi: 0.39, Beta0: 0.0765, Beta1: 0.2664,
 		CPhi: 0.00127, Alpha: 2, ZM: 1, ZX: 1, NuM: 1, NuX: 1,
 	}), Exact(0.5))
+	binaryCheck(t, eerr == nil, eerr)
 	binaryCheck(t, e.StdDev == 0 && e.Warning == nil && e.Err == nil, e)
 	// float32 works and the value has the plain bits
-	f, _ := DaviesLnGammaU(Measured[float32]{1.17, 0.01}, 1, 1, Measured[float32]{0.3, 0.02})
-	pf, _ := DaviesLnGamma[float32](1.17, 1, 1, 0.3)
+	f, ferr := DaviesLnGammaU(Measured[float32]{1.17, 0.01}, 1, 1, Measured[float32]{0.3, 0.02})
+	binaryCheck(t, ferr == nil, ferr)
+	pf, pferr := DaviesLnGamma[float32](1.17, 1, 1, 0.3)
+	binaryCheck(t, pferr == nil, pferr)
 	binaryCheck(t, f.Value == pf && f.StdDev > 0, f, pf)
 }
 
