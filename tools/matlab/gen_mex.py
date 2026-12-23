@@ -252,8 +252,10 @@ class Unc:
         """Split the parameters of the _u declaration into measured and whole-number inputs."""
         self.name = name
         self.real: list[bool] = []
+        self.args: list[str] = []
         for p in params[:-2]:
             self.real.append(p.rsplit(" ", 1)[0] == "rm_measured")
+            self.args.append(p.rsplit(" ", 1)[1])
         self.n = sum(self.real)
         self.ints = len(self.real) - self.n
         pair = name.endswith(("ln_gamma", "ln_gamma_dx")) and not name.startswith(
@@ -315,7 +317,7 @@ def unc_call(u: Unc) -> str:
 def layout(funcs: list[Unc]) -> str:
     """The m-file that tells the dispatcher which inputs are measured numbers."""
     out = [
-        "function [real, outputs] = ricemath_activity_u_layout(name)",
+        "function [real, outputs, names] = ricemath_activity_u_layout(name)",
         f"% {BANNER}",
         "% Mask of the measured (real) inputs and the number of outputs of an uncertain call.",
         "    switch name",
@@ -323,9 +325,10 @@ def layout(funcs: list[Unc]) -> str:
     for u in funcs:
         mask = "[" + " ".join("true" if r else "false" for r in u.real) + "]"
         out += [f"        case '{u.name}'", f"            real = {mask};",
-                f"            outputs = {u.outs};"]
+                f"            outputs = {u.outs};",
+                "            names = {" + ", ".join(f"'{a}'" for a in u.args) + "};"]
     out += ["        otherwise", "            real = [];", "            outputs = 0;",
-            "    end", "end", ""]
+            "            names = {};", "    end", "end", ""]
     return "\n".join(out)
 
 

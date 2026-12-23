@@ -1,2 +1,3 @@
 - start: inspecting branch vs task (JS/Perl/MATLAB uncertain support)
 - perl: Uncertain.pm hooked into Activity.pm (compiles; FFI::Platypus absent so cannot run). next: MATLAB, tests, docs
+- matlab: gen_mex.py emits <name>_u entries + u_layout.m; ricemath_activity_uncertain.m written; next build mex+test, perl/js docs, tests
