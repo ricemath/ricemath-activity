@@ -93,6 +93,7 @@ pub mod electrolyte;
 pub mod nrtl;
 pub mod regular;
 pub mod uncertain;
+mod uncertain_core;
 pub mod uncertain_binary;
 pub mod uncertain_electrolyte;
 pub mod unifac;
