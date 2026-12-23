@@ -1,5 +1,7 @@
 use strict;
 use warnings;
+use Cwd ();
+BEGIN { $ENV{RICEMATH_ACTIVITY_LIB} = Cwd::getcwd() . '/target/release/libricemath_activity_capi.so'; }
 use lib 'perl/lib';
 use Math::RiceMath::Activity;
 my $T     = { n => 2, a => [ 0, -0.3, 0.2, 0 ], b => [ 0, -150, -420, 0 ] };
