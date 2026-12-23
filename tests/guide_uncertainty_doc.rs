@@ -96,7 +96,7 @@ fn page_output_is_the_run_output() {
 #[test]
 fn exact_inputs_give_the_plain_value() {
     let e = Measured::exact;
-    let r = van_laar_gibbs_excess_u(e(1.3), e(0.7), e(0.35)).unwrap();
+    let r = van_laar_gibbs_excess_u(e(1.3_f64), e(0.7), e(0.35)).unwrap();
     let p = van_laar_gibbs_excess(1.3_f64, 0.7, 0.35).unwrap();
     assert_eq!(r.value.to_bits(), p.to_bits());
     assert_eq!(r.std_dev, 0.0);
