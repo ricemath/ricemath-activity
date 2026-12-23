@@ -61,9 +61,15 @@ public static class NativeLoader
         }
 
         var rid = RuntimeInformation.RuntimeIdentifier;
+        var portable = PortableRuntimeId();
         foreach (var root in new[] { AppContext.BaseDirectory, Path.GetDirectoryName(assembly.Location) ?? string.Empty })
         {
-            foreach (var candidate in new[] { Path.Combine(root, "runtimes", rid, "native", file), Path.Combine(root, file) })
+            foreach (var candidate in new[]
+            {
+                Path.Combine(root, "runtimes", portable, "native", file),
+                Path.Combine(root, "runtimes", rid, "native", file),
+                Path.Combine(root, file),
+            })
             {
                 if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var found))
                 {
@@ -78,6 +84,19 @@ public static class NativeLoader
         }
 
         throw Missing(file, "no library found in the package or on the system search path");
+    }
+
+    // The runtime identifier of the package folders, such as linux-x64: the runtime itself may report a distribution identifier.
+    private static string PortableRuntimeId()
+    {
+        var os = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+        var arch = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => "arm64",
+            Architecture.X64 => "x64",
+            var other => other.ToString().ToLowerInvariant(),
+        };
+        return os + "-" + arch;
     }
 
     private static DllNotFoundException Missing(string file, string why) =>

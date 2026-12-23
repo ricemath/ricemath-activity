@@ -10,9 +10,21 @@ The source is at [https://github.com/ricemath/ricemath-activity/tree/main/csharp
 
 ## Install
 
-Use .NET 10 or newer on a 64-bit system. The assembly is `RiceMath.Activity`. It has no
-third-party package. It calls the C library `ricemath_activity_capi`, which must match your
-operating system and architecture. Build both from the source tree:
+Use .NET 10 or newer on a 64-bit system. Add the NuGet package. It holds the C library, so you
+install no other library:
+
+```sh
+dotnet add package RiceMath.Activity
+```
+
+The package has no package dependency. It holds the C library in `runtimes/<rid>/native/` for these
+platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`. The platform
+`win-arm64` is not built, so the package has no library for it. On `win-arm64`, build the C library
+from the source tree and set `RICEMATH_ACTIVITY_LIB`.
+
+To build from the source tree, note that the assembly is `RiceMath.Activity`. It calls the C
+library `ricemath_activity_capi`, which must match your operating system and architecture.
+Build both:
 
 ```sh
 cargo build --offline --locked --release -p ricemath-activity-capi

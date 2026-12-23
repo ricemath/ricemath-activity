@@ -13,6 +13,8 @@
 
 ## Unreleased
 
+- C#: NuGet package `RiceMath.Activity` with the C library in `runtimes/<rid>/native/` for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64 (win-arm64 is not built), the workflow `.github/workflows/nuget.yml` (publishes only on a `v*` tag from the environment `nuget`), XML documentation for each public method, and gate steps that pack the package and replay the C# tests from it.
+
 - Perl and MATLAB: the Margules, van Laar and electrolyte functions accept a record `{ value, std_dev }` for a measured input (Perl hash, MATLAB scalar struct); plain calls do not change. The MEX gateway has new `_u` entries made by `tools/matlab/gen_mex.py`.
 
 - Tests and docs for uncertain numbers (no library change): `tests/plain_api_unchanged.rs` pins the plain signatures, the C header functions and result bits; `docs/uncertainty-scope.md` lists the functions, limits and seams; `benches/plain_calls.rs` times single calls.
