@@ -14,7 +14,8 @@ function varargout = ricemath_activity_uncertain(name, varargin)
     % Copyright (c) 2026 Kevin J. Rice
     [mask, outputs, names] = ricemath_activity_u_layout(name);
     if numel(varargin) ~= numel(mask)
-        error('ricemath:activity:invalid_input', '%s expects %d input arguments', name, numel(mask));
+        error('ricemath:activity:invalid_input', ...
+              '%s expects %d input arguments', name, numel(mask));
     end
     values = [];
     deviations = [];
@@ -23,14 +24,16 @@ function varargout = ricemath_activity_uncertain(name, varargin)
         arg = varargin{k};
         if isstruct(arg)
             if ~mask(k)
-                error('ricemath:activity:invalid_input', '%s is a whole number and takes no std_dev', names{k});
+                error('ricemath:activity:invalid_input', ...
+                      '%s is a whole number and takes no std_dev', names{k});
             end
             if ~isscalar(arg)
                 error('ricemath:activity:invalid_input', ...
                       'an array of structs is not in scope: %s must be a scalar struct', names{k});
             end
             if ~isfield(arg, 'value') || ~isfield(arg, 'std_dev')
-                error('ricemath:activity:invalid_input', '%s needs the fields value and std_dev', names{k});
+                error('ricemath:activity:invalid_input', ...
+                      '%s needs the fields value and std_dev', names{k});
             end
             value = arg.value;
             deviation = arg.std_dev;
@@ -42,7 +45,8 @@ function varargout = ricemath_activity_uncertain(name, varargin)
             error('ricemath:activity:invalid_input', '%s must be a real scalar', names{k});
         end
         if ~isfinite(deviation) || deviation < 0
-            error('ricemath:activity:bad_std_dev', 'std_dev of %s must be finite and not negative', names{k});
+            error('ricemath:activity:bad_std_dev', ...
+                  'std_dev of %s must be finite and not negative', names{k});
         end
         if mask(k)
             values(end + 1) = double(value); %#ok<AGROW>
@@ -74,11 +78,13 @@ function varargout = ricemath_activity_uncertain(name, varargin)
                      'gradient', [results{base + 4:base + width}], 'warnings', {{}}, ...
                      'unavailable', '');
         if kind == 1
-            text = sprintf('%s: input %s is within 2 standard deviations of its limit', name, names{position});
+            text = sprintf('%s: input %s is within 2 standard deviations of its limit', ...
+                           name, names{position});
             out.warnings = {text};
             warning('ricemath:activity:near_limit', '%s', text);
         elseif kind == 2
-            out.unavailable = sprintf('the formula changes its rule near input %s', names{position});
+            out.unavailable = sprintf('the formula changes its rule near input %s', ...
+                                      names{position});
             out.gradient = nan(1, numel(realnames));
         end
         varargout{o} = out;
