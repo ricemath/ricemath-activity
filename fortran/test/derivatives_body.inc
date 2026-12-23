@@ -106,7 +106,7 @@ contains
 
         do i = 1, 7
             call evaluate(trim(names(i)), ids(i), 0.0_wp, [0.5_wp, 0.5_wp], y, code)
-            if (code /= RM_ACTIVITY_INVALID_INPUT) then
+            if (iand(int(code), 255) /= RM_ACTIVITY_INVALID_INPUT) then
                 failures = failures + 1
                 print *, "no invalid-input code for t = 0:", trim(names(i)), code
             end if

@@ -4,3 +4,4 @@ Start: investigate gate failure (derivatives object exit 1, likely Fortran/COBOL
 - 2026-12-23T12:14:37Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md.
 - 2026-12-23T12:15:37Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md.
 - 2026-12-23T12:16:38Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md.
+Fix: invalid-input code carries index bits (513); compare low byte. Rerun gate.
