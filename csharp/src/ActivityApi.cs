@@ -12,22 +12,32 @@ public static unsafe class ActivityApi
     /// <summary>The name of an error kind as the C library spells it.</summary>
     public static string ErrorKindName(ErrorKind kind) => Native.KindName((int)kind);
 
-    public static unsafe double MargulesLnGamma(double a12, double a21, double x1)
+    public static unsafe double[] MargulesLnGamma(double a12, double a21, double x1)
     {
-        double o_out = default;
+        var result = new double[2];
         NDetail detail = default;
-        int code = Native.rm_activity_margules_ln_gamma(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (double* o_out = result)
+        {
+            code = Native.rm_activity_margules_ln_gamma(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
-    public static unsafe float MargulesLnGamma(float a12, float a21, float x1)
+    public static unsafe float[] MargulesLnGamma(float a12, float a21, float x1)
     {
-        float o_out = default;
+        var result = new float[2];
         NDetail detail = default;
-        int code = Native.rm_activity_margules_ln_gamma_f32(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (float* o_out = result)
+        {
+            code = Native.rm_activity_margules_ln_gamma_f32(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
     public static unsafe double MargulesGibbsExcess(double a12, double a21, double x1)
@@ -48,22 +58,32 @@ public static unsafe class ActivityApi
         return o_out;
     }
 
-    public static unsafe double VanLaarLnGamma(double a12, double a21, double x1)
+    public static unsafe double[] VanLaarLnGamma(double a12, double a21, double x1)
     {
-        double o_out = default;
+        var result = new double[2];
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_ln_gamma(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (double* o_out = result)
+        {
+            code = Native.rm_activity_van_laar_ln_gamma(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
-    public static unsafe float VanLaarLnGamma(float a12, float a21, float x1)
+    public static unsafe float[] VanLaarLnGamma(float a12, float a21, float x1)
     {
-        float o_out = default;
+        var result = new float[2];
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_ln_gamma_f32(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (float* o_out = result)
+        {
+            code = Native.rm_activity_van_laar_ln_gamma_f32(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
     public static unsafe double VanLaarGibbsExcess(double a12, double a21, double x1)
@@ -639,22 +659,32 @@ public static unsafe class ActivityApi
         return o_out;
     }
 
-    public static unsafe double MargulesLnGammaDx(double a12, double a21, double x1)
+    public static unsafe double[] MargulesLnGammaDx(double a12, double a21, double x1)
     {
-        double o_out = default;
+        var result = new double[2];
         NDetail detail = default;
-        int code = Native.rm_activity_margules_ln_gamma_dx(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (double* o_out = result)
+        {
+            code = Native.rm_activity_margules_ln_gamma_dx(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
-    public static unsafe float MargulesLnGammaDx(float a12, float a21, float x1)
+    public static unsafe float[] MargulesLnGammaDx(float a12, float a21, float x1)
     {
-        float o_out = default;
+        var result = new float[2];
         NDetail detail = default;
-        int code = Native.rm_activity_margules_ln_gamma_dx_f32(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (float* o_out = result)
+        {
+            code = Native.rm_activity_margules_ln_gamma_dx_f32(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
     public static unsafe double MargulesStability(double a12, double a21, double x1)
@@ -675,22 +705,32 @@ public static unsafe class ActivityApi
         return o_out;
     }
 
-    public static unsafe double VanLaarLnGammaDx(double a12, double a21, double x1)
+    public static unsafe double[] VanLaarLnGammaDx(double a12, double a21, double x1)
     {
-        double o_out = default;
+        var result = new double[2];
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_ln_gamma_dx(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (double* o_out = result)
+        {
+            code = Native.rm_activity_van_laar_ln_gamma_dx(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
-    public static unsafe float VanLaarLnGammaDx(float a12, float a21, float x1)
+    public static unsafe float[] VanLaarLnGammaDx(float a12, float a21, float x1)
     {
-        float o_out = default;
+        var result = new float[2];
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_ln_gamma_dx_f32(a12, a21, x1, &o_out, &detail);
+        int code;
+        fixed (float* o_out = result)
+        {
+            code = Native.rm_activity_van_laar_ln_gamma_dx_f32(a12, a21, x1, o_out, &detail);
+        }
+
         Errors.Check(code, &detail);
-        return o_out;
+        return result;
     }
 
     public static unsafe double VanLaarStability(double a12, double a21, double x1)
