@@ -38,6 +38,7 @@ static metadata shape_info(char kind) {
         case 'L': return (metadata){"QBB$", "n,g"};
         case 'W': return (metadata){"QQBQ$", "lambda,t,x"};
         case 'Q': return (metadata){"QQQQBQ$", "r,q,tau,t,x"};
+        case 'A': return (metadata){"QQQQBQ$", "tau,alpha,alpha_dt,t,x"};
         case 'N': return (metadata){"QQQBQ$", "tau,alpha,t,x"};
         case 'R': return (metadata){"QQQBQ$", "v,delta,t,x"};
         case 'D': return (metadata){"QBBBB$", "a,z_plus,z_minus,ionic_strength"};
@@ -122,6 +123,7 @@ static void test_manager(HMODULE dll) {
 #include "replay.h"
 #include "docs.h"
 #include "electrolyte.h"
+#include "derivatives.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -143,6 +145,7 @@ int main(int argc, char **argv) {
     failures += replay(dll, argc > 2 ? argv[2] : NULL);
     failures += docs_check(dll);
     failures += electrolyte_check(dll);
+    failures += derivatives_check(dll);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
