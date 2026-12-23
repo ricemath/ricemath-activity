@@ -21,7 +21,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_margules_ln_gamma(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -35,7 +34,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_margules_ln_gamma_f32(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -44,8 +42,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_margules_gibbs_excess(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_margules_gibbs_excess(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -53,8 +50,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_margules_gibbs_excess_f32(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_margules_gibbs_excess_f32(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -67,7 +63,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_van_laar_ln_gamma(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -81,7 +76,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_van_laar_ln_gamma_f32(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -90,8 +84,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_gibbs_excess(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_van_laar_gibbs_excess(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -99,8 +92,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_gibbs_excess_f32(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_van_laar_gibbs_excess_f32(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -120,8 +112,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -144,8 +135,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -161,8 +151,7 @@ public static unsafe class ActivityApi
         double d_p_x = default;
         fixed (double* p_x = x)
         {
-            int code = Native.rm_activity_wilson_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_wilson_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -176,8 +165,7 @@ public static unsafe class ActivityApi
         float d_p_x = default;
         fixed (float* p_x = x)
         {
-            int code = Native.rm_activity_wilson_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_wilson_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -198,8 +186,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_nrtl_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -222,8 +209,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_nrtl_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -239,8 +225,7 @@ public static unsafe class ActivityApi
         double d_p_x = default;
         fixed (double* p_x = x)
         {
-            int code = Native.rm_activity_nrtl_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_nrtl_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -254,8 +239,7 @@ public static unsafe class ActivityApi
         float d_p_x = default;
         fixed (float* p_x = x)
         {
-            int code = Native.rm_activity_nrtl_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_nrtl_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -276,8 +260,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -300,8 +283,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -317,8 +299,7 @@ public static unsafe class ActivityApi
         double d_p_x = default;
         fixed (double* p_x = x)
         {
-            int code = Native.rm_activity_uniquac_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_uniquac_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -332,8 +313,7 @@ public static unsafe class ActivityApi
         float d_p_x = default;
         fixed (float* p_x = x)
         {
-            int code = Native.rm_activity_uniquac_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_uniquac_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -350,8 +330,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -369,8 +348,7 @@ public static unsafe class ActivityApi
         {
             fixed (float* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -385,8 +363,7 @@ public static unsafe class ActivityApi
         double d_p_x = default;
         fixed (double* p_x = x)
         {
-            int code = Native.rm_activity_regular_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_regular_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -400,8 +377,7 @@ public static unsafe class ActivityApi
         float d_p_x = default;
         fixed (float* p_x = x)
         {
-            int code = Native.rm_activity_regular_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_regular_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -418,8 +394,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_flory_huggins_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_flory_huggins_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -437,8 +412,7 @@ public static unsafe class ActivityApi
         {
             fixed (float* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_flory_huggins_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_flory_huggins_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -453,8 +427,7 @@ public static unsafe class ActivityApi
         double d_p_x = default;
         fixed (double* p_x = x)
         {
-            int code = Native.rm_activity_regular_flory_huggins_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_regular_flory_huggins_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -468,8 +441,7 @@ public static unsafe class ActivityApi
         float d_p_x = default;
         fixed (float* p_x = x)
         {
-            int code = Native.rm_activity_regular_flory_huggins_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail);
-            Errors.Check(code, &detail);
+            Errors.Check(Native.rm_activity_regular_flory_huggins_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, &o_out, &detail), &detail);
         }
         return o_out;
     }
@@ -490,8 +462,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_unifac_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_unifac_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -514,8 +485,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_unifac_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_unifac_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -535,8 +505,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_unifac_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_unifac_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -555,8 +524,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_unifac_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_unifac_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -578,8 +546,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_unifac_dortmund_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -602,8 +569,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_unifac_dortmund_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -623,8 +589,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_unifac_dortmund_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_unifac_dortmund_gibbs_excess(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -643,8 +608,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_unifac_dortmund_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_unifac_dortmund_gibbs_excess_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -654,8 +618,7 @@ public static unsafe class ActivityApi
     {
         nuint o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_unifac_work_len(n, g, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_unifac_work_len(n, g, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -668,7 +631,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_margules_ln_gamma_dx(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -682,7 +644,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_margules_ln_gamma_dx_f32(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -691,8 +652,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_margules_stability(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_margules_stability(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -700,8 +660,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_margules_stability_f32(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_margules_stability_f32(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -714,7 +673,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_van_laar_ln_gamma_dx(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -728,7 +686,6 @@ public static unsafe class ActivityApi
         {
             code = Native.rm_activity_van_laar_ln_gamma_dx_f32(a12, a21, x1, o_out, &detail);
         }
-
         Errors.Check(code, &detail);
         return result;
     }
@@ -737,8 +694,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_stability(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_van_laar_stability(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -746,8 +702,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_van_laar_stability_f32(a12, a21, x1, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_van_laar_stability_f32(a12, a21, x1, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -767,8 +722,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_nrtl_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -791,8 +745,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_nrtl_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -811,8 +764,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -830,8 +782,7 @@ public static unsafe class ActivityApi
         {
             fixed (float* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -849,8 +800,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_flory_huggins_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_flory_huggins_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -868,8 +818,7 @@ public static unsafe class ActivityApi
         {
             fixed (float* p_o_out = o_out)
             {
-                int code = Native.rm_activity_regular_flory_huggins_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_regular_flory_huggins_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
             }
         }
         return o_out;
@@ -891,8 +840,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -915,8 +863,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1037,8 +984,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_dhll_ln_gamma(a, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_dhll_ln_gamma(a, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1046,8 +992,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_dhll_ln_gamma_f32(a, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_dhll_ln_gamma_f32(a, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1055,8 +1000,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_edh_ln_gamma(a, ba, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_edh_ln_gamma(a, ba, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1064,8 +1008,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_edh_ln_gamma_f32(a, ba, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_edh_ln_gamma_f32(a, ba, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1073,8 +1016,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_davies_ln_gamma(a, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_davies_ln_gamma(a, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1082,8 +1024,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_davies_ln_gamma_f32(a, zPlus, zMinus, ionicStrength, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_davies_ln_gamma_f32(a, zPlus, zMinus, ionicStrength, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1091,8 +1032,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_pitzer_ln_gamma(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_pitzer_ln_gamma(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1100,8 +1040,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_pitzer_ln_gamma_f32(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_pitzer_ln_gamma_f32(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1109,8 +1048,7 @@ public static unsafe class ActivityApi
     {
         double o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_pitzer_osmotic_coefficient(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_pitzer_osmotic_coefficient(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1118,8 +1056,7 @@ public static unsafe class ActivityApi
     {
         float o_out = default;
         NDetail detail = default;
-        int code = Native.rm_activity_pitzer_osmotic_coefficient_f32(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail);
-        Errors.Check(code, &detail);
+        Errors.Check(Native.rm_activity_pitzer_osmotic_coefficient_f32(aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality, &o_out, &detail), &detail);
         return o_out;
     }
 
@@ -1139,8 +1076,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1163,8 +1099,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1184,8 +1119,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_wilson_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_wilson_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -1204,8 +1138,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_wilson_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_wilson_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -1227,8 +1160,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1251,8 +1183,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_wilson_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_wilson_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1278,8 +1209,7 @@ public static unsafe class ActivityApi
                 {
                     fixed (double* p_o_out = o_out)
                     {
-                        int code = Native.rm_activity_nrtl_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                        Errors.Check(code, &detail);
+                        Errors.Check(Native.rm_activity_nrtl_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                     }
                 }
             }
@@ -1306,8 +1236,7 @@ public static unsafe class ActivityApi
                 {
                     fixed (float* p_o_out = o_out)
                     {
-                        int code = Native.rm_activity_nrtl_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                        Errors.Check(code, &detail);
+                        Errors.Check(Native.rm_activity_nrtl_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                     }
                 }
             }
@@ -1331,8 +1260,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_work = o_work)
                 {
-                    int code = Native.rm_activity_nrtl_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
                 }
             }
         }
@@ -1355,8 +1283,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_work = o_work)
                 {
-                    int code = Native.rm_activity_nrtl_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_nrtl_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_alphaDt == null ? &d_p_alphaDt : p_alphaDt), (nuint)alphaDt.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
                 }
             }
         }
@@ -1379,8 +1306,7 @@ public static unsafe class ActivityApi
             {
                 fixed (double* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1403,8 +1329,7 @@ public static unsafe class ActivityApi
             {
                 fixed (float* p_o_out = o_out)
                 {
-                    int code = Native.rm_activity_uniquac_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail);
-                    Errors.Check(code, &detail);
+                    Errors.Check(Native.rm_activity_uniquac_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
                 }
             }
         }
@@ -1424,8 +1349,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_uniquac_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_uniquac_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
@@ -1444,8 +1368,7 @@ public static unsafe class ActivityApi
         {
             fixed (double* p_o_work = o_work)
             {
-                int code = Native.rm_activity_uniquac_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail);
-                Errors.Check(code, &detail);
+                Errors.Check(Native.rm_activity_uniquac_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
             }
         }
         return o_out;
