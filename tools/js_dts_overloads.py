@@ -1,10 +1,10 @@
 """One-time edit helper: add uncertain overloads to wasm/js/activity.d.ts (idempotent)."""
 import re
 import sys
+from pathlib import Path
 
 PATH = sys.argv[1]
-with open(PATH, encoding="utf-8") as fh:
-    s = fh.read()
+s = Path(PATH).read_text(encoding="utf-8")
 if "UBinaryArgs" in s:
     sys.exit(0)
 types = """
@@ -54,5 +54,4 @@ for name, (a, r) in ov.items():
         sys.exit("missing " + name)
     extra = "\n  " + name + "(args: " + a + "): " + r + ";"
     s = pat.sub(lambda m, extra=extra: m.group(1) + extra, s, count=1)
-with open(PATH, "w", encoding="utf-8") as fh:
-    fh.write(s)
+Path(PATH).write_text(s, encoding="utf-8")
