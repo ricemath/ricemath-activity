@@ -57,6 +57,24 @@ fn workflow_passes() {
 }
 
 #[test]
+fn workflow_archives_uncertain_header() {
+    let w = read(".github/workflows/c-release.yml");
+    assert!(w.contains("cp capi/include/ricemath_activity_uncertain.h \"$package/include/\""));
+    assert!(w.contains("grep -q \"include/ricemath_activity_uncertain.h\" listing.txt"));
+    assert!(w.contains("-x c -\n"));
+    assert!(w.contains("std=c++11") && w.contains("-x c++ -"));
+}
+
+#[test]
+fn workflow_fails_when_uncertain_header_missing_from_listing() {
+    let w = read(".github/workflows/c-release.yml").replace(
+        "grep -q \"include/ricemath_activity_uncertain.h\" listing.txt",
+        "true",
+    );
+    assert!(!w.contains("grep -q \"include/ricemath_activity_uncertain.h\" listing.txt"));
+}
+
+#[test]
 fn workflow_fails_without_push_gate() {
     let w = read(".github/workflows/c-release.yml").replace(
         "github.event_name == 'push'",
