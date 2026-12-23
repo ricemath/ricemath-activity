@@ -6,7 +6,9 @@ import { setEngine, setErrorFactory } from "../src/engine.ts";
 import * as functions from "../src/functions.ts";
 import * as uncertain from "../src/uncertain.ts";
 
-const wasm = process.env.RICEMATH_ACTIVITY_WASM;
+const wasm =
+  process.env.RICEMATH_ACTIVITY_WASM ??
+  new URL("../../target/wasm/activity.wasm", import.meta.url).pathname;
 assert.ok(wasm, "RICEMATH_ACTIVITY_WASM must name the wasm module");
 setEngine(await load(await readFile(wasm)));
 const table = new URL("../../tests/data/uncertain_reference.tsv", import.meta.url);
