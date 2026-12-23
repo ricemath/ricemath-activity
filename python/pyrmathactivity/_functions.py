@@ -48,7 +48,10 @@ __all__ = ["FUNCTIONS", "Groups", "Interaction"]
 
 # Keep the original model family table available to its reference replay.
 FUNCTIONS = [
-    (n, p) for n, p in ALL_FUNCTIONS if n.startswith(("margules", "van_laar", "nrtl", "regular"))
+    (n, p)
+    for n, p in ALL_FUNCTIONS
+    if n.startswith(("margules", "van_laar", "nrtl", "regular"))
+    and not n.endswith(("_dt", "excess_enthalpy"))
 ]
 
 
