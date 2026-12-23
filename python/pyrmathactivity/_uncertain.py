@@ -9,9 +9,8 @@ correlations of the inputs are kept.
 
 import ctypes as c
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from inspect import Parameter, Signature
-from typing import Any
 
 from ._errors import check
 from ._native import LIB, Detail
@@ -26,23 +25,30 @@ class NearLimitWarning(UserWarning):
     """An input is within 2 standard deviations of its limit; the result is valid."""
 
 
-class UncertainResult(tuple):
+class UncertainResult(Sequence):
     """The fields of a result with more than one field; an unavailable field is None."""
 
-    unavailable: dict
-    fields: tuple
+    __slots__ = ("fields", "unavailable", "values")
 
-    def __new__(
-        cls, values: Sequence, fields: Sequence[str], unavailable: dict
-    ) -> "UncertainResult":
-        """Keep the values as a tuple and the reasons in ``unavailable``."""
-        self = super().__new__(cls, values)
-        self.fields, self.unavailable = tuple(fields), dict(unavailable)
-        return self
+    def __init__(self, values: Sequence, fields: Sequence[str], unavailable: dict) -> None:
+        """Keep the values, their names and the reasons of the unavailable fields."""
+        self.values, self.fields, self.unavailable = tuple(values), tuple(fields), dict(unavailable)
+
+    def __getitem__(self, index: int) -> object:
+        """Return one field by position."""
+        return self.values[index]
+
+    def __len__(self) -> int:
+        """Return the number of fields."""
+        return len(self.values)
+
+    def __iter__(self) -> Iterator:
+        """Iterate over the fields, so that the result unpacks like the plain tuple."""
+        return iter(self.values)
 
     def __repr__(self) -> str:
         """Show each field and, when there is one, the reason it is unavailable."""
-        parts = [f"{n}={v!r}" for n, v in zip(self.fields, self, strict=True)]
+        parts = [f"{n}={v!r}" for n, v in zip(self.fields, self.values, strict=True)]
         if self.unavailable:
             parts.append(f"unavailable={self.unavailable!r}")
         return "UncertainResult(" + ", ".join(parts) + ")"
@@ -66,86 +72,104 @@ def _correlation(a: object, b: object, sa: float, sb: float) -> float:
     return max(-1.0, min(1.0, value / (sa * sb)))
 
 
-def wrap(name: str, plain: Callable, parameters: str, suffix: str) -> Callable:
-    """Return the function that takes the plain call first and measured numbers after."""
-    params = parameters.split()
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in params])
-    exact = [p for p in params if p.startswith(_EXACT)]
-    measured = [p for p in params if p not in exact]
-    scalar = c.c_float if suffix else c.c_double
-    count = len(measured)
-    vector = "ln_gamma" in name and not name.startswith(("dhll", "edh", "davies", "pitzer"))
-    stem = name.removesuffix(suffix).removeprefix("margules_").removeprefix("van_laar_")
-    fields = [f"{stem}_{i + 1}" for i in range(2)] if vector else [stem]
-    native: Any = getattr(LIB, "rm_activity_" + name + "_propagate")
-    native.restype = c.c_int32
-    native.argtypes = [
-        c.POINTER(scalar),
-        c.POINTER(scalar),
-        *[scalar] * len(exact),
-        c.POINTER(scalar),
-        c.POINTER(scalar),
-        c.POINTER(scalar),
-        c.POINTER(c.c_int32),
-        c.POINTER(scalar),
-        c.POINTER(Detail),
-    ]
+class _Binding:
+    """One public function: its parameters, its C function and its result fields."""
 
-    def correlation_matrix(objects: dict, spread: dict) -> Any:
-        live = [p for p in measured if p in objects and spread[p] > 0.0]
-        matrix = [0.0] * (count * count)
-        for i, p in enumerate(measured):
-            matrix[i * count + i] = 1.0
-            for j, q in enumerate(measured[:i]):
+    def __init__(self, name: str, parameters: str, suffix: str) -> None:
+        """Declare the C function of the name with its _propagate argument types."""
+        self.name, self.params = name, parameters.split()
+        self.exact = [p for p in self.params if p.startswith(_EXACT)]
+        self.measured = [p for p in self.params if p not in self.exact]
+        self.scalar = c.c_float if suffix else c.c_double
+        names = ("dhll", "edh", "davies", "pitzer")
+        self.rows = 2 if "ln_gamma" in name and not name.startswith(names) else 1
+        stem = name.removesuffix(suffix).removeprefix("margules_").removeprefix("van_laar_")
+        self.fields = [f"{stem}_{i + 1}" for i in range(2)] if self.rows == 2 else [stem]
+        pointer = c.POINTER(self.scalar)
+        self.native = getattr(LIB, "rm_activity_" + name + "_propagate")
+        self.native.restype = c.c_int32
+        self.native.argtypes = [
+            pointer,
+            pointer,
+            *[self.scalar] * len(self.exact),
+            pointer,
+            pointer,
+            pointer,
+            c.POINTER(c.c_int32),
+            pointer,
+            c.POINTER(Detail),
+        ]
+
+    def matrix(self, objects: dict, spread: dict) -> object:
+        """Return the correlation matrix of the inputs, or None when they are independent."""
+        n, live = len(self.measured), [p for p in self.measured if p in objects and spread[p] > 0]
+        cells = [0.0] * (n * n)
+        for i, p in enumerate(self.measured):
+            cells[i * n + i] = 1.0
+            for j, q in enumerate(self.measured[:i]):
                 if p in live and q in live:
                     r = _correlation(objects[q], objects[p], spread[q], spread[p])
-                    matrix[i * count + j] = matrix[j * count + i] = r
-        if len(live) < 2 or not any(matrix[i] for i in range(len(matrix)) if i % (count + 1)):
+                    cells[i * n + j] = cells[j * n + i] = r
+        if not any(cells[i] for i in range(len(cells)) if i % (n + 1)):
             return None
-        return (scalar * len(matrix))(*matrix)
+        return (self.scalar * len(cells))(*cells)
 
-    def uncertain(bound: dict, objects: dict) -> object:
-        for p in exact:
-            if p in objects:
-                message = f"{name}: {p} is an exact input and takes no uncertainty"
-                raise TypeError(message)
-        nominal = {p: float(objects[p].nominal if p in objects else bound[p]) for p in measured}
-        spread = {p: float(objects[p].std_dev) if p in objects else 0.0 for p in measured}
-        rows = 2 if vector else 1
-        out_value, out_std = (scalar * rows)(), (scalar * rows)()
-        out_note, out_grad = (c.c_int32 * rows)(), (scalar * (rows * count))()
+    def call(self, bound: dict, objects: dict) -> tuple:
+        """Call the C function; return the outputs, the notes and the gradient."""
+        n, rows, kind = len(self.measured), self.rows, self.scalar
+        nominal = [float(objects[p].nominal if p in objects else bound[p]) for p in self.measured]
+        spread = {p: float(objects[p].std_dev) if p in objects else 0.0 for p in self.measured}
+        out = ((kind * rows)(), (kind * rows)(), (c.c_int32 * rows)(), (kind * (rows * n))())
         detail = Detail()
-        status = native(
-            (scalar * count)(*[nominal[p] for p in measured]),
-            (scalar * count)(*[spread[p] for p in measured]),
-            *[float(bound[p]) for p in exact],
-            correlation_matrix(objects, spread),
-            out_value,
-            out_std,
-            out_note,
-            out_grad,
+        status = self.native(
+            (kind * n)(*nominal),
+            (kind * n)(*[spread[p] for p in self.measured]),
+            *[float(bound[p]) for p in self.exact],
+            self.matrix(objects, spread),
+            *out,
             c.byref(detail),
         )
         check(status, detail)
+        return out
+
+    def warn_and_gather(self, notes: Sequence[int]) -> dict:
+        """Warn for each near_limit input; return the reasons of unavailable fields."""
         near, gone = [], {}
-        for k in range(rows):
-            kind, position = out_note[k] & 255, (out_note[k] >> 8) - 1
-            if kind == _NEAR_LIMIT and 0 <= position < len(params) and params[position] not in near:
-                near.append(params[position])
+        for k, note in enumerate(notes):
+            kind, position = note & 255, (note >> 8) - 1
+            if kind == _NEAR_LIMIT and 0 <= position < len(self.params):
+                near.append(self.params[position]) if self.params[position] not in near else None
             elif kind == _UNAVAILABLE:
-                gone[fields[k]] = LIB.rm_activity_note_text(out_note[k]).decode()
+                gone[self.fields[k]] = LIB.rm_activity_note_text(note).decode()
         for p in near:
             text = f"near_limit: input {p} is within 2 standard deviations of its limit"
-            warnings.warn(NearLimitWarning(text), stacklevel=3)
-        values = []
-        for k in range(rows):
-            total = None if fields[k] in gone else out_value[k]
-            for i, p in enumerate(measured):
-                g = out_grad[k * count + i]
-                if total is not None and p in objects and g != 0.0:
-                    total = total + g * (objects[p] - objects[p].nominal)
+            warnings.warn(NearLimitWarning(text), stacklevel=4)
+        return gone
+
+    def uncertain(self, bound: dict, objects: dict) -> object:
+        """Return value + sum of gradient * (input - nominal), made with the caller's operators."""
+        for p in self.exact:
+            if p in objects:
+                message = f"{self.name}: {p} is an exact input and takes no uncertainty"
+                raise TypeError(message)
+        out_value, _, out_note, out_grad = self.call(bound, objects)
+        gone = self.warn_and_gather(list(out_note))
+        n, values = len(self.measured), []
+        for k in range(self.rows):
+            total = None if self.fields[k] in gone else out_value[k]
+            for i, p in enumerate(self.measured):
+                if total is not None and p in objects and out_grad[k * n + i] != 0.0:
+                    total = total + out_grad[k * n + i] * (objects[p] - objects[p].nominal)
             values.append(total)
-        return UncertainResult(values, fields, gone) if vector else values[0]
+        return UncertainResult(values, self.fields, gone) if self.rows == 2 else values[0]
+
+
+def wrap(name: str, plain: Callable, parameters: str, suffix: str) -> Callable:
+    """Return the function that takes the plain call first and measured numbers after."""
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
+    )
+    binding = _Binding(name, parameters, suffix)
 
     def invoke(*args: object, **kwargs: object) -> object:
         if not kwargs and all(_number(a) for a in args):
@@ -161,7 +185,7 @@ def wrap(name: str, plain: Callable, parameters: str, suffix: str) -> Callable:
         }
         if not objects:
             return plain(*args, **kwargs)
-        return uncertain(bound, objects)
+        return binding.uncertain(bound, objects)
 
     invoke.__dict__.update(__signature__=signature, __wrapped__=plain)
     invoke.__name__, invoke.__doc__ = plain.__name__, plain.__doc__
