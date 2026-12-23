@@ -28,7 +28,7 @@ static int der_load_cases(void) {
     static char buffer[1 << 20]; size_t used = 0; static char line[DER_LEN * 8];
     while (docs_line(file, line, sizeof line)) {
         if (line[0] == '#') { continue; }
-        char *id = strtok(line, "\t"); char *field = strtok(NULL, "\t"); char *values = strtok(NULL, "\t");
+        const char *id = strtok(line, "\t"); const char *field = strtok(NULL, "\t"); const char *values = strtok(NULL, "\t");
         if (id == NULL || field == NULL || values == NULL || strcmp(id, "case") == 0) { continue; }
         size_t k = (size_t)strtoul(id, NULL, 10); size_t len = strlen(values) + 1;
         if (k >= DER_CASES || used + len > sizeof buffer || der_cases[k].count == DER_FIELD || strlen(field) > 7) { continue; }
@@ -55,26 +55,28 @@ static XLOPER12 der_view(XLOPER12 *cells, size_t n) {
     XLOPER12 out = {0}; out.xltype = xltypeMulti; out.val.array.lparray = cells;
     out.val.array.rows = 1; out.val.array.columns = (int32_t)n; return out;
 }
-static const XLOPER12 *der_call(HMODULE dll, const char *name, size_t k, double t, XLOPER12 *x) {
+static XLOPER12 der_pack_buf[DER_LEN]; static XLOPER12 der_rs[DER_LEN]; static XLOPER12 der_qs[DER_LEN];
+static XLOPER12 der_al[DER_LEN]; static XLOPER12 der_ad[DER_LEN];
+static void der_call(HMODULE dll, const char *name, size_t k, double t, XLOPER12 *x, const XLOPER12 **res) {
     typedef XLOPER12 *(WINAPI *w_call)(XLOPER12 *, double, XLOPER12 *);
     typedef XLOPER12 *(WINAPI *q_call)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
-    static XLOPER12 pack[DER_LEN]; static XLOPER12 rs[DER_LEN]; static XLOPER12 qs[DER_LEN];
-    static XLOPER12 al[DER_LEN]; static XLOPER12 ad[DER_LEN];
+    XLOPER12 *pack = der_pack_buf; XLOPER12 *rs = der_rs; XLOPER12 *qs = der_qs; XLOPER12 *al = der_al; XLOPER12 *ad = der_ad;
+    *res = NULL;
     char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%.80s", name);
     FARPROC address = GetProcAddress(dll, symbol);
     size_t pn = der_pack(k, pack, DER_LEN);
-    if (address == NULL || pn == 0) { return NULL; }
+    if (address == NULL || pn == 0) { return; }
     XLOPER12 p = der_view(pack, pn);
-    if (strncmp(name, "wilson", 6) == 0) { w_call c = NULL; memcpy((void *)&c, (const void *)&address, sizeof c); return c(&p, t, x); }
+    if (strncmp(name, "wilson", 6) == 0) { w_call c = NULL; memcpy((void *)&c, (const void *)&address, sizeof c); *res = c(&p, t, x); return; }
     q_call c = NULL; memcpy((void *)&c, (const void *)&address, sizeof c);
     if (strncmp(name, "uniquac", 7) == 0) {
         size_t rn = der_numbers(der_field(k, "r"), rs, DER_LEN); size_t qn = der_numbers(der_field(k, "q"), qs, DER_LEN);
-        XLOPER12 r = der_view(rs, rn); XLOPER12 q = der_view(qs, qn); return c(&r, &q, &p, t, x);
+        XLOPER12 r = der_view(rs, rn); XLOPER12 q = der_view(qs, qn); *res = c(&r, &q, &p, t, x); return;
     }
     size_t an = der_numbers(der_field(k, "alpha"), al, DER_LEN);
-    if (an == 0) { return NULL; }
+    if (an == 0) { return; }
     for (size_t i = 0; i < an; ++i) { ad[i].xltype = xltypeNum; ad[i].val.num = al[i].val.num / 1024.0; }
-    XLOPER12 a = der_view(al, an); XLOPER12 d = der_view(ad, an); return c(&p, &a, &d, t, x);
+    XLOPER12 a = der_view(al, an); XLOPER12 d = der_view(ad, an); *res = c(&p, &a, &d, t, x);
 }
 static int der_row(HMODULE dll, char *line) {
     char *f[7] = {0}; size_t count = 0; char *tok = strtok(line, "\t");
@@ -84,7 +86,7 @@ static int der_row(HMODULE dll, char *line) {
     size_t xn = der_numbers(f[3], xs, DER_LEN); size_t wn = der_numbers(f[4], want, DER_LEN);
     if (xn == 0 || wn == 0) { return 0; }
     XLOPER12 x = der_view(xs, xn);
-    const XLOPER12 *out = der_call(dll, f[0], (size_t)strtoul(f[1], NULL, 10), strtod(f[2], NULL), &x);
+    const XLOPER12 *out = NULL; der_call(dll, f[0], (size_t)strtoul(f[1], NULL, 10), strtod(f[2], NULL), &x, &out);
     double bound = strtod(f[5], NULL) * strtod(f[6], NULL) * 2.220446049250313e-16;
     if (out == NULL) { return 0; }
     if (wn == 1 && out->xltype == xltypeNum) { return fabs(out->val.num - want[0].val.num) <= bound; }
@@ -111,7 +113,7 @@ static unsigned derivatives_check(HMODULE dll) {
     const char *const der_names[] = {"wilson_ln_gamma_dt", "wilson_ln_gamma_dn", "wilson_excess_enthalpy", "nrtl_ln_gamma_dt",
         "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy"};
     for (size_t i = 0; i < sizeof der_names / sizeof der_names[0]; ++i) {
-        const XLOPER12 *invalid = der_call(dll, der_names[i], 1, 0.0, &x);
+        const XLOPER12 *invalid = NULL; der_call(dll, der_names[i], 1, 0.0, &x, &invalid);
         if (invalid == NULL || invalid->xltype != xltypeErr || invalid->val.err != xlerrNum) { ++bad; (void)fprintf(stderr, "XLL %s: no #NUM!\n", der_names[i]); }
     }
     (void)printf("XLL derivatives: %u failures\n", bad); return bad;
