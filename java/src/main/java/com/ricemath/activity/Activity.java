@@ -1522,4 +1522,296 @@ public final class Activity {
             return call.floatValue(out);
         }
     }
+
+    /** Call margules_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesLnGamma(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("margules_ln_gamma", 2, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1);
+    }
+
+    /** Lower-level form of margulesLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesLnGammaPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("margules_ln_gamma", 2, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call margules_gibbs_excess with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult margulesGibbsExcess(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("margules_gibbs_excess", 1, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1)[0];
+    }
+
+    /** Lower-level form of margulesGibbsExcess with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesGibbsExcessPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("margules_gibbs_excess", 1, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call margules_ln_gamma_dx with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesLnGammaDx(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("margules_ln_gamma_dx", 2, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1);
+    }
+
+    /** Lower-level form of margulesLnGammaDx with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesLnGammaDxPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("margules_ln_gamma_dx", 2, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call margules_stability with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult margulesStability(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("margules_stability", 1, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1)[0];
+    }
+
+    /** Lower-level form of margulesStability with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] margulesStabilityPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("margules_stability", 1, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call van_laar_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarLnGamma(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("van_laar_ln_gamma", 2, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1);
+    }
+
+    /** Lower-level form of vanLaarLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarLnGammaPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("van_laar_ln_gamma", 2, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call van_laar_gibbs_excess with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult vanLaarGibbsExcess(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("van_laar_gibbs_excess", 1, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1)[0];
+    }
+
+    /** Lower-level form of vanLaarGibbsExcess with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarGibbsExcessPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("van_laar_gibbs_excess", 1, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call van_laar_ln_gamma_dx with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarLnGammaDx(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("van_laar_ln_gamma_dx", 2, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1);
+    }
+
+    /** Lower-level form of vanLaarLnGammaDx with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarLnGammaDxPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("van_laar_ln_gamma_dx", 2, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call van_laar_stability with measured inputs; the value has the bits of the plain call.
+     * @param a12 the measured input; a count takes Measured.exact
+     * @param a21 the measured input; a count takes Measured.exact
+     * @param x1 the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult vanLaarStability(Measured a12, Measured a21, Measured x1) {
+        return UncertainSupport.run("van_laar_stability", 1, new String[] {"a12", "a21", "x1"}, "rrr", a12, a21, x1)[0];
+    }
+
+    /** Lower-level form of vanLaarStability with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] vanLaarStabilityPropagate(double[] value, double[] stdDev, double[][] correlation) {
+        return UncertainSupport.propagate("van_laar_stability", 1, new String[] {"a12", "a21", "x1"}, "rrr", value, stdDev, new double[] {}, correlation);
+    }
+
+    /** Call dhll_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param a the measured input; a count takes Measured.exact
+     * @param zPlus the measured input; a count takes Measured.exact
+     * @param zMinus the measured input; a count takes Measured.exact
+     * @param ionicStrength the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult dhllLnGamma(Measured a, Measured zPlus, Measured zMinus, Measured ionicStrength) {
+        return UncertainSupport.run("dhll_ln_gamma", 1, new String[] {"a", "zPlus", "zMinus", "ionicStrength"}, "rccr", a, zPlus, zMinus, ionicStrength)[0];
+    }
+
+    /** Lower-level form of dhllLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param zPlus the exact count
+     * @param zMinus the exact count
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] dhllLnGammaPropagate(double[] value, double[] stdDev, double zPlus, double zMinus, double[][] correlation) {
+        return UncertainSupport.propagate("dhll_ln_gamma", 1, new String[] {"a", "zPlus", "zMinus", "ionicStrength"}, "rccr", value, stdDev, new double[] {zPlus, zMinus}, correlation);
+    }
+
+    /** Call edh_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param a the measured input; a count takes Measured.exact
+     * @param ba the measured input; a count takes Measured.exact
+     * @param zPlus the measured input; a count takes Measured.exact
+     * @param zMinus the measured input; a count takes Measured.exact
+     * @param ionicStrength the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult edhLnGamma(Measured a, Measured ba, Measured zPlus, Measured zMinus, Measured ionicStrength) {
+        return UncertainSupport.run("edh_ln_gamma", 1, new String[] {"a", "ba", "zPlus", "zMinus", "ionicStrength"}, "rrccr", a, ba, zPlus, zMinus, ionicStrength)[0];
+    }
+
+    /** Lower-level form of edhLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param zPlus the exact count
+     * @param zMinus the exact count
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] edhLnGammaPropagate(double[] value, double[] stdDev, double zPlus, double zMinus, double[][] correlation) {
+        return UncertainSupport.propagate("edh_ln_gamma", 1, new String[] {"a", "ba", "zPlus", "zMinus", "ionicStrength"}, "rrccr", value, stdDev, new double[] {zPlus, zMinus}, correlation);
+    }
+
+    /** Call davies_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param a the measured input; a count takes Measured.exact
+     * @param zPlus the measured input; a count takes Measured.exact
+     * @param zMinus the measured input; a count takes Measured.exact
+     * @param ionicStrength the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult daviesLnGamma(Measured a, Measured zPlus, Measured zMinus, Measured ionicStrength) {
+        return UncertainSupport.run("davies_ln_gamma", 1, new String[] {"a", "zPlus", "zMinus", "ionicStrength"}, "rccr", a, zPlus, zMinus, ionicStrength)[0];
+    }
+
+    /** Lower-level form of daviesLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param zPlus the exact count
+     * @param zMinus the exact count
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] daviesLnGammaPropagate(double[] value, double[] stdDev, double zPlus, double zMinus, double[][] correlation) {
+        return UncertainSupport.propagate("davies_ln_gamma", 1, new String[] {"a", "zPlus", "zMinus", "ionicStrength"}, "rccr", value, stdDev, new double[] {zPlus, zMinus}, correlation);
+    }
+
+    /** Call pitzer_ln_gamma with measured inputs; the value has the bits of the plain call.
+     * @param aPhi the measured input; a count takes Measured.exact
+     * @param beta0 the measured input; a count takes Measured.exact
+     * @param beta1 the measured input; a count takes Measured.exact
+     * @param cPhi the measured input; a count takes Measured.exact
+     * @param alpha the measured input; a count takes Measured.exact
+     * @param zM the measured input; a count takes Measured.exact
+     * @param zX the measured input; a count takes Measured.exact
+     * @param nuM the measured input; a count takes Measured.exact
+     * @param nuX the measured input; a count takes Measured.exact
+     * @param molality the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult pitzerLnGamma(Measured aPhi, Measured beta0, Measured beta1, Measured cPhi, Measured alpha, Measured zM, Measured zX, Measured nuM, Measured nuX, Measured molality) {
+        return UncertainSupport.run("pitzer_ln_gamma", 1, new String[] {"aPhi", "beta0", "beta1", "cPhi", "alpha", "zM", "zX", "nuM", "nuX", "molality"}, "rrrrrccccr", aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality)[0];
+    }
+
+    /** Lower-level form of pitzerLnGamma with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param zM the exact count
+     * @param zX the exact count
+     * @param nuM the exact count
+     * @param nuX the exact count
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] pitzerLnGammaPropagate(double[] value, double[] stdDev, double zM, double zX, double nuM, double nuX, double[][] correlation) {
+        return UncertainSupport.propagate("pitzer_ln_gamma", 1, new String[] {"aPhi", "beta0", "beta1", "cPhi", "alpha", "zM", "zX", "nuM", "nuX", "molality"}, "rrrrrccccr", value, stdDev, new double[] {zM, zX, nuM, nuX}, correlation);
+    }
+
+    /** Call pitzer_osmotic_coefficient with measured inputs; the value has the bits of the plain call.
+     * @param aPhi the measured input; a count takes Measured.exact
+     * @param beta0 the measured input; a count takes Measured.exact
+     * @param beta1 the measured input; a count takes Measured.exact
+     * @param cPhi the measured input; a count takes Measured.exact
+     * @param alpha the measured input; a count takes Measured.exact
+     * @param zM the measured input; a count takes Measured.exact
+     * @param zX the measured input; a count takes Measured.exact
+     * @param nuM the measured input; a count takes Measured.exact
+     * @param nuX the measured input; a count takes Measured.exact
+     * @param molality the measured input; a count takes Measured.exact
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult pitzerOsmoticCoefficient(Measured aPhi, Measured beta0, Measured beta1, Measured cPhi, Measured alpha, Measured zM, Measured zX, Measured nuM, Measured nuX, Measured molality) {
+        return UncertainSupport.run("pitzer_osmotic_coefficient", 1, new String[] {"aPhi", "beta0", "beta1", "cPhi", "alpha", "zM", "zX", "nuM", "nuX", "molality"}, "rrrrrccccr", aPhi, beta0, beta1, cPhi, alpha, zM, zX, nuM, nuX, molality)[0];
+    }
+
+    /** Lower-level form of pitzerOsmoticCoefficient with arrays and a correlation matrix.
+     * @param value the nominal values of the real inputs, in the order of the plain function
+     * @param stdDev the standard deviations of the real inputs
+     * @param zM the exact count
+     * @param zX the exact count
+     * @param nuM the exact count
+     * @param nuX the exact count
+     * @param correlation the correlation matrix, or null for the identity
+     * @return the result with standard deviation, gradient and warnings
+     */
+    public static MeasuredResult[] pitzerOsmoticCoefficientPropagate(double[] value, double[] stdDev, double zM, double zX, double nuM, double nuX, double[][] correlation) {
+        return UncertainSupport.propagate("pitzer_osmotic_coefficient", 1, new String[] {"aPhi", "beta0", "beta1", "cPhi", "alpha", "zM", "zX", "nuM", "nuX", "molality"}, "rrrrrccccr", value, stdDev, new double[] {zM, zX, nuM, nuX}, correlation);
+    }
 }
