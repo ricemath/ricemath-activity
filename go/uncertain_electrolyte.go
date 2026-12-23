@@ -215,8 +215,10 @@ func pitzerU[T Float](salt PitzerSaltU[T], molality Measured[T], which int) (Unc
 	if err != nil {
 		return Uncertain[T]{}, err
 	}
-	plain := PitzerSalt[T]{APhi: v[0], Beta0: v[1], Beta1: v[2], CPhi: v[3], Alpha: v[4],
-		ZM: salt.ZM, ZX: salt.ZX, NuM: salt.NuM, NuX: salt.NuX}
+	plain := PitzerSalt[T]{
+		APhi: v[0], Beta0: v[1], Beta1: v[2], CPhi: v[3], Alpha: v[4],
+		ZM: salt.ZM, ZX: salt.ZX, NuM: salt.NuM, NuX: salt.NuX,
+	}
 	p, g, w, err := pitzerEval(plain, v[5], which, s)
 	if err != nil {
 		return Uncertain[T]{}, err
@@ -236,8 +238,10 @@ func pitzerPropagate[T Float](value, stdDev []T, zM, zX, nuM, nuX uint32, corr [
 	if err != nil {
 		return Propagated[T]{}, err
 	}
-	salt := PitzerSalt[T]{APhi: value[0], Beta0: value[1], Beta1: value[2], CPhi: value[3], Alpha: value[4],
-		ZM: zM, ZX: zX, NuM: nuM, NuX: nuX}
+	salt := PitzerSalt[T]{
+		APhi: value[0], Beta0: value[1], Beta1: value[2], CPhi: value[3], Alpha: value[4],
+		ZM: zM, ZX: zX, NuM: nuM, NuX: nuX,
+	}
 	p, g, w, err := pitzerEval(salt, value[5], which, s)
 	if err != nil {
 		return Propagated[T]{}, err

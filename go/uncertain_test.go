@@ -4,10 +4,11 @@ import (
 	"errors"
 	"math"
 	"os"
-	"ricemath.com/activity/internal/fixture"
 	"strconv"
 	"strings"
 	"testing"
+
+	"ricemath.com/activity/internal/fixture"
 )
 
 type uncertainOut struct {
@@ -79,8 +80,10 @@ func replayFns() map[string]replayFn {
 	) replayFn {
 		return func(v, s []float64, z []uint32) []uncertainOut {
 			m := meas(v, s)
-			salt := PitzerSaltU[float64]{APhi: m[0], Beta0: m[1], Beta1: m[2], CPhi: m[3], Alpha: m[4],
-				ZM: z[0], ZX: z[1], NuM: z[2], NuX: z[3]}
+			salt := PitzerSaltU[float64]{
+				APhi: m[0], Beta0: m[1], Beta1: m[2], CPhi: m[3], Alpha: m[4],
+				ZM: z[0], ZX: z[1], NuM: z[2], NuX: z[3],
+			}
 			u, _ := f(salt, m[5])
 			g, _ := p(v, s, z[0], z[1], z[2], z[3], nil)
 			return oneOuts(u, g)
@@ -182,8 +185,10 @@ func TestUncertainValueHasPlainBits(t *testing.T) {
 	p, _ := MargulesLnGamma(0.5, 0.8, 0.3)
 	binaryCheck(t, u[0].Value == p[0] && u[1].Value == p[1], u, p)
 	// exact inputs: std_dev 0
-	e, _ := PitzerLnGammaU(NewPitzerSaltU(PitzerSalt[float64]{APhi: 0.39, Beta0: 0.0765, Beta1: 0.2664,
-		CPhi: 0.00127, Alpha: 2, ZM: 1, ZX: 1, NuM: 1, NuX: 1}), Exact(0.5))
+	e, _ := PitzerLnGammaU(NewPitzerSaltU(PitzerSalt[float64]{
+		APhi: 0.39, Beta0: 0.0765, Beta1: 0.2664,
+		CPhi: 0.00127, Alpha: 2, ZM: 1, ZX: 1, NuM: 1, NuX: 1,
+	}), Exact(0.5))
 	binaryCheck(t, e.StdDev == 0 && e.Warning == nil && e.Err == nil, e)
 	// float32 works and the value has the plain bits
 	f, _ := DaviesLnGammaU(Measured[float32]{1.17, 0.01}, 1, 1, Measured[float32]{0.3, 0.02})
