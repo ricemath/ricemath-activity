@@ -17,7 +17,7 @@ from ._errors import check
 from ._native import LIB, Detail
 
 
-def _declare(name: str, result: "type[c._SimpleCData] | None", arguments: list) -> Callable:
+def _declare(name: str, result: Any, arguments: list) -> Callable:
     """Return the C function of the name with its result and argument types set."""
     return c.CFUNCTYPE(result, *arguments)((name, LIB))
 
@@ -69,6 +69,7 @@ class UncertainResult(Sequence):
 
 
 def _number(x: object) -> bool:
+    """Return True for a plain int or float, which takes the unchanged path."""
     return isinstance(x, int | float)
 
 
