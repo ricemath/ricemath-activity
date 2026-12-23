@@ -19,3 +19,4 @@ Fix: invalid-input code carries index bits (513); compare low byte. Rerun gate.
 - 2026-12-23T12:30:14Z launcher: no commit for 60 s; 1149 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md, fortran/test/derivatives.f90, fortran/test/derivatives_body.inc.
 - 2026-12-23T12:31:14Z launcher: no commit for 60 s; 1209 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md, fortran/test/derivatives.f90, fortran/test/derivatives_body.inc.
 - 2026-12-23T12:32:15Z launcher: no commit for 60 s; 1270 s elapsed. Files changed so far: docs/worker-notes/demand-7dea7b0173b84f16be3b7477c0f5df3f.md, fortran/test/derivatives.f90, fortran/test/derivatives_body.inc.
+Committed fix; gate rerunning.
