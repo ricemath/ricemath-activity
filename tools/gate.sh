@@ -331,7 +331,7 @@ def get(tag):
     node = meta.find('n:' + tag, ns)
     return (node.text or '').strip() if node is not None else ''
 for tag, want in [('id', 'RiceMath.Activity'), ('version', cargo), ('license', 'MIT OR Apache-2.0'), ('readme', 'README.md'), ('projectUrl', 'https://ricemath.com')]:
-    if get(tag) != want:
+    if get(tag).rstrip('/') != want:
         sys.exit('gate: ERROR: nuspec %s is %r, expected %r' % (tag, get(tag), want))
 if not get('description'):
     sys.exit('gate: ERROR: nuspec has no description')

@@ -31,6 +31,6 @@
     <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(NativeRoot)' != ''">
-    <None Include="$(NativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" Visible="false" />
+    <None Include="$(NativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 </Project>
