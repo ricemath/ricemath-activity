@@ -67,3 +67,9 @@ Tests: tests/derivatives_t.rs and tests/derivatives_n.rs. Independent generated 
 tools/oracle/gen_derivatives.py, 50-digit activity derivatives and Gibbs-energy checks.
 The original fixtures and oracle formulas are unchanged. Citations: analytic differentiation
 of the crate module equations, read: none, locator: missing. No fitted constants are added.
+
+Go now provides all 13 functions above and both UNIFAC scratch helpers.
+`go/derivatives_test.go` reads the three independent reference files in place,
+checks both float types at the Rust tolerances, and rejects zero temperature.
+Ada, WebAssembly/JavaScript and the Excel add-in still need these native-port
+and wrapper additions, reference tests and checked user examples.

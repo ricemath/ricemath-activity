@@ -85,10 +85,25 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"uniquac_ln_gamma": UniquacLnGamma[float64], "uniquac_gibbs_excess": UniquacGibbsExcess[float64], "uniquac_ln_gamma_dn": UniquacLnGammaDn[float64],
 		"bubble_pressure": BubblePressure[float64], "dew_pressure": DewPressure[float64],
 		"wilson_ln_gamma": WilsonLnGamma[float64], "wilson_gibbs_excess": WilsonGibbsExcess[float64],
+		"wilson_ln_gamma_dt":              WilsonLnGammaDt[float64],
+		"wilson_excess_enthalpy":          WilsonExcessEnthalpy[float64],
+		"wilson_ln_gamma_dn":              WilsonLnGammaDn[float64],
+		"nrtl_ln_gamma_dt":                NrtlLnGammaDt[float64],
+		"nrtl_excess_enthalpy":            NrtlExcessEnthalpy[float64],
+		"uniquac_ln_gamma_dt":             UniquacLnGammaDt[float64],
+		"uniquac_excess_enthalpy":         UniquacExcessEnthalpy[float64],
+		"unifac_ln_gamma_dt":              UnifacLnGammaDt[float64],
+		"unifac_excess_enthalpy":          UnifacExcessEnthalpy[float64],
+		"unifac_ln_gamma_dn":              UnifacLnGammaDn[float64],
+		"unifac_dortmund_ln_gamma_dt":     UnifacDortmundLnGammaDt[float64],
+		"unifac_dortmund_excess_enthalpy": UnifacDortmundExcessEnthalpy[float64],
+		"unifac_dortmund_ln_gamma_dn":     UnifacDortmundLnGammaDn[float64],
+		"unifac_dt_work_len":              UnifacDtWorkLen,
+		"unifac_dn_work_len":              UnifacDnWorkLen,
 	}
 	names := map[string]bool{}
 	declaration := regexp.MustCompile(`(?m)^pub (?:const )?fn ([A-Za-z_][A-Za-z0-9_]*)`)
-	for _, module := range []string{"binary", "nrtl", "regular", "unifac", "unifac_dortmund", "uniquac", "vle", "wilson"} {
+	for _, module := range []string{"binary", "nrtl", "regular", "unifac", "unifac_dortmund", "uniquac", "vle", "wilson", "derivatives_t", "derivatives_n", "unifac_derivatives"} {
 		source, err := fs.ReadFile(repoDir(t, "src"), module+".rs")
 		binaryCheck(t, err == nil, err)
 		sourceText, _, _ := strings.Cut(string(source), "#[cfg(test)]")
@@ -96,7 +111,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			names[match[1]] = true
 		}
 	}
-	binaryCheck(t, len(names) == 29 && len(ports) == len(names), names, len(ports))
+	binaryCheck(t, len(names) == 44 && len(ports) == len(names), names, len(ports))
 	for name, value := range ports {
 		binaryCheck(t, names[name] && value != nil, name)
 	}

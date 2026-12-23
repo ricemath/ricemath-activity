@@ -7,6 +7,8 @@
 
 ## Unreleased
 
+- Go: native temperature derivatives, excess enthalpy and missing Wilson/UNIFAC/Dortmund amount derivatives, with independent reference replay and checked examples.
+
 - Perl module: `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with `perl/t/04-electrolyte.t` against `tests/data/electrolyte.tsv` and a section in `docs/perl.md`.
 - Native Ada electrolyte package: Debye-Hueckel limiting and extended laws, Davies, and one-salt Pitzer activity and osmotic coefficients for Float and Long_Float, with checked examples.
 - Python ctypes and pyo3: add `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma` and `pitzer_osmotic_coefficient`, each in f64 and f32, with checked examples and reference-data tests.
