@@ -32,7 +32,9 @@ class UncertainResult(tuple):
     unavailable: dict
     fields: tuple
 
-    def __new__(cls, values: Sequence, fields: Sequence[str], unavailable: dict) -> "UncertainResult":
+    def __new__(
+        cls, values: Sequence, fields: Sequence[str], unavailable: dict
+    ) -> "UncertainResult":
         """Keep the values as a tuple and the reasons in ``unavailable``."""
         self = super().__new__(cls, values)
         self.fields, self.unavailable = tuple(fields), dict(unavailable)
