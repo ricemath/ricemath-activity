@@ -5,6 +5,8 @@ package body Ricemath_Activity.Uncertain
   with SPARK_Mode => Off
 is
    use type Interfaces.C.int;
+   use type Interfaces.C.size_t;
+   use type Interfaces.C.char;
    type C_Double_Array is array (Natural range <>) of aliased Long_Float
    with Convention => C;
    type C_Int_Array is array (Natural range <>) of aliased Interfaces.C.int
@@ -68,6 +70,7 @@ is
       end case;
    end Message;
 
+   procedure Require (Item : Result; K : Output_Index);
    procedure Require (Item : Result; K : Output_Index) is
    begin
       if Item.Fault /= Success
@@ -102,6 +105,7 @@ is
       return Item.Gradients (K, I);
    end Gradient;
 
+   function Fault_Of (Code : Interfaces.C.int) return Fault_Kind;
    function Fault_Of (Code : Interfaces.C.int) return Fault_Kind is
    begin
       case Code mod 256 is
@@ -131,6 +135,7 @@ is
       end case;
    end Fault_Of;
 
+   function Text (Source : Interfaces.C.char_array) return String;
    function Text (Source : Interfaces.C.char_array) return String is
       Length : Natural := 0;
    begin
@@ -146,6 +151,17 @@ is
       end return;
    end Text;
 
+   procedure Finish
+     (Item     : out Result;
+      Code     : Interfaces.C.int;
+      Info     : Detail;
+      Outs     : Natural;
+      Ins      : Natural;
+      Names    : Name_List;
+      Values   : C_Double_Array;
+      Std_Devs : C_Double_Array;
+      Notes    : C_Int_Array;
+      Grad     : C_Double_Array);
    procedure Finish
      (Item     : out Result;
       Code     : Interfaces.C.int;
@@ -196,6 +212,8 @@ is
       end loop;
    end Finish;
 
+   function Flat
+     (Corr : access constant Correlation; N : Natural) return C_Double_Array;
    function Flat
      (Corr : access constant Correlation; N : Natural) return C_Double_Array
    is
