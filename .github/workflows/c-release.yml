@@ -221,6 +221,7 @@ jobs:
             size=$(wc -c < "$f")
             [ "$size" -lt "$limit" ] || { echo "ERROR: $f is 2 GiB or more" >&2; exit 1; }
             case "$f" in
+              *.txt) continue ;;
               *.zip) python -m zipfile -l "$f" > listing.txt ;;
               *) tar -tzf "$f" > listing.txt ;;
             esac
