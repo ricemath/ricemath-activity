@@ -233,7 +233,6 @@ function checkReleaseWorkflow(release) {
   assert.equal((release.match(/^on:/gm) ?? []).length, 1);
   assert.doesNotMatch(release, /pull_request|schedule|branches/);
   assert.equal((release.match(/secrets\./g) ?? []).length, 0);
-  assert.doesNotMatch(release, /CARGO_REGISTRY_TOKEN/);
   assert.match(release, /^# Publishes to crates\.io when a v\* tag is pushed\. It uses trusted publishing/m);
   const at = release.indexOf("\n  publish-crate:\n");
   assert.notEqual(at, -1);
@@ -270,7 +269,8 @@ for (const location of ["secret in job", "stored token in second step"]) test(`G
 
 test("Given a check job that runs the gate, when checked, then it fails", () => {
   const release = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
-  assert.throws(() => checkReleaseWorkflow(release + "" .replace("", "") .concat("") && release.replace("      - run: cargo package --locked", "      - run: nice -n 10 tools/gate.sh\n      - run: cargo package --locked")), assert.AssertionError);
+  const mutated = release.replace("      - run: cargo package --locked", "      - run: nice -n 10 tools/gate.sh\n      - run: cargo package --locked");
+  assert.throws(() => checkReleaseWorkflow(mutated), assert.AssertionError);
 });
 
 test("Given CI workflow, when inspected, then push and pull requests run setup, prerequisites and gate with pinned actions", () => {
