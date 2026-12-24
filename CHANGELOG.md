@@ -1,5 +1,6 @@
 # Changelog
 
+- Ada and COBOL: `Measured` overloads in `Ricemath_Activity.Uncertain` and `-U` copybook entries for the in-scope functions, calling the C `_propagate` functions; a test replays `tests/data/uncertain_reference.tsv` and fails when a function has no uncertain form.
 - C archives: include `ricemath_activity_uncertain.h` next to `ricemath_activity.h`, so C users of the release archive can call the uncertainty functions.
 - Python, Perl and R: add Wilson, NRTL and UNIQUAC temperature derivatives and excess enthalpy, and the Wilson composition derivative, with tests against the reference files and user pages.
 - C#: `Measured` and `UncertainResult` and overloads of the same name for the in-scope functions, calling the C `_propagate` functions; error kinds `BadStdDev`, `BadCorrelation` and `Unavailable`.

@@ -258,6 +258,12 @@ echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pe
 echo '#include "ricemath_activity_uncertain.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
 echo '#include "ricemath_activity_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/uncertain_c && target/capi/uncertain_c
+step "COBOL: copybook, example program and reference replay (needs cobc)"
+if command -v cobc >/dev/null 2>&1; then
+  RICEMATH_COBOL_TESTS=uncertain timeout 120 bash cobol/run-tests.sh
+else
+  echo "SKIPPED: cobc"
+fi
 step "Java: required JDK tools"
 for tool in javac java javadoc; do require_tool "$tool"; done
 step "Java: release 22 strict compile, header coverage, replay and behavior"
@@ -509,6 +515,13 @@ if command -v gprbuild >/dev/null 2>&1 && command -v gprls >/dev/null 2>&1 &&
   timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
 else
   echo "SKIPPED: AUnit"
+fi
+step "Ada: uncertain overloads replay tests/data/uncertain_reference.tsv (C library linked)"
+if command -v gprbuild >/dev/null 2>&1; then
+  nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm
+  LD_LIBRARY_PATH="$PWD/target/release" timeout 60 "$ACTIVITY_ADA_BUILD/bin/uncertain_check"
+else
+  echo "SKIPPED: gprbuild"
 fi
 [ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
 
