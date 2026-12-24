@@ -104,3 +104,37 @@ fn doc_has_prebuilt_section() {
         assert!(d.contains(need), "missing {need}");
     }
 }
+
+#[test]
+fn workflow_has_ten_matrix_entries_and_level_flags() {
+    let w = read(".github/workflows/c-release.yml");
+    let matrix = w
+        .split("        include:\n")
+        .nth(1)
+        .unwrap()
+        .split("    runs-on:")
+        .next()
+        .unwrap();
+    assert_eq!(matrix.matches("- target:").count(), 10);
+    assert_eq!(matrix.matches("level: baseline").count(), 6);
+    assert_eq!(matrix.matches("level: x86-64-v3").count(), 2);
+    assert_eq!(matrix.matches("level: x86-64-v4").count(), 2);
+    assert!(matrix.contains("target: aarch64-pc-windows-msvc\n            os: windows-11-arm"));
+    assert!(w.contains("-C target-cpu=$LEVEL -C target-feature=-fma"));
+    assert!(!w.contains("target-cpu=native"));
+    assert!(w.contains("-eq 10"));
+    assert!(w.contains("-arch=$arch -host_arch=$arch"));
+    assert!(w.contains("Microsoft.VisualStudio.Component.VC.Tools.ARM64"));
+    assert!(w.contains("RICEMATH_ACTIVITY_LIB"));
+    assert!(w.contains("python/tests/test_replay.py"));
+    assert!(w.contains("built and not run"));
+}
+
+#[test]
+fn doc_has_archive_table_with_normal_first() {
+    let d = read("docs/c-api.md");
+    let table = d.split("| Archive |").nth(1).expect("no table");
+    let first = table.lines().nth(2).unwrap();
+    assert!(first.contains("baseline") && first.contains("Normal archive"));
+    assert!(d.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+}
