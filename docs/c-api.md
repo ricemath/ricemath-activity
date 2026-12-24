@@ -1837,7 +1837,8 @@ The targets are:
 - `aarch64-apple-darwin`
 - `x86_64-pc-windows-msvc`
 
-Each archive has `include/ricemath_activity.h`, the shared and static libraries in `lib/`, and the license files.
+Each archive has `include/ricemath_activity.h`, `include/ricemath_activity_uncertain.h`, the shared and static libraries in `lib/`, and the license files.
+Include `ricemath_activity.h` for plain calls, and `ricemath_activity_uncertain.h` for the calls that accept numbers with an uncertainty.
 
 Each release has a file `SHA256SUMS.txt`.
 Download it with the archives.
