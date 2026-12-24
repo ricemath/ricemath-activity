@@ -12,15 +12,17 @@ is
    type C_Int_Array is array (Natural range <>) of aliased Interfaces.C.int
    with Convention => C;
    type Detail is record
-      Code     : Interfaces.C.int;
-      Set      : Interfaces.C.unsigned;
-      Expected : Interfaces.C.unsigned_long;
-      Found    : Interfaces.C.unsigned_long;
-      Index    : Interfaces.C.unsigned_long;
-      Exp_V    : Long_Float;
-      Found_V  : Long_Float;
-      Field    : Interfaces.C.char_array (0 .. 31);
-      Reason   : Interfaces.C.char_array (0 .. 127);
+      Code     : Interfaces.C.int := 0;
+      Set      : Interfaces.C.unsigned := 0;
+      Expected : Interfaces.C.unsigned_long := 0;
+      Found    : Interfaces.C.unsigned_long := 0;
+      Index    : Interfaces.C.unsigned_long := 0;
+      Exp_V    : Long_Float := 0.0;
+      Found_V  : Long_Float := 0.0;
+      Field    : Interfaces.C.char_array (0 .. 31) :=
+        [others => Interfaces.C.nul];
+      Reason   : Interfaces.C.char_array (0 .. 127) :=
+        [others => Interfaces.C.nul];
    end record
    with Convention => C;
    type Name_List is array (Natural range <>) of String (1 .. 16);
@@ -139,7 +141,7 @@ is
    function Text (Source : Interfaces.C.char_array) return String is
       Length : Natural := 0;
    begin
-      while Length <= Source'Last
+      while Interfaces.C.size_t (Length) <= Source'Last
         and then Source (Interfaces.C.size_t (Length)) /= Interfaces.C.nul
       loop
          Length := Length + 1;
