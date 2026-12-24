@@ -260,7 +260,7 @@ echo '#include "ricemath_activity_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/uncertain_c && target/capi/uncertain_c
 step "COBOL: copybook, example program and reference replay (needs cobc)"
 if command -v cobc >/dev/null 2>&1; then
-  RICEMATH_COBOL_TESTS=uncertain timeout 120 cobol/run-tests.sh
+  RICEMATH_COBOL_TESTS=uncertain timeout 120 bash cobol/run-tests.sh
 else
   echo "SKIPPED: cobc"
 fi
