@@ -119,6 +119,10 @@ internal static class Program
         {
             ("coverage", () => Coverage(args[1], args[2])),
             ("replay", () => Replay(args[0])),
+            ("uncertain-plain", UncertainTests.PlainCallsUnchanged),
+            ("uncertain-replay", () => UncertainTests.Replay(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, "..", "tests", "data", "uncertain_reference.tsv"))),
+            ("uncertain-edges", UncertainTests.Edges),
+            ("uncertain-readme", () => UncertainTests.ReadmeExample(args[2])),
             ("errors", Errors),
             ("callback", CallbackBehavior),
             ("threads", Threads),
