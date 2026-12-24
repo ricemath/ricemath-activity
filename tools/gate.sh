@@ -258,6 +258,12 @@ echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pe
 echo '#include "ricemath_activity_uncertain.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
 echo '#include "ricemath_activity_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/uncertain_c && target/capi/uncertain_c
+step "COBOL: copybook, example program and reference replay (needs cobc)"
+if command -v cobc >/dev/null 2>&1; then
+  RICEMATH_COBOL_TESTS=uncertain timeout 120 cobol/run-tests.sh
+else
+  echo "SKIPPED: cobc"
+fi
 step "Java: required JDK tools"
 for tool in javac java javadoc; do require_tool "$tool"; done
 step "Java: release 22 strict compile, header coverage, replay and behavior"
