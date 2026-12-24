@@ -45,6 +45,28 @@ done
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "scratch and build files: no tracked file matches the scratch or build patterns"
+scratch_or_build() {
+  case "$1" in
+    *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*|*/.scratch*|perl/blib|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build|python/build/*|obj|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc) return 0 ;;
+  esac
+  return 1
+}
+# A git checkout lists its tracked files; a copy without git uses its own files, minus target/.
+if [ -e .git ]; then
+  scratch_list=$(git ls-files)
+else
+  scratch_list=$(find . -type f -not -path './target/*' -not -path './.git/*' | sed 's|^\./||')
+fi
+scratch_bad=0
+while IFS= read -r scratch_file; do
+  if scratch_or_build "$scratch_file"; then
+    printf 'gate: scratch or build file in the repository: %s\n' "$scratch_file" >&2
+    scratch_bad=1
+  fi
+done <<< "$scratch_list"
+[ "$scratch_bad" = 0 ] || fail "remove the files above with git rm and keep them out with .gitignore"
+
 step "workflow actions are pinned by full commit hash"
 node --input-type=module <<'JS'
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
