@@ -516,6 +516,13 @@ if command -v gprbuild >/dev/null 2>&1 && command -v gprls >/dev/null 2>&1 &&
 else
   echo "SKIPPED: AUnit"
 fi
+step "Ada: uncertain overloads replay tests/data/uncertain_reference.tsv (C library linked)"
+if command -v gprbuild >/dev/null 2>&1; then
+  nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm
+  LD_LIBRARY_PATH="$PWD/target/release" timeout 60 "$ACTIVITY_ADA_BUILD/bin/uncertain_check"
+else
+  echo "SKIPPED: gprbuild"
+fi
 [ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
