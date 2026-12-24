@@ -50,7 +50,10 @@ fn missing(
         if !ada_spec.contains(&decl) || !ada_spec.contains("Measured") {
             out.push(format!("ada overload for {name}"));
         }
-        if !reference.lines().any(|l| l.split('\t').next() == Some(name)) {
+        if !reference
+            .lines()
+            .any(|l| l.split('\t').next() == Some(name))
+        {
             out.push(format!("reference row for {name}"));
         }
     }
