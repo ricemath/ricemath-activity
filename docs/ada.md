@@ -692,6 +692,27 @@ no value: the result is not a finite value of the type
 
 - 0.1.1: the first release of the Ada package. It has the Margules, van Laar, Wilson, NRTL, UNIQUAC and regular solution models, the derivative functions, the group checks of UNIFAC and the bubble and dew pressures. The UNIFAC ln gamma functions are not in the Ada package yet.
 
+## Numbers with an uncertainty
+
+This section is optional. The plain calls above do not change: same signatures, same results, same error text. A caller who does not use it sees no difference.
+
+Each function that takes real numbers has an overload with the same name in the package `Ricemath_Activity.Uncertain`. It takes one `Measured` (`Value`, `Std_Dev`) for each real input, in the order of the plain function. Charges and counts stay plain numbers. `Std_Dev` has the unit of its input; 0 is an exact input. The value of the result has the same bits as the plain result. The overload calls the C function with the ending `_propagate`, so a program that uses it links the C library `ricemath_activity_capi`.
+
+```ada
+use Ricemath_Activity.Uncertain;
+--  plain call
+Plain : constant Binary.Pair_Result := Binary.Margules_Ln_Gamma (1.2, 0.8, 0.3);
+--  uncertain call: one (value, std_dev) for each input
+R : constant Result := Margules_Ln_Gamma ((1.2, 0.01), (0.8, 0.01), (0.3, 0.01));
+V : constant Long_Float := Value (R, 0);      --  value, same bits as Plain
+U : constant Long_Float := Std_Dev (R, 0);    --  standard deviation
+G : constant Long_Float := Gradient (R, 0, 2); --  d output 0 / d x1
+```
+
+An optional last argument `Corr` is the correlation matrix of the real inputs (independent inputs when it is `null`).
+
+How to read the note: `Note_Of (R, K)` gives a `Note` for output `K`, and `Image (Note)` shows it. `Near_Limit` means that an input is within 2 standard deviations of its limit; the result is complete, `Fault` is `Success` and no exception is raised. `Unavailable` means that this output has no valid standard deviation near a jump; `Value (R, K)` of such an output raises `Unavailable_Output`. A std_dev that is negative, infinite or NaN gives `Fault = Bad_Std_Dev`.
+
 ## Licence
 
 MIT or Apache Licence 2.0, at your option.
