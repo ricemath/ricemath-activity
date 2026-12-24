@@ -8,6 +8,7 @@ Find Rust how-to guides for dimensionless liquid activity coefficients (`ln gamm
 - [Compute original and Dortmund UNIFAC activity coefficients from groups](activity-coefficients-unifac-dortmund.md): Use Fredenslund–Jones–Prausnitz original UNIFAC or Weidlich–Gmehling modified UNIFAC with caller-supplied molecular groups.
 - [Compute regular solution and Flory–Huggins activity coefficients](activity-coefficients-regular-solution-flory-huggins.md): Use Scatchard–Hildebrand solubility parameters and molar volumes, with an optional Flory–Huggins term.
 - [Compute binary Margules and van Laar activity coefficients](activity-coefficients-margules-van-laar.md): Use two fitted parameters and a binary liquid mole fraction.
+- [Compute temperature derivatives and excess enthalpy](temperature-derivatives-and-excess-enthalpy.md): Get how Wilson, NRTL and UNIQUAC activity logarithms change with temperature, and the molar excess enthalpy in J/mol.
 
 ## Compute bubble and dew pressure
 
@@ -32,5 +33,6 @@ Find Rust how-to guides for dimensionless liquid activity coefficients (`ln gamm
 | How do I compute bubble pressure or vapor composition from liquid composition? | `bubble_pressure` | [Modified Raoult VLE](bubble-dew-pressure-modified-raoult.md) |
 | How do I compute dew pressure or liquid composition from vapor composition? | `dew_pressure` | [Modified Raoult VLE](bubble-dew-pressure-modified-raoult.md) |
 | How do I compute ideal Raoult-law pressure? | `bubble_pressure` or `dew_pressure` with zero activity logarithms | [Modified Raoult VLE](bubble-dew-pressure-modified-raoult.md) |
+| How do I compute excess enthalpy, heat of mixing, or d ln gamma/dT? | `wilson_excess_enthalpy`, `nrtl_excess_enthalpy`, `uniquac_excess_enthalpy`, `wilson_ln_gamma_dt`, `nrtl_ln_gamma_dt`, `uniquac_ln_gamma_dt` | [Temperature derivatives and excess enthalpy](temperature-derivatives-and-excess-enthalpy.md) |
 
 All README task groups have a guide. All model parameters come from the caller; the crate includes no published parameter tables. For units, error types and the full API, see the [README function index](../../README.md#function-index), [specifications](../../spec/) and [validation report](../validation-report.json). Model checks establish numerical input validity; choose parameters appropriate for your mixture and temperature.
