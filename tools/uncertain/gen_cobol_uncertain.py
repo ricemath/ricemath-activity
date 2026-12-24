@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SPEC = importlib.util.spec_from_file_location(
     "gen_fortran_uncertain", pathlib.Path(__file__).resolve().parent / "gen_fortran_uncertain.py"
 )
+assert _SPEC is not None and _SPEC.loader is not None
 _FORTRAN = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_FORTRAN)
 FUNCS, ints, reals = _FORTRAN.FUNCS, _FORTRAN.ints, _FORTRAN.reals
@@ -42,19 +43,27 @@ def copybook() -> str:
     ]
     for name, _, _ in FUNCS:
         out.append(f'          05 FILLER PIC X(32) VALUE "{name}".')
-    out.append("       01 RMU-NAMES-T REDEFINES RMU-NAMES.")
-    out.append(f"          05 RMU-NAME PIC X(32) OCCURS {len(FUNCS)}.")
+    out.extend(
+        (
+            "       01 RMU-NAMES-T REDEFINES RMU-NAMES.",
+            f"          05 RMU-NAME PIC X(32) OCCURS {len(FUNCS)}.",
+        )
+    )
     for name, m, args in FUNCS:
         n, k = len(reals(args)), len(ints(args))
-        out.append(f"       01 {cname(name)}-U.")
-        out.append(f"          05 U-VALUE       COMP-2 OCCURS {n}.")
-        out.append(f"          05 U-STD-DEV     COMP-2 OCCURS {n}.")
-        out.append(f"          05 U-INTS        COMP-2 OCCURS {max(k, 1)}.")
-        out.append(f"          05 U-CORR        COMP-2 OCCURS {n * n}.")
-        out.append(f"          05 U-OUT-VALUE   COMP-2 OCCURS {m}.")
-        out.append(f"          05 U-OUT-STD-DEV COMP-2 OCCURS {m}.")
-        out.append(f"          05 U-OUT-NOTE    BINARY-LONG OCCURS {m}.")
-        out.append(f"          05 U-GRAD        COMP-2 OCCURS {m * n}.")
+        out.extend(
+            (
+                f"       01 {cname(name)}-U.",
+                f"          05 U-VALUE       COMP-2 OCCURS {n}.",
+                f"          05 U-STD-DEV     COMP-2 OCCURS {n}.",
+                f"          05 U-INTS        COMP-2 OCCURS {max(k, 1)}.",
+                f"          05 U-CORR        COMP-2 OCCURS {n * n}.",
+                f"          05 U-OUT-VALUE   COMP-2 OCCURS {m}.",
+                f"          05 U-OUT-STD-DEV COMP-2 OCCURS {m}.",
+                f"          05 U-OUT-NOTE    BINARY-LONG OCCURS {m}.",
+                f"          05 U-GRAD        COMP-2 OCCURS {m * n}.",
+            )
+        )
     return "\n".join(out) + "\n"
 
 
@@ -69,14 +78,18 @@ def calls() -> str:
     for i, (name, m, args) in enumerate(FUNCS, 1):
         g = f"{cname(name)}-U"
         n, k = len(reals(args)), len(ints(args))
-        out.append(f'              WHEN "{name}"')
-        out.append(f"                 MOVE {i} TO RU-IDX")
-        out.append(f"                 MOVE {m} TO RU-N-OUT")
-        out.append(f"                 MOVE {n} TO RU-N-IN")
-        out.append(f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {n}")
-        out.append(f"                    MOVE RU-REAL(RU-K) TO U-VALUE OF {g} (RU-K)")
-        out.append(f"                    MOVE RU-SD TO U-STD-DEV OF {g} (RU-K)")
-        out.append("                 END-PERFORM")
+        out.extend(
+            (
+                f'              WHEN "{name}"',
+                f"                 MOVE {i} TO RU-IDX",
+                f"                 MOVE {m} TO RU-N-OUT",
+                f"                 MOVE {n} TO RU-N-IN",
+                f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {n}",
+                f"                    MOVE RU-REAL(RU-K) TO U-VALUE OF {g} (RU-K)",
+                f"                    MOVE RU-SD TO U-STD-DEV OF {g} (RU-K)",
+                "                 END-PERFORM",
+            )
+        )
         out.extend(
             f"                 MOVE RU-INT({j}) TO U-INTS OF {g} ({j})" for j in range(1, k + 1)
         )
@@ -92,14 +105,18 @@ def calls() -> str:
                  "                    BY REFERENCE RM-DETAIL",
                  "                    RETURNING RU-RC"]
         out += call
-        out.append(f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {m}")
-        out.append(f"                    MOVE U-OUT-VALUE OF {g} (RU-K) TO RU-OV(RU-K)")
-        out.append(f"                    MOVE U-OUT-STD-DEV OF {g} (RU-K) TO RU-OS(RU-K)")
-        out.append(f"                    MOVE U-OUT-NOTE OF {g} (RU-K) TO RU-ON(RU-K)")
-        out.append("                 END-PERFORM")
-        out.append(f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {m * n}")
-        out.append(f"                    MOVE U-GRAD OF {g} (RU-K) TO RU-G(RU-K)")
-        out.append("                 END-PERFORM")
+        out.extend(
+            (
+                f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {m}",
+                f"                    MOVE U-OUT-VALUE OF {g} (RU-K) TO RU-OV(RU-K)",
+                f"                    MOVE U-OUT-STD-DEV OF {g} (RU-K) TO RU-OS(RU-K)",
+                f"                    MOVE U-OUT-NOTE OF {g} (RU-K) TO RU-ON(RU-K)",
+                "                 END-PERFORM",
+                f"                 PERFORM VARYING RU-K FROM 1 BY 1 UNTIL RU-K > {m * n}",
+                f"                    MOVE U-GRAD OF {g} (RU-K) TO RU-G(RU-K)",
+                "                 END-PERFORM",
+            )
+        )
     out.append("           END-EVALUATE.")
     return "\n".join(out) + "\n"
 

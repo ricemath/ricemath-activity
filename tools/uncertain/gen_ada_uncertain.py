@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SPEC = importlib.util.spec_from_file_location(
     "gen_fortran_uncertain", pathlib.Path(__file__).resolve().parent / "gen_fortran_uncertain.py"
 )
+assert _SPEC is not None and _SPEC.loader is not None
 _FORTRAN = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_FORTRAN)
 FUNCS, ints, reals = _FORTRAN.FUNCS, _FORTRAN.ints, _FORTRAN.reals
@@ -110,12 +111,20 @@ def spec() -> str:
     for name, m, args in FUNCS:
         rs = reals(args)
         ps = param_text(args)
-        out.append(f"   --  Uncertain {name}: {len(rs)} measured input(s), {m} output(s).")
-        out.append(f"   function {ada(name)}")
-        out.append(f"     ({ps};")
-        out.append("      Corr : access constant Correlation := null) return Result;")
-    out.append("")
-    out.append("end Ricemath_Activity.Uncertain;")
+        out.extend(
+            (
+                f"   --  Uncertain {name}: {len(rs)} measured input(s), {m} output(s).",
+                f"   function {ada(name)}",
+                f"     ({ps};",
+                "      Corr : access constant Correlation := null) return Result;",
+            )
+        )
+    out.extend(
+        (
+            "",
+            "end Ricemath_Activity.Uncertain;",
+        )
+    )
     return "\n".join(out) + "\n"
 
 
@@ -341,34 +350,50 @@ def body() -> str:
                 ""]
         out += imp
         ps = param_text(args)
-        out.append(f"   function {fn}")
-        out.append(f"     ({ps};")
-        out.append("      Corr : access constant Correlation := null) return Result")
-        out.append("   is")
-        out.append(f"      Vals  : aliased C_Double_Array (0 .. {n - 1}) :=")
-        out.append("        [" + ", ".join(f"{a.capitalize()}.Value" for a in rs) + "];")
-        out.append(f"      Sds   : aliased C_Double_Array (0 .. {n - 1}) :=")
-        out.append("        [" + ", ".join(f"{a.capitalize()}.Std_Dev" for a in rs) + "];")
-        out.append(f"      Cm    : aliased C_Double_Array := Flat (Corr, {n});")
-        out.append(f"      Ov    : aliased C_Double_Array (0 .. {m - 1}) := [others => 0.0];")
-        out.append(f"      Os    : aliased C_Double_Array (0 .. {m - 1}) := [others => 0.0];")
-        out.append(f"      On    : aliased C_Int_Array (0 .. {m - 1}) := [others => 0];")
-        out.append(f"      Gr    : aliased C_Double_Array (0 .. {m * n - 1}) := [others => 0.0];")
-        out.append("      Info  : aliased Detail := (others => <>);")
-        out.append("      Code  : Interfaces.C.int;")
+        out.extend(
+            (
+                f"   function {fn}",
+                f"     ({ps};",
+                "      Corr : access constant Correlation := null) return Result",
+                "   is",
+                f"      Vals  : aliased C_Double_Array (0 .. {n - 1}) :=",
+                "        [" + ", ".join(f"{a.capitalize()}.Value" for a in rs) + "];",
+                f"      Sds   : aliased C_Double_Array (0 .. {n - 1}) :=",
+                "        [" + ", ".join(f"{a.capitalize()}.Std_Dev" for a in rs) + "];",
+                f"      Cm    : aliased C_Double_Array := Flat (Corr, {n});",
+                f"      Ov    : aliased C_Double_Array (0 .. {m - 1}) := [others => 0.0];",
+                f"      Os    : aliased C_Double_Array (0 .. {m - 1}) := [others => 0.0];",
+                f"      On    : aliased C_Int_Array (0 .. {m - 1}) := [others => 0];",
+                f"      Gr    : aliased C_Double_Array (0 .. {m * n - 1}) := [others => 0.0];",
+                "      Info  : aliased Detail := (others => <>);",
+                "      Code  : Interfaces.C.int;",
+            )
+        )
         names = ", ".join(f'"{a:<16}"' for a, _ in args)
-        out.append(f"      Names : constant Name_List := [{names}];")
-        out.append("      Item  : Result;")
-        out.append("   begin")
+        out.extend(
+            (
+                f"      Names : constant Name_List := [{names}];",
+                "      Item  : Result;",
+                "   begin",
+            )
+        )
         call = ["      Code := C_" + fn, "        (Vals'Address, Sds'Address,"]
         call.extend(f"         {a.capitalize()}," for a in ins)
-        call.append("         (if Corr = null then System.Null_Address else Cm'Address),")
-        call.append("         Ov'Address, Os'Address, On'Address, Gr'Address, Info'Address);")
+        call.extend(
+            (
+                "         (if Corr = null then System.Null_Address else Cm'Address),",
+                "         Ov'Address, Os'Address, On'Address, Gr'Address, Info'Address);",
+            )
+        )
         out += call
-        out.append(f"      Finish (Item, Code, Info, {m}, {n}, Names, Ov, Os, On, Gr);")
-        out.append("      return Item;")
-        out.append(f"   end {fn};")
-        out.append("")
+        out.extend(
+            (
+                f"      Finish (Item, Code, Info, {m}, {n}, Names, Ov, Os, On, Gr);",
+                "      return Item;",
+                f"   end {fn};",
+                "",
+            )
+        )
     out.append("end Ricemath_Activity.Uncertain;")
     return "\n".join(out) + "\n"
 
