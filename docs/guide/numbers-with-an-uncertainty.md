@@ -61,6 +61,7 @@ The same pair in the other languages. The first block of each pair is the plain 
 |---|---|---|
 | Python | `margules_gibbs_excess(1.3, 0.7, 0.35)` | `margules_gibbs_excess(Uncertain(1.3, 0.01), Uncertain(0.7, 0.01), Uncertain(0.35, 0.005))` |
 | Java | `Activity.margulesGibbsExcess(1.3, 0.7, 0.35)` | `Activity.margulesGibbsExcess(new Measured(1.3, 0.01), new Measured(0.7, 0.01), new Measured(0.35, 0.005))` |
+| C# | `ActivityApi.MargulesGibbsExcess(1.3, 0.7, 0.35)` | `ActivityApi.MargulesGibbsExcess(new Measured(1.3, 0.01), new Measured(0.7, 0.01), new Measured(0.35, 0.005))` |
 | R | `margules_gibbs_excess(1.3, 0.7, 0.35)` | `margules_gibbs_excess(measured(1.3, 0.01), measured(0.7, 0.01), measured(0.35, 0.005))` |
 | JavaScript | `margulesGibbsExcess({ a12: 1.3, a21: 0.7, x1: 0.35 })` | `margulesGibbsExcess({ a12: { value: 1.3, stdDev: 0.01 }, a21: { value: 0.7, stdDev: 0.01 }, x1: { value: 0.35, stdDev: 0.005 } })` |
 | Perl | `margules_gibbs_excess(1.3, 0.7, 0.35)` | `margules_gibbs_excess({ value => 1.3, std_dev => 0.01 }, { value => 0.7, std_dev => 0.01 }, { value => 0.35, std_dev => 0.005 })` |
@@ -68,7 +69,7 @@ The same pair in the other languages. The first block of each pair is the plain 
 
 In JavaScript, Perl and MATLAB the inputs count as independent. If they are not, use the gradient that the result holds, with your own correlation matrix.
 
-Each language page has the full example, the result type and the checked output: [Python](../../python/README.md), [Java](../../java/README.md), [R](../../r/README.md), [JavaScript](../../wasm/js/README.md), [Perl](../perl.md), [MATLAB](../matlab.md) and [Excel](../excel.md).
+Each language page has the full example, the result type and the checked output: [Python](../../python/README.md), [Java](../../java/README.md), [C#](../../csharp/README.md), [R](../../r/README.md), [JavaScript](../../wasm/js/README.md), [Perl](../perl.md), [MATLAB](../matlab.md) and [Excel](../excel.md).
 
 ## A warning near a limit
 
@@ -90,7 +91,7 @@ It gives:
 0.006989 +/- 0.006979, warning: near_limit: x1
 ```
 
-In Python, R, Perl and MATLAB the warning is a language warning, and in JavaScript and Java it is a list of names in the result. At a corner of a function (a place where the formula changes but the value does not jump) the result is given with the larger of the two standard deviations, and the warning.
+In Python, R, Perl and MATLAB the warning is a language warning, and in JavaScript, Java and C# it is a list of warnings in the result. At a corner of a function (a place where the formula changes but the value does not jump) the result is given with the larger of the two standard deviations, and the warning.
 
 ## An output that is unavailable
 

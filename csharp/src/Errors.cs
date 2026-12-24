@@ -27,6 +27,15 @@ public enum ErrorKind
 
     /// <summary>The library reported a kind that this binding does not know.</summary>
     UnknownError = 6,
+
+    /// <summary>A standard deviation is negative, infinite or NaN.</summary>
+    BadStdDev = 7,
+
+    /// <summary>The correlation matrix is not valid.</summary>
+    BadCorrelation = 8,
+
+    /// <summary>The only output, or every output, of an uncertain call is unavailable.</summary>
+    Unavailable = 9,
 }
 
 /// <summary>The error of a call. It has the error kind and the fields of the error detail of the C library.</summary>
@@ -100,7 +109,7 @@ internal static unsafe class Errors
         }
 
         var raw = code & 255;
-        var kind = raw >= 1 && raw <= 6 ? (ErrorKind)raw : ErrorKind.UnknownError;
+        var kind = raw >= 1 && raw <= 9 ? (ErrorKind)raw : ErrorKind.UnknownError;
         var set = detail->Set;
         throw new ActivityException(
             kind,
