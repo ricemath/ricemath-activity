@@ -11,7 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SPEC = importlib.util.spec_from_file_location(
     "gen_fortran_uncertain", pathlib.Path(__file__).resolve().parent / "gen_fortran_uncertain.py"
 )
-assert _SPEC is not None and _SPEC.loader is not None
+assert _SPEC is not None
+assert _SPEC.loader is not None
 _FORTRAN = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_FORTRAN)
 FUNCS, ints, reals = _FORTRAN.FUNCS, _FORTRAN.ints, _FORTRAN.reals
