@@ -135,7 +135,7 @@ internal static class UncertainTests
         var page = File.ReadAllText(readme);
         foreach (var line in ExampleLines())
         {
-            Check(page.Contains(line, StringComparison.Ordinal), "README lacks the example line: " + line);
+            Check(page.Contains(line, StringComparison.Ordinal), "README lacks the example line: " + line + " (all: " + string.Join(" | ", ExampleLines()) + ")");
         }
 
         Check(page.Contains("Plain calls do not change.", StringComparison.Ordinal), "README states that plain calls do not change");

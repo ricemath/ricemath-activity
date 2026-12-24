@@ -867,6 +867,42 @@ This ideal example prints `0.0`; the addition makes either signed zero print ali
 
 `float UniquacExcessEnthalpy(Uniquac<float> model, float t, ReadOnlySpan<float> x)`
 
+## Numbers with an uncertainty
+
+Plain calls do not change. The signatures, the results and the error messages above stay as they
+are, and the new overloads add no required argument and no package.
+
+Each function that takes real numbers has an overload with the same name. Give one
+`Measured(value, stdDev)` for each real input, in the order of the plain function
+(`Measured.Exact(x)` is an exact input). Charges and counts stay plain numbers. The result is an
+`UncertainResult` for each output, with `Value` (the same bits as the plain result), `StdDev`,
+`Gradient`, `Warnings`, `IsAvailable` and a `ToString`. The method with the ending `Propagate`
+takes spans and an optional correlation matrix.
+
+```csharp
+double[] plain = ActivityApi.MargulesLnGamma(1.3, 0.7, 0.35);
+UncertainResult[] uncertain = ActivityApi.MargulesLnGamma(
+    new Measured(1.3, 0.01), new Measured(0.7, 0.01), new Measured(0.35, 0.01));
+UncertainResult[] edge = ActivityApi.MargulesLnGamma(
+    new Measured(1.3, 0.01), new Measured(0.7, 0.01), new Measured(0.995, 0.005));
+Console.WriteLine("plain: " + plain[0]);
+Console.WriteLine("uncertain: " + uncertain[0]);
+Console.WriteLine("near limit: " + edge[0]);
+```
+
+Output:
+
+```text
+plain: 0.3718
+uncertain: 0.3718 +/- 0.0168
+near limit: 2.65E-06 +/- 5.48E-06 [near_limit: x1 is within 2 standard deviations of its limit]
+```
+
+A warning (`near_limit`) is not a failure: the result is complete, and the warning names the input.
+A bad `stdDev` (negative, infinite or NaN) throws an `ActivityException` of kind `BadStdDev`. To
+read `Value` of an output that is unavailable throws an `ActivityException` of kind `Unavailable`
+with the reason; test `IsAvailable` first.
+
 ## Release notes
 
 The first release of the C# binding. It targets .NET 10 with source-generated P/Invoke and
