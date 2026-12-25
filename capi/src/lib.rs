@@ -9,7 +9,7 @@ pub use uncertain_c::*;
 extern crate std;
 use ricemath_activity::{
     Error, Float, Groups, Interaction, binary, derivatives_n, derivatives_t, electrolyte, nrtl,
-    regular, unifac, unifac_dortmund, uniquac, vle, wilson,
+    regular, unifac, unifac_derivatives, unifac_dortmund, uniquac, vle, wilson,
 };
 #[cfg(all(not(feature = "std"), target_os = "none"))]
 #[panic_handler]
@@ -921,6 +921,60 @@ export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_nrtl_excess_enthal
 export!("Temperature derivatives (1/K), t in K.", rm_activity_uniquac_ln_gamma_dt, rm_activity_uniquac_ln_gamma_dt_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), uniquac_ln_gamma_dt_c(model, t, x, x_len, work, work_len, out, out_len));
 #[rustfmt::skip]
 export!("Molar excess enthalpy (J/mol), t in K.", rm_activity_uniquac_excess_enthalpy, rm_activity_uniquac_excess_enthalpy_f32, (model: uniquac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), uniquac_excess_enthalpy_c(model, t, x, x_len, work, work_len, out));
+#[rustfmt::skip]
+model_helper!(unifac_ln_gamma_dt_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_derivatives::unifac_ln_gamma_dt(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(unifac_excess_enthalpy_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, unifac_derivatives::unifac_excess_enthalpy(&groups, &psi, t, x, work));
+#[rustfmt::skip]
+model_helper!(unifac_ln_gamma_dn_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_derivatives::unifac_ln_gamma_dn(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(unifac_dortmund_ln_gamma_dt_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_derivatives::unifac_dortmund_ln_gamma_dt(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+model_helper!(unifac_dortmund_excess_enthalpy_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T), (work, work_len), scalar out, unifac_derivatives::unifac_dortmund_excess_enthalpy(&groups, &psi, t, x, work));
+#[rustfmt::skip]
+model_helper!(unifac_dortmund_ln_gamma_dn_c, RmActivityUnifac, unifac [?], (t, x), (groups, psi), (work: *mut f64, work_len: usize, out: *mut T, out_len: usize), (work, work_len, out, out_len), vector out, unifac_derivatives::unifac_dortmund_ln_gamma_dn(&groups, &psi, t, x, work, out));
+#[rustfmt::skip]
+export!("UNIFAC temperature derivatives (1/K), t in K.", rm_activity_unifac_ln_gamma_dt, rm_activity_unifac_ln_gamma_dt_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_ln_gamma_dt_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("UNIFAC molar excess enthalpy (J/mol), t in K.", rm_activity_unifac_excess_enthalpy, rm_activity_unifac_excess_enthalpy_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), unifac_excess_enthalpy_c(model, t, x, x_len, work, work_len, out));
+#[rustfmt::skip]
+export!("UNIFAC composition derivative matrix (dimensionless), t in K.", rm_activity_unifac_ln_gamma_dn, rm_activity_unifac_ln_gamma_dn_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_ln_gamma_dn_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Dortmund UNIFAC temperature derivatives (1/K), t in K.", rm_activity_unifac_dortmund_ln_gamma_dt, rm_activity_unifac_dortmund_ln_gamma_dt_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_dortmund_ln_gamma_dt_c(model, t, x, x_len, work, work_len, out, out_len));
+#[rustfmt::skip]
+export!("Dortmund UNIFAC molar excess enthalpy (J/mol), t in K.", rm_activity_unifac_dortmund_excess_enthalpy, rm_activity_unifac_dortmund_excess_enthalpy_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: out), unifac_dortmund_excess_enthalpy_c(model, t, x, x_len, work, work_len, out));
+#[rustfmt::skip]
+export!("Dortmund UNIFAC composition derivative matrix (dimensionless), t in K.", rm_activity_unifac_dortmund_ln_gamma_dn, rm_activity_unifac_dortmund_ln_gamma_dn_f32, (model: unifac, t: val, x: arr, x_len: len, work: work, work_len: len, out: buf, out_len: len), unifac_dortmund_ln_gamma_dn_c(model, t, x, x_len, work, work_len, out, out_len));
+
+/// Required UNIFAC temperature derivative scratch entries for g subgroups.
+///
+/// # Safety
+/// `out` must be writable for one usize. `detail` is null or writable for one
+/// disjoint detail struct. All pointers must be aligned.
+// SAFETY: this exported symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_activity_unifac_dt_work_len(g: usize, out: *mut usize, detail: *mut RmActivityErrorDetail) -> i32 {
+    finish(run(&[None, out.is_null().then_some("out")], &[&["g"], &["out"]], || {
+        // SAFETY: null was checked; caller supplies one writable output.
+        unsafe { put(out, Ok(unifac_derivatives::unifac_dt_work_len(g))) }
+    }), detail)
+}
+
+/// Required UNIFAC composition derivative scratch entries for g subgroups.
+///
+/// # Safety
+/// `out` must be writable for one usize. `detail` is null or writable for one
+/// disjoint detail struct. All pointers must be aligned.
+// SAFETY: this exported symbol has a unique name and the documented C ABI.
+#[unsafe(no_mangle)]
+#[rustfmt::skip]
+pub unsafe extern "C" fn rm_activity_unifac_dn_work_len(g: usize, out: *mut usize, detail: *mut RmActivityErrorDetail) -> i32 {
+    finish(run(&[None, out.is_null().then_some("out")], &[&["g"], &["out"]], || {
+        // SAFETY: null was checked; caller supplies one writable output.
+        unsafe { put(out, Ok(unifac_derivatives::unifac_dn_work_len(g))) }
+    }), detail)
+}
 
 #[cfg(test)]
 #[rustfmt::skip]
