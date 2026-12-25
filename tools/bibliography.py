@@ -225,7 +225,9 @@ class Register:
         return "; ".join(work.get("authors", []))
 
     def cite(self, key: str) -> str:
-        w = self.works[key]
+        w = self.works.get(key)
+        if w is None:
+            return key
         first = w["authors"][0].split(",")[0] if w.get("authors") else key
         more = " and others" if len(w.get("authors", [])) > 2 else ""
         if len(w.get("authors", [])) == 2:
@@ -297,8 +299,10 @@ class Register:
             m = entry.get("method", "")
             parts.append(f"Method: {m}.")
             for r in entry.get("refs", []):
-                loc = r["locator"]
-                parts.append(f"{self.cite(r['work'])}: {r['role']}, read {r['read']}, locator {loc}.")
+                parts.append(
+                    f"{self.cite(r.get('work', '?'))}: {r.get('role')}, read {r.get('read')}, "
+                    f"locator {r.get('locator', 'missing')}."
+                )
         if name in self.gaps:
             parts.append(f"Not complete: {self.gaps[name]}.")
         elif self.complete(name):
