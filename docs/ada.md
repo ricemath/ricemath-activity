@@ -52,7 +52,71 @@ The function returns `Status` or a result record with `Ok` false. `Fault.Kind` i
 
 ## Functions
 
-Not in this language: unifac_ln_gamma, unifac_gibbs_excess, unifac_dortmund_ln_gamma, unifac_dortmund_gibbs_excess
+All UNIFAC functions are in this language. The `_f32` forms are the same functions: the Ada package is generic over `Real`.
+
+### Unifac_Ln_Gamma
+
+**In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
+
+**Inputs:** `Groups` from `Unifac_Support.New_Groups`, `Psi` from `Interaction`, `T` in kelvin, `X` the mole fractions, `Work` at least `Unifac_Work_Len (n, g)` entries, and `Out_Values` with exactly `n` entries.
+
+**Result:** The natural logarithm of each activity coefficient, written to `Out_Values`. It returns `Status`.
+
+**It fails when:** an input is invalid (`Invalid_Input`, with the name of the input), or a value is not finite (`No_Value`).
+
+**Ada call:** `Unifac.Unifac_Ln_Gamma (Groups, Psi, T, X, Work, Out_Values) return Status`, in an instance `package Unifac is new Ricemath_Activity.Unifac (Real, Support)`.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Status := Unifac.Unifac_Ln_Gamma (Groups, Psi, 330.0, X, Work, Out);`
+
+### Unifac_Gibbs_Excess
+
+**In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model.
+
+**Inputs:** the same as [Unifac_Ln_Gamma](#unifac_ln_gamma), without `Out_Values`.
+
+**Result:** `gE / (R t)`, the sum of `x_i ln gamma_i`, as a `Scalar_Result`.
+
+**It fails when:** an input is invalid (`Invalid_Input`) or the result is not finite (`No_Value`).
+
+**Ada call:** `Unifac.Unifac_Gibbs_Excess (Groups, Psi, T, X, Work) return Scalar_Result`.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Result := Unifac.Unifac_Gibbs_Excess (Groups, Psi, 330.0, X, Work);`
+
+### Dortmund_Ln_Gamma
+
+**In plain words:** Tells you how far each liquid is from ideal behaviour, with Dortmund UNIFAC. Use it for the same mixtures as [Unifac_Ln_Gamma](#unifac_ln_gamma) when your group parameters are Dortmund ones.
+
+**Inputs:** the same as [Unifac_Ln_Gamma](#unifac_ln_gamma).
+
+**Result:** The natural logarithm of each activity coefficient, written to `Out_Values`. It returns `Status`.
+
+**It fails when:** an input is invalid (`Invalid_Input`) or a value is not finite (`No_Value`).
+
+**Ada call:** `Unifac.Dortmund_Ln_Gamma (Groups, Psi, T, X, Work, Out_Values) return Status`.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Status := Unifac.Dortmund_Ln_Gamma (Groups, Psi, 330.0, X, Work, Out);`
+
+### Dortmund_Gibbs_Excess
+
+**In plain words:** Tells you the extra energy of a whole mixture with Dortmund UNIFAC.
+
+**Inputs:** the same as [Dortmund_Ln_Gamma](#dortmund_ln_gamma), without `Out_Values`.
+
+**Result:** `gE / (R t)` as a `Scalar_Result`.
+
+**It fails when:** an input is invalid (`Invalid_Input`) or the result is not finite (`No_Value`).
+
+**Ada call:** `Unifac.Dortmund_Gibbs_Excess (Groups, Psi, T, X, Work) return Scalar_Result`.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Result := Unifac.Dortmund_Gibbs_Excess (Groups, Psi, 330.0, X, Work);`
 
 ### Margules_Ln_Gamma
 

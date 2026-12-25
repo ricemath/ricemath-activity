@@ -34,6 +34,9 @@ fn missing_in(ada_text: &str, names: &[(&str, &str)]) -> Vec<String> {
 fn header_unifac_names(header: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for part in header.split("rm_activity_unifac").skip(1) {
+        if !part.starts_with('_') {
+            continue; // a type name such as rm_activity_unifac, not a function
+        }
         let end = part
             .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
             .unwrap_or(part.len());
@@ -73,7 +76,12 @@ fn every_header_unifac_function_has_an_ada_function() {
 
 #[test]
 fn a_copy_without_one_function_names_it() {
-    let ada = read("ada/src/ricemath_activity-unifac.ads");
+    let ada = format!(
+        "{}\n{}",
+        read("ada/src/ricemath_activity-unifac.ads"),
+        read("ada/src/ricemath_activity-unifac_support.ads")
+    );
+    assert!(missing_in(&ada, &ADA_NAMES).is_empty());
     let cut = ada.replace("function Dortmund_Gibbs_Excess", "function Removed_Name");
     let missing = missing_in(&cut, &ADA_NAMES);
     assert_eq!(missing, vec!["rm_activity_unifac_dortmund_gibbs_excess".to_string()]);
