@@ -8,6 +8,7 @@ use pyo3::types::{PyDict, PyList, PyTuple, PyType};
 use ricemath_activity::Error;
 
 mod functions;
+mod keep;
 
 /// The C status kinds 0 to 9, by number (the `rm_activity_error_kind_name` texts).
 const KINDS: &str = "ok invalid_input no_value not_converged null_pointer panic unknown_error \
@@ -171,8 +172,8 @@ fn add_ctypes_names(module: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// The module `pyrmathactivity._native_pyo3`.
-#[pymodule]
-#[pyo3(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     functions::add_functions(module)?;

@@ -104,6 +104,7 @@ version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-activity",
+ "ricemath-activity-capi",
 ]
 
 [[package]]
@@ -120,6 +121,13 @@ name = "ricemath-activity"
 version = "0.1.2"
 dependencies = [
  "libm",
+]
+
+[[package]]
+name = "ricemath-activity-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-activity",
 ]
 
 [[package]]
