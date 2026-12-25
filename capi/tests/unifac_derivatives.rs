@@ -1,8 +1,12 @@
 //! Given the UNIFAC derivative references, when replayed through the C ABI, then each export agrees
-//! with the reference at the tolerance of the Rust test, and an invalid temperature gives invalid_input.
+//! with the reference at the tolerance of the Rust test, and an invalid temperature gives `invalid_input`.
 #![cfg(test)]
 use core::ptr;
 use ricemath_activity::Float;
+
+fn index(v: f64) -> usize {
+    format!("{v}").parse().expect("whole number index")
+}
 use ricemath_activity_capi::*;
 use std::collections::HashMap;
 type Cases = HashMap<String, HashMap<String, Vec<f64>>>;
@@ -45,10 +49,10 @@ fn references_and_invalid_temperature() {
         let c = &cases[*case];
         let get = |key: &str| -> Vec<f64> { c.get(key).map_or_else(Vec::new, |s| s.iter().map(|v| <f64 as Float>::from_f64(*v)).collect()) };
         let [r, q, nu, a, b, e, f] = ["R", "Q", "nu", "a", "b", "e", "f"].map(get);
-        let main: Vec<usize> = c["main"].iter().map(|v| *v as usize).collect();
+        let main: Vec<usize> = c["main"].iter().map(|v| index(*v)).collect();
         let x: Vec<f64> = numbers(amounts).into_iter().map(<f64 as Float>::from_f64).collect();
         let n = x.len();
-        let m = c["m"][0] as usize;
+        let m = index(c["m"][0]);
         let psi = RmActivityInteraction { n: m, a: a.as_ptr(), a_len: a.len(), b: b.as_ptr(), b_len: b.len(), e: e.as_ptr(), e_len: e.len(), f: f.as_ptr(), f_len: f.len() };
         let groups = RmActivityGroups { n, m, r: r.as_ptr(), r_len: r.len(), q: q.as_ptr(), q_len: q.len(), main: main.as_ptr(), main_len: main.len(), nu: nu.as_ptr(), nu_len: nu.len() };
         let model = RmActivityUnifac { groups, psi };
@@ -103,10 +107,10 @@ fn references_and_invalid_temperature_f32() {
         let c = &cases[*case];
         let get = |key: &str| -> Vec<f32> { c.get(key).map_or_else(Vec::new, |s| s.iter().map(|v| <f32 as Float>::from_f64(*v)).collect()) };
         let [r, q, nu, a, b, e, f] = ["R", "Q", "nu", "a", "b", "e", "f"].map(get);
-        let main: Vec<usize> = c["main"].iter().map(|v| *v as usize).collect();
+        let main: Vec<usize> = c["main"].iter().map(|v| index(*v)).collect();
         let x: Vec<f32> = numbers(amounts).into_iter().map(<f32 as Float>::from_f64).collect();
         let n = x.len();
-        let m = c["m"][0] as usize;
+        let m = index(c["m"][0]);
         let psi = RmActivityInteraction { n: m, a: a.as_ptr(), a_len: a.len(), b: b.as_ptr(), b_len: b.len(), e: e.as_ptr(), e_len: e.len(), f: f.as_ptr(), f_len: f.len() };
         let groups = RmActivityGroups { n, m, r: r.as_ptr(), r_len: r.len(), q: q.as_ptr(), q_len: q.len(), main: main.as_ptr(), main_len: main.len(), nu: nu.as_ptr(), nu_len: nu.len() };
         let model = RmActivityUnifac { groups, psi };
