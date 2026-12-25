@@ -4,3 +4,4 @@
 - 2026-12-25T18:15:13Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: cobol/README.md, docs/ada.md, docs/worker-notes/demand-db6a6ef23aba42f488a38e8fabde4d8c.md, fortran/README.md, tools/check_pages.py, tools/gate.sh.
 - 2026-12-25T18:16:13Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: cobol/README.md, docs/ada.md, docs/worker-notes/demand-db6a6ef23aba42f488a38e8fabde4d8c.md, fortran/README.md, tools/check_pages.py, tools/gate.sh.
 - Library builds (gprbuild, /tmp). Building tests with AUnit from alire build dir.
+- Finding: all 4 Ada functions, coverage test, docs/ada.md entries and CHANGELOG line are already in base be31dea. Ada library builds. AUnit test runner could not be linked here (aunit sources not on the gprbuild path). No src/spec/capi/data change. Last line: committing notes, stopping.
