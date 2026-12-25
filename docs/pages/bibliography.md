@@ -6,6 +6,17 @@ The crate has 72 public functions. 31 are complete: each has a definition, a ful
 
 A DOI here proves the publication data only, not that the work was read.
 
+## abrams1975
+
+- Authors: Abrams, D. S.; Prausnitz, J. M.
+- Year: 1975
+- Title: Statistical thermodynamics of liquid mixtures: A new expression for the excess Gibbs energy of partly or completely miscible systems
+- Published in: AIChE Journal, volume 21, issue 1, pages 116-128
+- DOI: 10.1002/aic.690210115
+- Publication data checked: Crossref register, 2026-12-25 (publication data only)
+- Read state: no source text was read; the equations were written from memory
+- Functions that use it: `uniquac_gibbs_excess`, `uniquac_ln_gamma`, `uniquac_ln_gamma_dn`
+
 ## flory1942
 
 - Authors: Flory, P. J.
@@ -71,3 +82,14 @@ A DOI here proves the publication data only, not that the work was read.
 - Publication data checked: Crossref register, 2026-12-25 (publication data only)
 - Read state: no source text was read; the equations were written from memory
 - Functions that use it: `unifac_dortmund_excess_enthalpy`, `unifac_dortmund_gibbs_excess`, `unifac_dortmund_ln_gamma`, `unifac_dortmund_ln_gamma_dn`, `unifac_dortmund_ln_gamma_dt`
+
+## wilson1964
+
+- Authors: Wilson, G. M.
+- Year: 1964
+- Title: Vapor-Liquid Equilibrium. XI. A New Expression for the Excess Free Energy of Mixing
+- Published in: Journal of the American Chemical Society, volume 86, issue 2, pages 127-130
+- DOI: 10.1021/ja01056a002
+- Publication data checked: Crossref register, 2026-12-25 (publication data only)
+- Read state: no source text was read; the equations were written from memory
+- Functions that use it: `wilson_gibbs_excess`, `wilson_ln_gamma`
