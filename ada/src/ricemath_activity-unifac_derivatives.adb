@@ -256,7 +256,7 @@ is
       Out_Values : in out Real_Array) return Status
    is
       Tk, S : Long_Float;
-      F     : Status :=
+      F0    : constant Status :=
         Checked
           (Groups,
            Psi,
@@ -267,12 +267,17 @@ is
            Tk,
            S);
    begin
-      if F.Kind = Success then
-         F := Length ("out", Out_Values'Length, Groups.N, True);
+      if F0.Kind /= Success then
+         return F0;
       end if;
-      if F.Kind /= Success then
-         return F;
-      end if;
+      declare
+         F : constant Status :=
+           Length ("out", Out_Values'Length, Groups.N, True);
+      begin
+         if F.Kind /= Success then
+            return F;
+         end if;
+      end;
       for I in 0 .. Groups.N - 1 loop
          declare
             V : constant Scalar_Result :=
@@ -593,15 +598,19 @@ is
       G     : constant Natural := Groups.R'Length;
       N     : constant Natural := Groups.N;
       Tk, S : Long_Float;
-      F     : Status :=
+      F0    : constant Status :=
         Checked (Groups, Psi, T, X, Unifac_Dn_Work_Len (G), Work, Tk, S);
    begin
-      if F.Kind = Success then
-         F := Length ("out", Out_Values'Length, N * N, True);
+      if F0.Kind /= Success then
+         return F0;
       end if;
-      if F.Kind /= Success then
-         return F;
-      end if;
+      declare
+         F : constant Status := Length ("out", Out_Values'Length, N * N, True);
+      begin
+         if F.Kind /= Success then
+            return F;
+         end if;
+      end;
       declare
          Z : constant Sizes := Size_Sums (Groups, X, S);
       begin
