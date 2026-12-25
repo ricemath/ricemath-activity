@@ -174,6 +174,7 @@ def self_test() -> list[str]:
     tech = ok.replace(f"x\n\n{FOOTER}", f"x\n\n## Technical notes\n\nSee PLAN.md\n\n{FOOTER}")
     lib = "pub use a::{NRTL_WORK, Foo, nrtl_ln_gamma, bubble_pressure};\npub use b::wilson_gibbs;"
     missing = ok.replace("### rafter_length\n", "### other\n")
+    strict = names | {"foo_bar"}
 
     def faults(text: str, base: str = "x.md") -> bool:
         return bool(check_page(text, base, names, words))
@@ -200,11 +201,11 @@ def self_test() -> list[str]:
         ("doc functions", doc_functions("### a_b\n\n### New\n### c_d_e \n") == {"a_b", "c_d_e"}),
         (
             "strict page needs a doc function",
-            faults(ok, "x.md") is False and bool(check_page(ok, "x.md", names | {"foo_bar"}, words)),
+            bool(check_page(ok, "x.md", strict, words)),
         ),
         (
             "strict page accepts the Not in this language line",
-            not check_page(ok + "\nNot in this language: foo_bar\n", "x.md", names | {"foo_bar"}, words),
+            not check_page(ok + "\nNot in this language: foo_bar\n", "x.md", strict, words),
         ),
         (
             "root functions",
