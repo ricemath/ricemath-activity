@@ -62,6 +62,12 @@ Not in this language: bubble_pressure, dew_pressure
 | [`ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA`](#unifac_dortmund_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. |
 | [`ACTIVITY.UNIFAC_GIBBS_EXCESS`](#unifac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. |
 | [`ACTIVITY.UNIFAC_LN_GAMMA`](#unifac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_LN_GAMMA_DT`](#unifac_ln_gamma_dt) | Tells you how each activity logarithm changes with temperature, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_EXCESS_ENTHALPY`](#unifac_excess_enthalpy) | Tells you the molar excess enthalpy of the mixture, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_LN_GAMMA_DN`](#unifac_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the original UNIFAC model. |
+| [`ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DT`](#unifac_dortmund_ln_gamma_dt) | Tells you how each activity logarithm changes with temperature, with the Dortmund UNIFAC model. |
+| [`ACTIVITY.UNIFAC_DORTMUND_EXCESS_ENTHALPY`](#unifac_dortmund_excess_enthalpy) | Tells you the molar excess enthalpy of the mixture, with the Dortmund UNIFAC model. |
+| [`ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DN`](#unifac_dortmund_ln_gamma_dn) | Tells you how each activity logarithm changes when you add a little of each component, with the Dortmund UNIFAC model. |
 | [`ACTIVITY.UNIFAC_WORK_LEN`](#unifac_work_len) | Tells you how long the work slice must be for the original UNIFAC functions. |
 | [`ACTIVITY.UNIQUAC_GIBBS_EXCESS`](#uniquac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. |
 | [`ACTIVITY.UNIQUAC_LN_GAMMA`](#uniquac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape. |
@@ -602,6 +608,186 @@ Cell values:
 
 - **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
 
+
+### `unifac_ln_gamma_dt`
+
+- **In plain words:** Tells you how each activity logarithm changes with temperature, with the original UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_LN_GAMMA_DT(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n` cells (spills down): the derivative of each activity logarithm with respect to temperature at fixed amounts, in 1/K.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_LN_GAMMA_DT({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.000447592245 ; 0.000224727958
+```
+
+- **Method:** It differentiates the group contribution equations with respect to temperature.
+
+### `unifac_excess_enthalpy`
+
+- **In plain words:** Tells you the molar excess enthalpy of the mixture, with the original UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_EXCESS_ENTHALPY(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** One number: the molar excess enthalpy in J/mol.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_EXCESS_ENTHALPY({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-319.687137578404
+```
+
+- **Method:** It uses the temperature derivative and the Gibbs-Helmholtz equation.
+
+### `unifac_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the original UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_LN_GAMMA_DN(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_LN_GAMMA_DN({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.393315547752 ; -0.262210365168 ; -0.262210365168 ; 0.174806910112
+```
+
+- **Method:** It gives the scaled derivative of each activity logarithm with respect to each mole amount.
+
+### `unifac_dortmund_ln_gamma_dt`
+
+- **In plain words:** Tells you how each activity logarithm changes with temperature, with the Dortmund UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DT(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n` cells (spills down): the derivative of each activity logarithm with respect to temperature at fixed amounts, in 1/K.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DT({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.000447592245 ; 0.000224727958
+```
+
+- **Method:** It differentiates the group contribution equations with respect to temperature.
+
+### `unifac_dortmund_excess_enthalpy`
+
+- **In plain words:** Tells you the molar excess enthalpy of the mixture, with the Dortmund UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_DORTMUND_EXCESS_ENTHALPY(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** One number: the molar excess enthalpy in J/mol.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_DORTMUND_EXCESS_ENTHALPY({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+-319.687137578404
+```
+
+- **Method:** It uses the temperature derivative and the Gibbs-Helmholtz equation.
+
+### `unifac_dortmund_ln_gamma_dn`
+
+- **In plain words:** Tells you how each activity logarithm changes when you add a little of each component, with the Dortmund UNIFAC model.
+
+- **Call:** `=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DN(groups,psi,t,x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | range (packed numbers) | none | the groups of the mixture: `n`, `m`, then the length and the values of `R`, `Q`, `main` and `nu`. | Packed numbers. |
+| `psi` | range (packed numbers) | none | the interaction table over the main groups, as ln psi. | Its size must equal `m`. Finite, zero diagonal. |
+| `t` | cell | K | the temperature in kelvin (K). | It must be finite and above 0. Do not use degrees Celsius. |
+| `x` | cell or range | mole amount (any one unit) | the amount of each component, in moles or in one other amount unit. | Each amount must be finite and at least 0. The sum must be above 0. The function turns the amounts into fractions. |
+
+- **Result:** A column of `n*n` cells in row-major order. No unit.
+- **Errors:** An input check fails (`#NUM!` names the input), or `#NUM!` when the result is not finite. Hover over the cell to read the field and the reason. Correct the cell or the range that the message names.
+- **Example:**
+
+```text
+=ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DN({2,2,2,0.9,1.1,2,0.8,1,2,0,1,4,1,0,0,1},{2,4,0,0.2,-0.1,0,4,0,100,50,0,0,0},350,{0.4;0.6})
+```
+
+Cell values:
+
+```text
+0.387359771486 ; -0.258239847657 ; -0.258239847657 ; 0.172159898438
+```
+
+- **Method:** It gives the scaled derivative of each activity logarithm with respect to each mole amount.
 
 ### `unifac_work_len`
 
@@ -1247,6 +1433,12 @@ The `unifac_work_len` utility accepts zero counts as well as positive counts.
 | `ACTIVITY.UNIFAC_GIBBS_EXCESS(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_gibbs_excess` |
 | `ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_dortmund_ln_gamma` |
 | `ACTIVITY.UNIFAC_DORTMUND_GIBBS_EXCESS(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_dortmund_gibbs_excess` |
+| `ACTIVITY.UNIFAC_LN_GAMMA_DT(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_ln_gamma_dt` |
+| `ACTIVITY.UNIFAC_EXCESS_ENTHALPY(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_excess_enthalpy` |
+| `ACTIVITY.UNIFAC_LN_GAMMA_DN(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_ln_gamma_dn` |
+| `ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DT(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_dortmund_ln_gamma_dt` |
+| `ACTIVITY.UNIFAC_DORTMUND_EXCESS_ENTHALPY(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_dortmund_excess_enthalpy` |
+| `ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA_DN(groups, psi, t, x)` | **groups**: Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.<br>**psi**: Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.<br>**t**: Finite positive temperature in K.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `unifac_dortmund_ln_gamma_dn` |
 | `ACTIVITY.UNIQUAC_LN_GAMMA(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_ln_gamma` |
 | `ACTIVITY.UNIQUAC_LN_GAMMA_DN(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_ln_gamma_dn` |
 | `ACTIVITY.UNIQUAC_GIBBS_EXCESS(r, q, tau, t, x)` | **r**: Finite positive dimensionless volume parameters, n entries.<br>**q**: Finite positive dimensionless area parameters, n entries.<br>**tau**: Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**t**: au Packed positive whole n,[a],[b],[e],[f]; finite zero-diagonal coefficients in 1,K,1,1/K; [v]=length,v.<br>**x**: Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally. | `uniquac_gibbs_excess` |
