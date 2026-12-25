@@ -71,3 +71,27 @@ issue = "7"
 pages = "1372-1381"
 doi = "10.1021/ie00067a018"
 checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[abrams1975]
+kind = "paper"
+authors = ["Abrams, D. S.", "Prausnitz, J. M."]
+title = "Statistical thermodynamics of liquid mixtures: A new expression for the excess Gibbs energy of partly or completely miscible systems"
+year = 1975
+container = "AIChE Journal"
+volume = "21"
+issue = "1"
+pages = "116-128"
+doi = "10.1002/aic.690210115"
+checked = "Crossref register, 2026-12-25 (publication data only)"
+
+[wilson1964]
+kind = "paper"
+authors = ["Wilson, G. M."]
+title = "Vapor-Liquid Equilibrium. XI. A New Expression for the Excess Free Energy of Mixing"
+year = 1964
+container = "Journal of the American Chemical Society"
+volume = "86"
+issue = "2"
+pages = "127-130"
+doi = "10.1021/ja01056a002"
+checked = "Crossref register, 2026-12-25 (publication data only)"

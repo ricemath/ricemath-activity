@@ -1,7 +1,7 @@
 PitzerSaltU::new_u	next part
-bubble_pressure	next part
+bubble_pressure	textbook relation (modified Raoult law); no source named and none read
 davies_ln_gamma	no source named in the specs and none read
-dew_pressure	next part
+dew_pressure	textbook relation (modified Raoult law); no source named and none read
 dhll_ln_gamma	no source named in the specs and none read
 edh_ln_gamma	no source named in the specs and none read
 edh_ln_gamma_propagate	next part
@@ -30,12 +30,12 @@ unifac_ln_gamma	source not read; the equations were written from memory
 unifac_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
 unifac_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
 uniquac_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
-uniquac_gibbs_excess	next part
-uniquac_ln_gamma	next part
-uniquac_ln_gamma_dn	next part
+uniquac_gibbs_excess	source not read; the equations were written from memory
+uniquac_ln_gamma	source not read; the equations were written from memory
+uniquac_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
 uniquac_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
 wilson_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
-wilson_gibbs_excess	next part
-wilson_ln_gamma	next part
+wilson_gibbs_excess	source not read; the equations were written from memory
+wilson_ln_gamma	source not read; the equations were written from memory
 wilson_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
 wilson_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
