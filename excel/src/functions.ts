@@ -536,7 +536,9 @@ export function unifac_ln_gamma_dt(groups: R, psi: R, t: number, x: R): R {
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Excess enthalpy in J/mol */
 export function unifac_excess_enthalpy(groups: R, psi: R, t: number, x: R): number {
-  return call(() => engine().f64.unifacExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy);
+  return call(
+    () => engine().f64.unifacExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy,
+  );
 }
 /** UNIFAC scaled mole-amount derivatives.
  * @customfunction UNIFAC_LN_GAMMA_DN
@@ -566,7 +568,9 @@ export function unifac_dortmund_ln_gamma_dt(groups: R, psi: R, t: number, x: R):
  * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
  * @returns Excess enthalpy in J/mol */
 export function unifac_dortmund_excess_enthalpy(groups: R, psi: R, t: number, x: R): number {
-  return call(() => engine().f64.unifacDortmundExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy);
+  return call(
+    () => engine().f64.unifacDortmundExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy,
+  );
 }
 /** UNIFAC Dortmund scaled mole-amount derivatives.
  * @customfunction UNIFAC_DORTMUND_LN_GAMMA_DN
