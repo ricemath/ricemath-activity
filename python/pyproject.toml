@@ -50,6 +50,5 @@ module-name = "pyrmathactivity._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathactivity"]
-features = ["pyo3/abi3-py311"]
 include = [{ path = "pyrmathactivity/_lib/*", format = "wheel" }]
 exclude = ["pyrmathactivity/**/__pycache__/**"]

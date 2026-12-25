@@ -13,7 +13,14 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ricemath-activity = { path = "../.." }
-pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
+pyo3 = { version = "=0.30.1", features = ["extension-module"] }
+# The C functions are linked in as a Rust library, so a source package needs no built C library.
+ricemath-activity-capi = { path = "../../capi", default-features = true }
+
+[features]
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py311"]
+free-threaded = []
 
 [lints]
 workspace = true

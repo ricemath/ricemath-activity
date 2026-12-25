@@ -25,3 +25,6 @@ perl/pm_to_blib
 perl/MYMETA.*
 python/build/
 obj/
+# Copies of the licence files for the wheel build (wheels.yml); the source package takes the root files.
+/python/LICENSE-MIT
+/python/LICENSE-APACHE

@@ -105,6 +105,12 @@ The `ctypes` layer also releases it during a call into the C library.
 A callback gets the GIL again.
 You can call functions from many threads. Give each call its own output and work lists.
 
+## Source package and free-threaded Python
+
+The source package holds the Rust sources and no built C library.
+The pyo3 module links the C functions in, so the `ctypes` layer loads them from the module file when no `_lib/` folder exists, and `pip` builds the package on any system that has Rust.
+The free-threaded build (Python 3.14t) uses `--no-default-features --features free-threaded`, because the abi3 wheels cannot serve it.
+
 ## pyo3 module or ctypes layer
 
 In a wheel, the Margules, van Laar and regular solution functions use the compiled pyo3 module.

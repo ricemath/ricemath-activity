@@ -2,6 +2,7 @@
 """Typed ctypes declarations in C export order; no shared error storage."""
 
 import ctypes as c
+import importlib.util
 import os
 import re
 import sys
@@ -17,11 +18,21 @@ PACKAGE = Path(__file__).resolve().parent
 REPOSITORY = PACKAGE.parents[1]
 
 
+def module_file() -> Path | None:
+    """Return the file of the pyo3 module, found without an import, or None."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    except (ImportError, ValueError):
+        return None
+    return Path(spec.origin) if spec is not None and spec.origin else None
+
+
 def load() -> c.CDLL:
-    """Load the explicit path, the wheel's _lib/ copy or the release build.
+    """Load the explicit path, the wheel's _lib/ copy, the release build or the pyo3 module file.
 
     An explicit RICEMATH_ACTIVITY_LIB is used alone; otherwise the bundled library of an
-    installed wheel comes before the repository's target/release/ build.
+    installed wheel comes before the repository's target/release/ build, and the file of the
+    pyo3 module (which holds the C functions) comes last.
     Raise LibraryNotFoundError if no candidate loads.
     """
     extension = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
@@ -29,7 +40,9 @@ def load() -> c.CDLL:
     bundled = PACKAGE / "_lib" / filename
     default = REPOSITORY / "target/release" / filename
     explicit = os.environ.get("RICEMATH_ACTIVITY_LIB")
-    candidates = [Path(explicit)] if explicit else [p for p in (bundled, default) if p.is_file()]
+    module = module_file()
+    files = [p for p in (bundled, default, module) if p is not None and p.is_file()]
+    candidates = [Path(explicit)] if explicit else files
     errors = [] if candidates else ["no library file found"]
     for candidate in candidates:
         try:
@@ -38,16 +51,20 @@ def load() -> c.CDLL:
             errors.append(f"{candidate}: {error}")
     message = (
         f"RICEMATH_ACTIVITY_LIB={explicit!r}; bundled library={bundled}; "
-        f"repository library={default}: {'; '.join(errors)}"
+        f"repository library={default}; pyo3 module file={module}: {'; '.join(errors)}"
     )
     raise LibraryNotFoundError(message)
 
 
 def header() -> str:
-    """Read the C header bundled in _lib/ by the wheel build, else the repository copy."""
+    """Read the C header bundled in _lib/ by the wheel build, else a copy."""
     name = "ricemath_activity.h"
-    bundled = PACKAGE / "_lib" / name
-    return (bundled if bundled.is_file() else REPOSITORY / "capi/include" / name).read_text()
+    places = (
+        PACKAGE / "_lib" / name,
+        PACKAGE / "_header" / name,
+        REPOSITORY / "capi/include" / name,
+    )
+    return next(place for place in places if place.is_file()).read_text()
 
 
 # Read the generated ABI instead of maintaining a second list of C declarations.
