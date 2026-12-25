@@ -1,0 +1,3 @@
+- Plan: check ada/ for the 4 unifac functions, add replay tests and native Ada code, add coverage test, update docs pages and CHANGELOG. Run only focused tests.
+- Start: reading ada/ and capi header.
+- Found: Ada unifac 4 functions already exist in ada/src and ada/tests/unifac_coverage_tests.adb exists. Checking docs and build next.
