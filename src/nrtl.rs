@@ -1,6 +1,6 @@
 //! The NRTL model (non-random two-liquid): activity coefficients and the excess Gibbs energy.
 //!
-//! Status: implemented. Spec: `spec/nrtl.yaml`. Design points G2, G4, G5 and G7 of `PLAN.md`.
+//! The specification is in `spec/nrtl.yaml`. Design points G2, G4, G5 and G7 of `PLAN.md`.
 //!
 //! With `tau_ij = E_ij(t)` (the table of [`Interaction`]), `G_ij = exp(-(alpha_ij * tau_ij))`
 //! and the mole fractions `xn_i = x_i / sum(x)`:

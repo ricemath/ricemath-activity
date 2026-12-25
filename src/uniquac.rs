@@ -1,7 +1,7 @@
 //! The UNIQUAC model (universal quasi-chemical): activity coefficients and the excess Gibbs
 //! energy, with the coordination number `z = 10`.
 //!
-//! Status: implemented. Spec: `spec/uniquac.yaml`. Design points G2, G4, G5 and G7 of
+//! The specification is in `spec/uniquac.yaml`. Design points G2, G4, G5 and G7 of
 //! `PLAN.md`.
 //!
 //! `r` and `q` are the volume and area parameters. With `tau_ij = exp(E_ij(t))` (the table

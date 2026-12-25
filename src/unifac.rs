@@ -1,8 +1,7 @@
 //! The original UNIFAC group-contribution model: activity coefficients and the excess Gibbs
 //! energy from the groups of the components (caller parameters, `crate::Groups`).
 //!
-//! Status: implemented. Row `UNIFAC-ORIGINAL`; tests: `tests/unifac.rs`;
-//! spec: `spec/unifac.yaml`.
+//! The specification is in `spec/unifac.yaml` and the tests are in `tests/unifac.rs`.
 //!
 //! Signatures (the spec file holds the citations and validation routes):
 //!
