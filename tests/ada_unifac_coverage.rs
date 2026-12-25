@@ -84,7 +84,10 @@ fn a_copy_without_one_function_names_it() {
     assert!(missing_in(&ada, &ADA_NAMES).is_empty());
     let cut = ada.replace("function Dortmund_Gibbs_Excess", "function Removed_Name");
     let missing = missing_in(&cut, &ADA_NAMES);
-    assert_eq!(missing, vec!["rm_activity_unifac_dortmund_gibbs_excess".to_string()]);
+    assert_eq!(
+        missing,
+        vec!["rm_activity_unifac_dortmund_gibbs_excess".to_string()]
+    );
 }
 
 #[test]

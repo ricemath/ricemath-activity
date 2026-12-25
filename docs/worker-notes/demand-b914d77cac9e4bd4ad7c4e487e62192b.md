@@ -1,0 +1,3 @@
+- Plan: add 4 Ada functions (unifac_gibbs_excess, unifac_ln_gamma, unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma) plus coverage test; fix docs/ada.md and functions.md; run only focused tests.
+- Start: inspecting ada/, tests/ada_unifac_coverage.rs, docs/ada.md.
+- rustfmt applied to tests/ada_unifac_coverage.rs; coverage test passes (3/3); check_pages.py exit 0.
