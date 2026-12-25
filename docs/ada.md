@@ -598,6 +598,118 @@ All UNIFAC functions are in this language. The `_f32` forms are the same functio
 
 **Example:** `Message (Fault);`
 
+### Wilson_Ln_Gamma_Dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Ada call:** `Temperature.Wilson_Ln_Gamma_Dt (Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Wilson_Ln_Gamma_Dt (Table.Value, 300.0, X, Work, Result);`
+
+### Wilson_Excess_Enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Ada call:** `Temperature.Wilson_Excess_Enthalpy (Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array) return Scalar_Result` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Wilson_Excess_Enthalpy (Table.Value, 300.0, X, Work);`
+
+### Wilson_Ln_Gamma_Dn
+
+**In plain words:** Compute the composition derivative matrix.
+
+**Ada call:** `Wilson.Wilson_Ln_Gamma_Dn (Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Wilson`)
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** An n by n dimensionless row-major matrix, sum(x) times d ln(gamma_i)/dN_j.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Wilson.Wilson_Ln_Gamma_Dn (Table.Value, 300.0, X, Work, Result);`
+
+### Nrtl_Ln_Gamma_Dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Ada call:** `Temperature.Nrtl_Ln_Gamma_Dt (Tau : Values.Interaction; Alpha, Alpha_Dt : Real_Array; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Nrtl_Ln_Gamma_Dt (Table.Value, Alpha, Alpha_Dt, 300.0, X, Work, Result);`
+
+### Nrtl_Excess_Enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Ada call:** `Temperature.Nrtl_Excess_Enthalpy (Tau : Values.Interaction; Alpha, Alpha_Dt : Real_Array; T : Real; X : Real_Array; Work : in out Work_Array) return Scalar_Result` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Nrtl_Excess_Enthalpy (Table.Value, Alpha, Alpha_Dt, 300.0, X, Work);`
+
+### Uniquac_Ln_Gamma_Dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+**Ada call:** `Temperature.Uniquac_Ln_Gamma_Dt (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array; Out_Values : in out Real_Array) return Status` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Uniquac_Ln_Gamma_Dt (R, Q, Table.Value, 300.0, X, Work, Result);`
+
+### Uniquac_Excess_Enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+**Ada call:** `Temperature.Uniquac_Excess_Enthalpy (R, Q : Real_Array; Tau : Values.Interaction; T : Real; X : Real_Array; Work : in out Work_Array) return Scalar_Result` (package `Ricemath_Activity.Temperature`)
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+**Units and errors:** units are in the text above and in [Use](#use); errors are in [Errors](#errors).
+
+**Example:** `Temperature.Uniquac_Excess_Enthalpy (R, Q, Table.Value, 300.0, X, Work);`
+
 ## Electrolyte functions
 
 All five functions support `Float` and `Long_Float`. Add `with Ricemath_Activity.Electrolyte;` and instantiate the package as shown in [Use](#use).
