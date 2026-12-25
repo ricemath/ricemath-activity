@@ -28,6 +28,12 @@ import pyrmathactivity as activity
 - There are wheels for Linux x86_64 and aarch64 (manylinux and musllinux), macOS x86_64 and arm64, and Windows x64.
 - A wheel has no runtime dependency.
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux x86_64 and aarch64, macOS, Windows | abi3 wheel (Python 3.11 or newer) | on PyPI |
+| Other systems that have Rust (for example FreeBSD, riscv64, ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel built with the feature `free-threaded` | built by the workflow, not on PyPI yet |
+
 Read the [install guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-activity/blob/main/docs/python-wheels.md) and the [Python notes](https://github.com/ricemath/ricemath-activity/blob/main/docs/python-notes.md).
 For a build from source, and for details of the binding, read the [Python guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/python.md).
 
