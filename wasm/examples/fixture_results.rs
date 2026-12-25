@@ -281,7 +281,8 @@ fn derivative_rows(text: &mut String) -> Result<usize, String> {
     let mut invalid: Vec<(u32, Vec<f64>)> = Vec::new();
     for line in rows(DERIVATIVES_T)
         .chain(rows(DERIVATIVES_N))
-        .chain(rows(UNIFAC_DERIVATIVES)) {
+        .chain(rows(UNIFAC_DERIVATIVES))
+    {
         let f: Vec<&str> = line.split('\t').collect();
         let [name, id, t, x, o, scale, k] = f[..] else {
             return Err(format!("bad derivative row {line:?}"));
