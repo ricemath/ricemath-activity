@@ -56,3 +56,15 @@ def test_docs_describe_the_compiled_module() -> None:
     text = (ROOT / "docs/python.md").read_text(encoding="utf-8")
     assert "the wheel uses the compiled pyo3 module" in " ".join(text.lower().split())
     assert "## ctypes and pyo3 call overhead" in text
+
+
+def test_wheels_workflow_extra_jobs_upload_extra_artifacts() -> None:
+    """Given wheels.yml, when read, then sdist and freethreaded upload only extra- artifacts."""
+    text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
+    assert re.search(r"^  sdist:$", text, re.MULTILINE)
+    assert re.search(r"^  freethreaded:$", text, re.MULTILINE)
+    names = re.findall(r"^ {10}name: (\S+)$", text, re.MULTILINE)
+    assert "extra-sdist" in names
+    assert "extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}" in names
+    assert [name for name in names if name.startswith("wheels-")] == ["wheels-${{ matrix.name }}"]
+    assert re.search(r"^ {10}pattern: wheels-\*$", text, re.MULTILINE)
