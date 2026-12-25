@@ -1396,6 +1396,216 @@
       }
     },
     {
+      "id": "UNIFAC_LN_GAMMA_DT",
+      "name": "UNIFAC_LN_GAMMA_DT",
+      "description": "UNIFAC temperature derivatives of the activity logarithms.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_EXCESS_ENTHALPY",
+      "name": "UNIFAC_EXCESS_ENTHALPY",
+      "description": "UNIFAC excess enthalpy.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIFAC_LN_GAMMA_DN",
+      "name": "UNIFAC_LN_GAMMA_DN",
+      "description": "UNIFAC scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_DORTMUND_LN_GAMMA_DT",
+      "name": "UNIFAC_DORTMUND_LN_GAMMA_DT",
+      "description": "UNIFAC Dortmund temperature derivatives of the activity logarithms.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "UNIFAC_DORTMUND_EXCESS_ENTHALPY",
+      "name": "UNIFAC_DORTMUND_EXCESS_ENTHALPY",
+      "description": "UNIFAC Dortmund excess enthalpy.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "UNIFAC_DORTMUND_LN_GAMMA_DN",
+      "name": "UNIFAC_DORTMUND_LN_GAMMA_DN",
+      "description": "UNIFAC Dortmund scaled mole-amount derivatives.",
+      "parameters": [
+        {
+          "name": "groups",
+          "description": "Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "psi",
+          "description": "Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite positive temperature in K.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "x",
+          "description": "Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "MARGULES_LN_GAMMA_U",
       "name": "MARGULES_LN_GAMMA_U",
       "description": "An empty standard deviation cell counts as 0. */\nfunction measured(value: number, std: unknown): Measured {\n  return { value, stdDev: typeof std === \"number\" ? std : 0 };\n}\n/** Rows value, std_dev, note; an unavailable output has #N/A twice and the reason as the note. */\nfunction table<T extends Result>(result: T, field: keyof T & string): Cells {\n  const raw = result[field] as Measured | readonly (Measured | null)[];\n  const list = Array.isArray(raw) ? (raw as readonly (Measured | null)[]) : [raw as Measured];\n  const note = result.warnings.join(\"; \");\n  return list.map((o, i) => {\n    if (o) return [o.value, o.stdDev, note];\n    const reason = result.unavailable[`${field}[${String(i)}]`] ?? \"unavailable\";\n    return [errorCell(\"#N/A\", reason), errorCell(\"#N/A\", reason), reason];\n  });\n}\n\n/** Margules activity logarithms with standard deviations.",

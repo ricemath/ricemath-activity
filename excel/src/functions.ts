@@ -518,3 +518,63 @@ export function uniquac_excess_enthalpy(r: R, q: R, tau: R, t: number, x: R): nu
 export function wilson_ln_gamma_dn(lambda: R, t: number, x: R): R {
   return call(() => column(engine().f64.wilsonLnGammaDn(mixture(lambda, t, x))));
 }
+/** UNIFAC temperature derivatives of the activity logarithms.
+ * @customfunction UNIFAC_LN_GAMMA_DT
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Derivative of ln gamma_i with respect to T in 1/K as a column */
+export function unifac_ln_gamma_dt(groups: R, psi: R, t: number, x: R): R {
+  return call(() => column(engine().f64.unifacLnGammaDt(groupsArgs(groups, psi, t, x))));
+}
+/** UNIFAC excess enthalpy.
+ * @customfunction UNIFAC_EXCESS_ENTHALPY
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Excess enthalpy in J/mol */
+export function unifac_excess_enthalpy(groups: R, psi: R, t: number, x: R): number {
+  return call(() => engine().f64.unifacExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy);
+}
+/** UNIFAC scaled mole-amount derivatives.
+ * @customfunction UNIFAC_LN_GAMMA_DN
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column */
+export function unifac_ln_gamma_dn(groups: R, psi: R, t: number, x: R): R {
+  return call(() => column(engine().f64.unifacLnGammaDn(groupsArgs(groups, psi, t, x))));
+}
+/** UNIFAC Dortmund temperature derivatives of the activity logarithms.
+ * @customfunction UNIFAC_DORTMUND_LN_GAMMA_DT
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Derivative of ln gamma_i with respect to T in 1/K as a column */
+export function unifac_dortmund_ln_gamma_dt(groups: R, psi: R, t: number, x: R): R {
+  return call(() => column(engine().f64.unifacDortmundLnGammaDt(groupsArgs(groups, psi, t, x))));
+}
+/** UNIFAC Dortmund excess enthalpy.
+ * @customfunction UNIFAC_DORTMUND_EXCESS_ENTHALPY
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Excess enthalpy in J/mol */
+export function unifac_dortmund_excess_enthalpy(groups: R, psi: R, t: number, x: R): number {
+  return call(() => engine().f64.unifacDortmundExcessEnthalpy(groupsArgs(groups, psi, t, x)).excess_enthalpy);
+}
+/** UNIFAC Dortmund scaled mole-amount derivatives.
+ * @customfunction UNIFAC_DORTMUND_LN_GAMMA_DN
+ * @param groups Packed positive whole n,m,[R],[Q],[main],[nu]; [v]=length,v; positive R,Q; whole main<m and counts.
+ * @param psi Packed m,[a],[b],[e],[f] for ln psi; [v]=length,v; finite zero-diagonal coefficients in 1,K,1,1/K.
+ * @param t Finite positive temperature in K.
+ * @param x Finite nonnegative mole amounts, n entries, finite positive sum; normalized internally.
+ * @returns Dimensionless row-major s*d(ln gamma_i)/dN_k as a column */
+export function unifac_dortmund_ln_gamma_dn(groups: R, psi: R, t: number, x: R): R {
+  return call(() => column(engine().f64.unifacDortmundLnGammaDn(groupsArgs(groups, psi, t, x))));
+}
