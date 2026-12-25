@@ -121,7 +121,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
             for p, v in bound.items()
             if isinstance(v, Sequence)
         }
-        output_type = c.c_size_t if name == "unifac_work_len" else scalar
+        output_type = c.c_size_t if name.endswith("work_len") else scalar
         out = arrays.get("out", (output_type * (2 if vector else 1))())
         values = bound | arrays | {"out": out, "detail": c.byref(detail)}
         storage = marshal_model(name, suffix, bound, arrays, values)
@@ -142,7 +142,7 @@ def factory(name: str, parameters: str, suffix: str) -> Callable:
 
             storage.append(TYPES["rm_activity_callback" + suffix](callback))
             values["ln_gamma"] = storage[-1]
-        export = "rm_activity_" + name + (suffix if name != "unifac_work_len" else "")
+        export = "rm_activity_" + name + (suffix if not name.endswith("work_len") else "")
         arguments = [
             len(values[p.removesuffix("_len")]) if p.endswith("_len") else values[p]
             for p in PARAMETERS[export]
