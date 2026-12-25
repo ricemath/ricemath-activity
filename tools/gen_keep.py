@@ -30,7 +30,9 @@ def render() -> str:
     for name in names:
         line = f"    AtomicPtr::new(ricemath_activity_capi::{name} as *mut ()),"
         if len(line) > 100:  # the wrapping that rustfmt makes
-            line = f"    AtomicPtr::new(\n        ricemath_activity_capi::{name} as *mut (),\n    ),"
+            line = (
+                f"    AtomicPtr::new(\n        ricemath_activity_capi::{name} as *mut (),\n    ),"
+            )
         lines.append(line)
     lines += ["];", ""]
     return "\n".join(lines)

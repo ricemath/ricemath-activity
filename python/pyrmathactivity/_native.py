@@ -57,9 +57,13 @@ def load() -> c.CDLL:
 
 
 def header() -> str:
-    """Read the C header bundled in _lib/ by the wheel build, else the package or repository copy."""
+    """Read the C header bundled in _lib/ by the wheel build, else a copy."""
     name = "ricemath_activity.h"
-    places = (PACKAGE / "_lib" / name, PACKAGE / "_header" / name, REPOSITORY / "capi/include" / name)
+    places = (
+        PACKAGE / "_lib" / name,
+        PACKAGE / "_header" / name,
+        REPOSITORY / "capi/include" / name,
+    )
     return next(place for place in places if place.is_file()).read_text()
 
 
