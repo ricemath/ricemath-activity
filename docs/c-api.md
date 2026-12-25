@@ -2335,6 +2335,123 @@ be made safe by panic handling. `unsafe` is used only at the C boundary.
 The gate builds the header with `python3 -I tools/gen_capi.py` and checks that the exported symbols equal the declared ones. It compiles the header as C99 and as C++11, runs a smoke test, and runs the examples of this page.
 
 ---
+
+### unifac_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_unifac_ln_gamma_dt`
+
+`int32_t status = rm_activity_unifac_ln_gamma_dt(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the temperature derivatives of the activity logarithms with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in 1/K: `n`.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_excess_enthalpy
+
+**Call:**
+
+`rm_activity_unifac_excess_enthalpy`
+
+`int32_t status = rm_activity_unifac_excess_enthalpy(&model, 330.0, x, n, work, work_len, &result, &detail);`
+
+Calculates the molar excess enthalpy with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in J/mol: one value.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_ln_gamma_dn
+
+**Call:**
+
+`rm_activity_unifac_ln_gamma_dn`
+
+`int32_t status = rm_activity_unifac_ln_gamma_dn(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the composition derivative matrix of the activity logarithms with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in no unit: `n * n` values, row by row.
+
+Use at least `6 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dn_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_dortmund_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_unifac_dortmund_ln_gamma_dt`
+
+`int32_t status = rm_activity_unifac_dortmund_ln_gamma_dt(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the temperature derivatives of the activity logarithms with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in 1/K: `n`.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_dortmund_excess_enthalpy
+
+**Call:**
+
+`rm_activity_unifac_dortmund_excess_enthalpy`
+
+`int32_t status = rm_activity_unifac_dortmund_excess_enthalpy(&model, 330.0, x, n, work, work_len, &result, &detail);`
+
+Calculates the molar excess enthalpy with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in J/mol: one value.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_dortmund_ln_gamma_dn
+
+**Call:**
+
+`rm_activity_unifac_dortmund_ln_gamma_dn`
+
+`int32_t status = rm_activity_unifac_dortmund_ln_gamma_dn(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the composition derivative matrix of the activity logarithms with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in no unit: `n * n` values, row by row.
+
+Use at least `6 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dn_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+### unifac_dt_work_len
+
+**Call:**
+
+`rm_activity_unifac_dt_work_len`
+
+`int32_t status = rm_activity_unifac_dt_work_len(g, &length, &detail);`
+
+Gives the scratch length for the UNIFAC temperature derivative functions: `7 * g` doubles, with g the number of subgroups. It has no `_f32` form.
+
+### unifac_dn_work_len
+
+**Call:**
+
+`rm_activity_unifac_dn_work_len`
+
+`int32_t status = rm_activity_unifac_dn_work_len(g, &length, &detail);`
+
+Gives the scratch length for the UNIFAC composition derivative functions: `6 * g` doubles, with g the number of subgroups. It has no `_f32` form.
+
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
