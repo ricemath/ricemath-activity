@@ -3,9 +3,6 @@ package body Ricemath_Activity.Unifac_Derivatives
 is
    Gas_Constant : constant Long_Float := 8.314_462_618_153_24;
 
-   --  Offsets of the three group parts (theta, d, d-dot) in the scratch.
-   type Part is (Theta, D, Dd);
-
    function Fail (F : Status) return Scalar_Result
    is (False, F.Kind, F.Name_Length, F.Reason_Length, F);
 
@@ -28,7 +25,7 @@ is
       Tk, S  : out Long_Float) return Status
    is
       Pf : constant Status := Length ("psi", Psi.N, Groups.M, True);
-      Tr : constant Wide_Result := Positive ("t", T);
+      Tr : constant Wide_Result := Support.Positive ("t", T);
       Sr : constant Wide_Result :=
         (if Tr.Ok then Composition ("x", X, Groups.N) else Tr);
       Wf : constant Status := Length ("work", Work'Length, Need, False);
@@ -153,8 +150,7 @@ is
    --  d ln gamma_i/dT of every component, one at a time, in Work (6G ..).
    --  Component I = -1 is the mixture: stores ln Gamma-dot in 6G .. 7G-1.
    function Nu (Groups : Values.Groups; I, K : Natural) return Long_Float
-   is (Long_Float
-         (Groups.Nu (Groups.Nu'First + I * Groups.R'Length + K)));
+   is (Long_Float (Groups.Nu (Groups.Nu'First + I * Groups.R'Length + K)));
 
    procedure Mixture_Dot
      (Groups : Values.Groups;
@@ -177,7 +173,8 @@ is
          Acc : Long_Float := 0.0;
       begin
          for J in 0 .. Groups.N - 1 loop
-            Acc := Acc + (Long_Float (X (X'First + J)) / S) * Nu (Groups, J, K);
+            Acc :=
+              Acc + (Long_Float (X (X'First + J)) / S) * Nu (Groups, J, K);
          end loop;
          return Acc;
       end Amount;
@@ -261,7 +258,13 @@ is
       Tk, S : Long_Float;
       F     : Status :=
         Checked
-          (Groups, Psi, T, X, Unifac_Dt_Work_Len (Groups.R'Length), Work, Tk,
+          (Groups,
+           Psi,
+           T,
+           X,
+           Unifac_Dt_Work_Len (Groups.R'Length),
+           Work,
+           Tk,
            S);
    begin
       if F.Kind = Success then
@@ -300,7 +303,13 @@ is
       Tk, S : Long_Float;
       F     : constant Status :=
         Checked
-          (Groups, Psi, T, X, Unifac_Dt_Work_Len (Groups.R'Length), Work, Tk,
+          (Groups,
+           Psi,
+           T,
+           X,
+           Unifac_Dt_Work_Len (Groups.R'Length),
+           Work,
+           Tk,
            S);
       Acc   : Long_Float := 0.0;
    begin
@@ -373,9 +382,11 @@ is
    begin
       for K in 0 .. Groups.R'Length - 1 loop
          Result.R :=
-           Result.R + Nu (Groups, I, K) * Long_Float (Groups.R (Groups.R'First + K));
+           Result.R
+           + Nu (Groups, I, K) * Long_Float (Groups.R (Groups.R'First + K));
          Result.Q :=
-           Result.Q + Nu (Groups, I, K) * Long_Float (Groups.Q (Groups.Q'First + K));
+           Result.Q
+           + Nu (Groups, I, K) * Long_Float (Groups.Q (Groups.Q'First + K));
       end loop;
       return Result;
    end Size_Pair;
@@ -507,11 +518,11 @@ is
       J      : Natural;
       Work   : in out Work_Array)
    is
-      G      : constant Natural := Groups.R'Length;
-      B      : constant Natural := Work'First;
-      Ln_T   : constant Long_Float := Wide.Log (T);
-      Den    : Long_Float := 0.0;
-      Sum_Q  : Long_Float := 0.0;
+      G     : constant Natural := Groups.R'Length;
+      B     : constant Natural := Work'First;
+      Ln_T  : constant Long_Float := Wide.Log (T);
+      Den   : Long_Float := 0.0;
+      Sum_Q : Long_Float := 0.0;
       function Q (K : Natural) return Long_Float
       is (Long_Float (Groups.Q (Groups.Q'First + K)));
       function Main (K : Natural) return Natural
@@ -557,8 +568,7 @@ is
                end;
             end loop;
             Work (B + Slot (G, 5, K)) :=
-              Q (K)
-              * ((-Work (B + Slot (G, 4, K)) / Work (B + G + K)) - Acc);
+              Q (K) * ((-Work (B + Slot (G, 4, K)) / Work (B + G + K)) - Acc);
          end;
       end loop;
    end Dn_Column;
@@ -601,18 +611,21 @@ is
             for I in 0 .. N - 1 loop
                declare
                   Acc : Long_Float := Comb_Dn (Groups, Z, Dortmund, I, J);
-                  V   : Scalar_Result;
                begin
                   for K in 0 .. G - 1 loop
                      Acc :=
                        Acc
-                       + Nu (Groups, I, K) * Work (Work'First + Slot (G, 5, K));
+                       + Nu (Groups, I, K)
+                         * Work (Work'First + Slot (G, 5, K));
                   end loop;
-                  V := Value (Acc);
-                  if not V.Ok then
-                     return V.Fault;
-                  end if;
-                  Out_Values (Out_Values'First + I * N + J) := V.Value;
+                  declare
+                     V : constant Scalar_Result := Value (Acc);
+                  begin
+                     if not V.Ok then
+                        return V.Fault;
+                     end if;
+                     Out_Values (Out_Values'First + I * N + J) := V.Value;
+                  end;
                end;
             end loop;
          end loop;
