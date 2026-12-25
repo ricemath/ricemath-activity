@@ -76,3 +76,18 @@ await test("Given the guide, when source and metadata are read, then the example
   assert.match(text, /owner steps/i);
   assert.doesNotMatch(text, /TODO/);
 });
+
+await test("Given the callback functions, when the pages and bindings are read, then both name the missing cell form", (): void => {
+  const pages = ["excel.md", "excel-xll.md"].map((name) =>
+    readFileSync(new URL(`../../docs/${name}`, import.meta.url), "utf8"),
+  );
+  for (const text of pages) {
+    assert.match(text, /bubble_pressure/);
+    assert.match(text, /dew_pressure/);
+    assert.match(text, /callback/);
+  }
+  const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /@customfunction (BUBBLE|DEW)_PRESSURE/);
+  const udfs = readFileSync(new URL("../../excel-xll/src/udf_list.h", import.meta.url), "utf8");
+  assert.doesNotMatch(udfs, /(bubble|dew)_pressure/);
+});
