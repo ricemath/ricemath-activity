@@ -116,6 +116,12 @@ console.log(m.f64.margulesLnGamma({ a12: 0.7, a21: 1.3, x1: 0.3 }).ln_gamma);
 | [`uniquacLnGammaDt`](#uniquaclngammadt) | `derivatives` |
 | [`uniquacExcessEnthalpy`](#uniquacexcessenthalpy) | `excess_enthalpy` |
 | [`wilsonLnGammaDn`](#wilsonlngammadn) | `derivatives` |
+| [`unifacLnGammaDt`](#unifaclngammadt) | `derivatives` |
+| [`unifacExcessEnthalpy`](#unifacexcessenthalpy) | `excess_enthalpy` |
+| [`unifacLnGammaDn`](#unifaclngammadn) | `derivatives` |
+| [`unifacDortmundLnGammaDt`](#unifacdortmundlngammadt) | `derivatives` |
+| [`unifacDortmundExcessEnthalpy`](#unifacdortmundexcessenthalpy) | `excess_enthalpy` |
+| [`unifacDortmundLnGammaDn`](#unifacdortmundlngammadn) | `derivatives` |
 
 `call(name, args)` calls a function by its name, for example `m.f64.call('margules_ln_gamma', args)`. `m.version`, `m.functionNames` and `m.exports` describe the module. The `callbacks` argument of `load` holds your functions for `bubblePressure` and `dewPressure`.
 
@@ -1726,6 +1732,282 @@ console.log(m.f64.wilsonLnGammaDn(table).derivatives.join(' '));
 ```
 
 - **Method:** It differentiates the Wilson equation for ln gamma with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `unifacLnGammaDt`
+
+- **In plain words:** Tells you how fast the activity number of each component changes when the temperature goes up, with the original UNIFAC model. The amounts stay the same. You need it for heat balances and for the change of phase equilibria with temperature.
+
+- **Call:** `m.f64.unifacLnGammaDt(args)`. `m.f32.unifacLnGammaDt(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n` numbers, the derivative of `ln gamma` of each component with respect to temperature. The unit is 1/K. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacLnGammaDt(unifac).derivatives.join(' '));
+```
+
+```text
+-0.0019167498724225835 -0.0012664588690748364
+```
+
+- **Method:** It differentiates the group contribution equations with respect to temperature at fixed amounts.
+
+### `unifacExcessEnthalpy`
+
+- **In plain words:** Tells you the heat that mixing gives off or takes in, per mole of mixture, with the original UNIFAC model. You need it for energy balances.
+
+- **Call:** `m.f64.unifacExcessEnthalpy(args)`. `m.f32.unifacExcessEnthalpy(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `excess_enthalpy`: one number, the molar excess enthalpy in J/mol. For `f32` the number is a single precision value widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacExcessEnthalpy(unifac).excess_enthalpy);
+```
+
+```text
+1382.229913840303
+```
+
+- **Method:** It uses the temperature derivative of ln gamma and the Gibbs-Helmholtz equation.
+
+### `unifacLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the original UNIFAC model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.unifacLnGammaDn(args)`. `m.f32.unifacLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`, scaled by the sum of the amounts. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacLnGammaDn(unifac).derivatives.join(' '));
+```
+
+```text
+-1.9522581876310667 1.3015054584207113 1.3015054584207117 -0.8676703056138076
+```
+
+- **Method:** It differentiates the group contribution equations with respect to the mole amounts, and scales the result by the sum of the amounts.
+
+### `unifacDortmundLnGammaDt`
+
+- **In plain words:** Tells you how fast the activity number of each component changes when the temperature goes up, with the Dortmund UNIFAC model. The amounts stay the same. You need it for heat balances and for the change of phase equilibria with temperature.
+
+- **Call:** `m.f64.unifacDortmundLnGammaDt(args)`. `m.f32.unifacDortmundLnGammaDt(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n` numbers, the derivative of `ln gamma` of each component with respect to temperature. The unit is 1/K. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacDortmundLnGammaDt(unifac).derivatives.join(' '));
+```
+
+```text
+-0.0019167498724225835 -0.0012664588690748364
+```
+
+- **Method:** It differentiates the group contribution equations with respect to temperature at fixed amounts.
+
+### `unifacDortmundExcessEnthalpy`
+
+- **In plain words:** Tells you the heat that mixing gives off or takes in, per mole of mixture, with the Dortmund UNIFAC model. You need it for energy balances.
+
+- **Call:** `m.f64.unifacDortmundExcessEnthalpy(args)`. `m.f32.unifacDortmundExcessEnthalpy(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `excess_enthalpy`: one number, the molar excess enthalpy in J/mol. For `f32` the number is a single precision value widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacDortmundExcessEnthalpy(unifac).excess_enthalpy);
+```
+
+```text
+1382.229913840303
+```
+
+- **Method:** It uses the temperature derivative of ln gamma and the Gibbs-Helmholtz equation.
+
+### `unifacDortmundLnGammaDn`
+
+- **In plain words:** Tells you how the activity number of each component changes when you add moles of each other component, with the Dortmund UNIFAC model. You need it to build stability and phase-split checks.
+
+- **Call:** `m.f64.unifacDortmundLnGammaDn(args)`. `m.f32.unifacDortmundLnGammaDn(args)` takes the same arguments and rounds each input to single precision.
+
+- **Inputs:** `args` is one object with these members.
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number | count | Number of components. | A whole number, 1 or more. |
+| `m` | number | count | Number of main groups. | A whole number, 1 or more. |
+| `r` | List | none | Volume parameter of each subgroup. | Length `g`. Each above 0. |
+| `q` | List | none | Surface parameter of each subgroup. | Length `g`. Each above 0. |
+| `main` | List | index | Main group of each subgroup, counted from 0. | Length `g`. Each below `m`. |
+| `nu` | List | count | How many times each subgroup occurs in each component, component by component. | Length `n * g`. Whole numbers, 0 or more. Each component has a sum above 0. |
+| `psiN` | number | count | Size of the group interaction table. It equals `m`. | A whole number, 1 or more. |
+| `a` | List | none | Constant term of the group interaction table, row by row. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `b` | List | K | Term in `1/t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `e` | List | none | Term in `ln(t)` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `f` | List | 1/K | Term in `t` of the group interaction table. | Length 0 or `psiN * psiN`. Finite. Zero diagonal. |
+| `t` | number | K | Temperature. | Finite and above 0. |
+| `x` | List | mole amounts | Amount of each component. The function turns them into fractions. | Length `n`. Each finite and 0 or more. Sum above 0. |
+
+- **Result:** An object with `derivatives`: an array of `n * n` numbers, row by row. Entry `i * n + j` is the derivative of `ln gamma` of component `i` with respect to the amount of component `j`, scaled by the sum of the amounts. No unit. For `f32` the numbers are single precision values widened to double.
+
+- **Errors:** the call throws `ActivityError` in these cases.
+
+- `INVALID_INPUT` (status 1): an input is outside its limits. `input` names the input and `reason` tells why. Correct that input.
+
+- `NO_VALUE` (status 2): the result is not finite. Check for extreme values in the inputs.
+
+- `BAD_CALL` (status 100): an argument is missing, is not a number or a list, or a list has more than 16777216 slots.
+
+- **Example:**
+
+```js
+console.log(m.f64.unifacDortmundLnGammaDn(unifac).derivatives.join(' '));
+```
+
+```text
+-1.9622054549704622 1.3081369699803085 1.308136969980309 -0.8720913133202057
+```
+
+- **Method:** It differentiates the group contribution equations with respect to the mole amounts, and scales the result by the sum of the amounts.
 
 ## Errors
 
