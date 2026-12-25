@@ -229,7 +229,59 @@ function names = replay_derivatives()
     end
     names = unique(names);
     assert(numel(names) == 7);
+    names = [names, replay_unifac_derivatives(root, cases)];
     fprintf('Octave derivatives: seven APIs, both types, references and errors PASS\n');
+end
+
+function names = replay_unifac_derivatives(root, cases)
+    % Check the UNIFAC derivative and enthalpy rows in both types, with one invalid input each.
+    names = {};
+    lines = strsplit(fileread(fullfile(root, 'tests', 'data', 'unifac_derivatives.tsv')), char(10));
+    for k = 1:numel(lines)
+        if isempty(lines{k}) || lines{k}(1) == '#' || strncmp(lines{k}, 'function', 8)
+            continue
+        end
+        row = strsplit(lines{k}, char(9));
+        c = cases.(['c' row{2}]);
+        for small = 0:1
+            kind = 'double';
+            if small
+                kind = 'single';
+            end
+            check_unifac_derivative(c, row, kind);
+        end
+        names{end + 1} = row{1};
+    end
+    names = unique(names);
+    assert(numel(names) == 6);
+end
+
+function check_unifac_derivative(c, row, kind)
+    % Check one UNIFAC row against its reference and reject a zero temperature.
+    groups = struct('n', c.n, 'm', c.m, 'r', cast(c.R, kind), 'q', cast(c.Q, kind), ...
+                    'main', c.main, 'nu', cast(c.nu, kind));
+    psi = struct('n', c.m, 'a', [], 'b', [], 'e', [], 'f', []);
+    for field = {'a', 'b', 'e', 'f'}
+        if isfield(c, field{1})
+            psi.(field{1}) = cast(c.(field{1}), kind);
+        end
+    end
+    x = cast(str2double(strsplit(row{4}, ',')), kind);
+    args = {struct('groups', groups, 'psi', psi), cast(str2double(row{3}), kind), x};
+    fn = str2func(['ricemath.activity.' row{1}]);
+    actual = fn(args{:});
+    want = str2double(strsplit(row{5}, ','));
+    bound = str2double(row{6}) * str2double(row{7}) * double(eps(kind));
+    assert(numel(actual) == numel(want), row{1});
+    assert(all(abs(double(actual(:)) - want(:)) <= bound), row{1});
+    args{2} = cast(0, kind);
+    caught = false;
+    try
+        fn(args{:});
+    catch err
+        caught = strcmp(err.identifier, 'ricemath:activity:invalid_input');
+    end
+    assert(caught, ['accepted invalid temperature: ' row{1}]);
 end
 
 function check_derivative(c, row, kind)
