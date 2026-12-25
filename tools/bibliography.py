@@ -384,11 +384,13 @@ class Register:
                 )
             )
             users = self.users(key)
-            out.append(
-                "- Functions that use it: "
-                + (", ".join(f"`{u}`" for u in users) if users else "none")
+            out.extend(
+                (
+                    "- Functions that use it: "
+                    + (", ".join(f"`{u}`" for u in users) if users else "none"),
+                    "",
+                )
             )
-            out.append("")
         return "\n".join(out)
 
     def sources_text(self, name: str, *, brief: bool = False) -> str:
