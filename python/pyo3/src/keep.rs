@@ -6,7 +6,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// One pointer per exported C function; the linker keeps each function it points to.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 137] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 151] = [
     AtomicPtr::new(ricemath_activity_capi::rm_activity_bubble_pressure as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_bubble_pressure_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_davies_ln_gamma as *mut ()),
@@ -108,13 +108,29 @@ pub(crate) static KEEP: [AtomicPtr<()>; 137] = [
     AtomicPtr::new(ricemath_activity_capi::rm_activity_regular_ln_gamma_dn as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_regular_ln_gamma_dn_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_regular_ln_gamma_f32 as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dn_work_len as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_excess_enthalpy as *mut ()),
+    AtomicPtr::new(
+        ricemath_activity_capi::rm_activity_unifac_dortmund_excess_enthalpy_f32 as *mut (),
+    ),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_gibbs_excess as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_gibbs_excess_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma_dn as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma_dn_f32 as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma_dt as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma_dt_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dortmund_ln_gamma_f32 as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_dt_work_len as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_excess_enthalpy as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_excess_enthalpy_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_gibbs_excess as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_gibbs_excess_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma_dn as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma_dn_f32 as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma_dt as *mut ()),
+    AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma_dt_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_ln_gamma_f32 as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_unifac_work_len as *mut ()),
     AtomicPtr::new(ricemath_activity_capi::rm_activity_uniquac_excess_enthalpy as *mut ()),

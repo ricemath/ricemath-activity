@@ -200,6 +200,26 @@ int32_t rm_activity_uniquac_ln_gamma_dt_f32(const rm_activity_uniquac_f32 *model
 /* Molar excess enthalpy (J/mol), t in K. */
 int32_t rm_activity_uniquac_excess_enthalpy(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
 int32_t rm_activity_uniquac_excess_enthalpy_f32(const rm_activity_uniquac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* UNIFAC temperature derivatives (1/K), t in K. */
+int32_t rm_activity_unifac_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_ln_gamma_dt_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* UNIFAC molar excess enthalpy (J/mol), t in K. */
+int32_t rm_activity_unifac_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_excess_enthalpy_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* UNIFAC composition derivative matrix (dimensionless), t in K. */
+int32_t rm_activity_unifac_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_ln_gamma_dn_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Dortmund UNIFAC temperature derivatives (1/K), t in K. */
+int32_t rm_activity_unifac_dortmund_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_dortmund_ln_gamma_dt_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+/* Dortmund UNIFAC molar excess enthalpy (J/mol), t in K. */
+int32_t rm_activity_unifac_dortmund_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_dortmund_excess_enthalpy_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, rm_activity_error_detail *detail);
+/* Dortmund UNIFAC composition derivative matrix (dimensionless), t in K. */
+int32_t rm_activity_unifac_dortmund_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_dortmund_ln_gamma_dn_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_dt_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
+int32_t rm_activity_unifac_dn_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif
