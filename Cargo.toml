@@ -32,7 +32,7 @@ harness = false
 [features]
 default = ["std"]
 std = []
-# AVX2 kernels of the batch functions (needs unsafe code, so it is off by default).
+# AVX2 kernels of the batch functions (it uses unsafe code in src/simd/ only, so it is off by default).
 simd = []
 
 # The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
