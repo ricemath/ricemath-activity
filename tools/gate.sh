@@ -204,6 +204,8 @@ python3 -I tools/check_specs.py
 
 step "user-facing text: no task names or plan-row wording"
 python3 tools/check_user_text.py
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 
 step "public functions have Usage, Examples, See also and Result Errors sections"
 python3 -I tools/lint/check_fn_docs.py

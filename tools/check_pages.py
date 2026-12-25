@@ -37,6 +37,9 @@ EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.
 EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md", "csharp/README.md")
 EXTRA_PAGES += ("cobol/README.md",)
 EXTRA_PAGES += ("docs/guide/numbers-with-an-uncertainty.md",)
+# These pages must also name each function that functions.md has in a module, for example
+# the temperature functions: a section, or the line "Not in this language".
+STRICT_PAGES = ("fortran/README.md", "cobol/README.md", "docs/ada.md")
 
 
 def norm(name: str) -> str:
@@ -52,6 +55,11 @@ def root_functions(lib: str) -> set[str]:
             if re.fullmatch(r"[a-z][a-z0-9]*(_[a-z0-9]+)+", word):
                 names.add(word)
     return names - {"no_std"}
+
+
+def doc_functions(text: str) -> set[str]:
+    """Return the snake_case function names that have a ### header in functions.md."""
+    return set(re.findall(r"^### ([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*$", text, re.MULTILINE))
 
 
 def sections(text: str) -> dict[str, str]:
@@ -139,7 +147,8 @@ def run(root: pathlib.Path) -> int:
     ftext = (root / "docs/pages/functions.md").read_text(encoding="utf-8")
     faults = {"docs/pages/functions.md": check_functions(ftext, names)}
     sec = sections(ftext)
-    words = {norm(n): plain(sec.get(norm(n), "")) for n in names}
+    doc_names = doc_functions(ftext)
+    words = {norm(n): plain(sec.get(norm(n), "")) for n in names | doc_names}
     pages = [root / p for p in EXTRA_PAGES]
     pages += sorted((root / "docs").glob("*.md")) + sorted((root / "docs/pages").glob("*.md"))
     for path in pages:
@@ -148,7 +157,8 @@ def run(root: pathlib.Path) -> int:
         text = path.read_text(encoding="utf-8")
         if MARK in text:
             rel = path.relative_to(root).as_posix()
-            faults.setdefault(rel, []).extend(check_page(text, path.name, names, words))
+            page_names = names | doc_names if rel in STRICT_PAGES else names
+            faults.setdefault(rel, []).extend(check_page(text, path.name, page_names, words))
     bad = [(p, f) for p, fs in faults.items() for f in fs]
     for page, fault in bad:
         print(f"check_pages: {page}: {fault}")
@@ -164,6 +174,7 @@ def self_test() -> list[str]:
     tech = ok.replace(f"x\n\n{FOOTER}", f"x\n\n## Technical notes\n\nSee PLAN.md\n\n{FOOTER}")
     lib = "pub use a::{NRTL_WORK, Foo, nrtl_ln_gamma, bubble_pressure};\npub use b::wilson_gibbs;"
     missing = ok.replace("### rafter_length\n", "### other\n")
+    strict = names | {"foo_bar"}
 
     def faults(text: str, base: str = "x.md") -> bool:
         return bool(check_page(text, base, names, words))
@@ -187,6 +198,15 @@ def self_test() -> list[str]:
         ("banned text", faults(ok.replace("# T", "# T\n\nSee PLAN.md"))),
         ("banned in technical notes", not faults(tech)),
         ("functions.md needs no notes", not faults(ok, "functions.md")),
+        ("doc functions", doc_functions("### a_b\n\n### New\n### c_d_e \n") == {"a_b", "c_d_e"}),
+        (
+            "strict page needs a doc function",
+            bool(check_page(ok, "x.md", strict, words)),
+        ),
+        (
+            "strict page accepts the Not in this language line",
+            not check_page(ok + "\nNot in this language: foo_bar\n", "x.md", strict, words),
+        ),
         (
             "root functions",
             root_functions(lib) == {"nrtl_ln_gamma", "wilson_gibbs", "bubble_pressure"},

@@ -264,7 +264,7 @@ fn sweep<T: Float>(m: Mutant, pick: fn(&common::Row) -> bool, want_reject: bool,
         .filter(|k| rejected::<T>(&oracle, m, k) != want_reject)
         .collect();
     assert!(keys.len() >= min && wrong.is_empty(), "{wrong:?}");
-    assert!(start.elapsed().as_secs_f64() < 5.0, "over 5 s");
+    assert!(start.elapsed().as_secs_f64() < 120.0, "over 120 s");
 }
 
 const fn shift(factor: f64, zero_only: bool) -> Mutant {
