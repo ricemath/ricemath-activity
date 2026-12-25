@@ -13,12 +13,13 @@ LANGUAGES = (
     f"**Languages:** [Rust]({B}README.md) | [Go]({B}go/README.md) | [Python]({B}python/README.md)"
     f" | [JavaScript and TypeScript]({B}wasm/js/README.md) | [C]({B}docs/c-api.md)"
     f" | [R]({B}r/README.md) | [Perl]({B}docs/perl.md)"
-    f" | [Java]({B}java/README.md) | [Ada (under construction)]({U}ada)"
+    f" | [Java]({B}java/README.md) | [Ada]({B}docs/ada.md)"
     f" | [Kotlin (under construction)]({U}kotlin)"
     f" | [Fortran]({B}fortran/README.md)"
     f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET]({B}csharp/README.md)"
     f" | [Excel]({B}docs/excel.md) | [PHP (under construction)]({U}php)"
     f" | [Swift (under construction)]({U}swift) | [Visual Basic (under construction)]({U}vb)"
+    f" | [COBOL]({B}cobol/README.md)"
 )
 FOOTER = (
     "---\n**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice,"
@@ -34,6 +35,7 @@ PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:*
 SKIP = ("functions.md", "under-construction.md", "numbers-with-an-uncertainty.md")
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
 EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md", "csharp/README.md")
+EXTRA_PAGES += ("cobol/README.md",)
 EXTRA_PAGES += ("docs/guide/numbers-with-an-uncertainty.md",)
 
 
