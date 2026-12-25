@@ -3,3 +3,4 @@
 - 17:51 added ada/tests/unifac_coverage_tests.{ads,adb} (header+Ada name check). Invalid input already in unifac_tests.Check_Invalid. Reference replay vs values.tsv NOT done (needs case inputs) -> PARTIAL. Next: register in runner, build tests project.
 - 2026-12-25T17:52:57Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: ada/tests/activity_test_runner.adb, ada/tests/unifac_coverage_tests.adb, ada/tests/unifac_coverage_tests.ads, docs/worker-notes/demand-07a81be3b4f4423f9abec5b1c034cfbc.md.
 - 2026-12-25T17:53:58Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: ada/tests/activity_test_runner.adb, ada/tests/unifac_coverage_tests.adb, ada/tests/unifac_coverage_tests.ads, docs/worker-notes/demand-07a81be3b4f4423f9abec5b1c034cfbc.md.
+- 17:54 coverage logic passes on repo files (stub AUnit). Ada runner build NOT possible: AUnit absent offline. Replay vs values.tsv NOT done. Committing; result PARTIAL.

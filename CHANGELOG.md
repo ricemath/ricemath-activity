@@ -1,5 +1,6 @@
 # Changelog
 
+- Ada: `Unifac_Coverage_Tests` reads `capi/include/ricemath_activity.h` and fails, naming the function, when a UNIFAC function is missing from `Ricemath_Activity.Unifac`.
 - Ada: add `Unifac_Ln_Gamma`, `Unifac_Gibbs_Excess`, `Dortmund_Ln_Gamma` and `Dortmund_Gibbs_Excess` in `Ricemath_Activity.Unifac`; a test in `tests/ada_unifac_coverage.rs` fails when a UNIFAC function of the C header has no Ada function.
 - Python: `wheels.yml` builds a source package that needs no built C library (the pyo3 module holds the C functions) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-` artifacts and are not published.
 - Excel add-in and Excel XLL: `bubble_pressure` and `dew_pressure` need a callback and have no cell form; both user pages name them with the reason, and a test checks the pages and that no custom function or UDF exists for them.
