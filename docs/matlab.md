@@ -1493,3 +1493,6 @@ fprintf('%.6f +/- %.6f\n', r.value, r.std_dev);
 The result is a scalar struct with `value` (the same bits as the plain result), `std_dev`, `gradient` (the partial derivatives of every real input), `warnings` (a cell array) and `unavailable` (the reason, or an empty text). A pair function returns two such structs. The inputs count as independent. When they are not, use `gradient` with your own correlation matrix.
 
 An input within 2 standard deviations of its limit gives the full result and a call of `warning` with the identifier `ricemath:activity:near_limit`. A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. An array of structs is not in scope and gives an error. A value of the RiceMath uncertain library is a handle in a plain double: the wrapper cannot recognize it, so do not pass one.
+
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+

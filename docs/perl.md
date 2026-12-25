@@ -4,7 +4,7 @@
 
 Real liquid mixtures do not behave like simple blends. Alcohol and water, for example, pull on each other, and this changes how easily each one turns to vapour. This library gives you numbers that describe this effect. The numbers are called activity coefficients. Chemical engineers use them to design stills, to plan solvent mixes and to check lab results. You give the library a mixture and a temperature, and it tells you how far each liquid is from ideal behaviour. For example, you can ask about a mix of 30 parts ethanol and 70 parts water at 330 K. The library gives you one number for each liquid, and from these you can find the pressure at which the mix starts to boil. The library holds no chemical data. You bring your own parameters.
 
-This page is for the Perl module `Math::RiceMath::Activity`. It calls the C library of this repository, so each number has the bits of the Rust result. The module is in this repository and in no package registry (not on CPAN).
+This page is for the Perl module `Math::RiceMath::Activity`. It calls the C library of this repository, so each number has the bits of the Rust result. The module is on CPAN as version 0.1.2, so `cpanm Math::RiceMath::Activity` installs it. It is also in this repository.
 
 ## Install
 
@@ -1778,7 +1778,7 @@ The Rust code was compared with a reference calculation with 60 digits (mpmath) 
 
 ## Release notes
 
-- **Not released:** the Perl module is in this repository and in no package registry. It holds all the functions on this page.
+- **0.1.2:** the Perl module is on CPAN. It is also in this repository, and it holds all the functions on this page.
 - **0.1.1:** the Rust crate was released on crates.io on 2026-12-08. The C library of this repository has the same functions.
 
 See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
@@ -1822,3 +1822,6 @@ The result is a hash reference with `value` (the same bits as the plain result),
 The inputs count as independent. When they are not, use `gradient` with your own correlation matrix: variance = sum over i and j of g[i] g[j] u[i] u[j] r[i][j].
 
 An input that is within 2 standard deviations of its limit gives the full result, a `near_limit` entry in `warnings` that names the input, and a call of `carp`. A `std_dev` that is negative, infinite or NaN is an error that names `std_dev`. An `Uncertain` object of the RiceMath uncertain library is an error, because its correlations would be lost.
+
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+

@@ -4,7 +4,7 @@ using System;
 namespace RiceMath.Activity;
 
 /// <summary>Activity coefficient models over the C library.</summary>
-public static unsafe class ActivityApi
+public static unsafe partial class ActivityApi
 {
     /// <summary>The version text of the C library.</summary>
     public static string Version() => Native.VersionText();

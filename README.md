@@ -1319,6 +1319,19 @@ The crate was tested on 20 numerical functions for both float types. The test ca
 
 The full list is in [the validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json).
 
+## Numbers with an uncertainty
+
+Everything above works with plain numbers. If an input is a measurement, each Margules, van Laar and electrolyte function has a form with the suffix `_u`. It takes a value and a standard deviation for each real input and gives the same value with a standard deviation:
+
+```rust,no_run
+let plain = margules_gibbs_excess(1.3_f64, 0.7, 0.35)?;
+let m = |v, s| Measured::new(v, s).unwrap();
+let r = margules_gibbs_excess_u(m(1.3, 0.01), m(0.7, 0.01), m(0.35, 0.005))?;
+// r.value equals plain; r.std_dev is the standard deviation of the result.
+```
+
+The plain call does not change. [The guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md) has the details.
+
 ## Sources
 
 The crate uses these published models. The author wrote the equations from memory. The author did not read the papers or the book for them, so this page gives no equation number or page.

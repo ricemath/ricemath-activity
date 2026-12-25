@@ -1828,16 +1828,37 @@ A tag that starts with `v` or `c-v` makes a release.
 
 The archive name is `ricemath-activity-capi-<version>-<target>.tar.gz`.
 On Windows the archive name ends in `.zip`.
+The archives for a fixed processor level add `-<level>` after the target.
 
-The targets are:
+| Archive | Target | Level | Use |
+| --- | --- | --- | --- |
+| `ricemath-activity-capi-<version>-<target>` | all 6 targets below | baseline | Normal archive. Use this one. |
+| `ricemath-activity-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3` | Linux x86-64 | x86-64-v3 | Processors with AVX2 |
+| `ricemath-activity-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v4` | Linux x86-64 | x86-64-v4 | Processors with AVX-512 |
+| `ricemath-activity-capi-<version>-x86_64-pc-windows-msvc-x86-64-v3` | Windows x86-64 | x86-64-v3 | Processors with AVX2 |
+| `ricemath-activity-capi-<version>-x86_64-pc-windows-msvc-x86-64-v4` | Windows x86-64 | x86-64-v4 | Processors with AVX-512 |
+
+The targets of the normal archive are:
 
 - `x86_64-unknown-linux-gnu`
 - `aarch64-unknown-linux-gnu`
 - `x86_64-apple-darwin`
 - `aarch64-apple-darwin`
 - `x86_64-pc-windows-msvc`
+- `aarch64-pc-windows-msvc`
 
-Each archive has `include/ricemath_activity.h`, the shared and static libraries in `lib/`, and the license files.
+The level archives are built without fused multiply-add, so the results have the same bits as the normal archive.
+Before the release, each level archive is replayed against the results of the normal build.
+If a build machine has no AVX-512, the x86-64-v4 archive is built and not run.
+The release text then says `<target> <level>: built and not run`.
+
+To see the level of a processor on Linux, run `/lib64/ld-linux-x86-64.so.2 --help`.
+The list at the end shows `x86-64-v3 (supported, searched)` and `x86-64-v4 (supported, searched)` for each level that the processor has.
+A program stops on a processor below the level of its archive.
+If you do not know the level, use the normal archive.
+
+Each archive has `include/ricemath_activity.h`, `include/ricemath_activity_uncertain.h`, the shared and static libraries in `lib/`, and the license files.
+Include `ricemath_activity.h` for plain calls, and `ricemath_activity_uncertain.h` for the calls that accept numbers with an uncertainty.
 
 Each release has a file `SHA256SUMS.txt`.
 Download it with the archives.

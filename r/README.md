@@ -60,6 +60,8 @@ The result is made with the operators of the class. A nominal value within 2 sta
 limit gives the result with a warning of the class `ricemath_activity_near_limit` that names the input.
 A field that is unavailable is `NA`, and the result has the attribute `unavailable`.
 
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## How to read an error
 
 A rejected input stops the call with an R error. R itself does not stop. The error has these parts:

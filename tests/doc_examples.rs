@@ -868,12 +868,14 @@ fn readme_and_guide_links_resolve() {
         let document = std::fs::read_to_string(&page).unwrap();
         for link in markdown_links(&document) {
             let base = "https://github.com/ricemath/ricemath-activity/blob/main/";
-            let link = if page.ends_with("README.md") {
-                link.strip_prefix(base).unwrap_or(link)
+            let user_page = page.ends_with("README.md") || document.contains("<!-- user-page -->");
+            let stripped = link.strip_prefix(base);
+            let link = if user_page {
+                stripped.unwrap_or(link)
             } else {
                 link
             };
-            if page.ends_with("README.md") && link.contains("://") {
+            if user_page && link.contains("://") {
                 assert!(
                     [
                         "https://docs.rs/",
@@ -890,6 +892,8 @@ fn readme_and_guide_links_resolve() {
             let (target, _) = link.split_once('#').unwrap_or((link, ""));
             let target = if target.is_empty() {
                 page.clone()
+            } else if user_page && stripped.is_some() {
+                root.join(target)
             } else {
                 page.parent().unwrap().join(target)
             };

@@ -100,6 +100,8 @@ measured = activity.margules_ln_gamma(Uncertain(1.3, 0.01), 0.7, 0.35)
 
 The value of the measured result has the bits of the plain result. See `docs/python.md`.
 
+The [guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md) has the details.
+
 ## Functions
 
 Each function has its own section below. `ln gamma` is the natural logarithm of the activity coefficient. `gE/(R T)` is the excess Gibbs energy divided by the gas constant `R` and the temperature `T`. Temperature is in K.
