@@ -201,6 +201,7 @@ python3 -I tools/check_fixtures.py
 
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
+
 step "user-facing text: no task names or plan-row wording"
 python3 tools/check_user_text.py
 
