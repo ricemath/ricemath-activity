@@ -2,9 +2,9 @@
 """Check that tools/gen_keep.py --check fails when keep.rs misses an exported C function."""
 
 import importlib.util
-from typing import Any
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
