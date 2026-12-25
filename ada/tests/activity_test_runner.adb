@@ -12,7 +12,9 @@ with Electrolyte_Tests;
 with Model_Tests;
 with Temperature_Tests;
 with Vle_Wilson_Tests;
+with Unifac_Coverage_Tests;
 with Unifac_Support_Tests;
+with Unifac_Tests;
 with Ricemath_Activity;
 
 procedure Activity_Test_Runner is
@@ -58,6 +60,8 @@ procedure Activity_Test_Runner is
          Vle_Wilson_Tests.Run;
          Temperature_Tests.Run;
          Unifac_Support_Tests.Run;
+         Unifac_Tests.Run;
+         Unifac_Coverage_Tests.Run;
       end Check_Models;
       --  Given Cargo.toml, when Version is read, then both versions agree.
       procedure Check_Version (T : in out Test) is
