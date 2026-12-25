@@ -51,4 +51,4 @@ manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathactivity"]
 include = [{ path = "pyrmathactivity/_lib/*", format = "wheel" }]
-exclude = [{ path = "**/python/LICENSE-*", format = "sdist" }, "pyrmathactivity/**/__pycache__/**"]
+exclude = ["pyrmathactivity/**/__pycache__/**"]
