@@ -1485,7 +1485,7 @@ static int32_t rm_mex_unifac_ln_gamma_dt_array(mxArray **res, const mxArray *con
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_ln_gamma_dt(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, detail);
@@ -1518,7 +1518,7 @@ static int32_t rm_mex_unifac_ln_gamma_dt_f32_array(mxArray **res, const mxArray 
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_ln_gamma_dt_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, detail);
@@ -1551,7 +1551,7 @@ static int32_t rm_mex_unifac_excess_enthalpy_array(mxArray **res, const mxArray 
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_excess_enthalpy(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), detail);
@@ -1584,7 +1584,7 @@ static int32_t rm_mex_unifac_excess_enthalpy_f32_array(mxArray **res, const mxAr
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = 1;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_excess_enthalpy_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), detail);
@@ -1617,7 +1617,7 @@ static int32_t rm_mex_unifac_ln_gamma_dn_array(mxArray **res, const mxArray *con
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
-    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    const size_t work_count = 6 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, detail);
@@ -1650,7 +1650,7 @@ static int32_t rm_mex_unifac_ln_gamma_dn_f32_array(mxArray **res, const mxArray 
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count * x_count;
-    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    const size_t work_count = 6 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, detail);
@@ -1683,7 +1683,7 @@ static int32_t rm_mex_unifac_dortmund_ln_gamma_dt_array(mxArray **res, const mxA
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_ln_gamma_dt(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, detail);
@@ -1716,7 +1716,7 @@ static int32_t rm_mex_unifac_dortmund_ln_gamma_dt_f32_array(mxArray **res, const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_ln_gamma_dt_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, detail);
@@ -1749,7 +1749,7 @@ static int32_t rm_mex_unifac_dortmund_excess_enthalpy_array(mxArray **res, const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = 1;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_excess_enthalpy(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), detail);
@@ -1782,7 +1782,7 @@ static int32_t rm_mex_unifac_dortmund_excess_enthalpy_f32_array(mxArray **res, c
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = 1;
-    const size_t work_count = 2 * model.tau.n;
+    const size_t work_count = 7 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_excess_enthalpy_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), detail);
@@ -1815,7 +1815,7 @@ static int32_t rm_mex_unifac_dortmund_ln_gamma_dn_array(mxArray **res, const mxA
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const double *x = rm_mex_vector(&arena, args[2], sizeof(double), 0);
     const size_t out_count = x_count * x_count;
-    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    const size_t work_count = 6 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxDOUBLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_ln_gamma_dn(&model, rm_mex_scalar(args[1]), x, x_count, work, work_count, (double *)mxGetData(res[0]), out_count, detail);
@@ -1848,7 +1848,7 @@ static int32_t rm_mex_unifac_dortmund_ln_gamma_dn_f32_array(mxArray **res, const
     const size_t x_count = mxGetNumberOfElements(args[2]);
     const float *x = rm_mex_vector(&arena, args[2], sizeof(float), 1);
     const size_t out_count = x_count * x_count;
-    const size_t work_count = 3 * model.groups.r_len + model.groups.n;
+    const size_t work_count = 6 * model.groups.r_len;
     double *work = rm_mex_alloc(&arena, work_count, sizeof(double));
     res[0] = mxCreateNumericMatrix((mwSize)out_count, 1, mxSINGLE_CLASS, mxREAL);
     const int32_t code = rm_activity_unifac_dortmund_ln_gamma_dn_f32(&model, (float)rm_mex_scalar(args[1]), x, x_count, work, work_count, (float *)mxGetData(res[0]), out_count, detail);
