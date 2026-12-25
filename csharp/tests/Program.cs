@@ -150,7 +150,7 @@ internal static class Program
     }
 
     private static double[] Numbers(string text) =>
-        text == "-" ? [] : text.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        text == "-" ? [] : text.Split(',').Select(v => double.Parse(v.Replace("inf", "Infinity").Replace("nan", "NaN"), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
 
     // Given the UNIFAC derivative references, when each function is called, then it agrees at the Rust tolerance and an invalid temperature throws.
     private static void UnifacDerivatives(string readme)
