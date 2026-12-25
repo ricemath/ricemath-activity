@@ -559,7 +559,7 @@ fn derivative_line<T: Float>(
         let (scale, k): (f64, f64) = (scale.parse()?, k.parse()?);
         for (y, o) in got.iter().zip(o) {
             let d = (y.to_f64() - o).abs();
-            if !(d <= k * eps * scale) {
+            if d.is_nan() || d > k * eps * scale {
                 return Err(format!("{key} case {case}: outside tolerance").into());
             }
             worst = worst.max(d / (eps * scale));
