@@ -15,6 +15,35 @@ is
       Rs, Qs, Ws : Long_Float := 0.0;
    end record;
 
+   function Sizes (G : Values.Groups; I : Natural) return Pair;
+   function Totals (G : Values.Groups; X : Real_Array; S : Long_Float)
+     return Sums;
+   function Combinatorial
+     (M : Model; G : Values.Groups; I : Natural; Tot : Sums) return Long_Float;
+   function Check
+     (Groups : Values.Groups;
+      Psi    : Values.Interaction;
+      T      : Real;
+      X      : Real_Array;
+      Work   : Work_Array;
+      Tk     : out Long_Float;
+      S      : out Long_Float) return Status;
+   function Ln_Gamma
+     (M          : Model;
+      Groups     : Values.Groups;
+      Psi        : Values.Interaction;
+      T          : Real;
+      X          : Real_Array;
+      Work       : in out Work_Array;
+      Out_Values : in out Real_Array) return Status;
+   function Gibbs
+     (M      : Model;
+      Groups : Values.Groups;
+      Psi    : Values.Interaction;
+      T      : Real;
+      X      : Real_Array;
+      Work   : in out Work_Array) return Scalar_Result;
+
    --  Size r_i and q_i of component I from its whole subgroup counts.
    function Sizes (G : Values.Groups; I : Natural) return Pair is
       Width  : constant Natural := G.R.all'Length;
@@ -24,9 +53,13 @@ is
          declare
             Nu : constant Long_Float :=
               Long_Float (G.Nu.all (G.Nu.all'First + I * Width + K));
+            Rk : constant Long_Float :=
+              Long_Float (G.R.all (G.R.all'First + K));
+            Qk : constant Long_Float :=
+              Long_Float (G.Q.all (G.Q.all'First + K));
          begin
-            Result.R := Result.R + Nu * Long_Float (G.R.all (G.R.all'First + K));
-            Result.Q := Result.Q + Nu * Long_Float (G.Q.all (G.Q.all'First + K));
+            Result.R := Result.R + Nu * Rk;
+            Result.Q := Result.Q + Nu * Qk;
          end;
       end loop;
       return Result;
@@ -45,7 +78,8 @@ is
          begin
             Result.Rs := Result.Rs + Xn * P.R;
             Result.Qs := Result.Qs + Xn * P.Q;
-            Result.Ws := Result.Ws + Xn * Wide.Exp (0.75 * Wide.Log (P.R));
+            Result.Ws :=
+              Result.Ws + Xn * Wide.Exp (0.75 * Wide.Log (P.R));
          end;
       end loop;
       return Result;
@@ -79,29 +113,30 @@ is
       S      : out Long_Float) return Status
    is
       Tr   : constant Wide_Result := Support.Positive ("t", T);
-      Sr   : Wide_Result;
       Need : constant Natural :=
         Sup.Unifac_Work_Len (Groups.N, Groups.R.all'Length);
-      Fault : Status (Success, 0, 0);
+      Psi_Fault : constant Status := Length ("psi", Psi.N, Groups.M, True);
+      Work_Fault : constant Status :=
+        Length ("work", Work'Length, Need, False);
    begin
       Tk := 0.0;
       S := 0.0;
-      Fault := Length ("psi", Psi.N, Groups.M, True);
-      if Fault.Kind /= Success then
-         return Fault;
+      if Psi_Fault.Kind /= Success then
+         return Psi_Fault;
       elsif not Tr.Ok then
          return Tr.Fault;
       end if;
-      Sr := Composition ("x", X, Groups.N);
-      if not Sr.Ok then
-         return Sr.Fault;
-      end if;
-      Fault := Length ("work", Work'Length, Need, False);
-      if Fault.Kind /= Success then
-         return Fault;
-      end if;
-      Tk := Tr.Value;
-      S := Sr.Value;
+      declare
+         Sr : constant Wide_Result := Composition ("x", X, Groups.N);
+      begin
+         if not Sr.Ok then
+            return Sr.Fault;
+         elsif Work_Fault.Kind /= Success then
+            return Work_Fault;
+         end if;
+         Tk := Tr.Value;
+         S := Sr.Value;
+      end;
       return Good;
    end Check;
 
