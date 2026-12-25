@@ -1,2 +1,0 @@
-- start: fix rustfmt + clippy in capi/tests/unifac_derivatives.rs
-- fixed clippy casts + fmt, tests pass
