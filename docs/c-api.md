@@ -2775,7 +2775,6 @@ be made safe by panic handling. `unsafe` is used only at the C boundary.
 The gate builds the header with `python3 -I tools/gen_capi.py` and checks that the exported symbols equal the declared ones. It compiles the header as C99 and as C++11, runs a smoke test, and runs the examples of this page.
 
 ---
-
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
