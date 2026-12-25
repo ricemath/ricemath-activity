@@ -2,6 +2,7 @@
 """Check that tools/gen_keep.py --check fails when keep.rs misses an exported C function."""
 
 import importlib.util
+from typing import Any
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_tool() -> object:
+def load_tool() -> Any:
     """Import tools/gen_keep.py as a module."""
     spec = importlib.util.spec_from_file_location("gen_keep", ROOT / "tools/gen_keep.py")
     assert spec is not None
