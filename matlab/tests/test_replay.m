@@ -41,7 +41,7 @@ function test_replay()
     end
     % The native records have no electrolyte lines; test_electrolyte.m checks those.
     wired = cellfun(@isempty, regexp(names, '^(dhll|edh|davies|pitzer)_'));
-    assert(all(seen(wired)), 'a bound function has no replay line');
+    assert(all(seen(wired)), ['a bound function has no replay line: ' strjoin(names(wired & ~seen), ' ')]);
     assert(isempty(differences), 'native replay differs');
 end
 
