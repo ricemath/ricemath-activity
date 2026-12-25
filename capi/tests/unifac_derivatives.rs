@@ -7,15 +7,30 @@ use ricemath_activity_capi::*;
 use std::collections::HashMap;
 type Cases = HashMap<String, HashMap<String, Vec<f64>>>;
 fn numbers(s: &str) -> Vec<f64> {
-    s.split(',').map(|v| v.parse().expect("generated number")).collect()
+    s.split(',')
+        .map(|v| v.parse().expect("generated number"))
+        .collect()
 }
 fn cases() -> Cases {
     let mut result = Cases::new();
-    for line in include_str!("../../tests/fixtures/cases.tsv").lines().filter(|l| !l.starts_with('#')).skip(1) {
+    for line in include_str!("../../tests/fixtures/cases.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+    {
         let row: Vec<_> = line.split('\t').collect();
-        let [case, key, value] = row.as_slice() else { panic!("case columns") };
-        let v = if *value == "-" { Vec::new() } else { numbers(value) };
-        result.entry((*case).to_owned()).or_default().insert((*key).to_owned(), v);
+        let [case, key, value] = row.as_slice() else {
+            panic!("case columns")
+        };
+        let v = if *value == "-" {
+            Vec::new()
+        } else {
+            numbers(value)
+        };
+        result
+            .entry((*case).to_owned())
+            .or_default()
+            .insert((*key).to_owned(), v);
     }
     result
 }
