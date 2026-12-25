@@ -1,0 +1,123 @@
+V "GNAT Lib v14"
+A -gnat2022
+A -gnatc
+A -gnata
+P NO
+
+RN
+RV NO_ALLOCATORS
+RV NO_FLOATING_POINT
+RV NO_LOCAL_ALLOCATORS
+RV NO_STANDARD_STORAGE_POOLS
+RV NO_DYNAMIC_SIZED_OBJECTS
+RV NO_ELABORATION_CODE
+
+U unifac_tests%b	unifac_tests.adb	227844a0 OO PK
+W aunit%s		aunit.ads		aunit.ali
+W aunit.assertions%s	aunit-assertions.adb	aunit-assertions.ali
+W ricemath_activity%s	ricemath_activity.adb	ricemath_activity.ali
+Z ricemath_activity.float_ops%s  ricemath_activity-float_ops.adb  ricemath_activity-float_ops.ali
+W ricemath_activity.model_support%s  ricemath_activity-model_support.adb  ricemath_activity-model_support.ali
+W ricemath_activity.unifac%s  ricemath_activity-unifac.adb  ricemath_activity-unifac.ali
+W ricemath_activity.unifac_support%s  ricemath_activity-unifac_support.adb  ricemath_activity-unifac_support.ali
+
+U unifac_tests%s	unifac_tests.ads	75e04cdf EE OO PK
+
+D aunit.ads		20261225174150 55e07ef1 aunit%s
+D aunit-assertions.ads	20261225174150 3ca8cbc6 aunit.assertions%s
+D interfac.ads		20250523110204 9111f9c1 interfaces%s
+D ricemath_activity.ads	20261225173908 76eb724e ricemath_activity%s
+D ricemath_activity-float_ops.ads  20261225173907 296cbba0 ricemath_activity.float_ops%s
+D ricemath_activity-model_support.ads  20261225173907 d1d08dbf ricemath_activity.model_support%s
+D ricemath_activity-unifac.ads  20261225174117 24e00686 ricemath_activity.unifac%s
+D ricemath_activity-unifac_support.ads  20261225173907 836ee281 ricemath_activity.unifac_support%s
+D system.ads		20250523110204 14286b0f system%s
+D unifac_tests.ads	20261225174140 75e04cdf unifac_tests%s
+D unifac_tests.adb	20261225174206 1d6eaa01 unifac_tests%b
+G a e
+G c Z s b [run unifac_tests 2 14 none]
+G c Z b b [run unifac_tests__small 13 17 99_4]
+G c Z b b [run unifac_tests__wide 13 17 100_4]
+X 1 aunit.ads
+1K9*AUnit 3e10 11|1r6 7r8
+X 2 aunit-assertions.ads
+1K15*Assertions 3e21 11|1w12 7r14
+2U14*Assert 11|56s10 57s10 62s10 78s10 83s10 88s10
+X 4 ricemath_activity.ads
+3K9*Ricemath_Activity 97e22 11|2r6 3r6 4r6 8r8
+15n25*Success{15E9} 11|56r35
+15n34*Invalid_Input{15E9} 11|81r15 86r15
+18R9*Status 37e14 11|45r34
+19e7*Kind{15E9} 11|56r28 80r65 85r63
+62A12 Real_Array(11|11F12)<integer>
+63A12 Index_Array(natural)<integer> 11|24r30[6|9[11|17]] 25r22[6|9[11|17]]
+64P12 Real_Array_View(62A12[6|9[11|17]]) 11|22r49[6|9[11|17]] 26r31[6|9[11|17]]
+. 27r31[6|9[11|17]] 29r31[6|9[11|17]]
+65P12 Index_Array_View(63A12[6|9[11|17]]) 11|24r57[6|9[11|17]] 28r31[6|9[11|17]]
+68R12 Interaction
+72R12 Groups
+79R12 Scalar_Result
+80b10 Ok{boolean} 11|57r27[6|9[11|17]]
+87*16 Value{11|11F12} 11|63r39[6|9[11|17]]
+X 6 ricemath_activity-model_support.ads
+5k27*Model_Support 73e36 11|2w24 17r24
+9K12 Values[4|56] 11|22r42[17] 24r23[17] 24r50[17] 25r15[17] 26r24[17] 27r24[17]
+. 28r24[17] 29r24[17]
+12A12 Real_Array{4|62A12[9[11|17]]}<integer> 11|22r23[17] 23r15[17] 33r24[17]
+. 41r23[17] 73r23[17] 74r23[17]
+13R12 Scalar_Result{4|79R12[9[11|17]]} 11|51r33[17]
+16A9 Work_Array(long_float)<integer> 11|40r17[17] 72r23[17]
+19R9 Interaction_Result 11|31r24[17] 75r32[17]
+26r13 Value{4|68R12[9[11|17]]} 11|48r32[17] 50r32[17] 53r59[17] 54r57[17]
+. 80r30[17] 85r29[17]
+58V13 New_Interaction{19R9[11|17]} 11|32s9[17] 76s12[17]
+X 7 ricemath_activity-unifac.ads
+6k27*Unifac 47e29 11|4w24 19r24
+15V13 Unifac_Ln_Gamma{4|18R9} 11|49s23[19] 79s15[19]
+24V13 Unifac_Gibbs_Excess{6|13R12[11|17]} 11|54s23[19]
+33V13 Dortmund_Ln_Gamma{4|18R9} 11|47s23[19] 84s15[19]
+41V13 Dortmund_Gibbs_Excess{6|13R12[11|17]} 11|53s23[19]
+X 8 ricemath_activity-unifac_support.ads
+6k27*Unifac_Support 47e37 11|3w24 18r24
+11R9 Groups_Result 11|30r26[18]
+18r13 Value{4|72R12[6|9[11|17]]} 11|48r22[18] 50r22[18] 53r49[18] 54r47[18]
+. 80r19[18] 85r19[18]
+26V13 New_Groups{11R9[11|18]} 11|30s45[18]
+X 10 unifac_tests.ads
+1K9*Unifac_Tests 3l5 3e17 11|6b14 107l5 107t17
+2U14*Run 11|102b14 106l8 106t11
+X 11 unifac_tests.adb
+11F12 Real 17r39 18r40 19r32
+12k12 Checks 11z12 14l8 14e14 16b17 97l8 97t14 99r25 100r24
+13U17*Run 91b17 96l11 96t14 104s13[99] 105s12[100]
+17K15 S[6|5] 18r46 19r38 20r11
+18K15 U[8|6] 30r24 30r43
+19K15 F[7|6] 47r21 49r21 53r21 54r21 79r13 84r13
+22V16 V{4|64P12[6|9[11|17]]} 22>19 26s50 27s50 29s50 32s29
+22a19 A{6|12A12[17]} 23r27
+24V16 M{4|65P12[6|9[11|17]]} 24>19 28s51
+24a19 A{4|63A12[6|9[11|17]]} 25r35
+26p7 Nil{4|64P12[6|9[11|17]]} 32r57 32r62 32r67 76r32 76r37 76r42 76r47
+27p7 R{4|64P12[6|9[11|17]]} 30r63 30r66
+28p7 Map{4|65P12[6|9[11|17]]} 30r69
+29p7 Nu{4|64P12[6|9[11|17]]} 30r74
+30r7 Gr{8|11R9[18]} 48r19 50r19 53r46 54r44 80r16 85r16
+31r7 Ps{6|19R9[17]} 48r29 50r29 53r56 54r54 85r26
+33a7 X{6|12A12[17]} 48r46 50r46 53r73 54r71 59r38 80r44 85r43
+34f7 Tol{long_float} 63r55
+38U17 Check_Consistency 38>36 39b17 66l11 66t28 93s10 94s10
+38b36 Dortmund{boolean} 39b36 46r19 52r19
+40a10 Work{6|16A9[17]} 48m49 48r49 50m49 50r49 53m76 53r76 54m74 54r74
+41a10 Out_Values{6|12A12[17]} 48m55 48r55 50m55 50r55 60r29
+42f10 Sum{long_float} 59m13 59r20 63r48
+45r13 Ln_Status{4|18R9} 56r18
+51r13 G_Result{6|13R12[17]} 57r18 63r30
+58i14 I{integer} 59r41 60r41
+70U17 Check_Invalid 71b17 89l11 89t24 95s10
+72a10 Work{6|16A9[17]} 80m47 80r47 85m46 85r46
+73a10 Out_Values{6|12A12[17]} 80m53 80r53 88r18
+74a10 Short_Out{6|12A12[17]} 85m52 85r52
+75r10 One{6|19R9[17]} 80r26
+99K12 Small[12] 104r7
+100K12 Wide[12] 105r7
+
