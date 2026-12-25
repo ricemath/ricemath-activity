@@ -13,6 +13,7 @@ with Model_Tests;
 with Temperature_Tests;
 with Vle_Wilson_Tests;
 with Unifac_Coverage_Tests;
+with Unifac_Derivative_Tests;
 with Unifac_Support_Tests;
 with Unifac_Tests;
 with Ricemath_Activity;
@@ -59,6 +60,7 @@ procedure Activity_Test_Runner is
          Model_Tests.Run;
          Vle_Wilson_Tests.Run;
          Temperature_Tests.Run;
+         Unifac_Derivative_Tests.Run;
          Unifac_Support_Tests.Run;
          Unifac_Tests.Run;
          Unifac_Coverage_Tests.Run;
