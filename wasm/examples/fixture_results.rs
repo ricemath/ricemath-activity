@@ -34,6 +34,7 @@ const FILES: [(&str, &str); 10] = [
 const CASES: &str = include_str!("../../tests/fixtures/cases.tsv");
 const DERIVATIVES_T: &str = include_str!("../../tests/data/derivatives_t.tsv");
 const DERIVATIVES_N: &str = include_str!("../../tests/data/derivatives_n.tsv");
+const UNIFAC_DERIVATIVES: &str = include_str!("../../tests/data/unifac_derivatives.tsv");
 const ELECTROLYTE: &str = include_str!("../../tests/data/electrolyte.tsv");
 
 fn note(text: &str) {
@@ -105,8 +106,11 @@ impl Row<'_> {
         out.push(self.t);
         out.extend_from_slice(self.x);
     }
-    /// Wire arguments of functions 34 to 40 (`alpha_dt` is `alpha / 1024`, as in the Rust test).
+    /// Wire arguments of functions 34 to 46 (`alpha_dt` is `alpha / 1024`, as in the Rust test).
     fn derivative_args(&self, function: u32) -> Vec<f64> {
+        if matches!(function, 41..=46) {
+            return self.args(14).unwrap_or_default();
+        }
         let mut o = Vec::new();
         if matches!(function, 38 | 39) {
             self.list(&mut o, "r");
@@ -269,13 +273,15 @@ fn electrolyte_rows(text: &mut String) -> Result<usize, String> {
     Ok(calls.len())
 }
 
-/// Functions 34 to 40: the rows of `derivatives_t.tsv` and `derivatives_n.tsv` through the wire
+/// Functions 34 to 46: the rows of `derivatives_t.tsv`, `derivatives_n.tsv` and `unifac_derivatives.tsv` through the wire
 /// at the tolerance of their Rust tests, and one invalid temperature each. Returns the row count.
 fn derivative_rows(text: &mut String) -> Result<usize, String> {
     let all = cases()?;
     let mut count = 0;
     let mut invalid: Vec<(u32, Vec<f64>)> = Vec::new();
-    for line in rows(DERIVATIVES_T).chain(rows(DERIVATIVES_N)) {
+    for line in rows(DERIVATIVES_T)
+        .chain(rows(DERIVATIVES_N))
+        .chain(rows(UNIFAC_DERIVATIVES)) {
         let f: Vec<&str> = line.split('\t').collect();
         let [name, id, t, x, o, scale, k] = f[..] else {
             return Err(format!("bad derivative row {line:?}"));
