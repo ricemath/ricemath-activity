@@ -78,7 +78,7 @@ test('every function of the type declarations has a section with all parts', () 
   const dts = readFileSync(join(js, 'activity.d.ts'), 'utf8');
   const iface = dts.slice(dts.indexOf('export interface Functions'), dts.indexOf('export interface Precision'));
   const names = [...new Set([...iface.matchAll(/^\s+(\w+)\(args/gm)].map((m) => m[1]))];
-  assert.equal(names.length, 41);
+  assert.equal(names.length, 47);
   for (const name of names) {
     const start = lines.indexOf(`### \`${name}\``);
     assert.ok(start >= 0, `section of ${name}`);
