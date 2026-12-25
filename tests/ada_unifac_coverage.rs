@@ -17,8 +17,21 @@ const ADA_NAMES: [(&str, &str); 5] = [
     ("unifac_work_len", "Unifac_Work_Len"),
 ];
 
+/// Reason for the Ada exceptions.
+const REASON: &str =
+    "the Ada package has no temperature-derivative or enthalpy solver; the Ada page names this";
+
 /// C names that are not checked here, each with its reason.
-const EXCEPTIONS: [(&str, &str); 0] = [];
+const EXCEPTIONS: [(&str, &str); 8] = [
+    ("unifac_ln_gamma_dt", REASON),
+    ("unifac_ln_gamma_dn", REASON),
+    ("unifac_excess_enthalpy", REASON),
+    ("unifac_dortmund_ln_gamma_dt", REASON),
+    ("unifac_dortmund_ln_gamma_dn", REASON),
+    ("unifac_dortmund_excess_enthalpy", REASON),
+    ("unifac_dt_work_len", REASON),
+    ("unifac_dn_work_len", REASON),
+];
 
 /// Ada names that must be found in the given Ada source text.
 fn missing_in(ada_text: &str, names: &[(&str, &str)]) -> Vec<String> {
