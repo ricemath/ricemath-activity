@@ -1,0 +1,41 @@
+PitzerSaltU::new_u	next part
+bubble_pressure	next part
+davies_ln_gamma	no source named in the specs and none read
+dew_pressure	next part
+dhll_ln_gamma	no source named in the specs and none read
+edh_ln_gamma	no source named in the specs and none read
+edh_ln_gamma_propagate	next part
+edh_ln_gamma_u	next part
+nrtl_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
+nrtl_gibbs_excess	source not read; the equations were written from memory
+nrtl_ln_gamma	source not read; the equations were written from memory
+nrtl_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
+nrtl_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
+pitzer_ln_gamma	no source named in the specs and none read
+pitzer_osmotic_coefficient	no source named in the specs and none read
+regular_flory_huggins_gibbs_excess	source not read; the equations were written from memory
+regular_flory_huggins_ln_gamma	source not read; the equations were written from memory
+regular_flory_huggins_ln_gamma_dn	source not read; the equations were written from memory
+regular_gibbs_excess	source not read; the equations were written from memory
+regular_ln_gamma	source not read; the equations were written from memory
+regular_ln_gamma_dn	source not read; the equations were written from memory
+unifac_dortmund_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
+unifac_dortmund_gibbs_excess	source not read; the equations were written from memory
+unifac_dortmund_ln_gamma	source not read; the equations were written from memory
+unifac_dortmund_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
+unifac_dortmund_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
+unifac_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
+unifac_gibbs_excess	source not read; the equations were written from memory
+unifac_ln_gamma	source not read; the equations were written from memory
+unifac_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
+unifac_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
+uniquac_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
+uniquac_gibbs_excess	next part
+uniquac_ln_gamma	next part
+uniquac_ln_gamma_dn	next part
+uniquac_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source
+wilson_excess_enthalpy	derived from a model whose source was not read; the starting equations are not from a read source
+wilson_gibbs_excess	next part
+wilson_ln_gamma	next part
+wilson_ln_gamma_dn	derived from a model whose source was not read; the starting equations are not from a read source
+wilson_ln_gamma_dt	derived from a model whose source was not read; the starting equations are not from a read source

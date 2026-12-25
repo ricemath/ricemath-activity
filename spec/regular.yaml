@@ -15,6 +15,7 @@ formula: "ln gamma_i = v_i (delta_i - dbar)^2 / (R t), dbar the volume-fraction 
 range_note: "t > 0 K; v > 0 m^3/mol; delta >= 0 Pa^(1/2); x >= 0 with a sum > 0; hard case: equal delta (0 for the regular part)"
 citations:
   - source: "Hildebrand, J. H. and Scott, R. L., The Solubility of Nonelectrolytes (book), and Flory, P. J. (1942) and Huggins, M. L. (1942); the model equations as recalled by the seed author; not read"
+    work: "flory1942, huggins1942"
     locator: "missing"
     read: none
 validation:

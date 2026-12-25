@@ -53,6 +53,10 @@ impl core::error::Error for BatchError {}
 /// It reports the kernel of the batch functions, for example [`margules_ln_gamma_batch`].
 /// `force_scalar_kernel` changes it. Background:
 /// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
+///
+/// # References
+///
+/// Method: `docs/methods/batch.md#batch_kernel`. Complete.
 #[must_use]
 #[cfg(not(feature = "simd"))]
 pub const fn batch_kernel() -> &'static str {
@@ -76,6 +80,10 @@ pub const fn batch_kernel() -> &'static str {
 /// It reports the kernel of the batch functions, for example [`margules_ln_gamma_batch`].
 /// `force_scalar_kernel` changes it. Background:
 /// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
+///
+/// # References
+///
+/// Method: `docs/methods/batch.md#batch_kernel`. Complete.
 #[must_use]
 #[cfg(feature = "simd")]
 pub fn batch_kernel() -> &'static str {
@@ -102,6 +110,10 @@ pub fn batch_kernel() -> &'static str {
 /// It changes the kernel that [`batch_kernel`] reports for the batch functions, for example
 /// [`margules_ln_gamma_batch`]. Background:
 /// [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
+///
+/// # References
+///
+/// Method: `docs/methods/batch.md#force_scalar_kernel`. Complete.
 #[cfg(feature = "simd")]
 pub fn force_scalar_kernel(on: bool) {
     crate::simd::FORCE_SCALAR.store(on, core::sync::atomic::Ordering::Relaxed);
@@ -133,6 +145,10 @@ pub fn force_scalar_kernel(on: bool) {
 /// Use it when you have many two-liquid mixtures; for one mixture call
 /// [`margules_ln_gamma`](crate::margules_ln_gamma). [`batch_kernel`] tells you which kernel runs.
 /// Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
+///
+/// # References
+///
+/// Same method as `margules_ln_gamma`. Complete.
 pub fn margules_ln_gamma_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -177,6 +193,10 @@ pub fn margules_ln_gamma_batch<T: Float>(
 /// [`margules_gibbs_excess`](crate::margules_gibbs_excess). [`batch_kernel`] tells you which kernel
 /// runs. Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)
 /// kernels.
+///
+/// # References
+///
+/// Same method as `margules_gibbs_excess`. Complete.
 pub fn margules_gibbs_excess_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -220,6 +240,10 @@ pub fn margules_gibbs_excess_batch<T: Float>(
 /// Use it when you have many two-liquid mixtures; for one mixture call
 /// [`van_laar_ln_gamma`](crate::van_laar_ln_gamma). [`batch_kernel`] tells you which kernel runs.
 /// Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) kernels.
+///
+/// # References
+///
+/// Same method as `van_laar_ln_gamma`. Complete.
 pub fn van_laar_ln_gamma_batch<T: Float>(
     a12: &[T],
     a21: &[T],
@@ -264,6 +288,10 @@ pub fn van_laar_ln_gamma_batch<T: Float>(
 /// [`van_laar_gibbs_excess`](crate::van_laar_gibbs_excess). [`batch_kernel`] tells you which kernel
 /// runs. Background: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data)
 /// kernels.
+///
+/// # References
+///
+/// Same method as `van_laar_gibbs_excess`. Complete.
 pub fn van_laar_gibbs_excess_batch<T: Float>(
     a12: &[T],
     a21: &[T],

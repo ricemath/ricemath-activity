@@ -71,6 +71,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// [`unifac_dortmund_gibbs_excess`](crate::unifac_dortmund_gibbs_excess), together with an
     /// interaction table from [`Interaction::new`](crate::Interaction::new). Background: the
     /// [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groupsnew`. Complete.
     pub fn new(
         n: usize,
         m: usize,
@@ -150,6 +154,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// Use it with [`unifac_work_len`](crate::unifac_work_len), which needs `n` and the number from
     /// [`Groups::subgroups`](crate::Groups::subgroups). Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn components(&self) -> usize {
         self.n
@@ -182,6 +190,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// Pass it to [`unifac_work_len`](crate::unifac_work_len) to get the length of the work slice.
     /// Use [`Groups::components`](crate::Groups::components) for the other size. Background: the
     /// [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn subgroups(&self) -> usize {
         self.r.len()
@@ -215,6 +227,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// [`Interaction::new`](crate::Interaction::new) for
     /// [`unifac_ln_gamma`](crate::unifac_ln_gamma). Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn main_groups(&self) -> usize {
         self.m
@@ -247,6 +263,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// You gave these numbers to [`Groups::new`](crate::Groups::new). Read the surface numbers with
     /// [`Groups::q`](crate::Groups::q). Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn r(&self) -> &'a [T] {
         self.r
@@ -279,6 +299,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// You gave these numbers to [`Groups::new`](crate::Groups::new). Read the volume numbers with
     /// [`Groups::r`](crate::Groups::r). Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn q(&self) -> &'a [T] {
         self.q
@@ -311,6 +335,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// Use it with [`Groups::main_groups`](crate::Groups::main_groups). You gave these indexes to
     /// [`Groups::new`](crate::Groups::new). Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn main(&self) -> &'a [usize] {
         self.main
@@ -345,6 +373,10 @@ impl<'a, T: Float> Groups<'a, T> {
     /// [`unifac_ln_gamma`](crate::unifac_ln_gamma) uses them to turn group effects into molecule
     /// effects. Background: the [group-contribution
     /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn nu(&self) -> &'a [T] {
         self.nu

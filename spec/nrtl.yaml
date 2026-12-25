@@ -13,6 +13,7 @@ formula: "S_j = sum_k xn_k G_kj; C_j = sum_k xn_k tau_kj G_kj; ln gamma_i = C_i/
 range_note: "t > 0 K; alpha >= 0; x >= 0 with a sum > 0; hard cases: tau 4 and 6 (two liquid phases), alpha = 0, exp overflow (NoValue)"
 citations:
   - source: "Renon, H. and Prausnitz, J. M. (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE J. 14; the model equations as recalled by the seed author; paper not read"
+    work: "renon1968"
     locator: "missing"
     read: none
 validation:

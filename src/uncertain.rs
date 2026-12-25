@@ -52,6 +52,10 @@ impl<T: Float> Measured<T> {
     /// # See also
     ///
     /// [`Measured::exact`] for a number without uncertainty.
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/uncertain.md#measurednew`. Complete.
     pub fn new(value: T, std_dev: T) -> Result<Self, UncertainError> {
         let s = std_dev.to_f64();
         if s.is_finite() && s >= 0.0 {
@@ -77,6 +81,10 @@ impl<T: Float> Measured<T> {
     /// # See also
     ///
     /// [`Measured::new`] for a number with a standard deviation.
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/uncertain.md#measuredexact`. Complete.
     #[must_use]
     pub fn exact(value: T) -> Self {
         Self {
@@ -101,6 +109,10 @@ impl<T: Float> Measured<T> {
     /// # See also
     ///
     /// [`Measured::std_dev`] reads the standard deviation.
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/uncertain.md#measured-accessors`. Complete.
     #[must_use]
     pub fn value(&self) -> T {
         self.value
@@ -122,6 +134,10 @@ impl<T: Float> Measured<T> {
     /// # See also
     ///
     /// [`Measured::value`] reads the value.
+    ///
+    /// # References
+    ///
+    /// Method: `docs/methods/uncertain.md#measured-accessors`. Complete.
     #[must_use]
     pub fn std_dev(&self) -> T {
         self.std_dev

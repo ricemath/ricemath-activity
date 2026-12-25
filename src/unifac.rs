@@ -76,6 +76,10 @@ use crate::{Float, Groups, Interaction};
 /// [`unifac_ln_gamma`] or [`unifac_gibbs_excess`]. The Dortmund functions use the same length.
 /// Background: the [group-contribution
 /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+///
+/// # References
+///
+/// Method: `docs/methods/unifac.md#unifac_work_len`. Complete.
 #[must_use]
 pub const fn unifac_work_len(n: usize, g: usize) -> usize {
     3 * g + n
@@ -251,6 +255,10 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) 
 /// [`unifac_dortmund_ln_gamma`](crate::unifac_dortmund_ln_gamma) for the modified model and
 /// [`unifac_gibbs_excess`] for the energy. Method: [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC),
 /// a [group-contribution method](https://en.wikipedia.org/wiki/Group-contribution_method).
+///
+/// # References
+///
+/// Method: `docs/methods/unifac.md#unifac_ln_gamma`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -315,6 +323,10 @@ pub fn unifac_ln_gamma<T: Float>(
 /// [`unifac_excess_enthalpy`](crate::unifac_derivatives::unifac_excess_enthalpy). Method:
 /// [UNIFAC](https://en.wikipedia.org/wiki/UNIFAC), a [group-contribution
 /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+///
+/// # References
+///
+/// Method: `docs/methods/unifac.md#unifac_gibbs_excess`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

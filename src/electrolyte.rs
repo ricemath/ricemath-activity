@@ -73,6 +73,10 @@ fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f
 /// It is the simplest of the electrolyte functions. For stronger solutions use [`edh_ln_gamma`],
 /// [`davies_ln_gamma`] or [`pitzer_ln_gamma`]. The idea is the [Debye-Hueckel
 /// theory](https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_theory).
+///
+/// # References
+///
+/// Method: `docs/methods/electrolyte.md#dhll_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     value(-a * zz * sqrt(i))
@@ -101,6 +105,10 @@ pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<
 /// It adds an ion-size term to [`dhll_ln_gamma`]. For stronger solutions use [`davies_ln_gamma`] or
 /// [`pitzer_ln_gamma`]. The idea is the [Debye-Hueckel
 /// theory](https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_theory).
+///
+/// # References
+///
+/// Method: `docs/methods/electrolyte.md#edh_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let ba = non_negative("ba", ba)?;
@@ -131,6 +139,10 @@ pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> R
 /// It needs no ion-specific parameter. For very dilute solutions use [`dhll_ln_gamma`]; for fitted
 /// salts use [`pitzer_ln_gamma`]. The model is the [Davies
 /// equation](https://en.wikipedia.org/wiki/Davies_equation).
+///
+/// # References
+///
+/// Method: `docs/methods/electrolyte.md#davies_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let root = sqrt(i);
@@ -195,6 +207,10 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
 /// Use [`pitzer_osmotic_coefficient`] for the osmotic coefficient of the same salt.
 /// [`davies_ln_gamma`] needs no fitted parameters. The model is the [Pitzer
 /// equations](https://en.wikipedia.org/wiki/Pitzer_equations).
+///
+/// # References
+///
+/// Method: `docs/methods/electrolyte.md#pitzer_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.0)
 }
@@ -222,6 +238,10 @@ pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T,
 ///
 /// It uses the same salt data as [`pitzer_ln_gamma`]. The model is the [Pitzer
 /// equations](https://en.wikipedia.org/wiki/Pitzer_equations).
+///
+/// # References
+///
+/// Method: `docs/methods/electrolyte.md#pitzer_osmotic_coefficient`. Not complete: no source named in the specs and none read.
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.1)
 }

@@ -1341,6 +1341,8 @@ The crate uses these published models. The author wrote the equations from memor
 - Regular solution (Hildebrand and Scott), Flory-Huggins (Flory 1942, Huggins 1942), Margules (1895) and van Laar (1910).
 - Modified Raoult law: a textbook relation for an ideal vapour and a liquid with activity coefficients.
 
+Source register: the crate has 72 public functions; 31 are complete and 41 are in the gap list. See [the source page](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/bibliography.md).
+
 The crate has no table of published parameters. No code of another library was read or copied. For the citation table with the exact state of each source, see [PROVENANCE.md](https://github.com/ricemath/ricemath-activity/blob/main/PROVENANCE.md).
 
 ## Release notes
