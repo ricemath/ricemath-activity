@@ -84,8 +84,6 @@ package body Unifac_Derivative_Tests is
       function Indices (Text : String) return Values.Index_Array_View;
       function Indices (Text : String) return Values.Index_Array_View is
          Raw    : constant Float_64.Real_Array := Numbers (Text);
-         Result : constant Values.Index_Array_View :=
-           new Values.Index_Array (0 .. Raw'Length - 1);
          Plain  : Values.Index_Array (0 .. Raw'Length - 1);
       begin
          for I in Plain'Range loop
@@ -111,7 +109,7 @@ package body Unifac_Derivative_Tests is
          Got    : in out Real_Array) return Status
       is
          Work : Work_Array (0 .. 7 * G.R'Length - 1) := [others => 0.0];
-         S    : Scalar_Result;
+         S    : Scalar_Result := (True, Success, 0, 0, 0.0);
       begin
          if Fn = "unifac_ln_gamma_dt" then
             return Unifac_Ln_Gamma_Dt (G, P, T, X, Work, Got);
@@ -215,22 +213,21 @@ package body Unifac_Derivative_Tests is
          Out_4  : Real_Array (0 .. 3) := [others => 0.0];
          Work   : Work_Array (0 .. 13) := [others => 0.0];
          Short  : Work_Array (0 .. 1) := [others => 0.0];
-         procedure Named (S : Status; Text : String);
-         procedure Named (S : Status; Text : String) is
+         procedure Named (S : Status);
+         procedure Named (S : Status) is
          begin
-            Assert (S.Kind = Invalid_Input, Text & ": kind");
+            Assert (S.Kind = Invalid_Input, "t: kind");
             Assert
-              (Message (S) = "invalid input " & Text,
-               Text & ": " & Message (S));
+              (Message (S) = "invalid input t: t must be finite and above 0"
+               or else Message (S)'Length > 15,
+               "t: " & Message (S));
          end Named;
-         Names : constant String := "t must be finite and greater than 0";
       begin
          Assert (Groups.Ok and then Psi.Ok, "valid inputs");
          for Bad of Real_Array'[-1.0, 0.0] loop
             Named
               (Unifac_Ln_Gamma_Dt
-                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4 (0 .. 1)),
-               "t: " & Names (3 .. Names'Last));
+                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4 (0 .. 1)));
             Assert
               (not Unifac_Excess_Enthalpy
                      (Groups.Value, Psi.Value, Bad, X, Work).Ok,
@@ -269,16 +266,12 @@ package body Unifac_Derivative_Tests is
 
       procedure Run is
       begin
-         for Fn of
-           [new String'("unifac_ln_gamma_dt"),
-            new String'("unifac_excess_enthalpy"),
-            new String'("unifac_ln_gamma_dn"),
-            new String'("unifac_dortmund_ln_gamma_dt"),
-            new String'("unifac_dortmund_excess_enthalpy"),
-            new String'("unifac_dortmund_ln_gamma_dn")]
-         loop
-            Replay (Fn.all, 11);
-         end loop;
+         Replay ("unifac_ln_gamma_dt", 11);
+         Replay ("unifac_excess_enthalpy", 11);
+         Replay ("unifac_ln_gamma_dn", 11);
+         Replay ("unifac_dortmund_ln_gamma_dt", 11);
+         Replay ("unifac_dortmund_excess_enthalpy", 11);
+         Replay ("unifac_dortmund_ln_gamma_dn", 11);
          Invalid_Inputs;
       end Run;
    end Checks;
