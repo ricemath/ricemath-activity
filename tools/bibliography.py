@@ -47,8 +47,7 @@ WORDS = {
 
 def slug(heading: str) -> str:
     """Return the anchor of a heading: lower case, no punctuation but - and _, spaces to -."""
-    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
-    return text.replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def discover(root: pathlib.Path) -> dict[str, list[tuple[str, int]]]:
@@ -378,8 +377,12 @@ class Register:
                 out.append(f"- Published in: {', '.join(bits)}")
             if "doi" in w:
                 out.append(f"- DOI: {w['doi']}")
-            out.append(f"- Publication data checked: {w['checked']}")
-            out.append(f"- Read state: {WORDS[self.work_read(key)]}")
+            out.extend(
+                (
+                    f"- Publication data checked: {w['checked']}",
+                    f"- Read state: {WORDS[self.work_read(key)]}",
+                )
+            )
             users = self.users(key)
             out.append(
                 "- Functions that use it: "
@@ -459,7 +462,7 @@ class Register:
             k -= 1
         if k == j:
             return lines
-        indent = re.match(r"\s*", lines[j]).group(0)
+        indent = lines[j][: len(lines[j]) - len(lines[j].lstrip())]
         block = lines[k + 1 : j + 1]
         marker = f"{indent}/// # References"
         if marker in block:
