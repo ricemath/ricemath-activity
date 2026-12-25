@@ -83,8 +83,8 @@ package body Unifac_Derivative_Tests is
 
       function Indices (Text : String) return Values.Index_Array_View;
       function Indices (Text : String) return Values.Index_Array_View is
-         Raw    : constant Float_64.Real_Array := Numbers (Text);
-         Plain  : Values.Index_Array (0 .. Raw'Length - 1);
+         Raw   : constant Float_64.Real_Array := Numbers (Text);
+         Plain : Values.Index_Array (0 .. Raw'Length - 1);
       begin
          for I in Plain'Range loop
             Plain (I) := Natural (Raw (Raw'First + I));
@@ -94,19 +94,19 @@ package body Unifac_Derivative_Tests is
 
       --  Calls the function Fn for one case; Got gets its values.
       function Call
-        (Fn     : String;
-         G      : Values.Groups;
-         P      : Values.Interaction;
-         T      : Real;
-         X      : Real_Array;
-         Got    : in out Real_Array) return Status;
+        (Fn  : String;
+         G   : Values.Groups;
+         P   : Values.Interaction;
+         T   : Real;
+         X   : Real_Array;
+         Got : in out Real_Array) return Status;
       function Call
-        (Fn     : String;
-         G      : Values.Groups;
-         P      : Values.Interaction;
-         T      : Real;
-         X      : Real_Array;
-         Got    : in out Real_Array) return Status
+        (Fn  : String;
+         G   : Values.Groups;
+         P   : Values.Interaction;
+         T   : Real;
+         X   : Real_Array;
+         Got : in out Real_Array) return Status
       is
          Work : Work_Array (0 .. 7 * G.R'Length - 1) := [others => 0.0];
          S    : Scalar_Result := (True, Success, 0, 0, 0.0);
@@ -230,36 +230,43 @@ package body Unifac_Derivative_Tests is
                  (Groups.Value, Psi.Value, Bad, X, Work, Out_4 (0 .. 1)));
             Assert
               (not Unifac_Excess_Enthalpy
-                     (Groups.Value, Psi.Value, Bad, X, Work).Ok,
+                     (Groups.Value, Psi.Value, Bad, X, Work)
+                     .Ok,
                "enthalpy t");
             Assert
-              (Unifac_Ln_Gamma_Dn (Groups.Value, Psi.Value, Bad, X, Work,
-                                   Out_4).Kind
+              (Unifac_Ln_Gamma_Dn
+                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4)
+                 .Kind
                = Invalid_Input,
                "dn t");
             Assert
               (Dortmund_Ln_Gamma_Dt
-                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4 (0 .. 1)).Kind
+                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4 (0 .. 1))
+                 .Kind
                = Invalid_Input,
                "dortmund dt t");
             Assert
               (not Dortmund_Excess_Enthalpy
-                     (Groups.Value, Psi.Value, Bad, X, Work).Ok,
+                     (Groups.Value, Psi.Value, Bad, X, Work)
+                     .Ok,
                "dortmund enthalpy t");
             Assert
               (Dortmund_Ln_Gamma_Dn
-                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4).Kind
+                 (Groups.Value, Psi.Value, Bad, X, Work, Out_4)
+                 .Kind
                = Invalid_Input,
                "dortmund dn t");
          end loop;
          Assert
            (Unifac_Ln_Gamma_Dt
-              (Groups.Value, Psi.Value, 300.0, X, Short, Out_4 (0 .. 1)).Kind
+              (Groups.Value, Psi.Value, 300.0, X, Short, Out_4 (0 .. 1))
+              .Kind
             = Invalid_Input,
             "short work");
          Assert
            (Unifac_Ln_Gamma_Dn
-              (Groups.Value, Psi.Value, 300.0, X, Work, Out_4 (0 .. 1)).Kind
+              (Groups.Value, Psi.Value, 300.0, X, Work, Out_4 (0 .. 1))
+              .Kind
             = Invalid_Input,
             "short out");
       end Invalid_Inputs;
