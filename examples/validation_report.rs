@@ -180,6 +180,11 @@ mod common {
 }
 
 use common::{Case, conv};
+use ricemath_activity::derivatives_n::wilson_ln_gamma_dn;
+use ricemath_activity::derivatives_t::{
+    nrtl_excess_enthalpy, nrtl_ln_gamma_dt, uniquac_excess_enthalpy, uniquac_ln_gamma_dt,
+    wilson_excess_enthalpy, wilson_ln_gamma_dt,
+};
 use ricemath_activity::{
     Error, Float, Groups, Interaction, NRTL_WORK, UNIQUAC_WORK, WILSON_WORK, bubble_pressure,
     dew_pressure, margules_gibbs_excess, margules_ln_gamma, nrtl_gibbs_excess, nrtl_ln_gamma,
@@ -455,15 +460,159 @@ macro_rules! keys {
     };
 }
 
+/// Evaluates a temperature-derivative function for the interaction tables of a case.
+fn eval_dt<T: Float>(c: &Case, name: &str, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    let n = x.len();
+    let [a, b, e, f] = tables::<T>(c)?;
+    let p = Interaction::new(n, &a, &b, &e, &f)?;
+    let alpha: Vec<T> = conv(&c.get("alpha")?);
+    let da: Vec<T> = alpha
+        .iter()
+        .map(|v| T::from_f64(v.to_f64() / 1024.0))
+        .collect();
+    let r: Vec<T> = conv(&c.get("r")?);
+    let q: Vec<T> = conv(&c.get("q")?);
+    let mut work = vec![0.0; 4 * n];
+    let mut out = vec![zero::<T>(); n];
+    match name {
+        "wilson_ln_gamma_dt" => wilson_ln_gamma_dt(&p, t, x, &mut work, &mut out)?,
+        "nrtl_ln_gamma_dt" => nrtl_ln_gamma_dt(&p, &alpha, &da, t, x, &mut work, &mut out)?,
+        "uniquac_ln_gamma_dt" => uniquac_ln_gamma_dt(&r, &q, &p, t, x, &mut work, &mut out)?,
+        "wilson_excess_enthalpy" => return Ok(vec![wilson_excess_enthalpy(&p, t, x, &mut work)?]),
+        "nrtl_excess_enthalpy" => {
+            return Ok(vec![nrtl_excess_enthalpy(
+                &p, &alpha, &da, t, x, &mut work,
+            )?]);
+        }
+        "uniquac_excess_enthalpy" => {
+            return Ok(vec![uniquac_excess_enthalpy(&r, &q, &p, t, x, &mut work)?]);
+        }
+        _ => {
+            return Err(Error::NoValue {
+                reason: "unknown function",
+            });
+        }
+    }
+    Ok(out)
+}
+
+fn wilson_dt<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "wilson_ln_gamma_dt", t, x)
+}
+fn nrtl_dt<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "nrtl_ln_gamma_dt", t, x)
+}
+fn uniquac_dt<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "uniquac_ln_gamma_dt", t, x)
+}
+fn wilson_h<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "wilson_excess_enthalpy", t, x)
+}
+fn nrtl_h<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "nrtl_excess_enthalpy", t, x)
+}
+fn uniquac_h<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    eval_dt(c, "uniquac_excess_enthalpy", t, x)
+}
+
+fn wilson_dn<T: Float>(c: &Case, t: T, x: &[T]) -> Result<Vec<T>, Error> {
+    let n = x.len();
+    let [a, b, e, f] = tables::<T>(c)?;
+    let p = Interaction::new(n, &a, &b, &e, &f)?;
+    let mut out = vec![zero::<T>(); n * n];
+    wilson_ln_gamma_dn(&p, t, x, &mut vec![0.0; n], &mut out)?;
+    Ok(out)
+}
+
+/// Reads the derivative reference file of `file` and reports rows and worst error of `key`.
+fn derivative_line<T: Float>(
+    type_name: &str,
+    out: &mut Vec<String>,
+    file: &str,
+    key: &str,
+    f: Model<T>,
+) -> Result<(), Failure> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/data")
+        .join(file);
+    let text = std::fs::read_to_string(path)?;
+    let all = common::cases()?;
+    let eps = T::EPSILON.to_f64();
+    let (mut rows, mut worst) = (0_usize, 0.0_f64);
+    for line in text.lines().filter(|l| !l.starts_with('#')).skip(1) {
+        let r: Vec<_> = line.split('\t').collect();
+        let [name, case, t, x, o, scale, k] = r.as_slice() else {
+            return Err(format!("bad derivative row {line:?}").into());
+        };
+        if *name != key {
+            continue;
+        }
+        let c = all
+            .get(&case.parse::<usize>()?)
+            .ok_or("fixture case missing")?;
+        let x: Vec<f64> = x.split(',').map(str::parse).collect::<Result<_, _>>()?;
+        let o: Vec<f64> = o.split(',').map(str::parse).collect::<Result<_, _>>()?;
+        let got = f(c, T::from_f64(t.parse()?), &conv::<T>(&x))?;
+        if got.len() != o.len() {
+            return Err(format!("{key} case {case}: wrong result length").into());
+        }
+        let (scale, k): (f64, f64) = (scale.parse()?, k.parse()?);
+        for (y, o) in got.iter().zip(o) {
+            let d = (y.to_f64() - o).abs();
+            if d.is_nan() || d > k * eps * scale {
+                return Err(format!("{key} case {case}: outside tolerance").into());
+            }
+            worst = worst.max(d / (eps * scale));
+        }
+        rows += 1;
+    }
+    if rows == 0 {
+        return Err(format!("no rows of {key}").into());
+    }
+    out.push(format!(
+        "{{\"key\":\"{key}\",\"type\":\"{type_name}\",\"rows\":{rows},\"error_rows\":0,\"worst\":{worst:.3e}}}"
+    ));
+    Ok(())
+}
+
+fn derivative_lines<T: Float>(type_name: &str, out: &mut Vec<String>) -> Result<(), Failure> {
+    let t: [(&str, Model<T>); 6] = [
+        ("wilson_ln_gamma_dt", wilson_dt::<T>),
+        ("wilson_excess_enthalpy", wilson_h::<T>),
+        ("nrtl_ln_gamma_dt", nrtl_dt::<T>),
+        ("nrtl_excess_enthalpy", nrtl_h::<T>),
+        ("uniquac_ln_gamma_dt", uniquac_dt::<T>),
+        ("uniquac_excess_enthalpy", uniquac_h::<T>),
+    ];
+    derivative_line::<T>(
+        type_name,
+        out,
+        "derivatives_n.tsv",
+        "wilson_ln_gamma_dn",
+        wilson_dn::<T>,
+    )?;
+    for (key, f) in t {
+        derivative_line::<T>(type_name, out, "derivatives_t.tsv", key, f)?;
+    }
+    Ok(())
+}
+
+fn report_lines() -> Result<Vec<String>, Failure> {
+    let mut all = Vec::new();
+    let k64: [(&str, Model<f64>); 20] = keys!(f64);
+    lines::<f64>("f64", &mut all, &k64)?;
+    derivative_lines::<f64>("f64", &mut all)?;
+    let k32: [(&str, Model<f32>); 20] = keys!(f32);
+    lines::<f32>("f32", &mut all, &k32)?;
+    derivative_lines::<f32>("f32", &mut all)?;
+    Ok(all)
+}
+
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let path = std::env::args()
         .nth(1)
         .ok_or("usage: validation_report <output path>")?;
-    let mut all = Vec::new();
-    let k64: [(&str, Model<f64>); 20] = keys!(f64);
-    lines::<f64>("f64", &mut all, &k64)?;
-    let k32: [(&str, Model<f32>); 20] = keys!(f32);
-    lines::<f32>("f32", &mut all, &k32)?;
+    let all = report_lines()?;
     std::fs::write(path, format!("[\n{}\n]\n", all.join(",\n")))?;
     Ok(())
 }
@@ -505,11 +654,7 @@ mod tests {
 
     #[test]
     fn given_fixtures_when_reported_then_json_is_byte_identical() {
-        let mut all = Vec::new();
-        let k64: [(&str, Model<f64>); 20] = keys!(f64);
-        let k32: [(&str, Model<f32>); 20] = keys!(f32);
-        lines("f64", &mut all, &k64).unwrap();
-        lines("f32", &mut all, &k32).unwrap();
+        let all = report_lines().unwrap();
         assert_eq!(
             format!("[\n{}\n]\n", all.join(",\n")),
             include_str!("../docs/validation-report.json")
