@@ -1,8 +1,7 @@
 //! Two-parameter models of a binary liquid mixture: Margules (two-parameter form) and van
 //! Laar. Activity coefficients and the excess Gibbs energy.
 //!
-//! Status: implemented. Row `BINARY-MARGULES-VAN-LAAR`; tests: `tests/binary.rs`;
-//! spec: `spec/binary.yaml`.
+//! The specification is in `spec/binary.yaml` and the tests are in `tests/binary.rs`.
 //!
 //! Public signatures (the spec file holds the citations and the validation routes):
 //!
@@ -39,8 +38,8 @@
 //!            gE / (R t) = ((a12 a21) (x1 x2)) / d
 //! ```
 //!
-//! Composition derivatives (row `ACTIVITY-BINARY-DX-AND-STABILITY`, tests `tests/binary_dx.rs`,
-//! spec `spec/binary_dx.yaml`) follow `x2 = 1 - x1`, with the same input checks:
+//! Composition derivatives. The specification is in `spec/binary_dx.yaml` and the tests are in
+//! `tests/binary_dx.rs`. They follow `x2 = 1 - x1`, with the same input checks:
 //! ```text
 //! Margules: p = 2 (a21 - a12), q = 2 (a12 - a21)
 //!           d1 = (-2 x2) (a12 + p x1) + (x2 x2) p

@@ -1,8 +1,8 @@
 //! The modified UNIFAC model (Dortmund): the combinatorial part with `r_i^(3/4)` and the
 //! residual part of the original UNIFAC with temperature-dependent group interactions.
 //!
-//! Status: implemented. Tests: `tests/unifac_dortmund.rs`; spec: `spec/unifac_dortmund.yaml`.
-//! The row depends on row `UNIFAC-ORIGINAL`: it calls
+//! The specification is in `spec/unifac_dortmund.yaml` and the tests are in
+//! `tests/unifac_dortmund.rs`. This model depends on the original UNIFAC model: it calls
 //! `crate::unifac::residual` and `crate::unifac::unifac_work_len`.
 //!
 //! Signatures (the spec file holds the citations and validation routes):
