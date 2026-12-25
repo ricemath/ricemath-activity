@@ -115,7 +115,7 @@ class Register:
         if kind == "same-as":
             return self.complete(entry.get("of", ""), depth + 1)
         if kind in ("definition", "derived"):
-            return self.method_ok(entry)
+            return self.method_ok(entry) and all(self.complete(s, depth + 1) for s in entry.get("starts", []))
         return any(
             r.get("locator", "missing") not in ("", "missing") and r.get("read") in ("direct", "via")
             for r in entry.get("refs", [])
@@ -177,6 +177,9 @@ class Register:
             return
         if "method" not in entry or not self.method_ok(entry):
             err.append(f"{name}: method heading is missing. Write the section in docs/methods/<module>.md and set method = \"docs/methods/<module>.md#<heading>\"")
+        for start in entry.get("starts", []):
+            if start not in self.found:
+                err.append(f"{name}: starts names {start}, which is not a public function in src/")
         for ref in entry.get("refs", []):
             work = ref.get("work")
             read = ref.get("read")

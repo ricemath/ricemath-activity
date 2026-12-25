@@ -95,6 +95,10 @@ impl<'a, T: Float> Interaction<'a, T> {
     /// Use [`Interaction::count`](crate::Interaction::count) to read the number of rows.
     /// Background: [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient)
     /// models.
+    ///
+    /// # References
+    ///
+    /// Method: docs/methods/interaction.md#interactionnew. Complete.
     pub fn new(n: usize, a: &'a [T], b: &'a [T], e: &'a [T], f: &'a [T]) -> Result<Self, Error> {
         if n == 0 {
             return Err(Error::InvalidInput {
@@ -138,6 +142,10 @@ impl<'a, T: Float> Interaction<'a, T> {
     /// arrays for [`wilson_ln_gamma`](crate::wilson_ln_gamma) and the other model functions.
     /// Background: [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient)
     /// models.
+    ///
+    /// # References
+    ///
+    /// Method: docs/methods/interaction.md#interactioncount. Complete.
     #[must_use]
     pub fn count(&self) -> usize {
         self.n

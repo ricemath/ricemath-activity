@@ -291,6 +291,10 @@ fn uniquac_setup<'a, 'b, T: Float>(
 /// Call it with the same inputs as [`wilson_ln_gamma`](crate::wilson_ln_gamma).
 /// [`wilson_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
 /// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#wilson_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -338,6 +342,10 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 /// It uses the result of [`wilson_ln_gamma_dt`]. The energy at one temperature is
 /// [`wilson_gibbs_excess`](crate::wilson_gibbs_excess). Background: the [Gibbs-Helmholtz
 /// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#wilson_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -383,6 +391,10 @@ pub fn wilson_excess_enthalpy<T: Float>(
 /// Call it with the same inputs as [`nrtl_ln_gamma`](crate::nrtl_ln_gamma), plus `alpha_dt`.
 /// [`nrtl_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
 /// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#nrtl_ln_gamma_dt. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -433,6 +445,10 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 /// It uses the result of [`nrtl_ln_gamma_dt`]. The energy at one temperature is
 /// [`nrtl_gibbs_excess`](crate::nrtl_gibbs_excess). Background: the [Gibbs-Helmholtz
 /// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#nrtl_excess_enthalpy. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -480,6 +496,10 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 /// Call it with the same inputs as [`uniquac_ln_gamma`](crate::uniquac_ln_gamma).
 /// [`uniquac_excess_enthalpy`] turns the derivatives into a heat of mixing. Background: the
 /// [Gibbs-Helmholtz equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#uniquac_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn uniquac_ln_gamma_dt<T: Float>(
     r: &[T],
     q: &[T],
@@ -530,6 +550,10 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 /// It uses the result of [`uniquac_ln_gamma_dt`]. The energy at one temperature is
 /// [`uniquac_gibbs_excess`](crate::uniquac_gibbs_excess). Background: the [Gibbs-Helmholtz
 /// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_t.md#uniquac_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn uniquac_excess_enthalpy<T: Float>(
     r: &[T],
     q: &[T],

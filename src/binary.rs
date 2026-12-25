@@ -116,6 +116,10 @@ fn inputs<T: Float>(a12: T, a21: T, x1: T, van_laar: bool) -> Result<(f64, f64, 
 /// Fit `a12` and `a21` to your own data first. Use [`margules_gibbs_excess`] for the mixture energy
 /// and [`van_laar_ln_gamma`] for the other two-parameter form. Method: the [Margules
 /// equation](https://en.wikipedia.org/wiki/Margules_activity_model).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#margules_ln_gamma. Complete.
 pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -161,6 +165,10 @@ pub fn margules_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 ///
 /// Use the same inputs as [`margules_ln_gamma`]. Compare [`van_laar_gibbs_excess`]. Method: the
 /// [Margules equation](https://en.wikipedia.org/wiki/Margules_activity_model).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#margules_gibbs_excess. Complete.
 pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -205,6 +213,10 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 /// Fit `a12` and `a21` to your own data first. Use [`van_laar_gibbs_excess`] for the mixture energy
 /// and [`margules_ln_gamma`] for the other two-parameter form. Method: the [Van Laar
 /// equation](https://en.wikipedia.org/wiki/Van_Laar_equation).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#van_laar_ln_gamma. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -254,6 +266,10 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 ///
 /// Use the same inputs as [`van_laar_ln_gamma`]. Compare [`margules_gibbs_excess`]. Method: the
 /// [Van Laar equation](https://en.wikipedia.org/wiki/Van_Laar_equation).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#van_laar_gibbs_excess. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -289,6 +305,10 @@ pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 /// Use it with the same inputs as [`margules_ln_gamma`]. [`margules_stability`] builds on it.
 /// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
 /// its [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#margules_ln_gamma_dx. Complete.
 pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, false)?;
     let x2 = 1.0 - x1;
@@ -325,6 +345,10 @@ pub fn margules_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 /// The [spinodal](https://en.wikipedia.org/wiki/Spinodal) is the edge of the region where a uniform
 /// mixture is unstable. Compare [`margules_ln_gamma_dx`], which gives the derivative that this
 /// function uses.
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#margules_stability. Complete.
 pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = margules_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])
@@ -355,6 +379,10 @@ pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
 /// Use it with the same inputs as [`van_laar_ln_gamma`]. [`van_laar_stability`] builds on it.
 /// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
 /// its [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#van_laar_ln_gamma_dx. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -398,6 +426,10 @@ pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 /// The [spinodal](https://en.wikipedia.org/wiki/Spinodal) is the edge of the region where a uniform
 /// mixture is unstable. Compare [`van_laar_ln_gamma_dx`], which gives the derivative that this
 /// function uses.
+///
+/// # References
+///
+/// Method: docs/methods/binary.md#van_laar_stability. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = van_laar_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])

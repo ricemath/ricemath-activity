@@ -44,6 +44,10 @@ use crate::{Error, Float, Interaction};
 /// have `nrtl_ln_gamma_dn`, `uniquac_ln_gamma_dn` and `unifac_ln_gamma_dn`. Background: the
 /// [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
 /// [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/derivatives_n.md#wilson_ln_gamma_dn. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_ln_gamma_dn<T: Float>(
     p: &Interaction<'_, T>,
     t: T,

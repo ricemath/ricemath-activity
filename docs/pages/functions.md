@@ -134,6 +134,8 @@ These items make the parameter objects that the model functions need.
 
 **Method:** It checks the lengths and the numbers, and it keeps the slices.
 
+**Sources:** Method: docs/methods/interaction.md#interactionnew. Complete.
+
 ### Interaction::count
 
 **In plain words:** Tells you how many rows the interaction table has. You need it to size the arrays that you give to a model.
@@ -151,6 +153,8 @@ These items make the parameter objects that the model functions need.
 **It fails when:** It does not fail.
 
 **Method:** It returns `n`.
+
+**Sources:** Method: docs/methods/interaction.md#interactioncount. Complete.
 
 ### Groups::new
 
@@ -175,6 +179,8 @@ These items make the parameter objects that the model functions need.
 
 **Method:** It checks the sizes and the numbers, and it keeps the slices.
 
+**Sources:** Method: docs/methods/groups.md#groupsnew. Complete.
+
 ### Groups::components
 
 **In plain words:** Tells you how many components the mixture has. You need it to size the composition array.
@@ -192,6 +198,8 @@ These items make the parameter objects that the model functions need.
 **It fails when:** It does not fail.
 
 **Method:** It returns a stored value.
+
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
 
 ### Groups::subgroups
 
@@ -211,6 +219,8 @@ These items make the parameter objects that the model functions need.
 
 **Method:** It returns a stored value.
 
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
+
 ### Groups::main_groups
 
 **In plain words:** Tells you how many main groups there are. The interaction table of UNIFAC needs this size.
@@ -228,6 +238,8 @@ These items make the parameter objects that the model functions need.
 **It fails when:** It does not fail.
 
 **Method:** It returns a stored value.
+
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
 
 ### Groups::r
 
@@ -247,6 +259,8 @@ These items make the parameter objects that the model functions need.
 
 **Method:** It returns a stored value.
 
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
+
 ### Groups::q
 
 **In plain words:** Gives you back the surface numbers of the subgroups that you passed in.
@@ -264,6 +278,8 @@ These items make the parameter objects that the model functions need.
 **It fails when:** It does not fail.
 
 **Method:** It returns a stored value.
+
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
 
 ### Groups::main
 
@@ -283,6 +299,8 @@ These items make the parameter objects that the model functions need.
 
 **Method:** It returns a stored value.
 
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
+
 ### Groups::nu
 
 **In plain words:** Gives you back how many times each subgroup is in each component.
@@ -300,6 +318,8 @@ These items make the parameter objects that the model functions need.
 **It fails when:** It does not fail.
 
 **Method:** It returns a stored value.
+
+**Sources:** Method: docs/methods/groups.md#groups-accessors. Complete.
 
 ## Wilson model
 
@@ -374,6 +394,8 @@ The NRTL model also suits mixes that can split into two liquid layers.
 
 **Method:** It applies the NRTL equations, with `G = exp(-alpha tau)`.
 
+**Sources:** Method: docs/methods/nrtl.md#nrtl_ln_gamma. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### nrtl_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the NRTL model. You need it for an energy check.
@@ -394,6 +416,8 @@ The NRTL model also suits mixes that can split into two liquid layers.
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `alpha`, `t`, `x`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It sums the NRTL logarithms, weighted by the mole fractions.
+
+**Sources:** Method: docs/methods/nrtl.md#nrtl_gibbs_excess. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ## UNIQUAC model
 
@@ -468,6 +492,8 @@ UNIFAC predicts activity from the groups in each molecule. You need no data for 
 
 **Method:** It computes `3 * g + n`.
 
+**Sources:** Method: docs/methods/unifac.md#unifac_work_len. Complete.
+
 ### unifac_ln_gamma
 
 **In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model. You need it when you know the groups of each molecule.
@@ -491,6 +517,8 @@ UNIFAC predicts activity from the groups in each molecule. You need no data for 
 
 **Method:** It adds a part for the size and surface of the molecules and a part for the groups.
 
+**Sources:** Method: docs/methods/unifac.md#unifac_ln_gamma. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### unifac_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
@@ -512,6 +540,8 @@ UNIFAC predicts activity from the groups in each molecule. You need no data for 
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It sums the logarithms, weighted by the mole fractions.
+
+**Sources:** Method: docs/methods/unifac.md#unifac_gibbs_excess. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ### unifac_dortmund_ln_gamma
 
@@ -536,6 +566,8 @@ UNIFAC predicts activity from the groups in each molecule. You need no data for 
 
 **Method:** It adds the Dortmund part for the size of the molecules and a part for the groups.
 
+**Sources:** Method: docs/methods/unifac_dortmund.md#unifac_dortmund_ln_gamma. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### unifac_dortmund_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
@@ -557,6 +589,8 @@ UNIFAC predicts activity from the groups in each molecule. You need no data for 
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `psi`, `t`, `x`, `work`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It sums the logarithms, weighted by the mole fractions.
+
+**Sources:** Method: docs/methods/unifac_dortmund.md#unifac_dortmund_gibbs_excess. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ## Regular solution models
 
@@ -584,6 +618,8 @@ These models suit mixes of non-polar liquids when you know molar volumes and sol
 
 **Method:** It uses the energy term alone.
 
+**Sources:** Method: docs/methods/regular.md#regular_ln_gamma. Not complete: source not read; the equations were written from memory.
+
 ### regular_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model. You need it for an energy check.
@@ -604,6 +640,8 @@ These models suit mixes of non-polar liquids when you know molar volumes and sol
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It uses the energy term alone.
+
+**Sources:** Method: docs/methods/regular.md#regular_gibbs_excess. Not complete: source not read; the equations were written from memory.
 
 ### regular_flory_huggins_ln_gamma
 
@@ -627,6 +665,8 @@ These models suit mixes of non-polar liquids when you know molar volumes and sol
 
 **Method:** It uses the energy term and the size term.
 
+**Sources:** Method: docs/methods/regular.md#regular_flory_huggins_ln_gamma. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### regular_flory_huggins_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the regular solution model with the Flory-Huggins size term. You need it for an energy check.
@@ -647,6 +687,8 @@ These models suit mixes of non-polar liquids when you know molar volumes and sol
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `v`, `delta`, `t`, `x`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It uses the energy term and the size term.
+
+**Sources:** Method: docs/methods/regular.md#regular_flory_huggins_gibbs_excess. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ## Binary models
 
@@ -672,6 +714,8 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 
 **Method:** It evaluates the closed Margules equations for the two components.
 
+**Sources:** Method: docs/methods/binary.md#margules_ln_gamma. Complete.
+
 ### margules_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Margules equation. You need it for an energy check.
@@ -691,6 +735,8 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Error::InvalidInput`). Or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It evaluates the closed Margules formula for the mixture.
+
+**Sources:** Method: docs/methods/binary.md#margules_gibbs_excess. Complete.
 
 ### van_laar_ln_gamma
 
@@ -712,6 +758,8 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 
 **Method:** It evaluates the closed Van Laar equations for the two components.
 
+**Sources:** Method: docs/methods/binary.md#van_laar_ln_gamma. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
+
 ### van_laar_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a two-liquid mixture compared with an ideal one, with the Van Laar equation. You need it for an energy check.
@@ -731,6 +779,8 @@ These models are for a mixture of exactly two components. `a12` and `a21` are tw
 **It fails when:** `a12`, `a21` or `x1` is not finite, or `x1` is outside 0 to 1 (`Error::InvalidInput`). Van Laar also needs `a12` and `a21` to be both 0, or both above 0, or both below 0. Or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It evaluates the closed Van Laar formula for the mixture.
+
+**Sources:** Method: docs/methods/binary.md#van_laar_gibbs_excess. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 
 ## Electrolyte models
 
@@ -838,6 +888,8 @@ The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Lon
 
 **Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
 
+**Sources:** Method: docs/methods/derivatives_t.md#wilson_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+
 ### wilson_excess_enthalpy
 
 **In plain words:** Compute molar excess enthalpy.
@@ -854,6 +906,8 @@ The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Lon
 
 **Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
 
+**Sources:** Method: docs/methods/derivatives_t.md#wilson_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+
 ### wilson_ln_gamma_dn
 
 **In plain words:** Compute the composition derivative matrix.
@@ -869,6 +923,8 @@ The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Lon
 **It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
 
 **Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+**Sources:** Method: docs/methods/derivatives_n.md#wilson_ln_gamma_dn. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 
 ### nrtl_ln_gamma_dt
 
@@ -888,6 +944,8 @@ The native Ada package `Ricemath_Activity.Electrolyte` supports `Float` and `Lon
 
 Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
 
+**Sources:** Method: docs/methods/derivatives_t.md#nrtl_ln_gamma_dt. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+
 ### nrtl_excess_enthalpy
 
 **In plain words:** Compute molar excess enthalpy.
@@ -906,6 +964,8 @@ Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
 
 Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
 
+**Sources:** Method: docs/methods/derivatives_t.md#nrtl_excess_enthalpy. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+
 ### uniquac_ln_gamma_dt
 
 **In plain words:** Compute temperature derivatives of activity logarithms.
@@ -921,6 +981,8 @@ Supply alpha at the given temperature and its n by n derivative alpha_dt in 1/K.
 **It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
 
 **Method:** Analytic differentiation of the existing model, with caller-owned double scratch in the C interface.
+
+**Sources:** Method: docs/methods/derivatives_t.md#uniquac_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 
 ### uniquac_excess_enthalpy
 
@@ -947,6 +1009,8 @@ C and Java calls and checked ideal examples are on their user pages.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+**Sources:** Method: docs/methods/derivatives_t.md#uniquac_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 
 ## Rust temperature and composition derivatives
 

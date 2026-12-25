@@ -15,10 +15,12 @@ refs = [
 ["margules_ln_gamma"]
 kind = "derived"
 method = "docs/methods/binary.md#margules_ln_gamma"
+starts = ["margules_gibbs_excess"]
 
 ["van_laar_ln_gamma"]
 kind = "derived"
 method = "docs/methods/binary.md#van_laar_ln_gamma"
+starts = ["van_laar_gibbs_excess"]
 refs = [
   { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -26,14 +28,17 @@ refs = [
 ["margules_ln_gamma_dx"]
 kind = "derived"
 method = "docs/methods/binary.md#margules_ln_gamma_dx"
+starts = ["margules_ln_gamma"]
 
 ["margules_stability"]
 kind = "derived"
 method = "docs/methods/binary.md#margules_stability"
+starts = ["margules_ln_gamma_dx"]
 
 ["van_laar_ln_gamma_dx"]
 kind = "derived"
 method = "docs/methods/binary.md#van_laar_ln_gamma_dx"
+starts = ["van_laar_ln_gamma"]
 refs = [
   { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -41,6 +46,7 @@ refs = [
 ["van_laar_stability"]
 kind = "derived"
 method = "docs/methods/binary.md#van_laar_stability"
+starts = ["van_laar_ln_gamma_dx"]
 refs = [
   { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -126,6 +132,7 @@ refs = [
 ["nrtl_ln_gamma_dn"]
 kind = "derived"
 method = "docs/methods/nrtl.md#nrtl_ln_gamma_dn"
+starts = ["nrtl_ln_gamma"]
 refs = [
   { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -222,18 +229,22 @@ note = "No work of the register is named for this model; no source text was read
 ["wilson_ln_gamma_dn"]
 kind = "derived"
 method = "docs/methods/derivatives_n.md#wilson_ln_gamma_dn"
+starts = ["wilson_ln_gamma"]
 
 ["wilson_ln_gamma_dt"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#wilson_ln_gamma_dt"
+starts = ["wilson_ln_gamma"]
 
 ["wilson_excess_enthalpy"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#wilson_excess_enthalpy"
+starts = ["wilson_ln_gamma_dt"]
 
 ["nrtl_ln_gamma_dt"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#nrtl_ln_gamma_dt"
+starts = ["nrtl_ln_gamma"]
 refs = [
   { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -241,6 +252,7 @@ refs = [
 ["nrtl_excess_enthalpy"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#nrtl_excess_enthalpy"
+starts = ["nrtl_ln_gamma_dt"]
 refs = [
   { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -248,14 +260,17 @@ refs = [
 ["uniquac_ln_gamma_dt"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#uniquac_ln_gamma_dt"
+starts = ["uniquac_ln_gamma"]
 
 ["uniquac_excess_enthalpy"]
 kind = "derived"
 method = "docs/methods/derivatives_t.md#uniquac_excess_enthalpy"
+starts = ["uniquac_ln_gamma_dt"]
 
 ["unifac_ln_gamma_dt"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_ln_gamma_dt"
+starts = ["unifac_ln_gamma"]
 refs = [
   { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -263,6 +278,7 @@ refs = [
 ["unifac_excess_enthalpy"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_excess_enthalpy"
+starts = ["unifac_ln_gamma_dt"]
 refs = [
   { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -270,6 +286,7 @@ refs = [
 ["unifac_ln_gamma_dn"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_ln_gamma_dn"
+starts = ["unifac_ln_gamma"]
 refs = [
   { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -277,6 +294,7 @@ refs = [
 ["unifac_dortmund_ln_gamma_dt"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dt"
+starts = ["unifac_dortmund_ln_gamma"]
 refs = [
   { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -284,6 +302,7 @@ refs = [
 ["unifac_dortmund_excess_enthalpy"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_dortmund_excess_enthalpy"
+starts = ["unifac_dortmund_ln_gamma_dt"]
 refs = [
   { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
 ]
@@ -291,6 +310,7 @@ refs = [
 ["unifac_dortmund_ln_gamma_dn"]
 kind = "derived"
 method = "docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dn"
+starts = ["unifac_dortmund_ln_gamma"]
 refs = [
   { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
 ]

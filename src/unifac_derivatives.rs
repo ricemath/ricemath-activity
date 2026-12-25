@@ -44,6 +44,10 @@ use crate::{Float, GAS_CONSTANT, Groups, Interaction};
 /// Use the result to size `work` for [`unifac_ln_gamma_dt`] and [`unifac_excess_enthalpy`].
 /// [`unifac_dn_work_len`] sizes the other derivative functions. Background: the [group-contribution
 /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_dt_work_len. Complete.
 #[must_use]
 pub const fn unifac_dt_work_len(g: usize) -> usize {
     7 * g
@@ -70,6 +74,10 @@ pub const fn unifac_dt_work_len(g: usize) -> usize {
 /// Use the result to size `work` for [`unifac_ln_gamma_dn`]. [`unifac_dt_work_len`] sizes the
 /// temperature derivative functions. Background: the [group-contribution
 /// method](https://en.wikipedia.org/wiki/Group-contribution_method).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_dn_work_len. Complete.
 #[must_use]
 pub const fn unifac_dn_work_len(g: usize) -> usize {
     6 * g
@@ -270,6 +278,10 @@ fn dt_value<T: Float>(
 /// [`unifac_dt_work_len`]. [`unifac_excess_enthalpy`] turns the derivatives into a heat of mixing.
 /// Background: the [Gibbs-Helmholtz
 /// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_ln_gamma_dt. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -315,6 +327,10 @@ pub fn unifac_ln_gamma_dt<T: Float>(
 /// It uses the result of [`unifac_ln_gamma_dt`] through the Gibbs-Helmholtz relation `hE = -R T^2
 /// sum_i x_i d ln gamma_i / dT`. Read the [excess
 /// enthalpy](https://en.wikipedia.org/wiki/Excess_molar_quantity) as the heat of mixing, in J/mol.
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_excess_enthalpy. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -367,6 +383,10 @@ pub fn unifac_excess_enthalpy<T: Float>(
 /// `work` sized by [`unifac_dt_work_len`]. [`unifac_dortmund_excess_enthalpy`] turns the
 /// derivatives into a heat of mixing. Background: the [Gibbs-Helmholtz
 /// equation](https://en.wikipedia.org/wiki/Gibbs%E2%80%93Helmholtz_equation).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dt. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -407,6 +427,10 @@ pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
 /// It uses the result of [`unifac_dortmund_ln_gamma_dt`] through the Gibbs-Helmholtz relation `hE =
 /// -R T^2 sum_i x_i d ln gamma_i / dT`. Read the [excess
 /// enthalpy](https://en.wikipedia.org/wiki/Excess_molar_quantity) as the heat of mixing, in J/mol.
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_dortmund_excess_enthalpy. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -614,6 +638,10 @@ fn dn_run<T: Float>(
 /// [`unifac_dn_work_len`]. The Dortmund model has [`unifac_dortmund_ln_gamma_dn`]. Background: the
 /// [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
 /// [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_ln_gamma_dn. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -662,6 +690,10 @@ pub fn unifac_ln_gamma_dn<T: Float>(
 /// `work` sized by [`unifac_dn_work_len`]. The original model has [`unifac_ln_gamma_dn`].
 /// Background: the [activity coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and
 /// its [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dn. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

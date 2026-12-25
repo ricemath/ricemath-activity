@@ -68,6 +68,10 @@ pub const NRTL_DN_WORK: usize = 2;
 /// [`wilson_ln_gamma_dn`](crate::derivatives_n::wilson_ln_gamma_dn). Background: the [activity
 /// coefficient](https://en.wikipedia.org/wiki/Activity_coefficient) and its
 /// [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
+/// # References
+///
+/// Method: docs/methods/nrtl.md#nrtl_ln_gamma_dn. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_ln_gamma_dn<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -241,6 +245,10 @@ fn stored(work: &[f64], index: usize) -> f64 {
 /// whole mixture. Compare [`wilson_ln_gamma`](crate::wilson_ln_gamma) (no `alpha`) and
 /// [`uniquac_ln_gamma`](crate::uniquac_ln_gamma) (size and shape of molecules). Method: the [NRTL
 /// model](https://en.wikipedia.org/wiki/Non-random_two-liquid_model).
+///
+/// # References
+///
+/// Method: docs/methods/nrtl.md#nrtl_ln_gamma. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn nrtl_ln_gamma<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -313,6 +321,10 @@ pub fn nrtl_ln_gamma<T: Float>(
 /// Use the same inputs as [`nrtl_ln_gamma`], but no work slice. Use
 /// [`nrtl_excess_enthalpy`](crate::derivatives_t::nrtl_excess_enthalpy) for the heat of mixing.
 /// Method: the [NRTL model](https://en.wikipedia.org/wiki/Non-random_two-liquid_model).
+///
+/// # References
+///
+/// Method: docs/methods/nrtl.md#nrtl_gibbs_excess. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn nrtl_gibbs_excess<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
