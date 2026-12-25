@@ -6,7 +6,7 @@ Real liquid mixtures do not behave like simple blends. Alcohol and water, for ex
 
 **Perl install:** `cpanm Math::RiceMath::Activity`. See [docs/perl.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md#install).
 
-The crate is for Rust. It allocates no memory and has no unsafe code. You supply all parameters. The crate holds no table of published parameters.
+The crate is for Rust. It allocates no memory. No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only. You supply all parameters. The crate holds no table of published parameters.
 
 ## Install
 
@@ -110,7 +110,7 @@ error: invalid input t: must be finite and greater than 0
 The batch functions in `ricemath_activity::batch` can use SIMD kernels (AVX2 on x86-64, NEON on ARM64).
 
 - Turn the feature on: `cargo add ricemath-activity --features simd`, or `features = ["simd"]` in Cargo.toml.
-- The feature is off by default. Without it the crate has no `unsafe` code.
+- The feature is off by default. No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
 - Results have the same bits as the scalar functions. Errors are the same too.
 - Speed gain depends on the function and the processor. See `docs/benchmarks.md` for measured values. Repeat them with `cargo bench --features simd --bench batch`.
 
@@ -1355,7 +1355,7 @@ The crate has no table of published parameters. No code of another library was r
   - Wilson, NRTL, UNIQUAC, original UNIFAC and Dortmund UNIFAC, each with `ln_gamma` and `gibbs_excess` functions, and `unifac_work_len`.
   - Regular solution and Flory-Huggins, Margules and van Laar functions.
   - `bubble_pressure` and `dew_pressure` by the modified Raoult law.
-  - The crate is `no_std`, allocates no memory, has no unsafe code and has `libm` as its only dependency.
+  - The crate is `no_std`, allocates no memory and has `libm` as its only dependency. No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
 
 The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
 

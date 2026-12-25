@@ -6,21 +6,26 @@ The Ada package `Ricemath_Activity` gives you activity coefficients and vapour-l
 
 ## Install
 
-With Alire:
-
-```sh
-alr with ricemath_activity
-```
-
-From a clone of the repository:
+The crate is not in the Alire index yet. Use a copy of this repository:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-activity
-cd ricemath-activity/ada
-alr build
 ```
 
-Without Alire, add `with "ricemath_activity";` to your project file and give the path of `ada/ricemath_activity.gpr`.
+With Alire, run this command in your own crate. It names the crate of `ada/alire.toml` and the path of the copy:
+
+```sh
+alr with ricemath_activity --use=<path of the copy>/ada
+```
+
+Without Alire, add `with "ricemath_activity";` to your project file and give the path of `ada/ricemath_activity.gpr`. Then build with `gprbuild`:
+
+```sh
+cd ricemath-activity/ada
+gprbuild -P ricemath_activity.gpr
+```
+
+When the crate is in the Alire index, `alr with` will work without `--use`.
 
 ## Use
 

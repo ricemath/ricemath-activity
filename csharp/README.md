@@ -10,7 +10,27 @@ The source is at [https://github.com/ricemath/ricemath-activity/tree/main/csharp
 
 ## Install
 
-Use .NET 10 or newer on a 64-bit system. Add the NuGet package. It holds the C library, so you
+Use .NET 10 or newer on a 64-bit system. Until the package is on NuGet, build it from the source.
+
+### Build from the source
+
+Run these steps in a copy of the repository. The assembly is `RiceMath.Activity`. It calls the C
+library `ricemath_activity_capi`, which must match your operating system and architecture.
+
+```sh
+cargo build --release -p ricemath-activity-capi
+dotnet build csharp/src/RiceMath.Activity.csproj -c Release
+dotnet add reference csharp/src/RiceMath.Activity.csproj
+export RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so"
+```
+
+Run `dotnet add reference` in the folder of your own project, with the path of the project file
+adjusted. The environment variable `RICEMATH_ACTIVITY_LIB` names the C library file. On macOS the
+file is `libricemath_activity_capi.dylib`. On Windows it is `ricemath_activity_capi.dll`.
+
+### Install the package
+
+When the package is on NuGet, this command installs it. The package holds the C library, so you
 install no other library:
 
 ```sh
@@ -21,17 +41,6 @@ The package has no package dependency. It holds the C library in `runtimes/<rid>
 platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`. The platform
 `win-arm64` is not built, so the package has no library for it. On `win-arm64`, build the C library
 from the source tree and set `RICEMATH_ACTIVITY_LIB`.
-
-To build from the source tree, note that the assembly is `RiceMath.Activity`. It calls the C
-library `ricemath_activity_capi`, which must match your operating system and architecture.
-Build both:
-
-```sh
-cargo build --offline --locked --release -p ricemath-activity-capi
-dotnet build csharp/src/RiceMath.Activity.csproj -c Release
-```
-
-Add a project reference to `RiceMath.Activity.csproj`, or a reference to the built `RiceMath.Activity.dll`.
 
 The loader tries, in order, the file named by the environment variable `RICEMATH_ACTIVITY_LIB`,
 the library that ships next to the package, and the system library search.

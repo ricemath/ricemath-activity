@@ -35,6 +35,7 @@ PARTS = ("**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:*
 SKIP = ("functions.md", "under-construction.md", "numbers-with-an-uncertainty.md")
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
 EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md", "csharp/README.md")
+EXTRA_PAGES += ("cobol/README.md",)
 EXTRA_PAGES += ("docs/guide/numbers-with-an-uncertainty.md",)
 
 
