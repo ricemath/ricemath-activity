@@ -92,6 +92,12 @@ const TABLE = [
   ['uniquacLnGammaDt', 'uniquac_ln_gamma_dt', `r[] q[] ${I} t x...`, 'derivatives[]'],
   ['uniquacExcessEnthalpy', 'uniquac_excess_enthalpy', `r[] q[] ${I} t x...`, 'excess_enthalpy'],
   ['wilsonLnGammaDn', 'wilson_ln_gamma_dn', `${I} t x...`, 'derivatives[]'],
+  ['unifacLnGammaDt', 'unifac_ln_gamma_dt', `${G} t x...`, 'derivatives[]'],
+  ['unifacExcessEnthalpy', 'unifac_excess_enthalpy', `${G} t x...`, 'excess_enthalpy'],
+  ['unifacLnGammaDn', 'unifac_ln_gamma_dn', `${G} t x...`, 'derivatives[]'],
+  ['unifacDortmundLnGammaDt', 'unifac_dortmund_ln_gamma_dt', `${G} t x...`, 'derivatives[]'],
+  ['unifacDortmundExcessEnthalpy', 'unifac_dortmund_excess_enthalpy', `${G} t x...`, 'excess_enthalpy'],
+  ['unifacDortmundLnGammaDn', 'unifac_dortmund_ln_gamma_dn', `${G} t x...`, 'derivatives[]'],
 ].map(([member, name, args, results]) => ({
   member,
   name,

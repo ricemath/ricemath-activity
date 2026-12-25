@@ -136,6 +136,12 @@ export interface Functions {
   uniquacLnGammaDt(args: UniquacArgs): DerivativesResult;
   uniquacExcessEnthalpy(args: UniquacArgs): ExcessEnthalpyResult;
   wilsonLnGammaDn(args: InteractionArgs): DerivativesResult;
+  unifacLnGammaDt(args: UnifacArgs): DerivativesResult;
+  unifacExcessEnthalpy(args: UnifacArgs): ExcessEnthalpyResult;
+  unifacLnGammaDn(args: UnifacArgs): DerivativesResult;
+  unifacDortmundLnGammaDt(args: UnifacArgs): DerivativesResult;
+  unifacDortmundExcessEnthalpy(args: UnifacArgs): ExcessEnthalpyResult;
+  unifacDortmundLnGammaDn(args: UnifacArgs): DerivativesResult;
 }
 
 export interface Precision extends Functions {
