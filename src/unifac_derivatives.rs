@@ -281,7 +281,7 @@ fn dt_value<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_ln_gamma_dt`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_ln_gamma_dt`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -330,7 +330,7 @@ pub fn unifac_ln_gamma_dt<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_excess_enthalpy`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_excess_enthalpy`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -386,7 +386,7 @@ pub fn unifac_excess_enthalpy<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dt`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dt`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -430,7 +430,7 @@ pub fn unifac_dortmund_ln_gamma_dt<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_excess_enthalpy`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_excess_enthalpy`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_excess_enthalpy<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -641,7 +641,7 @@ fn dn_run<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_ln_gamma_dn`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_ln_gamma_dn`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -693,7 +693,7 @@ pub fn unifac_ln_gamma_dn<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dn`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dn`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, DOI 10.1021/ie00067a018: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn unifac_dortmund_ln_gamma_dn<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

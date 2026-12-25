@@ -291,7 +291,7 @@ class Register:
         """Do the step named authors."""
         return "; ".join(work.get("authors", []))
 
-    def cite(self, key: str) -> str:
+    def cite(self, key: str, *, brief: bool = False) -> str:
         """Do the step named cite."""
         w = self.works.get(key)
         if w is None:
@@ -300,7 +300,7 @@ class Register:
         more = " and others" if len(w.get("authors", [])) > 2 else ""
         if len(w.get("authors", [])) == 2:
             more = " and " + w["authors"][1].split(",")[0]
-        where = f", {w['container']}" if "container" in w else ""
+        where = f", {w['container']}" if "container" in w and not brief else ""
         doi = f", DOI {w['doi']}" if "doi" in w else ""
         return f"{first}{more} ({w['year']}), {w['title']}{where}{doi}"
 
@@ -388,7 +388,7 @@ class Register:
             out.append("")
         return "\n".join(out)
 
-    def sources_text(self, name: str) -> str:
+    def sources_text(self, name: str, *, brief: bool = False) -> str:
         """Do the step named sources text."""
         entry = self.entry(name)
         if entry is None:
@@ -400,7 +400,8 @@ class Register:
             m = entry.get("method", "")
             parts.append(f"Method: `{m}`.")
             parts.extend(
-                f"{self.cite(r.get('work', '?'))}: {r.get('role')}, read {r.get('read')}, "
+                f"{self.cite(r.get('work', '?'), brief=brief)}: {r.get('role')}, "
+                f"read {r.get('read')}, "
                 f"locator {r.get('locator', 'missing')}."
                 for r in entry.get("refs", [])
             )
@@ -412,7 +413,7 @@ class Register:
 
     def rustdoc(self, name: str) -> list[str]:
         """Do the step named rustdoc."""
-        text = self.sources_text(name)
+        text = self.sources_text(name, brief=True)
         words = re.sub(r"\[|\]", "", text)
         return ["# References", "", words]
 

@@ -216,7 +216,7 @@ pub fn margules_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error
 ///
 /// # References
 ///
-/// Method: `docs/methods/binary.md#van_laar_ln_gamma`. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
+/// Method: `docs/methods/binary.md#van_laar_ln_gamma`. Laar (1910), Über Dampfspannungen von binären Gemischen, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -269,7 +269,7 @@ pub fn van_laar_ln_gamma<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Erro
 ///
 /// # References
 ///
-/// Method: `docs/methods/binary.md#van_laar_gibbs_excess`. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
+/// Method: `docs/methods/binary.md#van_laar_gibbs_excess`. Laar (1910), Über Dampfspannungen von binären Gemischen, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_gibbs_excess<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -382,7 +382,7 @@ pub fn margules_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// Method: `docs/methods/binary.md#van_laar_ln_gamma_dx`. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
+/// Method: `docs/methods/binary.md#van_laar_ln_gamma_dx`. Laar (1910), Über Dampfspannungen von binären Gemischen, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], Error> {
     let (a12, a21, x1) = inputs(a12, a21, x1, true)?;
     if a12 == 0.0 && a21 == 0.0 {
@@ -429,7 +429,7 @@ pub fn van_laar_ln_gamma_dx<T: Float>(a12: T, a21: T, x1: T) -> Result<[T; 2], E
 ///
 /// # References
 ///
-/// Method: `docs/methods/binary.md#van_laar_stability`. Laar (1910), Über Dampfspannungen von binären Gemischen, Zeitschrift für Physikalische Chemie, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
+/// Method: `docs/methods/binary.md#van_laar_stability`. Laar (1910), Über Dampfspannungen von binären Gemischen, DOI 10.1515/zpch-1910-7236: see-also, read none, locator missing. Complete.
 pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = van_laar_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])

@@ -258,7 +258,7 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], rs: f64, qs: f64) 
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac.md#unifac_ln_gamma`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/unifac.md#unifac_ln_gamma`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -326,7 +326,7 @@ pub fn unifac_ln_gamma<T: Float>(
 ///
 /// # References
 ///
-/// Method: `docs/methods/unifac.md#unifac_gibbs_excess`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE Journal, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/unifac.md#unifac_gibbs_excess`. Fredenslund and others (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, DOI 10.1002/aic.690210607: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
