@@ -342,7 +342,8 @@ export async function load(source, callbacks = []) {
       // A record is looked for only when the plain path finds an argument that is not a number.
       if (args && !Array.isArray(args) && !ArrayBuffer.isView(args)
         && Object.values(args).some((v) => typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v))) {
-        return runUncertain(entry, number, /** @type {NamedArgs} */ (args));
+        // The uncertain result also holds records, text and null; the plain `Result` type names only the number shapes.
+        return /** @type {Result} */ (/** @type {unknown} */ (runUncertain(entry, number, /** @type {NamedArgs} */ (args))));
       }
       const slots = Array.isArray(args) || ArrayBuffer.isView(args) ? Array.from(/** @type {NumberList} */ (args)) : flatten(entry, /** @type {NamedArgs} */ (args ?? {}));
       const at = e('args')(slots.length);
