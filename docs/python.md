@@ -184,6 +184,22 @@ returns `None`. A callback exception is re-raised after the native call returns.
 | `unifac_ln_gamma_f32` | `rm_activity_unifac_ln_gamma_f32` | tuple[float, ...] |
 | `unifac_gibbs_excess` | `rm_activity_unifac_gibbs_excess` | float |
 | `unifac_gibbs_excess_f32` | `rm_activity_unifac_gibbs_excess_f32` | float |
+| `unifac_ln_gamma_dt` | `rm_activity_unifac_ln_gamma_dt` | tuple[float, ...] |
+| `unifac_ln_gamma_dt_f32` | `rm_activity_unifac_ln_gamma_dt_f32` | tuple[float, ...] |
+| `unifac_ln_gamma_dn` | `rm_activity_unifac_ln_gamma_dn` | tuple[float, ...] |
+| `unifac_ln_gamma_dn_f32` | `rm_activity_unifac_ln_gamma_dn_f32` | tuple[float, ...] |
+| `unifac_excess_enthalpy` | `rm_activity_unifac_excess_enthalpy` | float |
+| `unifac_excess_enthalpy_f32` | `rm_activity_unifac_excess_enthalpy_f32` | float |
+| `unifac_dortmund_ln_gamma_dt` | `rm_activity_unifac_dortmund_ln_gamma_dt` | tuple[float, ...] |
+| `unifac_dortmund_ln_gamma_dt_f32` | `rm_activity_unifac_dortmund_ln_gamma_dt_f32` | tuple[float, ...] |
+| `unifac_dortmund_ln_gamma_dn` | `rm_activity_unifac_dortmund_ln_gamma_dn` | tuple[float, ...] |
+| `unifac_dortmund_ln_gamma_dn_f32` | `rm_activity_unifac_dortmund_ln_gamma_dn_f32` | tuple[float, ...] |
+| `unifac_dortmund_excess_enthalpy` | `rm_activity_unifac_dortmund_excess_enthalpy` | float |
+| `unifac_dortmund_excess_enthalpy_f32` | `rm_activity_unifac_dortmund_excess_enthalpy_f32` | float |
+| `unifac_dt_work_len` | `rm_activity_unifac_dt_work_len` | int (scratch entry count) |
+| `unifac_dt_work_len_f32` | `rm_activity_unifac_dt_work_len` | int (scratch entry count) |
+| `unifac_dn_work_len` | `rm_activity_unifac_dn_work_len` | int (scratch entry count) |
+| `unifac_dn_work_len_f32` | `rm_activity_unifac_dn_work_len` | int (scratch entry count) |
 | `unifac_dortmund_ln_gamma` | `rm_activity_unifac_dortmund_ln_gamma` | tuple[float, ...] |
 | `unifac_dortmund_ln_gamma_f32` | `rm_activity_unifac_dortmund_ln_gamma_f32` | tuple[float, ...] |
 | `unifac_dortmund_gibbs_excess` | `rm_activity_unifac_dortmund_gibbs_excess` | float |
