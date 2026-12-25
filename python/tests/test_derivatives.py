@@ -64,18 +64,18 @@ ROWS = read_rows()
 def call(name: str, case: dict[str, list[float]], t: float, x: list[float]) -> list[float]:
     """Call one function and return its values as a list."""
     n = int(case["n"][0])
+    make: Any = activity.Interaction
     if name in UNIFAC:
         groups = activity.Groups(
             n, int(case["m"][0]), case["R"], case["Q"], [int(v) for v in case["main"]], case["nu"]
         )
-        psi = activity.Interaction(int(case["m"][0]), *(case.get(k, []) for k in "abef"))
+        psi = make(int(case["m"][0]), *(case.get(k, []) for k in "abef"))
         work = [0.0] * 64
         if name.endswith("enthalpy"):
             return [getattr(activity, name)(groups, psi, t, x, work)]
         out = [0.0] * (n * n if name.endswith("_dn") else n)
         getattr(activity, name)(groups, psi, t, x, work, out)
         return out
-    make: Any = activity.Interaction
     table = make(n, *(case.get(k, []) for k in "abef"))
     size = n * n if name.endswith("_dn") else n
     out = [0.0] * size
