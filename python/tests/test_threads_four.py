@@ -19,8 +19,8 @@ def test_four_threads_equal_one_thread_bits() -> None:
     assert all(run == serial for run in runs)
 
 
-async def test_import_keeps_the_gil_state() -> None:
-    """Given sys._is_gil_enabled is False, when the package imports, then it stays False."""
+async def gil_import_exit_code() -> tuple[int | None, bytes]:
+    """Import the package in a new interpreter; exit 1 if the import turns the GIL on."""
     code = (
         "import sys\n"
         "check = getattr(sys, '_is_gil_enabled', None)\n"
@@ -33,4 +33,10 @@ async def test_import_keeps_the_gil_state() -> None:
         sys.executable, "-c", code, stderr=asyncio.subprocess.PIPE
     )
     _, stderr = await asyncio.wait_for(process.communicate(), timeout=30)
-    assert process.returncode == 0, stderr.decode()
+    return process.returncode, stderr
+
+
+def test_import_keeps_the_gil_state() -> None:
+    """Given sys._is_gil_enabled is False, when the package imports, then it stays False."""
+    code, stderr = asyncio.run(gil_import_exit_code())
+    assert code == 0, stderr.decode()
