@@ -12,7 +12,7 @@ Calculates `gE/(R t)` of the Margules two-parameter form. Definition of the mode
 
 Calculates `[ln gamma_1, ln gamma_2]` from the definition of `gE/(R t)` in the section margules_gibbs_excess.
 
-Starting equation: `g = x1 x2 (a21 x1 + a12 x2)`. With `x2 = 1 - x1` and `p = 2 (a21 - a12)`: `g = x1 x2 (a12 + (a21 - a12) x1)`. Then `g + x2 g' = x2^2 (a12 + p x1)`: expand `g' = x2 (a12 + (a21-a12) x1) - x1 (a12 + (a21-a12) x1) + x1 x2 (a21 - a12)`, and `g + x2 g' = x2^2 (a12 + (a21-a12) x1) + x1 x2 (a21-a12) x2 + ... = x2^2 (a12 + 2 (a21 - a12) x1)`. In the same way `ln gamma_2 = x1^2 (a21 + 2 (a12 - a21) x2)`. The code computes these two closed forms: no branch, no iteration. Errors as in margules_gibbs_excess.
+Starting equation: `g = x1 x2 (a21 x1 + a12 x2)`. With `c = a21 - a12` and `P = a12 + c x1` this is `g = x1 x2 P`, and `g' = (x2 - x1) P + c x1 x2`. Then `g + x2 g' = x2 P (x1 + x2 - x1) + c x1 x2^2 = x2^2 (a12 + 2 c x1)`, which is `ln gamma_1`. In the same way `g - x1 g' = x1^2 (a21 + 2 (a12 - a21) x2)`, which is `ln gamma_2`. The code computes these two closed forms: no branch, no iteration. Errors as in margules_gibbs_excess.
 
 ## margules_ln_gamma_dx
 
@@ -24,7 +24,7 @@ Calculates `D = 1 + x1 d1` with `d1 = d ln gamma_1/d x1` of margules_ln_gamma_dx
 
 ## van_laar_gibbs_excess
 
-Calculates `gE/(R t)` of the van Laar form. Definition of the model: `gE/(R t) = ((a12 a21)(x1 x2)) / d` with `d = a12 x1 + a21 x2`. Branch: when `a12 = a21 = 0` the result is 0. Because the two parameters have the same sign, `d` is not 0 for `0 < x1 < 1`; `NoValue` is returned when the result is not finite. The work of van der Waals-type arguments in the 1910 paper is see-also only; the code uses the equation above.
+Calculates `gE/(R t)` of the van Laar form. Definition of the model: `gE/(R t) = ((a12 a21)(x1 x2)) / d` with `d = a12 x1 + a21 x2`. Branch: when `a12 = a21 = 0` the result is 0. Because the two parameters have the same sign, `d` is not 0 for `0 < x1 < 1`; `NoValue` is returned when the result is not finite. The 1910 paper is listed as see-also only; the code uses the equation above.
 
 ## van_laar_ln_gamma
 
