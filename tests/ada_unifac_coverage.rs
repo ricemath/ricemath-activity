@@ -81,7 +81,8 @@ fn a_copy_without_one_function_names_it() {
         read("ada/src/ricemath_activity-unifac.ads"),
         read("ada/src/ricemath_activity-unifac_support.ads")
     );
-    assert!(missing_in(&ada, &ADA_NAMES).is_empty());
+    let full = missing_in(&ada, &ADA_NAMES);
+    assert!(full.is_empty(), "the full Ada folder lacks: {full:?}");
     let cut = ada.replace("function Dortmund_Gibbs_Excess", "function Removed_Name");
     let missing = missing_in(&cut, &ADA_NAMES);
     assert_eq!(
