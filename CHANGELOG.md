@@ -1,6 +1,7 @@
 # Changelog
 
 - Python: `wheels.yml` builds a source package that needs no built C library (the pyo3 module holds the C functions) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-` artifacts and are not published.
+- Excel add-in and Excel XLL: `bubble_pressure` and `dew_pressure` need a callback and have no cell form; both user pages name them with the reason, and a test checks the pages and that no custom function or UDF exists for them.
 - C archives: add Windows on ARM64 and x86-64-v3 and x86-64-v4 archives for Linux and Windows, built without fused multiply-add and replayed against the baseline results.
 - Ada and COBOL: `Measured` overloads in `Ricemath_Activity.Uncertain` and `-U` copybook entries for the in-scope functions, calling the C `_propagate` functions; a test replays `tests/data/uncertain_reference.tsv` and fails when a function has no uncertain form.
 - C archives: include `ricemath_activity_uncertain.h` next to `ricemath_activity.h`, so C users of the release archive can call the uncertainty functions.

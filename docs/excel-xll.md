@@ -100,7 +100,7 @@ The C status-kind enum numbers are: success 0, invalid input 1, no value 2,
 not converged 3, null pointer 4 and panic 5. They are status kinds, not worksheet
 arguments. Packed main-group indices are zero-based. Excel cell errors use the
 ABI codes 36 (`#NUM!`) and 15 (`#VALUE!`); worksheet formulas display the names.
-The callback-based bubble and dew pressure functions have no worksheet UDF.
+The functions `bubble_pressure` and `dew_pressure` have no worksheet UDF. They take a callback that returns activity logarithms; a worksheet formula cannot supply it, and an error in a callback must not cross the C call.
 
 ## Uncertainty
 
