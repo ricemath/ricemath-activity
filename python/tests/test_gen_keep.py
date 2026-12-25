@@ -4,14 +4,14 @@
 import importlib.util
 import sys
 from pathlib import Path
-from typing import Any
+from types import ModuleType
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_tool() -> Any:
+def load_tool() -> ModuleType:
     """Import tools/gen_keep.py as a module."""
     spec = importlib.util.spec_from_file_location("gen_keep", ROOT / "tools/gen_keep.py")
     assert spec is not None
