@@ -10,12 +10,12 @@ capital words joined by -); `Row ` or `task ` before an ACTIVITY- name.
 
 Usage: python3 tools/check_user_text.py          (self-test, then the scan)
 """
-import glob
-import os
+
 import re
 import sys
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = Path(__file__).resolve().parents[1]
 
 BAD = [
     (re.compile(r"\bplan rows?\b"), "`plan row` wording"),
@@ -24,36 +24,41 @@ BAD = [
 ]
 
 # Work notes under docs/ that no page links to. Each entry: path, reason.
-WORK_NOTES = []
+WORK_NOTES: list[tuple[str, str]] = []
 
 CITATION_KEYS = re.compile(r"^\s*(?:-\s*)?(source|via|read|locator|note)\s*:")
 
 
-def scan_line(line):
+def scan_line(line: str) -> list[str]:
+    """Return the reasons for every bad pattern found in one line."""
     return [why for rx, why in BAD if rx.search(line)]
 
 
-def rel_glob(pattern, recursive=False):
-    return [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, pattern), recursive=recursive)]
+def rel_glob(pattern: str, *, recursive: bool = False) -> list[str]:
+    """Return repository-relative paths that match a glob pattern."""
+    matches = ROOT.rglob(pattern) if recursive else ROOT.glob(pattern)
+    return [p.relative_to(ROOT).as_posix() for p in matches]
 
 
-def markdown_files():
+def markdown_files() -> list[str]:
+    """List the Markdown and page files that users read."""
     names = ["README.md", "CHANGELOG.md"]
-    names += rel_glob(os.path.join("*", "README.md"))
-    names += rel_glob(os.path.join("docs", "*.md"))
-    for d in ("docs/pages", "docs/guide", "docs/validation"):
-        names += rel_glob(os.path.join(d, "**", "*"), recursive=True)
+    names += rel_glob("*/README.md")
+    names += rel_glob("docs/*.md")
+    for folder in ("docs/pages", "docs/guide", "docs/validation"):
+        names += rel_glob(f"{folder}/**/*", recursive=True)
     skipped = {w for w, _ in WORK_NOTES}
     out = []
-    for n in sorted(set(names)):
-        if n.startswith("cobol/") or os.path.basename(n) == "PROVENANCE.md" or n in skipped:
+    for name in sorted(set(names)):
+        if name.startswith("cobol/") or Path(name).name == "PROVENANCE.md" or name in skipped:
             continue
-        if os.path.isfile(os.path.join(ROOT, n)):
-            out.append(n)
+        if (ROOT / name).is_file():
+            out.append(name)
     return out
 
 
-def scan_markdown(rel, text):
+def scan_markdown(rel: str, text: str) -> list[tuple[str, int, str]]:
+    """Scan Markdown text, skipping fenced code blocks."""
     problems = []
     fenced = False
     for no, line in enumerate(text.splitlines(), 1):
@@ -65,7 +70,8 @@ def scan_markdown(rel, text):
     return problems
 
 
-def scan_spec(rel, text):
+def scan_spec(rel: str, text: str) -> list[tuple[str, int, str]]:
+    """Scan only the citation fields of a spec file."""
     problems = []
     for no, line in enumerate(text.splitlines(), 1):
         if CITATION_KEYS.match(line):
@@ -73,7 +79,8 @@ def scan_spec(rel, text):
     return problems
 
 
-def scan_src(rel, text):
+def scan_src(rel: str, text: str) -> list[tuple[str, int, str]]:
+    """Scan only the doc comments of a Rust source file."""
     problems = []
     for no, line in enumerate(text.splitlines(), 1):
         s = line.lstrip()
@@ -82,23 +89,25 @@ def scan_src(rel, text):
     return problems
 
 
-def read(rel):
-    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
-        return f.read()
+def read(rel: str) -> str:
+    """Read a repository file as UTF-8 text."""
+    return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def run_scan():
-    problems = []
+def run_scan() -> list[tuple[str, int, str]]:
+    """Scan every checked file and return all problems."""
+    problems: list[tuple[str, int, str]] = []
     for rel in markdown_files():
         problems += scan_markdown(rel, read(rel))
-    for rel in rel_glob(os.path.join("spec", "*.yaml")):
+    for rel in rel_glob("spec/*.yaml"):
         problems += scan_spec(rel, read(rel))
-    for rel in rel_glob(os.path.join("src", "**", "*.rs"), recursive=True):
+    for rel in rel_glob("src/**/*.rs", recursive=True):
         problems += scan_src(rel, read(rel))
     return problems
 
 
-def self_test():
+def self_test() -> bool:
+    """Check the patterns on known lines and on a planted file."""
     # Each case: (line, expected hit count). A COBOL name must pass.
     cases = [
         ("the plan row for this model", 1),
@@ -125,7 +134,8 @@ def self_test():
     return True
 
 
-def main():
+def main() -> int:
+    """Run the self-test, then the scan of the repository."""
     if not self_test():
         return 1
     problems = run_scan()
