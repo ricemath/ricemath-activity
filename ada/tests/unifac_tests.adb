@@ -50,18 +50,20 @@ package body Unifac_Tests is
                  (Gr.Value, Ps.Value, 330.0, X, Work, Out_Values));
             G_Result : constant Scalar_Result :=
               (if Dortmund
-               then F.Dortmund_Gibbs_Excess (Gr.Value, Ps.Value, 330.0, X, Work)
-               else F.Unifac_Gibbs_Excess (Gr.Value, Ps.Value, 330.0, X, Work));
+               then F.Dortmund_Gibbs_Excess
+                 (Gr.Value, Ps.Value, 330.0, X, Work)
+               else F.Unifac_Gibbs_Excess
+                 (Gr.Value, Ps.Value, 330.0, X, Work));
          begin
-         Assert (Ln_Status.Kind = Success, "ln gamma succeeds");
-         Assert (G_Result.Ok, "gibbs excess succeeds");
-         for I in 0 .. 1 loop
-            Sum := Sum + Long_Float (X (I)) / 10.0
-              * Long_Float (Out_Values (I));
-         end loop;
-         Assert
-           (abs (Long_Float (G_Result.Value) - Sum) < Tol,
-            "gibbs equals the weighted sum of ln gamma");
+            Assert (Ln_Status.Kind = Success, "ln gamma succeeds");
+            Assert (G_Result.Ok, "gibbs excess succeeds");
+            for I in 0 .. 1 loop
+               Sum := Sum + Long_Float (X (I)) / 10.0
+                 * Long_Float (Out_Values (I));
+            end loop;
+            Assert
+              (abs (Long_Float (G_Result.Value) - Sum) < Tol,
+               "gibbs equals the weighted sum of ln gamma");
          end;
       end Check_Consistency;
 
