@@ -54,7 +54,12 @@ def test_pyo3_manifest_is_pinned_and_linted() -> None:
     assert manifest["lib"]["crate-type"] == ["cdylib"]
     pyo3 = manifest["dependencies"]["pyo3"]
     assert re.fullmatch(r"=\d+\.\d+\.\d+", pyo3["version"])
-    assert sorted(pyo3["features"]) == ["abi3-py311", "extension-module"]
+    assert pyo3["features"] == ["extension-module"]
+    assert manifest["features"] == {
+        "default": ["abi3"],
+        "abi3": ["pyo3/abi3-py311"],
+        "free-threaded": [],
+    }
     crate = manifest["dependencies"]["ricemath-activity"]
     assert set(crate) == {"path"}
     assert (PACKAGE / crate["path"] / "Cargo.toml").resolve() == (ROOT / "Cargo.toml").resolve()
