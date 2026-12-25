@@ -818,6 +818,30 @@ public final class Activity {
         }
     }
 
+    /** Call unifac_dt_work_len; the scratch length is 7 * g.
+     * @param g the number of subgroups
+     * @return the required scratch length
+     */
+    public static long unifacDtWorkLen(long g) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("size_t", 1);
+            call.invoke("unifac_dt_work_len", "spp", g, out, call.detail);
+            return out.get(NativeSupport.SIZE, 0);
+        }
+    }
+
+    /** Call unifac_dn_work_len; the scratch length is 6 * g.
+     * @param g the number of subgroups
+     * @return the required scratch length
+     */
+    public static long unifacDnWorkLen(long g) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("size_t", 1);
+            call.invoke("unifac_dn_work_len", "spp", g, out, call.detail);
+            return out.get(NativeSupport.SIZE, 0);
+        }
+    }
+
     /** Call margules_ln_gamma_dx; temperatures are K, compositions are mole amounts, energies are gE/(R T).
      * @param a12 the a12 input; see the user page for units
      * @param a21 the a21 input; see the user page for units
