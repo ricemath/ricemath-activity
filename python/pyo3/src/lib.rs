@@ -173,7 +173,10 @@ fn add_ctypes_names(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 /// The module `pyrmathactivity._native_pyo3`.
 #[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
-#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(module: &Bound<'_, PyModule>) -> PyResult<()> {
     add_errors(module)?;
     functions::add_functions(module)?;
