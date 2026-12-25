@@ -88,7 +88,7 @@ All UNIFAC functions are in this language. The `_f32` forms are the same functio
 
 ### Unifac_Dortmund_Ln_Gamma
 
-**In plain words:** Tells you how far each liquid is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
+**In plain words:** Tells you how far each liquid in a mixture is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
 
 **Inputs:** the same as [Unifac_Ln_Gamma](#unifac_ln_gamma).
 
