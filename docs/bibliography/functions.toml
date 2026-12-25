@@ -1,0 +1,318 @@
+# One table for each public function. See docs/bibliography/README.md for the form.
+
+["margules_gibbs_excess"]
+kind = "definition"
+method = "docs/methods/binary.md#margules_gibbs_excess"
+note = "The model is defined by this equation."
+
+["van_laar_gibbs_excess"]
+kind = "definition"
+method = "docs/methods/binary.md#van_laar_gibbs_excess"
+
+refs = [
+  { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
+]
+
+["margules_ln_gamma"]
+kind = "derived"
+method = "docs/methods/binary.md#margules_ln_gamma"
+
+["van_laar_ln_gamma"]
+kind = "derived"
+method = "docs/methods/binary.md#van_laar_ln_gamma"
+
+refs = [
+  { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
+]
+
+["margules_ln_gamma_dx"]
+kind = "derived"
+method = "docs/methods/binary.md#margules_ln_gamma_dx"
+
+["margules_stability"]
+kind = "derived"
+method = "docs/methods/binary.md#margules_stability"
+
+["van_laar_ln_gamma_dx"]
+kind = "derived"
+method = "docs/methods/binary.md#van_laar_ln_gamma_dx"
+
+refs = [
+  { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
+]
+
+["van_laar_stability"]
+kind = "derived"
+method = "docs/methods/binary.md#van_laar_stability"
+
+refs = [
+  { work = "vanlaar1910", locator = "missing", read = "none", role = "see-also" },
+]
+
+["margules_ln_gamma_batch"]
+kind = "same-as"
+of = "margules_ln_gamma"
+
+["margules_gibbs_excess_batch"]
+kind = "same-as"
+of = "margules_gibbs_excess"
+
+["van_laar_ln_gamma_batch"]
+kind = "same-as"
+of = "van_laar_ln_gamma"
+
+["van_laar_gibbs_excess_batch"]
+kind = "same-as"
+of = "van_laar_gibbs_excess"
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+
+["force_scalar_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#force_scalar_kernel"
+
+["unifac_work_len"]
+kind = "definition"
+method = "docs/methods/unifac.md#unifac_work_len"
+
+["unifac_dt_work_len"]
+kind = "definition"
+method = "docs/methods/unifac_derivatives.md#unifac_dt_work_len"
+
+["unifac_dn_work_len"]
+kind = "definition"
+method = "docs/methods/unifac_derivatives.md#unifac_dn_work_len"
+
+["Groups::new"]
+kind = "definition"
+method = "docs/methods/groups.md#groupsnew"
+
+["Groups::*"]
+kind = "definition"
+method = "docs/methods/groups.md#groups-accessors"
+
+["Interaction::new"]
+kind = "definition"
+method = "docs/methods/interaction.md#interactionnew"
+
+["Interaction::count"]
+kind = "definition"
+method = "docs/methods/interaction.md#interactioncount"
+
+["Measured::new"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measurednew"
+
+["Measured::exact"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measuredexact"
+
+["Measured::*"]
+kind = "definition"
+method = "docs/methods/uncertain.md#measured-accessors"
+
+["nrtl_ln_gamma"]
+kind = "published"
+method = "docs/methods/nrtl.md#nrtl_ln_gamma"
+
+refs = [
+  { work = "renon1968", locator = "missing", read = "none", role = "formula" },
+]
+
+["nrtl_gibbs_excess"]
+kind = "published"
+method = "docs/methods/nrtl.md#nrtl_gibbs_excess"
+
+refs = [
+  { work = "renon1968", locator = "missing", read = "none", role = "formula" },
+]
+
+["nrtl_ln_gamma_dn"]
+kind = "derived"
+method = "docs/methods/nrtl.md#nrtl_ln_gamma_dn"
+
+refs = [
+  { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
+]
+
+["regular_ln_gamma"]
+kind = "published"
+method = "docs/methods/regular.md#regular_ln_gamma"
+
+["regular_gibbs_excess"]
+kind = "published"
+method = "docs/methods/regular.md#regular_gibbs_excess"
+
+["regular_ln_gamma_dn"]
+kind = "published"
+method = "docs/methods/regular.md#regular_ln_gamma_dn"
+
+["regular_flory_huggins_ln_gamma"]
+kind = "published"
+method = "docs/methods/regular.md#regular_flory_huggins_ln_gamma"
+
+refs = [
+  { work = "flory1942", locator = "missing", read = "none", role = "formula" },
+  { work = "huggins1942", locator = "missing", read = "none", role = "formula" },
+]
+
+["regular_flory_huggins_gibbs_excess"]
+kind = "published"
+method = "docs/methods/regular.md#regular_flory_huggins_gibbs_excess"
+
+refs = [
+  { work = "flory1942", locator = "missing", read = "none", role = "formula" },
+  { work = "huggins1942", locator = "missing", read = "none", role = "formula" },
+]
+
+["regular_flory_huggins_ln_gamma_dn"]
+kind = "published"
+method = "docs/methods/regular.md#regular_flory_huggins_ln_gamma_dn"
+
+refs = [
+  { work = "flory1942", locator = "missing", read = "none", role = "formula" },
+  { work = "huggins1942", locator = "missing", read = "none", role = "formula" },
+]
+
+["unifac_ln_gamma"]
+kind = "published"
+method = "docs/methods/unifac.md#unifac_ln_gamma"
+
+refs = [
+  { work = "fredenslund1975", locator = "missing", read = "none", role = "formula" },
+]
+
+["unifac_gibbs_excess"]
+kind = "published"
+method = "docs/methods/unifac.md#unifac_gibbs_excess"
+
+refs = [
+  { work = "fredenslund1975", locator = "missing", read = "none", role = "formula" },
+]
+
+["unifac_dortmund_ln_gamma"]
+kind = "published"
+method = "docs/methods/unifac_dortmund.md#unifac_dortmund_ln_gamma"
+
+refs = [
+  { work = "weidlich1987", locator = "missing", read = "none", role = "formula" },
+]
+
+["unifac_dortmund_gibbs_excess"]
+kind = "published"
+method = "docs/methods/unifac_dortmund.md#unifac_dortmund_gibbs_excess"
+
+refs = [
+  { work = "weidlich1987", locator = "missing", read = "none", role = "formula" },
+]
+
+["dhll_ln_gamma"]
+kind = "published"
+method = "docs/methods/electrolyte.md#dhll_ln_gamma"
+note = "No work of the register is named for this model; no source text was read."
+
+["edh_ln_gamma"]
+kind = "published"
+method = "docs/methods/electrolyte.md#edh_ln_gamma"
+note = "No work of the register is named for this model; no source text was read."
+
+["davies_ln_gamma"]
+kind = "published"
+method = "docs/methods/electrolyte.md#davies_ln_gamma"
+note = "No work of the register is named for this model; no source text was read."
+
+["pitzer_ln_gamma"]
+kind = "published"
+method = "docs/methods/electrolyte.md#pitzer_ln_gamma"
+note = "No work of the register is named for this model; no source text was read."
+
+["pitzer_osmotic_coefficient"]
+kind = "published"
+method = "docs/methods/electrolyte.md#pitzer_osmotic_coefficient"
+note = "No work of the register is named for this model; no source text was read."
+
+["wilson_ln_gamma_dn"]
+kind = "derived"
+method = "docs/methods/derivatives_n.md#wilson_ln_gamma_dn"
+
+["wilson_ln_gamma_dt"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#wilson_ln_gamma_dt"
+
+["wilson_excess_enthalpy"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#wilson_excess_enthalpy"
+
+["nrtl_ln_gamma_dt"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#nrtl_ln_gamma_dt"
+
+refs = [
+  { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
+]
+
+["nrtl_excess_enthalpy"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#nrtl_excess_enthalpy"
+
+refs = [
+  { work = "renon1968", locator = "missing", read = "none", role = "see-also" },
+]
+
+["uniquac_ln_gamma_dt"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#uniquac_ln_gamma_dt"
+
+["uniquac_excess_enthalpy"]
+kind = "derived"
+method = "docs/methods/derivatives_t.md#uniquac_excess_enthalpy"
+
+["unifac_ln_gamma_dt"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_ln_gamma_dt"
+
+refs = [
+  { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
+]
+
+["unifac_excess_enthalpy"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_excess_enthalpy"
+
+refs = [
+  { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
+]
+
+["unifac_ln_gamma_dn"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_ln_gamma_dn"
+
+refs = [
+  { work = "fredenslund1975", locator = "missing", read = "none", role = "see-also" },
+]
+
+["unifac_dortmund_ln_gamma_dt"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dt"
+
+refs = [
+  { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
+]
+
+["unifac_dortmund_excess_enthalpy"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_dortmund_excess_enthalpy"
+
+refs = [
+  { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
+]
+
+["unifac_dortmund_ln_gamma_dn"]
+kind = "derived"
+method = "docs/methods/unifac_derivatives.md#unifac_dortmund_ln_gamma_dn"
+
+refs = [
+  { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
+]
