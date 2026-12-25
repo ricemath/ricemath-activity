@@ -1,7 +1,7 @@
 //! The regular solution model (Scatchard-Hildebrand), alone and with the Flory-Huggins
 //! combinatorial term: activity coefficients and the excess Gibbs energy.
 //!
-//! Status: implemented. Spec: `spec/regular.yaml`. Design points G2, G4 and G7 of `PLAN.md`.
+//! The specification is in `spec/regular.yaml`. Design points G2, G4 and G7 of `PLAN.md`.
 //!
 //! `v` holds the liquid molar volumes in m^3/mol, `delta` the solubility parameters in
 //! Pa^(1/2), `t` the temperature in K and `x` the mole amounts. The `ln_gamma` functions

@@ -1,6 +1,6 @@
 //! The Wilson model: activity coefficients and the excess Gibbs energy of a liquid mixture.
 //!
-//! Status: implemented (seed). Spec: `spec/wilson.yaml`. Design points G2, G4 and G5 of
+//! The specification is in `spec/wilson.yaml`. Design points G2, G4 and G5 of
 //! `PLAN.md`. The model of every other function module: the checks, the operation order
 //! and the docs.
 //!

@@ -1,8 +1,7 @@
 //! Vapor-liquid equilibrium by the modified Raoult law (ideal vapor, liquid activity
 //! coefficients from any model of this crate): bubble pressure and dew pressure.
 //!
-//! Status: implemented. Row `VLE-BUBBLE-DEW-MODIFIED-RAOULT`; tests: `tests/vle.rs`.
-//! Spec: `spec/vle.yaml`.
+//! The specification is in `spec/vle.yaml` and the tests are in `tests/vle.rs`.
 //!
 //! Functions to write (keep each signature exactly; the spec file holds the citations and the
 //! routes):
