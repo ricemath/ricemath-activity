@@ -36,7 +36,8 @@ export class ActivityError extends Error {
  * @typedef {ArrayLike<number> & Iterable<number>} NumberList
  * @typedef {Record<string, number | NumberList>} NamedArgs
  * @typedef {NumberList | NamedArgs | null | undefined} CallArgs
- * @typedef {Readonly<Record<string, number | bigint | readonly number[]>>} Result
+ * @typedef {Readonly<{value: number, stdDev: number, gradient: readonly number[]}>} Uncertain
+ * @typedef {Readonly<Record<string, number | bigint | readonly number[] | readonly string[] | Readonly<Record<string, string>> | Uncertain | null | readonly (Uncertain | null)[]>>} Result
  * @typedef {(name: string, args?: CallArgs) => Result} Call
  * @typedef {(args: CallArgs) => Result} Method
  * @typedef {{call: Call, [member: string]: Call | Method}} Precision
