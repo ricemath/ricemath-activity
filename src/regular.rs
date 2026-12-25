@@ -153,7 +153,7 @@ fn gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T], flory: bool) -> R
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_ln_gamma. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_ln_gamma`. Not complete: source not read; the equations were written from memory.
 pub fn regular_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -206,7 +206,7 @@ pub fn regular_ln_gamma<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_gibbs_excess. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_gibbs_excess`. Not complete: source not read; the equations were written from memory.
 pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Result<T, Error> {
     gibbs_excess(v, delta, t, x, false)
 }
@@ -258,7 +258,7 @@ pub fn regular_gibbs_excess<T: Float>(v: &[T], delta: &[T], t: T, x: &[T]) -> Re
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_flory_huggins_ln_gamma. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_flory_huggins_ln_gamma`. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn regular_flory_huggins_ln_gamma<T: Float>(
     v: &[T],
     delta: &[T],
@@ -311,7 +311,7 @@ pub fn regular_flory_huggins_ln_gamma<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_flory_huggins_gibbs_excess. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_flory_huggins_gibbs_excess`. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn regular_flory_huggins_gibbs_excess<T: Float>(
     v: &[T],
     delta: &[T],
@@ -349,7 +349,7 @@ pub fn regular_flory_huggins_gibbs_excess<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_ln_gamma_dn. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_ln_gamma_dn`. Not complete: source not read; the equations were written from memory.
 pub fn regular_ln_gamma_dn<T: Float>(
     v: &[T],
     delta: &[T],
@@ -386,7 +386,7 @@ pub fn regular_ln_gamma_dn<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/regular.md#regular_flory_huggins_ln_gamma_dn. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/regular.md#regular_flory_huggins_ln_gamma_dn`. Flory (1942), Thermodynamics of High Polymer Solutions, The Journal of Chemical Physics, DOI 10.1063/1.1723621: formula, read none, locator missing. Huggins (1942), Some Properties of Solutions of Long-chain Compounds., The Journal of Physical Chemistry, DOI 10.1021/j150415a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn regular_flory_huggins_ln_gamma_dn<T: Float>(
     v: &[T],
     delta: &[T],

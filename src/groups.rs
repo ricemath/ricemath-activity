@@ -74,7 +74,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groupsnew. Complete.
+    /// Method: `docs/methods/groups.md#groupsnew`. Complete.
     pub fn new(
         n: usize,
         m: usize,
@@ -157,7 +157,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn components(&self) -> usize {
         self.n
@@ -193,7 +193,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn subgroups(&self) -> usize {
         self.r.len()
@@ -230,7 +230,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn main_groups(&self) -> usize {
         self.m
@@ -266,7 +266,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn r(&self) -> &'a [T] {
         self.r
@@ -302,7 +302,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn q(&self) -> &'a [T] {
         self.q
@@ -338,7 +338,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn main(&self) -> &'a [usize] {
         self.main
@@ -376,7 +376,7 @@ impl<'a, T: Float> Groups<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/groups.md#groups-accessors. Complete.
+    /// Method: `docs/methods/groups.md#groups-accessors`. Complete.
     #[must_use]
     pub fn nu(&self) -> &'a [T] {
         self.nu

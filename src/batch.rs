@@ -56,7 +56,7 @@ impl core::error::Error for BatchError {}
 ///
 /// # References
 ///
-/// Method: docs/methods/batch.md#batch_kernel. Complete.
+/// Method: `docs/methods/batch.md#batch_kernel`. Complete.
 #[must_use]
 #[cfg(not(feature = "simd"))]
 pub const fn batch_kernel() -> &'static str {
@@ -83,7 +83,7 @@ pub const fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// Method: docs/methods/batch.md#batch_kernel. Complete.
+/// Method: `docs/methods/batch.md#batch_kernel`. Complete.
 #[must_use]
 #[cfg(feature = "simd")]
 pub fn batch_kernel() -> &'static str {
@@ -113,7 +113,7 @@ pub fn batch_kernel() -> &'static str {
 ///
 /// # References
 ///
-/// Method: docs/methods/batch.md#force_scalar_kernel. Complete.
+/// Method: `docs/methods/batch.md#force_scalar_kernel`. Complete.
 #[cfg(feature = "simd")]
 pub fn force_scalar_kernel(on: bool) {
     crate::simd::FORCE_SCALAR.store(on, core::sync::atomic::Ordering::Relaxed);

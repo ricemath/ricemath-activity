@@ -135,7 +135,7 @@ fn combinatorial<T: Float>(groups: &Groups<'_, T>, row: &[T], sums: (f64, f64, f
 ///
 /// # References
 ///
-/// Method: docs/methods/unifac_dortmund.md#unifac_dortmund_ln_gamma. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/unifac_dortmund.md#unifac_dortmund_ln_gamma`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_dortmund_ln_gamma<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,
@@ -203,7 +203,7 @@ pub fn unifac_dortmund_ln_gamma<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/unifac_dortmund.md#unifac_dortmund_gibbs_excess. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/unifac_dortmund.md#unifac_dortmund_gibbs_excess`. Weidlich and Gmehling (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Industrial & Engineering Chemistry Research, DOI 10.1021/ie00067a018: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn unifac_dortmund_gibbs_excess<T: Float>(
     groups: &Groups<'_, T>,
     psi: &Interaction<'_, T>,

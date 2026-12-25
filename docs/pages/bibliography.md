@@ -4,7 +4,7 @@ This page is made by `tools/bibliography.py --write`. Do not edit it by hand.
 
 The crate has 72 public functions. 31 are complete: each has a definition, a full derivation or a source that was read. 41 are in the gap list `docs/missing-citations.txt`, each with its reason. A gap stays visible until it is closed.
 
-A DOI here proves the publication data only. It does not prove that the work was read.
+A DOI here proves the publication data only, not that the work was read.
 
 ## flory1942
 

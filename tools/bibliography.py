@@ -1,11 +1,12 @@
 """Source register of the public functions: check it, or write the files made from it.
 
-python3 -I tools/bibliography.py --check   fail, with the name and what to write, when the register is wrong
+python3 -I tools/bibliography.py --check   fail, with the name and what to write, when it is wrong
 python3 -I tools/bibliography.py --write   write works.bib, the bibliography page, the rustdoc
                                            `# References` parts, the Sources lines of functions.md
                                            and the README line
 Option --root DIR uses another tree (the tests use small samples).
-Input files: docs/bibliography/works.toml, functions.toml, first-gaps.txt, docs/missing-citations.txt,
+Input files: docs/bibliography/works.toml, functions.toml, first-gaps.txt,
+docs/missing-citations.txt,
 docs/methods/<module>.md. Standard library only.
 """
 
@@ -170,16 +171,18 @@ class Register:
         done = self.complete(name)
         gap = name in self.gaps
         if entry is None and not gap:
-            return [
+            text = (
                 f'{name}: no entry. Write ["{name}"] in docs/bibliography/functions.toml '
                 "and a section in docs/methods/, or add it with a reason to "
                 "docs/missing-citations.txt"
-            ]
+            )
+            return [text]
         if entry is not None and not done and not gap:
-            return [
+            text = (
                 f"{name}: not complete. Add a locator with read direct or via, a full "
                 "derivation, or list it in docs/missing-citations.txt"
-            ]
+            )
+            return [text]
         if done and gap:
             return [f"{name}: complete, so remove it from docs/missing-citations.txt"]
         return []
@@ -259,7 +262,8 @@ class Register:
         err = []
         for path in sorted((self.root / "spec").glob("*.yaml")):
             work, read = None, None
-            lines = path.read_text(encoding="utf-8").splitlines() + ["  - source: end"]
+            lines = path.read_text(encoding="utf-8").splitlines()
+            lines.append("  - source: end")
             for line in lines:
                 m = re.match(r"\s+(?:- )?(work|read|source):\s*(.*)", line)
                 if not m:
@@ -348,11 +352,14 @@ class Register:
             "",
             "This page is made by `tools/bibliography.py --write`. Do not edit it by hand.",
             "",
-            f"The crate has {total} public functions. {done} are complete: each has a definition, a full "
-            f"derivation or a source that was read. {gaps} are in the gap list `docs/missing-citations.txt`, "
-            "each with its reason. A gap stays visible until it is closed.",
+            (
+                f"The crate has {total} public functions. {done} are complete: each has a "
+                "definition, a full derivation or a source that was read. "
+                f"{gaps} are in the gap list `docs/missing-citations.txt`, "
+                "each with its reason. A gap stays visible until it is closed."
+            ),
             "",
-            "A DOI here proves the publication data only. It does not prove that the work was read.",
+            "A DOI here proves the publication data only, not that the work was read.",
             "",
         ]
         for key in sorted(self.works):
@@ -392,11 +399,11 @@ class Register:
         else:
             m = entry.get("method", "")
             parts.append(f"Method: `{m}`.")
-            for r in entry.get("refs", []):
-                parts.append(
-                    f"{self.cite(r.get('work', '?'))}: {r.get('role')}, read {r.get('read')}, "
-                    f"locator {r.get('locator', 'missing')}."
-                )
+            parts.extend(
+                f"{self.cite(r.get('work', '?'))}: {r.get('role')}, read {r.get('read')}, "
+                f"locator {r.get('locator', 'missing')}."
+                for r in entry.get("refs", [])
+            )
         if name in self.gaps:
             parts.append(f"Not complete: {self.gaps[name]}.")
         elif self.complete(name):
@@ -486,7 +493,8 @@ class Register:
         """Do the step named readme."""
         total, done, gaps = self.counts()
         line = (
-            f"Source register: the crate has {total} public functions; {done} are complete and {gaps} are in the gap list. "
+            f"Source register: the crate has {total} public functions; "
+            f"{done} are complete and {gaps} are in the gap list. "
             f"See [the source page]({BASE}docs/pages/bibliography.md)."
         )
         lines = text.split("\n")
@@ -513,7 +521,8 @@ class Register:
             path = self.root / rel
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 err.append(
-                    f"{rel}: differs from what --write gives. Run python3 -I tools/bibliography.py --write"
+                    f"{rel}: differs from what --write gives. "
+                    "Run python3 -I tools/bibliography.py --write"
                 )
         return err
 

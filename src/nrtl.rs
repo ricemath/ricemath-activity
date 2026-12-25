@@ -71,7 +71,7 @@ pub const NRTL_DN_WORK: usize = 2;
 ///
 /// # References
 ///
-/// Method: docs/methods/nrtl.md#nrtl_ln_gamma_dn. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/nrtl.md#nrtl_ln_gamma_dn`. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_ln_gamma_dn<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -248,7 +248,7 @@ fn stored(work: &[f64], index: usize) -> f64 {
 ///
 /// # References
 ///
-/// Method: docs/methods/nrtl.md#nrtl_ln_gamma. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/nrtl.md#nrtl_ln_gamma`. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn nrtl_ln_gamma<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],
@@ -324,7 +324,7 @@ pub fn nrtl_ln_gamma<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/nrtl.md#nrtl_gibbs_excess. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+/// Method: `docs/methods/nrtl.md#nrtl_gibbs_excess`. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 pub fn nrtl_gibbs_excess<T: Float>(
     tau: &Interaction<'_, T>,
     alpha: &[T],

@@ -98,7 +98,7 @@ impl<'a, T: Float> Interaction<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/interaction.md#interactionnew. Complete.
+    /// Method: `docs/methods/interaction.md#interactionnew`. Complete.
     pub fn new(n: usize, a: &'a [T], b: &'a [T], e: &'a [T], f: &'a [T]) -> Result<Self, Error> {
         if n == 0 {
             return Err(Error::InvalidInput {
@@ -145,7 +145,7 @@ impl<'a, T: Float> Interaction<'a, T> {
     ///
     /// # References
     ///
-    /// Method: docs/methods/interaction.md#interactioncount. Complete.
+    /// Method: `docs/methods/interaction.md#interactioncount`. Complete.
     #[must_use]
     pub fn count(&self) -> usize {
         self.n

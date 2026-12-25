@@ -47,7 +47,7 @@ use crate::{Error, Float, Interaction};
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_n.md#wilson_ln_gamma_dn. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_n.md#wilson_ln_gamma_dn`. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_ln_gamma_dn<T: Float>(
     p: &Interaction<'_, T>,
     t: T,

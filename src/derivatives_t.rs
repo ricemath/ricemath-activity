@@ -294,7 +294,7 @@ fn uniquac_setup<'a, 'b, T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#wilson_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#wilson_ln_gamma_dt`. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -345,7 +345,7 @@ pub fn wilson_ln_gamma_dt<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#wilson_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#wilson_excess_enthalpy`. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn wilson_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     t: T,
@@ -394,7 +394,7 @@ pub fn wilson_excess_enthalpy<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#nrtl_ln_gamma_dt. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#nrtl_ln_gamma_dt`. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_ln_gamma_dt<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -448,7 +448,7 @@ pub fn nrtl_ln_gamma_dt<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#nrtl_excess_enthalpy. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#nrtl_excess_enthalpy`. Renon and Prausnitz (1968), Local compositions in thermodynamic excess functions for liquid mixtures, AIChE Journal, DOI 10.1002/aic.690140124: see-also, read none, locator missing. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn nrtl_excess_enthalpy<T: Float>(
     p: &Interaction<'_, T>,
     alpha: &[T],
@@ -499,7 +499,7 @@ pub fn nrtl_excess_enthalpy<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#uniquac_ln_gamma_dt. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#uniquac_ln_gamma_dt`. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn uniquac_ln_gamma_dt<T: Float>(
     r: &[T],
     q: &[T],
@@ -553,7 +553,7 @@ pub fn uniquac_ln_gamma_dt<T: Float>(
 ///
 /// # References
 ///
-/// Method: docs/methods/derivatives_t.md#uniquac_excess_enthalpy. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
+/// Method: `docs/methods/derivatives_t.md#uniquac_excess_enthalpy`. Not complete: derived from a model whose source was not read; the starting equations are not from a read source.
 pub fn uniquac_excess_enthalpy<T: Float>(
     r: &[T],
     q: &[T],

@@ -76,7 +76,7 @@ fn debye<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<(f64, f64, f
 ///
 /// # References
 ///
-/// Method: docs/methods/electrolyte.md#dhll_ln_gamma. Not complete: no source named in the specs and none read.
+/// Method: `docs/methods/electrolyte.md#dhll_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     value(-a * zz * sqrt(i))
@@ -108,7 +108,7 @@ pub fn dhll_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<
 ///
 /// # References
 ///
-/// Method: docs/methods/electrolyte.md#edh_ln_gamma. Not complete: no source named in the specs and none read.
+/// Method: `docs/methods/electrolyte.md#edh_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let ba = non_negative("ba", ba)?;
@@ -142,7 +142,7 @@ pub fn edh_ln_gamma<T: Float>(a: T, ba: T, z_plus: u32, z_minus: u32, i: T) -> R
 ///
 /// # References
 ///
-/// Method: docs/methods/electrolyte.md#davies_ln_gamma. Not complete: no source named in the specs and none read.
+/// Method: `docs/methods/electrolyte.md#davies_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn davies_ln_gamma<T: Float>(a: T, z_plus: u32, z_minus: u32, i: T) -> Result<T, Error> {
     let (a, zz, i) = debye(a, z_plus, z_minus, i)?;
     let root = sqrt(i);
@@ -210,7 +210,7 @@ fn pitzer<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<(f64, f64), Err
 ///
 /// # References
 ///
-/// Method: docs/methods/electrolyte.md#pitzer_ln_gamma. Not complete: no source named in the specs and none read.
+/// Method: `docs/methods/electrolyte.md#pitzer_ln_gamma`. Not complete: no source named in the specs and none read.
 pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.0)
 }
@@ -241,7 +241,7 @@ pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T,
 ///
 /// # References
 ///
-/// Method: docs/methods/electrolyte.md#pitzer_osmotic_coefficient. Not complete: no source named in the specs and none read.
+/// Method: `docs/methods/electrolyte.md#pitzer_osmotic_coefficient`. Not complete: no source named in the specs and none read.
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.1)
 }
