@@ -30,26 +30,23 @@ CITATION_KEYS = re.compile(r"^\s*(?:-\s*)?(source|via|read|locator|note)\s*:")
 
 
 def scan_line(line):
-    hits = []
-    for rx, why in BAD:
-        if rx.search(line):
-            hits.append(why)
-    return hits
+    return [why for rx, why in BAD if rx.search(line)]
+
+
+def rel_glob(pattern, recursive=False):
+    return [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, pattern), recursive=recursive)]
 
 
 def markdown_files():
     names = ["README.md", "CHANGELOG.md"]
-    names += [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "*", "README.md"))]
-    names += [os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "docs", "*.md"))]
+    names += rel_glob(os.path.join("*", "README.md"))
+    names += rel_glob(os.path.join("docs", "*.md"))
     for d in ["docs/pages", "docs/guide", "docs/validation"]:
-        for p in glob.glob(os.path.join(ROOT, d, "**", "*"), recursive=True):
-            if os.path.isfile(p):
-                names.append(os.path.relpath(p, ROOT))
+        names += rel_glob(os.path.join(d, "**", "*"), recursive=True)
+    skipped = {w for w, _ in WORK_NOTES}
     out = []
     for n in sorted(set(names)):
-        if n.startswith("cobol/") or os.path.basename(n) == "PROVENANCE.md":
-            continue
-        if n in {w for w, _ in WORK_NOTES}:
+        if n.startswith("cobol/") or os.path.basename(n) == "PROVENANCE.md" or n in skipped:
             continue
         if os.path.isfile(os.path.join(ROOT, n)):
             out.append(n)
@@ -63,20 +60,16 @@ def scan_markdown(rel, text):
         if line.lstrip().startswith("```"):
             fenced = not fenced
             continue
-        if fenced:
-            continue
-        for why in scan_line(line):
-            problems.append((rel, no, why))
+        if not fenced:
+            problems += [(rel, no, why) for why in scan_line(line)]
     return problems
 
 
 def scan_spec(rel, text):
     problems = []
     for no, line in enumerate(text.splitlines(), 1):
-        if not CITATION_KEYS.match(line):
-            continue
-        for why in scan_line(line):
-            problems.append((rel, no, why))
+        if CITATION_KEYS.match(line):
+            problems += [(rel, no, why) for why in scan_line(line)]
     return problems
 
 
@@ -84,26 +77,24 @@ def scan_src(rel, text):
     problems = []
     for no, line in enumerate(text.splitlines(), 1):
         s = line.lstrip()
-        if not (s.startswith("//!") or s.startswith("///")):
-            continue
-        for why in scan_line(s):
-            problems.append((rel, no, why))
+        if s.startswith(("//!", "///")):
+            problems += [(rel, no, why) for why in scan_line(s)]
     return problems
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
 
 
 def run_scan():
     problems = []
     for rel in markdown_files():
-        with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
-            problems += scan_markdown(rel, f.read())
-    for p in sorted(glob.glob(os.path.join(ROOT, "spec", "*.yaml"))):
-        rel = os.path.relpath(p, ROOT)
-        with open(p, encoding="utf-8") as f:
-            problems += scan_spec(rel, f.read())
-    for p in sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.rs"), recursive=True)):
-        rel = os.path.relpath(p, ROOT)
-        with open(p, encoding="utf-8") as f:
-            problems += scan_src(rel, f.read())
+        problems += scan_markdown(rel, read(rel))
+    for rel in rel_glob(os.path.join("spec", "*.yaml")):
+        problems += scan_spec(rel, read(rel))
+    for rel in rel_glob(os.path.join("src", "**", "*.rs"), recursive=True):
+        problems += scan_src(rel, read(rel))
     return problems
 
 
@@ -122,13 +113,13 @@ def self_test():
     for line, want in cases:
         got = len(scan_line(line))
         if (got > 0) != (want > 0):
-            print("self-test FAIL: %r expected %d, got %d" % (line, want, got))
+            print(f"self-test FAIL: {line!r} expected {want}, got {got}")
             return False
     # A planted file must fail on `plan row` and on a task name, and pass on a COBOL name.
     bad = scan_markdown("planted.md", "text\nplan row here\nACTIVITY-A-B-C\n")
     good = scan_markdown("planted.md", "RM-ABC-OK is a COBOL name\n")
     if len(bad) != 2 or good:
-        print("self-test FAIL: planted markdown result %r %r" % (bad, good))
+        print(f"self-test FAIL: planted markdown result {bad!r} {good!r}")
         return False
     print("self-test ok")
     return True
@@ -139,9 +130,9 @@ def main():
         return 1
     problems = run_scan()
     for rel, no, why in problems:
-        print("%s:%d: %s" % (rel, no, why))
+        print(f"{rel}:{no}: {why}")
     if problems:
-        print("check_user_text: %d problem(s)" % len(problems))
+        print(f"check_user_text: {len(problems)} problem(s)")
         return 1
     print("check_user_text: ok")
     return 0
