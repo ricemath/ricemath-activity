@@ -1523,6 +1523,198 @@ public final class Activity {
         }
     }
 
+    /** UNIFAC temperature derivatives in 1/K; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double[] unifacLnGammaDt(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", x.length);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_ln_gamma_dt", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.doubleArray(out, x.length);
+        }
+    }
+
+    /** UNIFAC temperature derivatives in 1/K; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float[] unifacLnGammaDt(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", x.length);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_ln_gamma_dt_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.floatArray(out, x.length);
+        }
+    }
+
+    /** UNIFAC composition derivative matrix, row-major, n by n; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double[] unifacLnGammaDn(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(6, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_ln_gamma_dn", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.doubleArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** UNIFAC composition derivative matrix, row-major, n by n; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float[] unifacLnGammaDn(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(6, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_ln_gamma_dn_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.floatArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** UNIFAC molar excess enthalpy in J/mol; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double unifacExcessEnthalpy(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", 1);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_excess_enthalpy", "pdpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.doubleValue(out);
+        }
+    }
+
+    /** UNIFAC molar excess enthalpy in J/mol; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float unifacExcessEnthalpy(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", 1);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_excess_enthalpy_f32", "pfpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.floatValue(out);
+        }
+    }
+
+    /** Dortmund UNIFAC temperature derivatives in 1/K; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double[] unifacDortmundLnGammaDt(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", x.length);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_ln_gamma_dt", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.doubleArray(out, x.length);
+        }
+    }
+
+    /** Dortmund UNIFAC temperature derivatives in 1/K; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float[] unifacDortmundLnGammaDt(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", x.length);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_ln_gamma_dt_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (x.length), call.detail);
+            return call.floatArray(out, x.length);
+        }
+    }
+
+    /** Dortmund UNIFAC composition derivative matrix, row-major, n by n; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double[] unifacDortmundLnGammaDn(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(6, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_ln_gamma_dn", "pdpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.doubleArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** Dortmund UNIFAC composition derivative matrix, row-major, n by n; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float[] unifacDortmundLnGammaDn(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", Math.multiplyExact(x.length, x.length));
+            long workLength = Math.multiplyExact(6, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_ln_gamma_dn_f32", "pfpspspsp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, (long) (Math.multiplyExact(x.length, x.length)), call.detail);
+            return call.floatArray(out, Math.multiplyExact(x.length, x.length));
+        }
+    }
+
+    /** Dortmund UNIFAC molar excess enthalpy in J/mol; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static double unifacDortmundExcessEnthalpy(Unifac model, double t, double[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("double", 1);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_excess_enthalpy", "pdpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.doubleValue(out);
+        }
+    }
+
+    /** Dortmund UNIFAC molar excess enthalpy in J/mol; the temperature is in K and the amounts are mole amounts.
+     * @param model caller supplied model parameters
+     * @param t temperature in K
+     * @param x mole amounts
+     * @return the computed value(s)
+     */
+    public static float unifacDortmundExcessEnthalpy(UnifacF32 model, float t, float[] x) {
+        try (var call = new NativeSupport.Call()) {
+            var out = call.allocate("float", 1);
+            long workLength = Math.multiplyExact(7, model.groups().r().length);
+            var work = call.allocate("double", workLength);
+            call.invoke("unifac_dortmund_excess_enthalpy_f32", "pfpspspp", call.model(model), t, call.array(x), (long) x.length, work, workLength, out, call.detail);
+            return call.floatValue(out);
+        }
+    }
+
     /** Call margules_ln_gamma with measured inputs; the value has the bits of the plain call.
      * @param a12 the measured input; a count takes Measured.exact
      * @param a21 the measured input; a count takes Measured.exact
