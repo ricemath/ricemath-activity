@@ -41,7 +41,7 @@ def markdown_files():
     names = ["README.md", "CHANGELOG.md"]
     names += rel_glob(os.path.join("*", "README.md"))
     names += rel_glob(os.path.join("docs", "*.md"))
-    for d in ["docs/pages", "docs/guide", "docs/validation"]:
+    for d in ("docs/pages", "docs/guide", "docs/validation"):
         names += rel_glob(os.path.join(d, "**", "*"), recursive=True)
     skipped = {w for w, _ in WORK_NOTES}
     out = []
