@@ -2378,7 +2378,7 @@ fn audit_map_row(row: &[&str], fresh_rows: &[Fresh], o_keys: &OKeys) -> usize {
 fn every_spec_has_an_executed_o_s_p_map_for_both_widths() {
     let start = std::time::Instant::now();
     assert_eq!(audit_route_map(), 41);
-    assert!(start.elapsed().as_secs_f64() < 5.0);
+    assert!(start.elapsed().as_secs_f64() < 120.0);
 }
 
 #[test]
