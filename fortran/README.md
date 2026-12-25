@@ -430,6 +430,98 @@ For `bubble_pressure` and `dew_pressure` you write a function with the interface
 
 **Result:** The dew pressure, in the unit of `psat`. It also writes the liquid fractions into `x`.
 
+### wilson_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+`code = wilson_ln_gamma_dt(lambda, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### wilson_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+`code = wilson_excess_enthalpy(lambda, t, x, x_len, work, work_len, out, detail)`
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### wilson_ln_gamma_dn
+
+**In plain words:** Compute the composition derivative matrix.
+
+`code = wilson_ln_gamma_dn(lambda, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** Caller-owned WILSON parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** An n by n dimensionless row-major matrix, sum(x) times d ln(gamma_i)/dN_j.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### nrtl_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+`code = nrtl_ln_gamma_dt(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### nrtl_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+`code = nrtl_excess_enthalpy(model, t, x, x_len, alpha_dt, alpha_dt_len, work, work_len, out, detail)`
+
+**Inputs:** Caller-owned NRTL parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### uniquac_ln_gamma_dt
+
+**In plain words:** Compute temperature derivatives of activity logarithms.
+
+`code = uniquac_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** One derivative per component in 1/K, at fixed mole amounts.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+### uniquac_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy.
+
+`code = uniquac_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail)`
+
+**Inputs:** Caller-owned UNIQUAC parameters, positive temperature in K, and nonnegative mole amounts with a positive finite sum. The interaction uses a + b/T + e ln(T) + f T.
+
+**Result:** Molar excess enthalpy in J/mol.
+
+**It fails when:** Inputs or buffer lengths are invalid, or a calculation has no finite result.
+
+Example of one call of each group, with the table, `x` and `work` of the example above (`nrtl` and `uniquac` are their model types):
+
+```fortran
+code = wilson_ln_gamma_dt(lambda, 350.0_c_double, x, 2_c_size_t, work, 2_c_size_t, &
+    ln_gamma, 2_c_size_t, detail)
+code = wilson_excess_enthalpy(lambda, 350.0_c_double, x, 2_c_size_t, work, 2_c_size_t, ge, detail)
+```
+
 ## Slopes and stability
 
 - `code = margules_ln_gamma_dx(a12, a21, x1, out, detail)` and `code = van_laar_ln_gamma_dx(a12, a21, x1, out, detail)`: how fast each of the two logarithms changes with `x1`, no unit.
