@@ -23,43 +23,45 @@ package body Unifac_Tests is
       is (new Real_Array'(A));
       function M (A : Values.Index_Array) return Values.Index_Array_View
       is (new Values.Index_Array'(A));
-      Nil   : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
-      R     : constant Values.Real_Array_View := V ([1.0, 2.0]);
-      Map   : constant Values.Index_Array_View := M ([0, 1]);
-      Nu    : constant Values.Real_Array_View := V ([1.0, 0.0, 0.0, 1.0]);
-      Gr    : constant U.Groups_Result := U.New_Groups (2, 2, R, R, Map, Nu);
-      Ps    : constant Interaction_Result :=
+      Nil : constant Values.Real_Array_View := V ([1 .. 0 => 0.0]);
+      R   : constant Values.Real_Array_View := V ([1.0, 2.0]);
+      Map : constant Values.Index_Array_View := M ([0, 1]);
+      Nu  : constant Values.Real_Array_View := V ([1.0, 0.0, 0.0, 1.0]);
+      Gr  : constant U.Groups_Result := U.New_Groups (2, 2, R, R, Map, Nu);
+      Ps  : constant Interaction_Result :=
         New_Interaction (2, V ([0.0, -0.5, 0.25, 0.0]), Nil, Nil, Nil);
-      X     : constant Real_Array := [3.0, 7.0];
-      Tol   : constant Long_Float := 1.0E-4;
+      X   : constant Real_Array := [3.0, 7.0];
+      Tol : constant Long_Float := 1.0E-4;
 
       --  Given two components, when ln gamma and gibbs are computed, then
       --  gibbs equals the mole-weighted sum of ln gamma for both models.
       procedure Check_Consistency (Dortmund : Boolean);
       procedure Check_Consistency (Dortmund : Boolean) is
-         Work : Work_Array (0 .. 7) := [others => 0.0];
+         Work       : Work_Array (0 .. 7) := [others => 0.0];
          Out_Values : Real_Array (0 .. 1) := [others => 0.0];
-         Sum       : Long_Float := 0.0;
+         Sum        : Long_Float := 0.0;
       begin
          declare
             Ln_Status : constant Status :=
               (if Dortmund
-               then F.Dortmund_Ln_Gamma
-                 (Gr.Value, Ps.Value, 330.0, X, Work, Out_Values)
-               else F.Unifac_Ln_Gamma
-                 (Gr.Value, Ps.Value, 330.0, X, Work, Out_Values));
-            G_Result : constant Scalar_Result :=
+               then
+                 F.Dortmund_Ln_Gamma
+                   (Gr.Value, Ps.Value, 330.0, X, Work, Out_Values)
+               else
+                 F.Unifac_Ln_Gamma
+                   (Gr.Value, Ps.Value, 330.0, X, Work, Out_Values));
+            G_Result  : constant Scalar_Result :=
               (if Dortmund
-               then F.Dortmund_Gibbs_Excess
-                 (Gr.Value, Ps.Value, 330.0, X, Work)
-               else F.Unifac_Gibbs_Excess
-                 (Gr.Value, Ps.Value, 330.0, X, Work));
+               then
+                 F.Dortmund_Gibbs_Excess (Gr.Value, Ps.Value, 330.0, X, Work)
+               else
+                 F.Unifac_Gibbs_Excess (Gr.Value, Ps.Value, 330.0, X, Work));
          begin
             Assert (Ln_Status.Kind = Success, "ln gamma succeeds");
             Assert (G_Result.Ok, "gibbs excess succeeds");
             for I in 0 .. 1 loop
-               Sum := Sum + Long_Float (X (I)) / 10.0
-                 * Long_Float (Out_Values (I));
+               Sum :=
+                 Sum + Long_Float (X (I)) / 10.0 * Long_Float (Out_Values (I));
             end loop;
             Assert
               (abs (Long_Float (G_Result.Value) - Sum) < Tol,
@@ -78,13 +80,13 @@ package body Unifac_Tests is
            New_Interaction (1, Nil, Nil, Nil, Nil);
       begin
          Assert
-           (F.Unifac_Ln_Gamma
-              (Gr.Value, One.Value, 330.0, X, Work, Out_Values).Kind
+           (F.Unifac_Ln_Gamma (Gr.Value, One.Value, 330.0, X, Work, Out_Values)
+              .Kind
             = Invalid_Input,
             "psi count is checked");
          Assert
-           (F.Dortmund_Ln_Gamma
-              (Gr.Value, Ps.Value, 330.0, X, Work, Short_Out).Kind
+           (F.Dortmund_Ln_Gamma (Gr.Value, Ps.Value, 330.0, X, Work, Short_Out)
+              .Kind
             = Invalid_Input,
             "out length is checked");
          Assert (Out_Values (0) = 0.0, "no output on invalid input");

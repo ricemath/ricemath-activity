@@ -16,8 +16,8 @@ is
    end record;
 
    function Sizes (G : Values.Groups; I : Natural) return Pair;
-   function Totals (G : Values.Groups; X : Real_Array; S : Long_Float)
-     return Sums;
+   function Totals
+     (G : Values.Groups; X : Real_Array; S : Long_Float) return Sums;
    function Combinatorial
      (M : Model; G : Values.Groups; I : Natural; Tot : Sums) return Long_Float;
    function Check
@@ -66,8 +66,8 @@ is
    end Sizes;
 
    --  Mole-weighted sums over all components, normalized by S.
-   function Totals (G : Values.Groups; X : Real_Array; S : Long_Float)
-     return Sums
+   function Totals
+     (G : Values.Groups; X : Real_Array; S : Long_Float) return Sums
    is
       Result : Sums;
    begin
@@ -78,8 +78,7 @@ is
          begin
             Result.Rs := Result.Rs + Xn * P.R;
             Result.Qs := Result.Qs + Xn * P.Q;
-            Result.Ws :=
-              Result.Ws + Xn * Wide.Exp (0.75 * Wide.Log (P.R));
+            Result.Ws := Result.Ws + Xn * Wide.Exp (0.75 * Wide.Log (P.R));
          end;
       end loop;
       return Result;
@@ -112,10 +111,10 @@ is
       Tk     : out Long_Float;
       S      : out Long_Float) return Status
    is
-      Tr   : constant Wide_Result := Support.Positive ("t", T);
-      Need : constant Natural :=
+      Tr         : constant Wide_Result := Support.Positive ("t", T);
+      Need       : constant Natural :=
         Sup.Unifac_Work_Len (Groups.N, Groups.R.all'Length);
-      Psi_Fault : constant Status := Length ("psi", Psi.N, Groups.M, True);
+      Psi_Fault  : constant Status := Length ("psi", Psi.N, Groups.M, True);
       Work_Fault : constant Status :=
         Length ("work", Work'Length, Need, False);
    begin

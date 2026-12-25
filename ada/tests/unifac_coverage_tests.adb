@@ -30,10 +30,11 @@ package body Unifac_Coverage_Tests is
 
    --  Case-insensitive search: Ada names are not case sensitive.
    function Has (Text, Word : String) return Boolean;
-   function Has (Text, Word : String) return Boolean is
-     (Ada.Strings.Fixed.Index
-        (Ada.Characters.Handling.To_Lower (Text),
-         Ada.Characters.Handling.To_Lower (Word)) > 0);
+   function Has (Text, Word : String) return Boolean
+   is (Ada.Strings.Fixed.Index
+         (Ada.Characters.Handling.To_Lower (Text),
+          Ada.Characters.Handling.To_Lower (Word))
+       > 0);
 
    --  Given a C name and its Ada name, when the header and the Ada package
    --  are read, then both hold the function.
