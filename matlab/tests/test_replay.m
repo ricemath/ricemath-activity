@@ -254,6 +254,12 @@ function names = replay_unifac_derivatives(root, cases)
     end
     names = unique(names);
     assert(numel(names) == 6);
+    % The work lengths are 7 * g and 6 * g by the Rust documentation.
+    for g = [1 5 12]
+        assert(ricemath.activity.unifac_dt_work_len(g) == 7 * g);
+        assert(ricemath.activity.unifac_dn_work_len(g) == 6 * g);
+    end
+    names = [names, {'unifac_dt_work_len', 'unifac_dn_work_len'}];
 end
 
 function check_unifac_derivative(c, row, kind)
