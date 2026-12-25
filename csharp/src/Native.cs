@@ -261,4 +261,46 @@ internal static unsafe partial class Native
 
     [LibraryImport(Lib)]
     internal static unsafe partial int rm_activity_uniquac_excess_enthalpy_f32(NUniquac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_ln_gamma_dt(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_ln_gamma_dt_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_excess_enthalpy(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_excess_enthalpy_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_ln_gamma_dn(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_ln_gamma_dn_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_ln_gamma_dt(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_ln_gamma_dt_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_excess_enthalpy(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_excess_enthalpy_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_ln_gamma_dn(NUnifac<double>* model, double t, double* x, nuint xLen, double* work, nuint workLen, double* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dortmund_ln_gamma_dn_f32(NUnifac<float>* model, float t, float* x, nuint xLen, double* work, nuint workLen, float* output, nuint outputLen, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dt_work_len(nuint g, nuint* output, NDetail* detail);
+
+    [LibraryImport(Lib)]
+    internal static unsafe partial int rm_activity_unifac_dn_work_len(nuint g, nuint* output, NDetail* detail);
 }
