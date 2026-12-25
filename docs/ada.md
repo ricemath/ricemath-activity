@@ -72,7 +72,7 @@ All UNIFAC functions are in this language. The `_f32` forms are the same functio
 
 ### Unifac_Gibbs_Excess
 
-**In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model.
+**In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model. You need it for an energy check.
 
 **Inputs:** the same as [Unifac_Ln_Gamma](#unifac_ln_gamma), without `Out_Values`.
 
@@ -86,9 +86,9 @@ All UNIFAC functions are in this language. The `_f32` forms are the same functio
 
 **Example:** `Result := Unifac.Unifac_Gibbs_Excess (Groups, Psi, 330.0, X, Work);`
 
-### Dortmund_Ln_Gamma
+### Unifac_Dortmund_Ln_Gamma
 
-**In plain words:** Tells you how far each liquid is from ideal behaviour, with Dortmund UNIFAC. Use it for the same mixtures as [Unifac_Ln_Gamma](#unifac_ln_gamma) when your group parameters are Dortmund ones.
+**In plain words:** Tells you how far each liquid is from ideal behaviour, with the Dortmund UNIFAC model. You need it when you know the groups of each molecule.
 
 **Inputs:** the same as [Unifac_Ln_Gamma](#unifac_ln_gamma).
 
@@ -102,9 +102,9 @@ All UNIFAC functions are in this language. The `_f32` forms are the same functio
 
 **Example:** `Status := Unifac.Dortmund_Ln_Gamma (Groups, Psi, 330.0, X, Work, Out);`
 
-### Dortmund_Gibbs_Excess
+### Unifac_Dortmund_Gibbs_Excess
 
-**In plain words:** Tells you the extra energy of a whole mixture with Dortmund UNIFAC.
+**In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Dortmund UNIFAC model. You need it for an energy check.
 
 **Inputs:** the same as [Dortmund_Ln_Gamma](#dortmund_ln_gamma), without `Out_Values`.
 

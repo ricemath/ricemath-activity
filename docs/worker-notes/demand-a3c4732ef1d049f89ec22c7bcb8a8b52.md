@@ -1,0 +1,1 @@
+- 1st min: Ada 4 UNIFAC names; check if ada/ already has them (grep hits in ada/src and tests). Plan: verify, add tests/docs only if missing.
