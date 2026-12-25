@@ -1,2 +1,3 @@
 - 17:50 start: plan = add 4 unifac fns to ada/ (native from Rust), tests first, coverage test, docs. Ada side only.
 - 17:50 finding: ada/src already has Unifac generic pkg w/ all 4 fns (Pascal names Unifac_Ln_Gamma, Unifac_Gibbs_Excess, Dortmund_Ln_Gamma, Dortmund_Gibbs_Excess); docs/ada.md says in this language. Premise wrong for ada. Checking tests + tooling.
+- 17:51 added ada/tests/unifac_coverage_tests.{ads,adb} (header+Ada name check). Invalid input already in unifac_tests.Check_Invalid. Reference replay vs values.tsv NOT done (needs case inputs) -> PARTIAL. Next: register in runner, build tests project.
