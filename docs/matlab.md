@@ -1079,8 +1079,8 @@ Printed result:
 
 ## Accuracy
 
-The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) covers 20 numerical functions for the two float types.
-It has 2,651 f64 rows (292 error rows) and 2,643 f32 rows (296 error rows).
+The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) lists each numerical function that has reference rows, for the two float types.
+For each function it gives the value rows, the error rows and the largest error.
 The tests compare the results with a 60-digit mpmath oracle and check thermodynamic identities.
 The `worst` values are measured errors in units of `eps * scale`. They are not bounds for all inputs.
 The MEX file returns the same bits as the Rust core. A test compares the hexadecimal results and the error codes for both precisions.

@@ -19,6 +19,13 @@
 {"key":"van_laar_gibbs_excess","type":"f64","rows":48,"error_rows":8,"worst":1.953e-3},
 {"key":"bubble_pressure","type":"f64","rows":113,"error_rows":7,"worst":1.768e0},
 {"key":"dew_pressure","type":"f64","rows":114,"error_rows":8,"worst":1.681e2},
+{"key":"wilson_ln_gamma_dn","type":"f64","rows":10,"error_rows":0,"worst":3.545e0},
+{"key":"wilson_ln_gamma_dt","type":"f64","rows":10,"error_rows":0,"worst":1.953e-3},
+{"key":"wilson_excess_enthalpy","type":"f64","rows":10,"error_rows":0,"worst":3.519e0},
+{"key":"nrtl_ln_gamma_dt","type":"f64","rows":10,"error_rows":0,"worst":3.906e-3},
+{"key":"nrtl_excess_enthalpy","type":"f64","rows":10,"error_rows":0,"worst":8.068e-1},
+{"key":"uniquac_ln_gamma_dt","type":"f64","rows":10,"error_rows":0,"worst":7.812e-3},
+{"key":"uniquac_excess_enthalpy","type":"f64","rows":10,"error_rows":0,"worst":1.741e0},
 {"key":"wilson_ln_gamma","type":"f32","rows":237,"error_rows":19,"worst":3.576e-1},
 {"key":"wilson_gibbs_excess","type":"f32","rows":111,"error_rows":17,"worst":2.497e-1},
 {"key":"nrtl_ln_gamma","type":"f32","rows":286,"error_rows":22,"worst":4.645e-1},
@@ -38,5 +45,12 @@
 {"key":"van_laar_ln_gamma","type":"f32","rows":88,"error_rows":8,"worst":2.322e-1},
 {"key":"van_laar_gibbs_excess","type":"f32","rows":48,"error_rows":8,"worst":3.926e-2},
 {"key":"bubble_pressure","type":"f32","rows":109,"error_rows":9,"worst":6.781e-1},
-{"key":"dew_pressure","type":"f32","rows":110,"error_rows":10,"worst":1.824e2}
+{"key":"dew_pressure","type":"f32","rows":110,"error_rows":10,"worst":1.824e2},
+{"key":"wilson_ln_gamma_dn","type":"f32","rows":10,"error_rows":0,"worst":2.739e-1},
+{"key":"wilson_ln_gamma_dt","type":"f32","rows":10,"error_rows":0,"worst":9.154e-4},
+{"key":"wilson_excess_enthalpy","type":"f32","rows":10,"error_rows":0,"worst":2.199e-1},
+{"key":"nrtl_ln_gamma_dt","type":"f32","rows":10,"error_rows":0,"worst":2.446e-2},
+{"key":"nrtl_excess_enthalpy","type":"f32","rows":10,"error_rows":0,"worst":3.497e-1},
+{"key":"uniquac_ln_gamma_dt","type":"f32","rows":10,"error_rows":0,"worst":1.785e-3},
+{"key":"uniquac_excess_enthalpy","type":"f32","rows":10,"error_rows":0,"worst":4.095e-1}
 ]
