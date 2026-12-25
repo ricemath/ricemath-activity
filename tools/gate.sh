@@ -202,6 +202,9 @@ python3 -I tools/check_fixtures.py
 step "each public function is in a spec, each spec names a function module (standard-library check)"
 python3 -I tools/check_specs.py
 
+step "source register: every public function has its entry, method section and sources (standard-library check)"
+python3 -I tools/bibliography.py --check
+
 step "user-facing text: no task names or plan-row wording"
 python3 tools/check_user_text.py
 python3 -I tools/check_pages.py --self-test

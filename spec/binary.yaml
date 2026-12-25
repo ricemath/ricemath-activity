@@ -15,6 +15,7 @@ formula: "Margules ln gamma_1 = x2^2 (a12 + 2 (a21 - a12) x1); van Laar ln gamma
 range_note: "0 <= x1 <= 1; a12, a21 finite; van Laar: a12 and a21 both 0 or of the same sign"
 citations:
   - source: "Margules, M. (1895) and van Laar, J. J. (1910), the two-parameter forms as recalled by the seed author; not read"
+    work: "vanlaar1910"
     locator: "missing"
     read: none
 validation:

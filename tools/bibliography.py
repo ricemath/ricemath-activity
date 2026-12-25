@@ -379,7 +379,10 @@ class Register:
             f"Source register: the crate has {total} public functions; {done} are complete and {gaps} are in the gap list. "
             f"See [the source page]({BASE}docs/pages/bibliography.md)."
         )
-        lines = [ln for ln in text.split("\n") if not ln.startswith("Source register:")]
+        lines = text.split("\n")
+        while any(ln.startswith("Source register:") for ln in lines):
+            at = next(n for n, ln in enumerate(lines) if ln.startswith("Source register:"))
+            del lines[at : at + 2]
         anchor = next((n for n, ln in enumerate(lines) if ln.startswith("The crate has no table of published")), None)
         if anchor is None:
             return "\n".join(lines)

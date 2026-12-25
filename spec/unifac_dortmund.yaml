@@ -13,6 +13,7 @@ formula: "combinatorial ((1 - W_i) + ln W_i) - 5 q_i ((1 - V_i/F_i) + ln(V_i/F_i
 range_note: "t > 0 K; caller groups; x >= 0 with a sum > 0; temperature terms a, b and f of psi"
 citations:
   - source: "Weidlich, U. and Gmehling, J. (1987), A modified UNIFAC model. 1. Prediction of VLE, hE, and gamma infinity, Ind. Eng. Chem. Res. 26; the model equations as recalled by the seed author; paper not read"
+    work: "weidlich1987"
     locator: "missing"
     read: none
 validation:

@@ -13,6 +13,7 @@ formula: "Staverman-Guggenheim combinatorial part with V_i and F_i plus the grou
 range_note: "t > 0 K; caller groups (no parameter table in the crate); x >= 0 with a sum > 0; hard cases: groups of one main group only (residual 0), a subgroup absent from the mixture, four components"
 citations:
   - source: "Fredenslund, A., Jones, R. L. and Prausnitz, J. M. (1975), Group-contribution estimation of activity coefficients in nonideal liquid mixtures, AIChE J. 21; the model equations as recalled by the seed author; paper not read"
+    work: "fredenslund1975"
     locator: "missing"
     read: none
 validation:

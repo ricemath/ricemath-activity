@@ -5,7 +5,11 @@
 ## 1. Sources (provenance)
 
 1. Read only the sources in `PROVENANCE.md`. To add a source: check its licence, then add a row to
-   `PROVENANCE.md` first.
+   `PROVENANCE.md` first. Owner decision of 2026-12-25. Use only public academic papers, government
+   publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid
+   standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts
+   with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory
+   is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 2. The model equations are in the stub docs of the modules and in `tools/oracle/formulas.py`. Write
    the Rust code from the module doc of your row; do not type an equation from another source.
 3. Do not read, download, run or copy GPL or LGPL code. Do not read the source or the tests of
@@ -61,6 +65,17 @@
    (taken from another source, named in `via`) or `none` (no source text was read).
 2. Never write an equation number, page, section, table, DOI or locator that you did not read. A missing
    locator is written `missing`. In the seed every citation is `read: none`.
+
+## 4a. Source register
+
+1. Each public function has an entry in `docs/bibliography/functions.toml` and a section in
+   `docs/methods/<module>.md`, or a same-as entry. A new public function comes with both. A function that
+   is not complete is in `docs/missing-citations.txt` with its reason; `docs/bibliography/first-gaps.txt`
+   only gets shorter. The form is in `docs/bibliography/README.md`.
+2. `python3 -I tools/bibliography.py --check` runs in the gate. `--write` makes the generated files
+   (`docs/bibliography/works.bib`, `docs/pages/bibliography.md`, the `# References` part of each rustdoc,
+   the Sources lines of `docs/pages/functions.md`, one README line). Do not edit them by hand.
+3. Write "the formula is published in ..."; never write that a paper makes a work public domain.
 
 ## 5. Lint standard v1
 
