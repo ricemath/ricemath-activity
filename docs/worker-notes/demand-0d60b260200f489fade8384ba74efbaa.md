@@ -5,3 +5,4 @@ step: sdist licence collision root vs python/LICENSE; investigating
 step: python/LICENSE-* untracked (collide with root licence in sdist); testing wheel+sdist
 step: root Cargo include += benches (sdist needs bench targets)
 step: sdist script works (26s). next: workflow jobs, check-wheels-publish.mjs, gate step, docs
+step: workflow + gate step written; verifying gate snippet, then docs

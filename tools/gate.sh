@@ -265,6 +265,9 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 
 step "C library: header is generated"
 python3 -I tools/gen_capi.py --check
+step "pyo3 module: keep.rs lists every exported C function (tools/gen_keep.py --check)"
+python3 -I tools/gen_keep.py --check
+cmp capi/include/ricemath_activity.h python/pyrmathactivity/_header/ricemath_activity.h
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-activity-capi
 mkdir -p target/capi
@@ -626,6 +629,47 @@ echo "maturin: $("${MATURIN[@]}" --version)"
     PYRMATHACTIVITY_WHEEL="$PWD/../../$WHEELS" PYTHONDONTWRITEBYTECODE=1 RICEMATH_ACTIVITY_RESULTS="$PWD/../python/fixture_results.tsv" timeout 60 "$VENV_PY" -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir "$PWD" "$PWD/../../python/tests/wheel/test_pyo3_wheel.py" "$PWD/../../python/tests/test_replay.py"
   )
 }
+
+step "Python: source package holds the sources and no built file, installs with no C library, replays"
+{
+  # The source package takes the licence files of the repository root, so python/ must hold no copy.
+  find python -maxdepth 1 -name 'LICENSE-*' -delete
+  sdist_out=target/sdist-gate
+  mkdir -p "$sdist_out"
+  find "$sdist_out" -maxdepth 1 -name 'pyrmathactivity-*.tar.gz' -delete
+  (cd python && "${MATURIN[@]}" sdist --out "../$sdist_out" >/dev/null 2>&1)
+  python3 -I - "$sdist_out" <<'PY'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("pyrmathactivity-*.tar.gz"))
+if len(archives) != 1:
+    raise SystemExit(f"gate: ERROR: expected one source package, found {archives}")
+with tarfile.open(archives[0]) as tar:
+    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+required = (
+    "src/lib.rs", "Cargo.toml", "Cargo.lock", "capi/src/lib.rs", "capi/Cargo.toml",
+    "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs", "python/pyo3/Cargo.toml",
+    "python/pyo3/Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "pyproject.toml",
+)
+for name in required:
+    if name not in names:
+        raise SystemExit(f"gate: ERROR: source package lacks {name}")
+built = (".so", ".dylib", ".dll", ".a", ".lib", ".pyd")
+for name in names:
+    if name.endswith(built) or "/_lib/" in f"/{name}":
+        raise SystemExit(f"gate: ERROR: source package holds a built file: {name}")
+print(f"source package: {len(names)} files, no built file")
+PY
+  time bash tools/python/sdist_install_check.sh "$sdist_out" "$PWD/target/python/fixture_results.tsv"
+}
+
+step "Python: pyo3 module checks with the free-threaded feature (normal Python)"
+(
+  cd python/pyo3
+  cargo check --offline --no-default-features --features free-threaded --target-dir ../../target/pyo3-ft
+)
 
 step "Perl: perl -c and podchecker (perl/)"
 for f in $(find perl -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL | sort); do
