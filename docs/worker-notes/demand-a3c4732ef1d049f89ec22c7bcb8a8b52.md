@@ -1,3 +1,0 @@
-- 1st min: Ada 4 UNIFAC names; check if ada/ already has them (grep hits in ada/src and tests). Plan: verify, add tests/docs only if missing.
-- fixed ada.md headings (Unifac_Dortmund_*) and plain words to match functions.md; check_pages rerun
-- last: committing docs/ada.md fix; checks green (check_pages, self-test, check_user_text, check_fn_docs)
