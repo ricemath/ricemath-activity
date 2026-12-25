@@ -63,7 +63,7 @@ def test_wheels_workflow_extra_jobs_upload_extra_artifacts() -> None:
     text = (ROOT / ".github/workflows/wheels.yml").read_text(encoding="utf-8")
     assert re.search(r"^  sdist:$", text, re.MULTILINE)
     assert re.search(r"^  freethreaded:$", text, re.MULTILINE)
-    names = re.findall(r"^ {10}name: (\S+)$", text, re.MULTILINE)
+    names = re.findall(r"^ {10}name: (.+)$", text, re.MULTILINE)
     assert "extra-sdist" in names
     assert "extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}" in names
     assert [name for name in names if name.startswith("wheels-")] == ["wheels-${{ matrix.name }}"]
