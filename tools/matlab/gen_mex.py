@@ -198,7 +198,11 @@ def array_call(fn: Fn, suffix: str) -> str:
                "unifac": "3 * model.groups.r_len + model.groups.n"}
     if any(p.endswith("*work") for p in fn.params):
         length = lengths.get(fn.name.split("_")[0], count)
-        if fn.name.endswith("_dt") or "excess_enthalpy" in fn.name:
+        if fn.name.startswith("unifac_") and (
+            fn.name.endswith(("_dt", "_dn")) or "excess_enthalpy" in fn.name
+        ):
+            length = f"{6 if fn.name.endswith('_dn') else 7} * model.groups.r_len"
+        elif fn.name.endswith("_dt") or "excess_enthalpy" in fn.name:
             component_count = "lambda.n" if fn.name.startswith("wilson_") else "model.tau.n"
             factor = "4" if fn.name.startswith("nrtl_") else "2"
             length = f"{factor} * {component_count}"

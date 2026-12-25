@@ -120,6 +120,7 @@ Input classes: [`Interaction`](#interaction), [`Groups`](#groups).
 - NRTL: [`nrtl_ln_gamma`](#nrtl_ln_gamma), [`nrtl_gibbs_excess`](#nrtl_gibbs_excess), [`nrtl_ln_gamma_dn`](#nrtl_ln_gamma_dn), [`nrtl_ln_gamma_dt`](#nrtl_ln_gamma_dt), [`nrtl_excess_enthalpy`](#nrtl_excess_enthalpy)
 - UNIQUAC: [`uniquac_ln_gamma`](#uniquac_ln_gamma), [`uniquac_gibbs_excess`](#uniquac_gibbs_excess), [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn), [`uniquac_ln_gamma_dt`](#uniquac_ln_gamma_dt), [`uniquac_excess_enthalpy`](#uniquac_excess_enthalpy)
 - Original UNIFAC: [`unifac_work_len`](#unifac_work_len), [`unifac_ln_gamma`](#unifac_ln_gamma), [`unifac_gibbs_excess`](#unifac_gibbs_excess)
+- UNIFAC derivatives (original and Dortmund): `unifac_ln_gamma_dt`, `unifac_excess_enthalpy`, `unifac_ln_gamma_dn`, `unifac_dortmund_ln_gamma_dt`, `unifac_dortmund_excess_enthalpy`, `unifac_dortmund_ln_gamma_dn`. They take `(groups, psi, t, x, work[, out])`; the `_f32` forms have the same arguments. `work` needs `unifac_dt_work_len(g)` or `unifac_dn_work_len(g)` entries; `out` has `n` entries (`n * n` for `_dn`).
 - Dortmund UNIFAC: [`unifac_dortmund_ln_gamma`](#unifac_dortmund_ln_gamma), [`unifac_dortmund_gibbs_excess`](#unifac_dortmund_gibbs_excess)
 - Regular solution: [`regular_ln_gamma`](#regular_ln_gamma), [`regular_gibbs_excess`](#regular_gibbs_excess), [`regular_ln_gamma_dn`](#regular_ln_gamma_dn)
 - Regular solution with Flory-Huggins term: [`regular_flory_huggins_ln_gamma`](#regular_flory_huggins_ln_gamma), [`regular_flory_huggins_gibbs_excess`](#regular_flory_huggins_gibbs_excess), [`regular_flory_huggins_ln_gamma_dn`](#regular_flory_huggins_ln_gamma_dn)
@@ -1007,6 +1008,310 @@ Output:
 ```
 
 - **Method:** It sums the logarithms, weighted by the mole fractions.
+
+### `unifac_ln_gamma_dt`
+
+- **In plain words:** Tells you how the logarithm of each activity coefficient changes with temperature, with the original UNIFAC model.
+- **Call:** `unifac_ln_gamma_dt(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `unifac_ln_gamma_dt_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dt_work_len(g)` entries. `g` is the number of subgroups. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. The function writes into it. | Exactly one for each component entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with one entry for each component: the derivative of its logarithm of the activity coefficient with respect to temperature, in 1/K. The function also writes the same numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dt_work_len(3)
+out = [0.0] * 2
+result = activity.unifac_ln_gamma_dt(groups, psi, 330, x, work, out)
+print(" ".join(f"{v:.6f}" for v in result))
+```
+
+Output:
+
+```text
+0.000000 0.000000
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_ln_gamma_dn`
+
+- **In plain words:** Tells you how the logarithm of each activity coefficient changes with the amount of each component, with the original UNIFAC model.
+- **Call:** `unifac_ln_gamma_dn(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `unifac_ln_gamma_dn_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dn_work_len(g)` entries. `g` is the number of subgroups. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. The function writes into it. | Exactly `n * n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with `n * n` entries in row order: the derivatives of the logarithms of the activity coefficients with respect to the amounts. The function also writes the same numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dn_work_len(3)
+out = [0.0] * 4
+result = activity.unifac_ln_gamma_dn(groups, psi, 330, x, work, out)
+print(" ".join(f"{v:.6f}" for v in result))
+```
+
+Output:
+
+```text
+0.316584 -0.211056 -0.211056 0.140704
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_excess_enthalpy`
+
+- **In plain words:** Tells you the excess enthalpy of the mixture, divided by `R`, with the original UNIFAC model.
+- **Call:** `unifac_excess_enthalpy(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float]) -> float`
+  - The `_f32` form is `unifac_excess_enthalpy_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dt_work_len(g)` entries. `g` is the number of subgroups. |
+
+- **Result:** Returns a `float`: the excess enthalpy of the mixture divided by `R`, in K.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dt_work_len(3)
+print(f"{activity.unifac_excess_enthalpy(groups, psi, 330, x, work):.6f}")
+```
+
+Output:
+
+```text
+-0.000000
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_dortmund_ln_gamma_dt`
+
+- **In plain words:** Tells you how the logarithm of each activity coefficient changes with temperature, with the Dortmund UNIFAC model.
+- **Call:** `unifac_dortmund_ln_gamma_dt(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `unifac_dortmund_ln_gamma_dt_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dt_work_len(g)` entries. `g` is the number of subgroups. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. The function writes into it. | Exactly one for each component entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with one entry for each component: the derivative of its logarithm of the activity coefficient with respect to temperature, in 1/K. The function also writes the same numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dt_work_len(3)
+out = [0.0] * 2
+result = activity.unifac_dortmund_ln_gamma_dt(groups, psi, 330, x, work, out)
+print(" ".join(f"{v:.6f}" for v in result))
+```
+
+Output:
+
+```text
+0.000000 0.000000
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_dortmund_ln_gamma_dn`
+
+- **In plain words:** Tells you how the logarithm of each activity coefficient changes with the amount of each component, with the Dortmund UNIFAC model.
+- **Call:** `unifac_dortmund_ln_gamma_dn(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float], out: MutableSequence[float]) -> tuple[float, ...]`
+  - The `_f32` form is `unifac_dortmund_ln_gamma_dn_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dn_work_len(g)` entries. `g` is the number of subgroups. |
+| `out` | `MutableSequence[float]` | none | List that gets the answers. The function writes into it. | Exactly `n * n` entries. |
+
+- **Result:** Returns a `tuple[float, ...]` with `n * n` entries in row order: the derivatives of the logarithms of the activity coefficients with respect to the amounts. The function also writes the same numbers into `out`.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dn_work_len(3)
+out = [0.0] * 4
+result = activity.unifac_dortmund_ln_gamma_dn(groups, psi, 330, x, work, out)
+print(" ".join(f"{v:.6f}" for v in result))
+```
+
+Output:
+
+```text
+0.308369 -0.205579 -0.205579 0.137053
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_dortmund_excess_enthalpy`
+
+- **In plain words:** Tells you the excess enthalpy of the mixture, divided by `R`, with the Dortmund UNIFAC model.
+- **Call:** `unifac_dortmund_excess_enthalpy(groups: Groups, psi: Interaction, t: float, x: Sequence[float], work: MutableSequence[float]) -> float`
+  - The `_f32` form is `unifac_dortmund_excess_enthalpy_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `groups` | `Groups` | none | The groups of the mixture. | See `Groups`. |
+| `psi` | `Interaction` | none | Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number. | Its size equals the number of main groups (`m`). |
+| `t` | `float` | K | Temperature. | Finite and above 0. Do not use degrees Celsius. |
+| `x` | `Sequence[float]` | one amount unit, for example mol | Amount of each component. The function turns the amounts into fractions. | Each finite and at least 0. The sum is above 0. Length n. |
+| `work` | `MutableSequence[float]` | none | Spare list for the calculation. The function changes it. | At least `unifac_dt_work_len(g)` entries. `g` is the number of subgroups. |
+
+- **Result:** Returns a `float`: the excess enthalpy of the mixture divided by `R`, in K.
+- **Errors:** `InvalidInputError` (also a `ValueError`): an input breaks its rules. The attribute `name` names the input. Correct the input that `name` shows. `NoValueError` (also an `ArithmeticError`): the result is not finite or does not fit the output type. Use smaller or less extreme inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+groups = activity.Groups(
+    n=2, m=2, r=[0.9, 1.1, 1.6], q=[0.85, 1.0, 1.4], main=[0, 0, 1], nu=[1, 1, 0, 0, 0, 1]
+)
+psi = activity.Interaction(2, [0, 0.4, -0.2, 0])
+x = [0.4, 0.6]
+work = [0.0] * activity.unifac_dt_work_len(3)
+print(f"{activity.unifac_dortmund_excess_enthalpy(groups, psi, 330, x, work):.6f}")
+```
+
+Output:
+
+```text
+-0.000000
+```
+
+- **Method:** It differentiates the model equations in f64 (see the derivative notes of the library).
+
+### `unifac_dt_work_len`
+
+- **In plain words:** Tells you how long the work list must be for the UNIFAC temperature derivatives. You need it before you call them.
+- **Call:** `unifac_dt_work_len(g: int) -> int`
+  - The `_f32` form is `unifac_dt_work_len_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `g` | `int` | none | Number of subgroups. | Whole number above 0. |
+
+- **Result:** Returns an `int`: the number of f64 entries of the work list.
+- **Errors:** This function raises no error for normal inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+print(activity.unifac_dt_work_len(3))
+```
+
+Output:
+
+```text
+21
+```
+
+- **Method:** It returns the length that the C library gives.
+
+### `unifac_dn_work_len`
+
+- **In plain words:** Tells you how long the work list must be for the UNIFAC amount derivatives. You need it before you call them.
+- **Call:** `unifac_dn_work_len(g: int) -> int`
+  - The `_f32` form is `unifac_dn_work_len_f32`. It has the same arguments and result.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `g` | `int` | none | Number of subgroups. | Whole number above 0. |
+
+- **Result:** Returns an `int`: the number of f64 entries of the work list.
+- **Errors:** This function raises no error for normal inputs.
+- **Example:**
+
+```python
+import pyrmathactivity as activity
+
+print(activity.unifac_dn_work_len(3))
+```
+
+Output:
+
+```text
+18
+```
+
+- **Method:** It returns the length that the C library gives.
 
 ### `unifac_dortmund_ln_gamma`
 

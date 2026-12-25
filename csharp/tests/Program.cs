@@ -119,6 +119,7 @@ internal static class Program
         {
             ("coverage", () => Coverage(args[1], args[2])),
             ("replay", () => Replay(args[0])),
+            ("unifac-derivatives", () => UnifacDerivatives(args[2])),
             ("uncertain-plain", UncertainTests.PlainCallsUnchanged),
             ("uncertain-replay", () => UncertainTests.Replay(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, "..", "tests", "data", "uncertain_reference.tsv"))),
             ("uncertain-edges", UncertainTests.Edges),
@@ -146,6 +147,119 @@ internal static class Program
 
         Console.WriteLine(failed == 0 ? "C# tests PASS" : $"C# tests FAIL: {failed}");
         return failed == 0 ? 0 : 1;
+    }
+
+    private static double[] Numbers(string text) =>
+        text == "-" ? [] : text.Split(',').Select(v => double.Parse(v.Replace("inf", "Infinity").Replace("nan", "NaN"), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+    // Given the UNIFAC derivative references, when each function is called, then it agrees at the Rust tolerance and an invalid temperature throws.
+    private static void UnifacDerivatives(string readme)
+    {
+        var root = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(readme))!, "..");
+        var cases = new Dictionary<string, Dictionary<string, double[]>>();
+        foreach (var line in File.ReadAllLines(Path.Combine(root, "tests", "fixtures", "cases.tsv")))
+        {
+            if (line.StartsWith('#') || line.StartsWith("case", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var row = line.Split('\t');
+            if (!cases.TryGetValue(row[0], out var fields))
+            {
+                cases[row[0]] = fields = [];
+            }
+
+            fields[row[1]] = Numbers(row[2]);
+        }
+
+        var seen = new HashSet<string>();
+        foreach (var line in File.ReadAllLines(Path.Combine(root, "tests", "data", "unifac_derivatives.tsv")))
+        {
+            if (line.StartsWith('#') || line.StartsWith("function", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var row = line.Split('\t');
+            var c = cases[row[1]];
+            var wanted = Numbers(row[4]);
+            var bound = double.Parse(row[5], System.Globalization.CultureInfo.InvariantCulture) * double.Parse(row[6], System.Globalization.CultureInfo.InvariantCulture);
+            var x = Numbers(row[3]);
+            var t = double.Parse(row[2], System.Globalization.CultureInfo.InvariantCulture);
+            var got = UnifacCall<double>(row[0], c, t, x);
+            Check(got.Length == wanted.Length, "length " + line);
+            for (var i = 0; i < got.Length; i++)
+            {
+                Check(Math.Abs(got[i] - wanted[i]) <= bound * 2.220446049250313e-16, line);
+            }
+
+            var single = UnifacCall<float>(row[0], c, (float)t, x);
+            for (var i = 0; i < single.Length; i++)
+            {
+                Check(Math.Abs(single[i] - wanted[i]) <= bound * 1.1920928955078125e-7, "f32 " + line);
+            }
+
+            Check(Throws(() => UnifacCall<double>(row[0], c, 0.0, x)), "invalid input " + line);
+            seen.Add(row[0]);
+        }
+
+        Check(seen.Count == 6, "functions seen: " + seen.Count);
+    }
+
+    private static bool Throws(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (ActivityException)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static double[] UnifacCall<T>(string name, Dictionary<string, double[]> c, T t, double[] x)
+        where T : unmanaged, System.Numerics.IFloatingPointIeee754<T>
+    {
+        T[] V(double[]? values) => (values ?? []).Select(v => T.CreateTruncating(v)).ToArray();
+        var m = (int)c["m"][0];
+        var groups = new Groups<T>((int)c["n"][0], m, V(c["R"]), V(c["Q"]), c["main"].Select(v => (nuint)v).ToArray(), V(c["nu"]));
+        var psi = new Interaction<T>(m, V(c.GetValueOrDefault("a")), V(c.GetValueOrDefault("b")), V(c.GetValueOrDefault("e")), V(c.GetValueOrDefault("f")));
+        var model = new Unifac<T>(groups, psi);
+        var amounts = V(x);
+        if (typeof(T) == typeof(double))
+        {
+            var d = (Unifac<double>)(object)model;
+            var td = (double)(object)t;
+            var ad = (double[])(object)amounts;
+            return name switch
+            {
+                "unifac_ln_gamma_dt" => ActivityApi.UnifacLnGammaDt(d, td, ad),
+                "unifac_ln_gamma_dn" => ActivityApi.UnifacLnGammaDn(d, td, ad),
+                "unifac_excess_enthalpy" => [ActivityApi.UnifacExcessEnthalpy(d, td, ad)],
+                "unifac_dortmund_ln_gamma_dt" => ActivityApi.UnifacDortmundLnGammaDt(d, td, ad),
+                "unifac_dortmund_ln_gamma_dn" => ActivityApi.UnifacDortmundLnGammaDn(d, td, ad),
+                "unifac_dortmund_excess_enthalpy" => [ActivityApi.UnifacDortmundExcessEnthalpy(d, td, ad)],
+                _ => throw new InvalidOperationException(name),
+            };
+        }
+
+        var f = (Unifac<float>)(object)model;
+        var tf = (float)(object)t;
+        var af = (float[])(object)amounts;
+        return (name switch
+        {
+            "unifac_ln_gamma_dt" => ActivityApi.UnifacLnGammaDt(f, tf, af),
+            "unifac_ln_gamma_dn" => ActivityApi.UnifacLnGammaDn(f, tf, af),
+            "unifac_excess_enthalpy" => [ActivityApi.UnifacExcessEnthalpy(f, tf, af)],
+            "unifac_dortmund_ln_gamma_dt" => ActivityApi.UnifacDortmundLnGammaDt(f, tf, af),
+            "unifac_dortmund_ln_gamma_dn" => ActivityApi.UnifacDortmundLnGammaDn(f, tf, af),
+            "unifac_dortmund_excess_enthalpy" => [ActivityApi.UnifacDortmundExcessEnthalpy(f, tf, af)],
+            _ => throw new InvalidOperationException(name),
+        }).Select(v => (double)v).ToArray();
     }
 
     private static void Check(bool condition, string message)

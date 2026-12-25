@@ -2318,6 +2318,446 @@ if (code == 0) printf("%g\n", out[0] + 0.0);
 0
 ```
 
+### unifac_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_unifac_ln_gamma_dt`
+
+`int32_t status = rm_activity_unifac_ln_gamma_dt(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the temperature derivatives of the activity logarithms with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in 1/K: `n`.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives the change of each activity logarithm with temperature, for the original UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | 1/K | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `out` receives `n` derivatives in 1/K, with the amounts held fixed. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the UNIFAC model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_unifac_ln_gamma_dt(&unifac, 330, x, 2, work, 32, out, 2, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 2; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 -0.00191674987242258 -0.00126645886907484
+```
+
+### unifac_excess_enthalpy
+
+**Call:**
+
+`rm_activity_unifac_excess_enthalpy`
+
+`int32_t status = rm_activity_unifac_excess_enthalpy(&model, 330.0, x, n, work, work_len, &result, &detail);`
+
+Calculates the molar excess enthalpy with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in J/mol: one value.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives the excess enthalpy of the mixture, for the original UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | J/mol | Place for the excess enthalpy. The caller owns it. | Not null. One entry. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `*out` receives the molar excess enthalpy in J/mol. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic temperature derivative of the excess Gibbs energy: H = G - T dG/dT.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[1] = {0};
+int32_t code = rm_activity_unifac_excess_enthalpy(&unifac, 330, x, 2, work, 32, out, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 1; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 1382.2299138403
+```
+
+### unifac_ln_gamma_dn
+
+**Call:**
+
+`rm_activity_unifac_ln_gamma_dn`
+
+`int32_t status = rm_activity_unifac_ln_gamma_dn(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the composition derivative matrix of the activity logarithms with the UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in no unit: `n * n` values, row by row.
+
+Use at least `6 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dn_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives how each activity logarithm changes with the amounts, for the original UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `out` receives `n * n` numbers, row by row. No unit. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the UNIFAC model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[4] = {0};
+int32_t code = rm_activity_unifac_ln_gamma_dn(&unifac, 330, x, 2, work, 32, out, 4, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 4; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 -1.95225818763107 1.30150545842071 1.30150545842071 -0.867670305613808
+```
+
+### unifac_dortmund_ln_gamma_dt
+
+**Call:**
+
+`rm_activity_unifac_dortmund_ln_gamma_dt`
+
+`int32_t status = rm_activity_unifac_dortmund_ln_gamma_dt(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the temperature derivatives of the activity logarithms with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in 1/K: `n`.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives the change of each activity logarithm with temperature, for the Dortmund UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | 1/K | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `out` receives `n` derivatives in 1/K, with the amounts held fixed. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the UNIFAC model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_dortmund_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[2] = {0};
+int32_t code = rm_activity_unifac_dortmund_ln_gamma_dt(&unifac, 330, x, 2, work, 32, out, 2, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 2; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 -0.00191674987242258 -0.00126645886907484
+```
+
+### unifac_dortmund_excess_enthalpy
+
+**Call:**
+
+`rm_activity_unifac_dortmund_excess_enthalpy`
+
+`int32_t status = rm_activity_unifac_dortmund_excess_enthalpy(&model, 330.0, x, n, work, work_len, &result, &detail);`
+
+Calculates the molar excess enthalpy with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in J/mol: one value.
+
+Use at least `7 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dt_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives the excess enthalpy of the mixture, for the Dortmund UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | J/mol | Place for the excess enthalpy. The caller owns it. | Not null. One entry. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `*out` receives the molar excess enthalpy in J/mol. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic temperature derivative of the excess Gibbs energy: H = G - T dG/dT.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_dortmund_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[1] = {0};
+int32_t code = rm_activity_unifac_dortmund_excess_enthalpy(&unifac, 330, x, 2, work, 32, out, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 1; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 1382.2299138403
+```
+
+### unifac_dortmund_ln_gamma_dn
+
+**Call:**
+
+`rm_activity_unifac_dortmund_ln_gamma_dn`
+
+`int32_t status = rm_activity_unifac_dortmund_ln_gamma_dn(&model, 330.0, x, n, work, work_len, out, out_len, &detail);`
+
+Calculates the composition derivative matrix of the activity logarithms with the Dortmund UNIFAC model. Inputs are the caller-owned UNIFAC model, positive temperature in K, and nonnegative mole amounts with a positive finite sum.
+
+The result is in no unit: `n * n` values, row by row.
+
+Use at least `6 * g` doubles of scratch, with g the number of subgroups. Get the length with `rm_activity_unifac_dn_work_len`. The `_f32` export takes float inputs and outputs with double scratch.
+
+Invalid model values, temperature, compositions or lengths fail with a nonzero status and caller-owned error detail. Nonfinite calculations report no value.
+
+**In plain words:** Gives how each activity logarithm changes with the amounts, for the Dortmund UNIFAC model.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `model` | `const rm_activity_unifac *` | see structs | UNIFAC model parameters. The caller owns it. | Not null. |
+| `t` | `double` | K | Temperature. | Finite and above 0. |
+| `x` | `const double *` | mole amounts | Amount of each component. The caller owns it. | Not null. Each finite and 0 or more. Sum above 0. |
+| `x_len` | `size_t` | entries | Number of entries in `x`. | Equals `n`. |
+| `work` | `double *` | none | Scratch memory that you own. It is always `double`. | Not null. At least `work_len` entries. |
+| `work_len` | `size_t` | entries | Number of entries in `work`. | At least the value of the work length function. |
+| `out` | `double *` | none | Place for the result. The caller owns it. | Not null. `out_len` entries. |
+| `out_len` | `size_t` | entries | Number of entries in `out`. | Equals `n * n`. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `out` receives `n * n` numbers, row by row. No unit. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** Analytic differentiation of the UNIFAC model.
+
+Declaration (the `_f32` form uses float inputs and results, with double scratch):
+
+```text
+int32_t rm_activity_unifac_dortmund_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+double work[32] = {0};
+double out[4] = {0};
+int32_t code = rm_activity_unifac_dortmund_ln_gamma_dn(&unifac, 330, x, 2, work, 32, out, 4, NULL);
+printf("%d", (int)code);
+for (int i = 0; i < 4; i++) printf(" %.15g", out[i]);
+printf("\n");
+```
+
+```text
+0 -1.96220545497046 1.30813696998031 1.30813696998031 -0.872091313320206
+```
+
+### unifac_dt_work_len
+
+**Call:**
+
+`rm_activity_unifac_dt_work_len`
+
+`int32_t status = rm_activity_unifac_dt_work_len(g, &length, &detail);`
+
+Gives the scratch length for the UNIFAC temperature derivative functions: `7 * g` doubles, with g the number of subgroups. It has no `_f32` form.
+
+**In plain words:** Gives the scratch length for the UNIFAC temperature derivative functions and the excess enthalpy.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `g` | `size_t` | count | Number of subgroups. | 1 or more. |
+| `out` | `size_t *` | entries | Place for the count. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `*out` receives a `size_t`: `7 * g` doubles. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** It multiplies the number of subgroups by a fixed factor.
+
+Declaration:
+
+```text
+int32_t rm_activity_unifac_dt_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+size_t len = 0;
+int32_t code = rm_activity_unifac_dt_work_len(3, &len, NULL);
+printf("%d %zu\n", (int)code, len);
+```
+
+```text
+0 21
+```
+
+### unifac_dn_work_len
+
+**Call:**
+
+`rm_activity_unifac_dn_work_len`
+
+`int32_t status = rm_activity_unifac_dn_work_len(g, &length, &detail);`
+
+Gives the scratch length for the UNIFAC composition derivative functions: `6 * g` doubles, with g the number of subgroups. It has no `_f32` form.
+
+**In plain words:** Gives the scratch length for the UNIFAC composition derivative functions.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `g` | `size_t` | count | Number of subgroups. | 1 or more. |
+| `out` | `size_t *` | entries | Place for the count. The caller owns it. | Not null. |
+| `detail` | `rm_activity_error_detail *` | none | Place for the error detail. The caller owns it. | May be null. Then no detail is written. |
+
+**Result:** `*out` receives a `size_t`: `6 * g` doubles. The function returns an `int32_t` status code. 0 means success.
+
+**Errors:** Inputs or lengths are invalid, or calculations have no finite result. The status and detail identify the error.
+
+**Method:** It multiplies the number of subgroups by a fixed factor.
+
+Declaration:
+
+```text
+int32_t rm_activity_unifac_dn_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
+```
+
+**Example:**
+
+```c
+size_t len = 0;
+int32_t code = rm_activity_unifac_dn_work_len(3, &len, NULL);
+printf("%d %zu\n", (int)code, len);
+```
+
+```text
+0 18
+```
+
 ## Technical notes
 
 For a microcontroller, install the `thumbv7em-none-eabihf` Rust target first, then:

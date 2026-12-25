@@ -1302,4 +1302,254 @@ public static unsafe partial class ActivityApi
         }
         return o_out;
     }
+
+    /// <summary>The C library function "unifac ln gamma dt" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double[] UnifacLnGammaDt(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        var o_out = new double[x.Length];
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        double d_p_o_out = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (double* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac ln gamma dt" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float[] UnifacLnGammaDt(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        var o_out = new float[x.Length];
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        float d_p_o_out = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (float* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac excess enthalpy" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double UnifacExcessEnthalpy(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        double o_out = default;
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        {
+            Errors.Check(Native.rm_activity_unifac_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac excess enthalpy" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float UnifacExcessEnthalpy(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        float o_out = default;
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        {
+            Errors.Check(Native.rm_activity_unifac_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac ln gamma dn" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double[] UnifacLnGammaDn(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 6 * model.Groups.R.Length)];
+        var o_out = new double[x.Length * x.Length];
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        double d_p_o_out = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (double* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac ln gamma dn" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float[] UnifacLnGammaDn(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 6 * model.Groups.R.Length)];
+        var o_out = new float[x.Length * x.Length];
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        float d_p_o_out = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (float* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund ln gamma dt" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double[] UnifacDortmundLnGammaDt(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        var o_out = new double[x.Length];
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        double d_p_o_out = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (double* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma_dt(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund ln gamma dt" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float[] UnifacDortmundLnGammaDt(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        var o_out = new float[x.Length];
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        float d_p_o_out = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (float* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma_dt_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund excess enthalpy" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double UnifacDortmundExcessEnthalpy(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        double o_out = default;
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_excess_enthalpy(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund excess enthalpy" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float UnifacDortmundExcessEnthalpy(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 7 * model.Groups.R.Length)];
+        float o_out = default;
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_excess_enthalpy_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, &o_out, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund ln gamma dn" (double precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe double[] UnifacDortmundLnGammaDn(Unifac<double> model, double t, ReadOnlySpan<double> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 6 * model.Groups.R.Length)];
+        var o_out = new double[x.Length * x.Length];
+        NDetail detail = default;
+        double d_p_x = default;
+        double d_p_o_work = default;
+        double d_p_o_out = default;
+        fixed (double* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (double* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma_dn(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dortmund ln gamma dn" (single precision). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe float[] UnifacDortmundLnGammaDn(Unifac<float> model, float t, ReadOnlySpan<float> x)
+    {
+        using var pins = new Pins();
+        var nm = Pins.Make(model, pins);
+        var o_work = new double[Math.Max(1, 6 * model.Groups.R.Length)];
+        var o_out = new float[x.Length * x.Length];
+        NDetail detail = default;
+        float d_p_x = default;
+        double d_p_o_work = default;
+        float d_p_o_out = default;
+        fixed (float* p_x = x)
+        fixed (double* p_o_work = o_work)
+        fixed (float* p_o_out = o_out)
+        {
+            Errors.Check(Native.rm_activity_unifac_dortmund_ln_gamma_dn_f32(&nm, t, (p_x == null ? &d_p_x : p_x), (nuint)x.Length, (p_o_work == null ? &d_p_o_work : p_o_work), (nuint)o_work.Length, (p_o_out == null ? &d_p_o_out : p_o_out), (nuint)o_out.Length, &detail), &detail);
+        }
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dt work len" (the size of a work buffer: 7 * g). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe nuint UnifacDtWorkLen(nuint g)
+    {
+        nuint o_out = default;
+        NDetail detail = default;
+        Errors.Check(Native.rm_activity_unifac_dt_work_len(g, &o_out, &detail), &detail);
+        return o_out;
+    }
+
+    /// <summary>The C library function "unifac dn work len" (the size of a work buffer: 6 * g). Throws <see cref="ActivityException"/> when the C library reports an error.</summary>
+    public static unsafe nuint UnifacDnWorkLen(nuint g)
+    {
+        nuint o_out = default;
+        NDetail detail = default;
+        Errors.Check(Native.rm_activity_unifac_dn_work_len(g, &o_out, &detail), &detail);
+        return o_out;
+    }
 }

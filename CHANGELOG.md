@@ -1,5 +1,6 @@
 # Changelog
 
+- C library, Python, Java and C#: `unifac_ln_gamma_dt`, `unifac_ln_gamma_dn`, `unifac_excess_enthalpy` and the three Dortmund forms, each in f64 and f32, with `unifac_dt_work_len` and `unifac_dn_work_len`, tested against `tests/data/unifac_derivatives.tsv`. Perl, MATLAB, R, Fortran, COBOL and the Excel add-in are open.
 - Ada: `Unifac_Coverage_Tests` reads `capi/include/ricemath_activity.h` and fails, naming the function, when a UNIFAC function is missing from `Ricemath_Activity.Unifac`.
 - Ada: add `Unifac_Ln_Gamma`, `Unifac_Gibbs_Excess`, `Dortmund_Ln_Gamma` and `Dortmund_Gibbs_Excess` in `Ricemath_Activity.Unifac`; a test in `ada/tests/unifac_coverage_tests.adb` fails when a UNIFAC function of the C header has no Ada function.
 - Python: `wheels.yml` builds a source package that needs no built C library (the pyo3 module holds the C functions) and wheels for free-threaded Python 3.14t; both are uploaded as `extra-` artifacts and are not published.

@@ -52,7 +52,7 @@ The function returns `Status` or a result record with `Ok` false. `Fault.Kind` i
 
 ## Functions
 
-All UNIFAC functions are in this language. The `_f32` forms are the same functions: the Ada package is generic over `Real`.
+The UNIFAC functions for the log activity coefficient and the Gibbs excess energy are in this language, for both models. The `_f32` forms are the same functions: the Ada package is generic over `Real`. The temperature and mole-number derivatives of the log activity coefficient and the excess enthalpy (`unifac_ln_gamma_dt`, `unifac_ln_gamma_dn`, `unifac_excess_enthalpy` and the three Dortmund forms) are not in this language: the Ada package has no solver for the extra derivative work space that they need. Use the C library for them.
 
 ### Unifac_Ln_Gamma
 

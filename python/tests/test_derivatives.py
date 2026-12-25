@@ -19,6 +19,11 @@ NAMES = {
     "uniquac_ln_gamma_dt",
     "uniquac_excess_enthalpy",
 }
+UNIFAC = {
+    f"{pre}_{kind}"
+    for pre in ("unifac", "unifac_dortmund")
+    for kind in ("ln_gamma_dt", "ln_gamma_dn", "excess_enthalpy")
+}
 
 
 def floats(text: str) -> list[float]:
@@ -38,13 +43,17 @@ def read_cases() -> dict[int, dict[str, list[float]]]:
 
 
 def read_rows() -> list[list[str]]:
-    """Read the reference rows of the seven functions."""
+    """Read the reference rows of the thirteen functions."""
     rows = []
     for name in ("derivatives_t.tsv", "derivatives_n.tsv"):
         for line in (ROOT / "tests/data" / name).read_text().splitlines():
             row = line.split("\t")
             if not line.startswith("#") and row[0] in NAMES:
                 rows.append(row)
+    for line in (ROOT / "tests/data/unifac_derivatives.tsv").read_text().splitlines():
+        row = line.split("\t")
+        if not line.startswith("#") and row[0] in UNIFAC:
+            rows.append(row)
     return rows
 
 
@@ -56,6 +65,17 @@ def call(name: str, case: dict[str, list[float]], t: float, x: list[float]) -> l
     """Call one function and return its values as a list."""
     n = int(case["n"][0])
     make: Any = activity.Interaction
+    if name in UNIFAC:
+        groups = activity.Groups(
+            n, int(case["m"][0]), case["R"], case["Q"], [int(v) for v in case["main"]], case["nu"]
+        )
+        psi = make(int(case["m"][0]), *(case.get(k, []) for k in "abef"))
+        work = [0.0] * 64
+        if name.endswith("enthalpy"):
+            return [getattr(activity, name)(groups, psi, t, x, work)]
+        out = [0.0] * (n * n if name.endswith("_dn") else n)
+        getattr(activity, name)(groups, psi, t, x, work, out)
+        return out
     table = make(n, *(case.get(k, []) for k in "abef"))
     size = n * n if name.endswith("_dn") else n
     out = [0.0] * size
@@ -77,14 +97,14 @@ def call(name: str, case: dict[str, list[float]], t: float, x: list[float]) -> l
 
 def test_every_function_is_exported() -> None:
     """Given the package, when names are read, then all seven functions and f32 forms exist."""
-    for name in NAMES:
+    for name in NAMES | UNIFAC:
         assert callable(getattr(activity, name))
         assert callable(getattr(activity, name + "_f32"))
 
 
 def test_reference_rows_are_read() -> None:
     """Given the reference files, when read, then every function has rows."""
-    assert {row[0] for row in ROWS} == NAMES
+    assert {row[0] for row in ROWS} == NAMES | UNIFAC
 
 
 @pytest.mark.parametrize("row", ROWS, ids=lambda r: "-".join([r[0], r[1], r[3]]))
@@ -97,7 +117,7 @@ def test_matches_reference(row: list[str]) -> None:
         assert abs(value - reference) <= bound
 
 
-@pytest.mark.parametrize("name", sorted(NAMES))
+@pytest.mark.parametrize("name", sorted(NAMES | UNIFAC))
 def test_invalid_input_raises(name: str) -> None:
     """Given a negative temperature, when called, then InvalidInputError is raised."""
     row = next(r for r in ROWS if r[0] == name)

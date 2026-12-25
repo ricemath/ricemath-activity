@@ -1280,6 +1280,23 @@ fprintf('%g\n', result(1) + 0);
 0
 ```
 
+### UNIFAC derivatives and excess enthalpy
+
+These functions use the same model struct as `unifac_ln_gamma` and
+`unifac_dortmund_ln_gamma`. The call form is `result = ricemath.activity.<name>(model, t, x)`.
+Temperature `t` is in K. The mole amounts `x` are nonnegative and have a finite positive sum.
+The gateway makes the scratch for you. Invalid model values, lengths, temperature or amounts
+raise an error.
+
+- `unifac_ln_gamma_dt`: derivative of ln gamma with temperature, in 1/K. The result is a column vector.
+- `unifac_ln_gamma_dn`: derivative of n times ln gamma with the mole amounts. The result is a column vector.
+- `unifac_excess_enthalpy`: molar excess enthalpy in J/mol.
+- `unifac_dortmund_ln_gamma_dt`: the same as `unifac_ln_gamma_dt`, with the Dortmund model.
+- `unifac_dortmund_ln_gamma_dn`: the same as `unifac_ln_gamma_dn`, with the Dortmund model.
+- `unifac_dortmund_excess_enthalpy`: the same as `unifac_excess_enthalpy`, with the Dortmund model.
+- `unifac_dt_work_len`: length of the scratch that the temperature derivative needs.
+- `unifac_dn_work_len`: length of the scratch that the mole-amount derivative needs.
+
 ## Technical notes
 
 ## Status

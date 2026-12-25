@@ -571,6 +571,110 @@ are row-major. Work and output lengths are managed by the binding.
 
 `nuint UnifacWorkLen(nuint n, nuint g)`
 
+### unifacDtWorkLen
+
+**In plain words:** Tells you how long the work slice must be for the UNIFAC temperature derivative functions.
+
+**Inputs:**
+
+- `g`: the number of subgroups.
+
+**Result:** Returns the required scratch length as a `nuint`.
+
+**It fails when:** It does not fail.
+
+**Method:** It computes `7 * g`.
+
+`nuint UnifacDtWorkLen(nuint g)`
+
+### unifacDnWorkLen
+
+**In plain words:** Tells you how long the work slice must be for the UNIFAC composition derivative functions.
+
+**Inputs:**
+
+- `g`: the number of subgroups.
+
+**Result:** Returns the required scratch length as a `nuint`.
+
+**It fails when:** It does not fail.
+
+**Method:** It computes `6 * g`.
+
+`nuint UnifacDnWorkLen(nuint g)`
+
+### unifacLnGammaDt
+
+Calculates the temperature derivatives of the activity logarithms with the UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in 1/K: n entries.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDtWorkLen(g)`.
+
+`double[] UnifacLnGammaDt(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float[] UnifacLnGammaDt(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
+### unifacExcessEnthalpy
+
+Calculates the molar excess enthalpy with the UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in J/mol: one value.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDtWorkLen(g)`.
+
+`double UnifacExcessEnthalpy(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float UnifacExcessEnthalpy(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
+### unifacLnGammaDn
+
+Calculates the composition derivative matrix of the activity logarithms with the UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in no unit: n by n entries, row by row.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDnWorkLen(g)`.
+
+`double[] UnifacLnGammaDn(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float[] UnifacLnGammaDn(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
+### unifacDortmundLnGammaDt
+
+Calculates the temperature derivatives of the activity logarithms with the Dortmund UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in 1/K: n entries.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDtWorkLen(g)`.
+
+`double[] UnifacDortmundLnGammaDt(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float[] UnifacDortmundLnGammaDt(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
+### unifacDortmundExcessEnthalpy
+
+Calculates the molar excess enthalpy with the Dortmund UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in J/mol: one value.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDtWorkLen(g)`.
+
+`double UnifacDortmundExcessEnthalpy(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float UnifacDortmundExcessEnthalpy(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
+### unifacDortmundLnGammaDn
+
+Calculates the composition derivative matrix of the activity logarithms with the Dortmund UNIFAC model. Inputs are a `Unifac<T>` model, positive temperature in K,
+and nonnegative mole amounts with a positive finite sum. The result is in no unit: n by n entries, row by row.
+The float overload uses `Unifac<float>`, a float temperature and float arrays.
+Invalid model values, temperature or amounts raise `ActivityException`.
+Nonfinite calculations report no value. Scratch storage belongs to each call; its length is `UnifacDnWorkLen(g)`.
+
+`double[] UnifacDortmundLnGammaDn(Unifac<double> model, double t, ReadOnlySpan<double> x)`
+
+`float[] UnifacDortmundLnGammaDn(Unifac<float> model, float t, ReadOnlySpan<float> x)`
+
 ### margulesLnGammaDx
 
 
