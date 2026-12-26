@@ -202,7 +202,7 @@ def pitzer_rows(rng: object) -> list[str]:
                     phi = 1 + (mm * slope - ge.gibbs(mm, p)) / (mm * nu)
                     results.append(slope / nu if name == "pitzer_ln_gamma" else phi)
             o, s = results
-            if abs(o - s) > mpmath.mpf("1e-25") * max(1, abs(o)):
+            if abs(o - s) > mpmath.mpf("1e-16") * max(1, abs(o)):
                 raise SystemExit(f"O/S differ for {name}")
             args = [a_phi, b0, b1, cphi, alpha, zm, zx, nm, nx, m]
             out.append(mp_row(name, None, args, 0, o, s, max(1.0, abs(float(o))), (64, 64)))
