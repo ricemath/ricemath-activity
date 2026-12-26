@@ -2070,8 +2070,7 @@ fn constructor_boundaries<T: Float>() {
     let v = T::from_f64;
     let zero = v(0.0);
     invalid!("n"; Interaction::<T>::new(0, &[], &[], &[], &[]));
-    // usize::MAX rows overflow `n * n` inside Interaction::new (src/interaction.rs:38): a
-    // production defect reported in the notes; the test must not call it until it is fixed.
+    // usize::MAX rows: see interaction_new_rejects_a_dimension_whose_square_overflows (F4 closed).
     invalid!("a"; Interaction::new(2, &[zero; 3], &[], &[], &[]),
         Interaction::new(2, &[zero, zero, zero, v(1.0)], &[], &[], &[]),
         Interaction::new(2, &[v(1.0), zero, zero, zero], &[v(f64::NAN); 4], &[], &[]));
@@ -2506,8 +2505,7 @@ fn property_close_rejects_nan_and_beyond_bound() {
 }
 
 #[test]
-#[ignore = "F4 open: Interaction::new computes n * n without an overflow check (src/interaction.rs:38)"]
-// Given n = usize::MAX and a one-entry table, when Interaction::new runs, then it returns InvalidInput and does not panic or accept the table (F4).
+// Given n = usize::MAX and a one-entry or empty table, when Interaction::new runs, then it returns InvalidInput and does not panic or accept the table (F4 closed).
 fn interaction_new_rejects_a_dimension_whose_square_overflows() {
     for n in [usize::MAX, (1_usize << 32) + 1] {
         let built = std::panic::catch_unwind(|| {
@@ -2517,6 +2515,13 @@ fn interaction_new_rejects_a_dimension_whose_square_overflows() {
             )
         });
         assert_eq!(built.ok(), Some(true), "n = {n}");
+        let empty = std::panic::catch_unwind(|| {
+            matches!(
+                Interaction::<f64>::new(n, &[], &[], &[], &[]),
+                Err(Error::InvalidInput { name: "n", .. })
+            )
+        });
+        assert_eq!(empty.ok(), Some(true), "empty tables, n = {n}");
     }
 }
 

@@ -126,6 +126,9 @@ is
       if N = 0 then
          return Failed (Invalid ("n", "needs at least one row"));
       end if;
+      if N > Natural'Last / N then
+         return Failed (Invalid ("n", "is too large: n*n overflows"));
+      end if;
       for K in Tables'Range loop
          declare
             Fault : constant Status := Table ([1 => Names (K)], Tables (K), N);

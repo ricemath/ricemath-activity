@@ -1,5 +1,6 @@
 # Changelog
 
+- Fix: `Interaction::new` (Rust, C, Go, Ada and the other bindings) returns InvalidInput named `n` when `n * n` overflows, instead of panicking or accepting a table of the wrong size; closes sverif finding F4.
 - C library, Python, Java and C#: `unifac_ln_gamma_dt`, `unifac_ln_gamma_dn`, `unifac_excess_enthalpy` and the three Dortmund forms, each in f64 and f32, with `unifac_dt_work_len` and `unifac_dn_work_len`, tested against `tests/data/unifac_derivatives.tsv`. Perl, MATLAB, R, Fortran, COBOL and the Excel add-in are open.
 - Go, Ada, JavaScript (wasm) and the Excel add-in: the same six UNIFAC derivative and excess enthalpy functions, tested against `tests/data/unifac_derivatives.tsv`; Excel offers them over the JavaScript package.
 - Ada: `Unifac_Coverage_Tests` reads `capi/include/ricemath_activity.h` and fails, naming the function, when a UNIFAC function is missing from `Ricemath_Activity.Unifac`.

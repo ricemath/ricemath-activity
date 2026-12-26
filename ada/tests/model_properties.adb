@@ -380,7 +380,12 @@ package body Model_Properties is
               [0.2, 0.3, 0.5],
               W,
               Matrix);
+         Big      : constant Interaction_Result :=
+           New_Interaction (Natural'Last, Empty, Empty, Empty, Empty);
       begin
+         Assert
+           (not Big.Ok and then Big.Kind = Invalid_Input,
+            "n whose square overflows is invalid input");
          Assert (F.Kind = Success, "ideal derivative inputs");
          for V of Matrix loop
             Assert (abs Long_Float (V) < 1.0E-15, "ideal derivative");
