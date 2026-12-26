@@ -220,6 +220,16 @@ if len(crates) != 1:
 os.makedirs(os.path.join(tmp, "unpacked"))
 with tarfile.open(crates[0], "r:gz") as tar:
     tar.extractall(os.path.join(tmp, "unpacked"), filter="data")
+# Cargo keys the fingerprint of a local package by its relative path, so a build of an earlier temporary folder
+# would be reused with the old CARGO_MANIFEST_DIR in it. Drop the earlier build of this crate.
+import shutil as _shutil
+for profile in glob.glob(os.path.join(root, "target", "package-test", "*")):
+    for part in (".fingerprint", "build", "deps", "incremental"):
+        for old in glob.glob(os.path.join(profile, part, "ricemath[-_]activity-*")):
+            if os.path.isdir(old):
+                _shutil.rmtree(old, ignore_errors=True)
+            elif os.path.exists(old):
+                os.remove(old)
 # A thin PATH: links to the build tools and scripts that end with 127 in place of python3, node and git.
 bin_dir = os.path.join(tmp, "bin")
 os.makedirs(bin_dir)
