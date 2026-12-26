@@ -15,6 +15,8 @@ import argparse
 import importlib
 import pathlib
 import sys
+from itertools import chain
+from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -71,7 +73,7 @@ def checked_route_s(fn: str, cid: int, t: float | None, x: list[float], o: list)
     return pairs
 
 
-def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> list[str]:
+def one_function(fn: str, known: set, rng: Any, ks: tuple[dict, dict]) -> list[str]:
     """Return the rows of the fresh points of one function."""
     k64, k32 = ks
     out: list[str] = []
@@ -159,7 +161,7 @@ def mp_row(name: str, where: tuple, values: tuple) -> str:
     )
 
 
-def closed_dh(name: str, par: tuple, zz: int, ion: object) -> object:
+def closed_dh(name: str, par: tuple, zz: int, ion: Any) -> Any:
     """Evaluate the Debye-Hueckel family in closed form; par = (a, ba)."""
     a, ba = par
     root = mpmath.sqrt(ion)
@@ -170,7 +172,7 @@ def closed_dh(name: str, par: tuple, zz: int, ion: object) -> object:
     return -a * zz * (root / (1 + root) - mpmath.mpf(3) / 10 * ion)
 
 
-def dh_rows(rng: object) -> list[str]:
+def dh_rows(rng: Any) -> list[str]:
     """Return rows of dhll, edh and davies at interior, near-zero and large ionic strength."""
     out: list[str] = []
     for name in ("dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"):
@@ -197,7 +199,7 @@ def dh_rows(rng: object) -> list[str]:
     return out
 
 
-def pitzer_values(name: str, p: dict, m: object, nu: int) -> list[object]:
+def pitzer_values(name: str, p: dict, m: Any, nu: int) -> list[Any]:
     """Return the O and S values: two differentiation steps of the excess Gibbs energy."""
     results = []
     for step in (None, m * mpmath.mpf("1e-12")):
@@ -208,7 +210,7 @@ def pitzer_values(name: str, p: dict, m: object, nu: int) -> list[object]:
     return results
 
 
-def pitzer_rows(rng: object) -> list[str]:
+def pitzer_rows(rng: Any) -> list[str]:
     """Return rows of the one-salt Pitzer functions."""
     out: list[str] = []
     for name in ("pitzer_ln_gamma", "pitzer_osmotic_coefficient"):
@@ -236,19 +238,19 @@ def pitzer_rows(rng: object) -> list[str]:
     return out
 
 
-def edh_partial(point: list, zz: int, i: int, h: object) -> object:
+def edh_partial(point: list, zz: int, i: int, h: Any) -> Any:
     """Return edh_ln_gamma with input i moved by h."""
-    q = list(point)
+    q = point.copy()
     q[i] = q[i] + h
     return closed_dh("edh_ln_gamma", (q[0], q[1]), zz, q[2])
 
 
-def partial_of(point: list, zz: int, i: int) -> object:
+def partial_of(point: list, zz: int, i: int) -> Any:
     """Return the function h -> edh_ln_gamma with input i moved by h."""
     return lambda h: edh_partial(point, zz, i, h)
 
 
-def edh_gradient_rows(rng: object) -> list[str]:
+def edh_gradient_rows(rng: Any) -> list[str]:
     """Return the gradient of edh_ln_gamma with respect to a, ba and I (rows i = 0, 1, 2)."""
     out: list[str] = []
     for k in range(4):
@@ -275,7 +277,7 @@ def edh_gradient_rows(rng: object) -> list[str]:
     return out
 
 
-def wilson_pair(e: list[list[object]], x: list[object]) -> tuple[list[object], object]:
+def wilson_pair(e: list[list[Any]], x: list[Any]) -> tuple[list[Any], Any]:
     """Return Wilson ln gamma and gE/(R t) from ln Lambda_ij = e[i][j], written independently."""
     n = len(x)
     xs = sum(x)
@@ -288,7 +290,7 @@ def wilson_pair(e: list[list[object]], x: list[object]) -> tuple[list[object], o
     return lng, -sum(xn[i] * mpmath.log(big[i]) for i in range(n))
 
 
-def interaction_e(tables: list[list[float]], temp: object) -> list[list[object]]:
+def interaction_e(tables: list[list[float]], temp: Any) -> list[list[Any]]:
     """Return E_ij = a + b/T + e ln T + f T of a 2x2 table set (zero diagonal)."""
     a, b, e, f = ([mpmath.mpf(v) for v in tab] for tab in tables)
     return [
@@ -329,7 +331,7 @@ def wilson_point(tables: list[list[float]], t: float, x: list[float]) -> tuple:
     return d_o, h_o, h_s
 
 
-def wilson_dt_rows(rng: object) -> list[str]:
+def wilson_dt_rows(rng: Any) -> list[str]:
     """Return rows of wilson_ln_gamma_dt (i = 0, 1) and wilson_excess_enthalpy (i = 0)."""
     out: list[str] = []
     for k in range(6):
@@ -342,7 +344,7 @@ def wilson_dt_rows(rng: object) -> list[str]:
         t = gf.f32([rng.uniform(290, 390), 281.25, 398.5][k % 3])
         x1 = gf.f32([rng.uniform(0.1, 0.9), 2.0**-12, 1 - 2.0**-12][k % 3])
         x = [x1, gf.f32(1.0 - x1)]
-        args = [v for tab in tables for v in tab] + x
+        args = [*chain.from_iterable(tables), *x]
         with mpmath.workdps(60):
             d_o, h_o, h_s = wilson_point(tables, t, x)
             for i in range(2):
