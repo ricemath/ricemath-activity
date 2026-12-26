@@ -18,9 +18,6 @@ is
       Y                         : constant Long_Float := 1.0 - X;
       D, U, W, DD, DU, DW, P, Q : Long_Float;
    begin
-      goto L;
-      <<L>>
-      null;
       if Van then
          if A = 0.0 and B = 0.0 then
             return [0.0, 0.0];
