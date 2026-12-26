@@ -170,7 +170,8 @@ def dh_rows(rng: object) -> list[str]:
             with mpmath.workdps(120):
                 s = closed_dh(name, mpmath.mpf(a), mpmath.mpf(ba), zp * zm, mpmath.mpf(ion))
             if abs(o - s) > mpmath.mpf("1e-50") * max(1, abs(o)):
-                raise SystemExit(f"O/S differ for {name}")
+                msg = f"O/S differ for {name}"
+                raise SystemExit(msg)
             out.append(mp_row(name, None, args, 0, o, s, max(1.0, abs(float(o))), (16, 16)))
     return out
 
@@ -203,7 +204,8 @@ def pitzer_rows(rng: object) -> list[str]:
                     results.append(slope / nu if name == "pitzer_ln_gamma" else phi)
             o, s = results
             if abs(o - s) > mpmath.mpf("1e-16") * max(1, abs(o)):
-                raise SystemExit(f"O/S differ for {name}")
+                msg = f"O/S differ for {name}"
+                raise SystemExit(msg)
             args = [a_phi, b0, b1, cphi, alpha, zm, zx, nm, nx, m]
             out.append(mp_row(name, None, args, 0, o, s, max(1.0, abs(float(o))), (64, 64)))
     return out
@@ -231,7 +233,8 @@ def edh_gradient_rows(rng: object) -> list[str]:
                 o = mpmath.diff(partial, 0)
                 s = mpmath.diff(partial, 0, h=point[i] * mpmath.mpf("1e-10"))
                 if abs(o - s) > mpmath.mpf("1e-20") * max(1, abs(o)):
-                    raise SystemExit("O/S differ for edh gradient")
+                    msg = "O/S differ for edh gradient"
+                    raise SystemExit(msg)
                 out.append(mp_row("edh_ln_gamma_propagate", None, [a, ba, zp, zm, ion], i, o, s,
                                   max(1.0, abs(float(o))), (64, 64)))
     return out
@@ -277,10 +280,12 @@ def wilson_dt_rows(rng: object) -> list[str]:
             # Cross-check the independent Wilson against the oracle formulas.
             case = {"a": a, "b": b, "e": e, "f": f}
             ref = fm.wilson_ln_gamma(fm.Mp(), case, t, x)
-            if any(abs(r - v) > mpmath.mpf("1e-40") for r, v in zip(ref, wilson_pair(ee(tm), tm, xs)[0])):
-                raise SystemExit("independent Wilson differs from the oracle formula")
+            if any(abs(r - v) > mpmath.mpf("1e-40") for r, v in zip(ref, wilson_pair(ee(tm), tm, xs)[0], strict=False)):
+                msg = "independent Wilson differs from the oracle formula"
+                raise SystemExit(msg)
             if abs(h_o - h_s) > mpmath.mpf("1e-38") * max(1, abs(h_o)):
-                raise SystemExit("O/S differ for the Wilson enthalpy")
+                msg = "O/S differ for the Wilson enthalpy"
+                raise SystemExit(msg)
             for i in range(2):
                 out.append(mp_row("wilson_ln_gamma_dt", t, args, i, d_o[i], d_o[i],
                                   max(1.0, abs(float(d_o[i]))), (512, 512)))

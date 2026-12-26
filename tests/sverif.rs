@@ -2622,6 +2622,16 @@ mod added {
             .collect()
     }
 
+    /// A small whole number stored as a float.
+    fn small(v: f64) -> u32 {
+        (0..=9_u32).find(|k| f64::from(*k) == v).expect("a small whole number")
+    }
+
+    /// A lane index as a float.
+    fn fk(k: usize) -> f64 {
+        f64::from(u32::try_from(k).expect("small index"))
+    }
+
     fn salt<T: Float>(a: &[f64]) -> PitzerSalt<T> {
         PitzerSalt {
             a_phi: T::from_f64(a[0]),
@@ -2629,17 +2639,17 @@ mod added {
             beta1: T::from_f64(a[2]),
             c_phi: T::from_f64(a[3]),
             alpha: T::from_f64(a[4]),
-            z_m: a[5] as u32,
-            z_x: a[6] as u32,
-            nu_m: a[7] as u32,
-            nu_x: a[8] as u32,
+            z_m: small(a[5]),
+            z_x: small(a[6]),
+            nu_m: small(a[7]),
+            nu_x: small(a[8]),
         }
     }
 
     fn eval_row<T: Float>(r: &Row) -> f64 {
         let a = &r.args;
         let v = |k: usize| T::from_f64(a[k]);
-        let u = |k: usize| a[k] as u32;
+        let u = |k: usize| small(a[k]);
         match r.key.as_str() {
             "dhll_ln_gamma" => dhll_ln_gamma(v(0), u(1), u(2), v(3)).unwrap().to_f64(),
             "davies_ln_gamma" => davies_ln_gamma(v(0), u(1), u(2), v(3)).unwrap().to_f64(),
@@ -2687,7 +2697,7 @@ mod added {
             let k = if f32_bound { r.k32 } else { r.k64 };
             let bound = k * eps * r.scale.max(1.0);
             // The expected value is rounded to the result type before the f32 comparison.
-            let want = if f32_bound { f64::from(r.o as f32) } else { r.o };
+            let want = if f32_bound { T::from_f64(r.o).to_f64() } else { r.o };
             assert!(
                 (got - want).abs() <= bound,
                 "{} i={} args={:?}: got {got} want {want} bound {bound}",
@@ -2971,7 +2981,7 @@ mod added {
     ];
 
     fn comp(n: usize, shift: f64) -> Vec<f64> {
-        let raw: Vec<f64> = (0..n).map(|k| 1.0 + shift + 0.37 * k as f64).collect();
+        let raw: Vec<f64> = (0..n).map(|k| 1.0 + shift + 0.37 * fk(k)).collect();
         let s: f64 = raw.iter().sum();
         raw.iter().map(|v| v / s).collect()
     }
@@ -3116,9 +3126,9 @@ mod added {
 
     fn batch_checks<T: Float>() {
         let n = 9;
-        let a12: Vec<T> = (0..n).map(|k| T::from_f64(0.3 + 0.2 * k as f64)).collect();
-        let a21: Vec<T> = (0..n).map(|k| T::from_f64(1.1 - 0.05 * k as f64)).collect();
-        let mut x1: Vec<T> = (0..n).map(|k| T::from_f64(k as f64 / 8.0)).collect();
+        let a12: Vec<T> = (0..n).map(|k| T::from_f64(0.3 + 0.2 * fk(k))).collect();
+        let a21: Vec<T> = (0..n).map(|k| T::from_f64(1.1 - 0.05 * fk(k))).collect();
+        let mut x1: Vec<T> = (0..n).map(|k| T::from_f64(fk(k) / 8.0)).collect();
         x1[4] = T::from_f64(1.5); // an invalid lane
         let mut out = vec![Ok([T::from_f64(0.0); 2]); n];
         margules_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
