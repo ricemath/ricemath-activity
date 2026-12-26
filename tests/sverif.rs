@@ -2507,7 +2507,9 @@ fn property_close_rejects_nan_and_beyond_bound() {
 #[test]
 // Given n = usize::MAX and a one-entry or empty table, when Interaction::new runs, then it returns InvalidInput and does not panic or accept the table (F4 closed).
 fn interaction_new_rejects_a_dimension_whose_square_overflows() {
-    for n in [usize::MAX, (1_usize << 32) + 1] {
+    // 2^32 + 1 is a case only where usize holds it (64-bit); on 32-bit the try_from fails and the case is left out by the size of usize.
+    let big = usize::try_from(1_u64 << 32).ok().map(|v| v + 1);
+    for n in [Some(usize::MAX), big].into_iter().flatten() {
         let built = std::panic::catch_unwind(|| {
             matches!(
                 Interaction::new(n, &[0.0_f64], &[], &[], &[]),

@@ -1,4 +1,5 @@
 # Changelog
+- Tests: `interaction_new_rejects_a_dimension_whose_square_overflows` in `tests/sverif.rs` builds the 2^32 + 1 case with a checked `usize::try_from`, so the test compiles and runs on 32-bit computers (the case is left out there, the `usize::MAX` case stays).
 
 - Fix: `Interaction::new` (Rust, C, Go, Ada and the other bindings) returns InvalidInput named `n` when `n * n` overflows, instead of panicking or accepting a table of the wrong size; closes sverif finding F4.
 - C library, Python, Java and C#: `unifac_ln_gamma_dt`, `unifac_ln_gamma_dn`, `unifac_excess_enthalpy` and the three Dortmund forms, each in f64 and f32, with `unifac_dt_work_len` and `unifac_dn_work_len`, tested against `tests/data/unifac_derivatives.tsv`. Perl, MATLAB, R, Fortran, COBOL and the Excel add-in are open.
