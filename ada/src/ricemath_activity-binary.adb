@@ -19,7 +19,8 @@ is
       D, U, W, DD, DU, DW, P, Q : Long_Float;
    begin
       goto L;
-      <<L>> null;
+      <<L>>
+      null;
       if Van then
          if A = 0.0 and B = 0.0 then
             return [0.0, 0.0];
