@@ -16,6 +16,12 @@ include = [
     "!/tests/doc_examples.rs", "!/tests/fn_docs.rs", "!/tests/lint_standard.rs",
     "!/tests/sverif.rs", "!/tests/plain_api_unchanged.rs", "!/tests/uncertainty_scope_doc.rs",
     "!/tests/data/plain_api.txt","!/examples/validation_report.rs",
+    # Tests of the repository itself (they read files outside the package or start python3).
+    "!/tests/ada_unifac_coverage.rs", "!/tests/benchmarks_doc.rs", "!/tests/bibliography.rs",
+    "!/tests/guide_uncertainty_doc.rs", "!/tests/readme_for_users.rs",
+    "!/tests/uncertain_ada_cobol.rs", "!/tests/validation_report_coverage.rs",
+    "!/tests/uncertain_reference_go.rs", "!/tests/data/uncertain_reference_go.tsv",
+    "!/tests/sverif/**",
 ]
 
 [lib]
