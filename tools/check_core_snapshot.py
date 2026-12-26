@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the vendored ricemath-core copy against its SNAPSHOT file.
 
 Usage: check_core_snapshot.py [folder]   (default: vendor/generated/num-core)
