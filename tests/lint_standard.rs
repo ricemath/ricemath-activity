@@ -86,3 +86,30 @@ fn given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rej
             .contains("lint standard v1: ok,")
     );
 }
+
+#[test]
+fn given_no_aunit_when_gate_runs_ada_tests_then_it_fails_and_names_the_tool() {
+    let gate = include_str!("../tools/gate.sh");
+    let start = gate
+        .find("step \"Ada: AUnit tests for Float and Long_Float\"")
+        .unwrap();
+    let end = gate[start..]
+        .find("step \"Ada: uncertain overloads")
+        .unwrap()
+        + start;
+    let setup = "set -euo pipefail\nstep() { :; }\n\
+         fail() { printf 'gate: ERROR: %s\\n' \"$*\" >&2; exit 1; }\n\
+         gprbuild() { :; }\ngprls() { return 1; }\n";
+    let output = Command::new("bash")
+        .args(["-c", &format!("{setup}{}", &gate[start..end])])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("AUnit"), "{stderr}");
+    assert!(
+        !String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("SKIPPED")
+    );
+}
