@@ -142,10 +142,21 @@ def mp_row(name: str, where: tuple, values: tuple) -> str:
     """Return one row: where = (t, args, i), values = (o, s, scale, (k64, k32))."""
     t, args, i = where
     o, s, scale, ks = values
-    return "\t".join([
-        name, "-", "-" if t is None else gf.fmt(t), ",".join(gf.fmt(v) for v in args), str(i),
-        mpmath.nstr(o, 17), mpmath.nstr(s, 17), "-", gf.fmt(scale), str(ks[0]), str(ks[1]),
-    ])
+    return "\t".join(
+        [
+            name,
+            "-",
+            "-" if t is None else gf.fmt(t),
+            ",".join(gf.fmt(v) for v in args),
+            str(i),
+            mpmath.nstr(o, 17),
+            mpmath.nstr(s, 17),
+            "-",
+            gf.fmt(scale),
+            str(ks[0]),
+            str(ks[1]),
+        ]
+    )
 
 
 def closed_dh(name: str, par: tuple, zz: int, ion: object) -> object:
@@ -167,8 +178,11 @@ def dh_rows(rng: object) -> list[str]:
             a = gf.f32(rng.uniform(0.3, 1.6))
             ba = gf.f32(rng.uniform(0.2, 3.0))
             zp, zm = CHARGES[int(rng.integers(len(CHARGES)))]
-            ion = gf.f32([rng.uniform(0.0004, 5.0), 2.0**-23 * rng.uniform(1, 2),
-                          90.0 * rng.uniform(1, 2)][k % 3])
+            ion = gf.f32(
+                [rng.uniform(0.0004, 5.0), 2.0**-23 * rng.uniform(1, 2), 90.0 * rng.uniform(1, 2)][
+                    k % 3
+                ]
+            )
             args = [a, ba, zp, zm, ion] if name == "edh_ln_gamma" else [a, zp, zm, ion]
             vals = []
             for dps in (60, 120):
@@ -200,10 +214,15 @@ def pitzer_rows(rng: object) -> list[str]:
     for name in ("pitzer_ln_gamma", "pitzer_osmotic_coefficient"):
         for k in range(6):
             zm, zx, nm, nx = SALTS[int(rng.integers(len(SALTS)))]
-            first = [gf.f32(rng.uniform(lo, hi)) for lo, hi in
-                     ((0.3, 0.5), (-0.1, 0.7), (0.0, 4.0), (-0.03, 0.02), (1.4, 2.5))]
-            m = gf.f32([rng.uniform(0.02, 3.0), 2.0**-12 * rng.uniform(1, 2),
-                        6.0 + rng.uniform(0, 1)][k % 3])
+            first = [
+                gf.f32(rng.uniform(lo, hi))
+                for lo, hi in ((0.3, 0.5), (-0.1, 0.7), (0.0, 4.0), (-0.03, 0.02), (1.4, 2.5))
+            ]
+            m = gf.f32(
+                [rng.uniform(0.02, 3.0), 2.0**-12 * rng.uniform(1, 2), 6.0 + rng.uniform(0, 1)][
+                    k % 3
+                ]
+            )
             vals = (*first, "1.2", zm, zx, nm, nx)
             with mpmath.workdps(60):
                 p = {n: mpmath.mpf(v) for n, v in zip(PITZER_NAMES, vals, strict=True)}
@@ -224,6 +243,11 @@ def edh_partial(point: list, zz: int, i: int, h: object) -> object:
     return closed_dh("edh_ln_gamma", (q[0], q[1]), zz, q[2])
 
 
+def partial_of(point: list, zz: int, i: int) -> object:
+    """Return the function h -> edh_ln_gamma with input i moved by h."""
+    return lambda h: edh_partial(point, zz, i, h)
+
+
 def edh_gradient_rows(rng: object) -> list[str]:
     """Return the gradient of edh_ln_gamma with respect to a, ba and I (rows i = 0, 1, 2)."""
     out: list[str] = []
@@ -235,15 +259,19 @@ def edh_gradient_rows(rng: object) -> list[str]:
         with mpmath.workdps(60):
             point = [mpmath.mpf(a), mpmath.mpf(ba), mpmath.mpf(ion)]
             for i in range(3):
-                o = mpmath.diff(lambda h, i=i: edh_partial(point, zp * zm, i, h), 0)
-                s = mpmath.diff(lambda h, i=i: edh_partial(point, zp * zm, i, h), 0,
-                                h=point[i] * mpmath.mpf("1e-10"))
+                o = mpmath.diff(partial_of(point, zp * zm, i), 0)
+                s = mpmath.diff(partial_of(point, zp * zm, i), 0, h=point[i] * mpmath.mpf("1e-10"))
                 if abs(o - s) > mpmath.mpf("1e-20") * max(1, abs(o)):
                     msg = "O/S differ for the edh gradient"
                     raise SystemExit(msg)
                 scale = max(1.0, abs(float(o)))
-                out.append(mp_row("edh_ln_gamma_propagate", (None, [a, ba, zp, zm, ion], i),
-                                  (o, s, scale, (64, 64))))
+                out.append(
+                    mp_row(
+                        "edh_ln_gamma_propagate",
+                        (None, [a, ba, zp, zm, ion], i),
+                        (o, s, scale, (64, 64)),
+                    )
+                )
     return out
 
 
@@ -253,24 +281,38 @@ def wilson_pair(e: list[list[object]], x: list[object]) -> tuple[list[object], o
     xs = sum(x)
     xn = [v / xs for v in x]
     big = [sum(xn[j] * mpmath.exp(e[i][j]) for j in range(n)) for i in range(n)]
-    lng = [1 - mpmath.log(big[i]) - sum(xn[k] * mpmath.exp(e[k][i]) / big[k] for k in range(n))
-           for i in range(n)]
+    lng = [
+        1 - mpmath.log(big[i]) - sum(xn[k] * mpmath.exp(e[k][i]) / big[k] for k in range(n))
+        for i in range(n)
+    ]
     return lng, -sum(xn[i] * mpmath.log(big[i]) for i in range(n))
 
 
 def interaction_e(tables: list[list[float]], temp: object) -> list[list[object]]:
     """Return E_ij = a + b/T + e ln T + f T of a 2x2 table set (zero diagonal)."""
     a, b, e, f = ([mpmath.mpf(v) for v in tab] for tab in tables)
-    return [[0 if i == j else a[2 * i + j] + b[2 * i + j] / temp + e[2 * i + j] * mpmath.log(temp)
-             + f[2 * i + j] * temp for j in range(2)] for i in range(2)]
+    return [
+        [
+            0
+            if i == j
+            else a[2 * i + j]
+            + b[2 * i + j] / temp
+            + e[2 * i + j] * mpmath.log(temp)
+            + f[2 * i + j] * temp
+            for j in range(2)
+        ]
+        for i in range(2)
+    ]
 
 
-def wilson_point(tables: list[list[float]], t: float, x: list[float]) -> tuple[list, object, object]:
+def wilson_point(tables: list[list[float]], t: float, x: list[float]) -> tuple:
     """Return d ln gamma/dT, hE from the activities (O) and hE from the Gibbs energy (S)."""
     xs = [mpmath.mpf(v) for v in x]
     tm = mpmath.mpf(t)
-    d_o = [mpmath.diff(lambda u, i=i: wilson_pair(interaction_e(tables, u), xs)[0][i], tm)
-           for i in range(2)]
+    d_o = [
+        mpmath.diff(lambda u, i=i: wilson_pair(interaction_e(tables, u), xs)[0][i], tm)
+        for i in range(2)
+    ]
     dg = mpmath.diff(lambda u: wilson_pair(interaction_e(tables, u), xs)[1], tm)
     gas = mpmath.mpf(fm.R_TEXT)
     case = dict(zip("abef", tables, strict=True))
@@ -305,10 +347,12 @@ def wilson_dt_rows(rng: object) -> list[str]:
             d_o, h_o, h_s = wilson_point(tables, t, x)
             for i in range(2):
                 scale = max(1.0, abs(float(d_o[i])))
-                out.append(mp_row("wilson_ln_gamma_dt", (t, args, i),
-                                  (d_o[i], d_o[i], scale, (512, 512))))
+                out.append(
+                    mp_row("wilson_ln_gamma_dt", (t, args, i), (d_o[i], d_o[i], scale, (512, 512)))
+                )
             scale = max(1.0, abs(float(h_o)))
-            out.append(mp_row("wilson_excess_enthalpy", (t, args, 0), (h_o, h_s, scale, (512, 512))))
+            row = mp_row("wilson_excess_enthalpy", (t, args, 0), (h_o, h_s, scale, (512, 512)))
+            out.append(row)
     return out
 
 

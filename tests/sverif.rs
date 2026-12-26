@@ -2624,7 +2624,9 @@ mod added {
 
     /// A small whole number stored as a float.
     fn small(v: f64) -> u32 {
-        (0..=9_u32).find(|k| (f64::from(*k) - v).abs() < 0.5).expect("a small whole number")
+        (0..=9_u32)
+            .find(|k| (f64::from(*k) - v).abs() < 0.5)
+            .expect("a small whole number")
     }
 
     /// A lane index as a float.
@@ -2655,9 +2657,9 @@ mod added {
             "davies_ln_gamma" => davies_ln_gamma(v(0), u(1), u(2), v(3)).unwrap().to_f64(),
             "edh_ln_gamma" => edh_ln_gamma(v(0), v(1), u(2), u(3), v(4)).unwrap().to_f64(),
             "pitzer_ln_gamma" => pitzer_ln_gamma(&salt::<T>(a), v(9)).unwrap().to_f64(),
-            "pitzer_osmotic_coefficient" => {
-                pitzer_osmotic_coefficient(&salt::<T>(a), v(9)).unwrap().to_f64()
-            }
+            "pitzer_osmotic_coefficient" => pitzer_osmotic_coefficient(&salt::<T>(a), v(9))
+                .unwrap()
+                .to_f64(),
             "edh_ln_gamma_propagate" => {
                 let p = edh_ln_gamma_propagate(
                     [v(0), v(1), v(4)],
@@ -2679,7 +2681,9 @@ mod added {
                 let x = [v(16), v(17)];
                 let mut work = [0.0; 8];
                 if r.key == "wilson_excess_enthalpy" {
-                    return wilson_excess_enthalpy(&p, t, &x, &mut work).unwrap().to_f64();
+                    return wilson_excess_enthalpy(&p, t, &x, &mut work)
+                        .unwrap()
+                        .to_f64();
                 }
                 let mut out = [T::from_f64(0.0); 2];
                 wilson_ln_gamma_dt(&p, t, &x, &mut work, &mut out).unwrap();
@@ -2697,7 +2701,11 @@ mod added {
             let k = if f32_bound { r.k32 } else { r.k64 };
             let bound = k * eps * r.scale.max(1.0);
             // The expected value is rounded to the result type before the f32 comparison.
-            let want = if f32_bound { T::from_f64(r.o).to_f64() } else { r.o };
+            let want = if f32_bound {
+                T::from_f64(r.o).to_f64()
+            } else {
+                r.o
+            };
             assert!(
                 (got - want).abs() <= bound,
                 "{} i={} args={:?}: got {got} want {want} bound {bound}",
@@ -2729,31 +2737,87 @@ mod added {
         keys.dedup();
         assert_eq!(keys.len(), 8, "{keys:?}");
         for key in &keys {
-            assert!(all.iter().filter(|r| r.key == *key && r.i == 0).count() >= 4, "{key}");
+            assert!(
+                all.iter().filter(|r| r.key == *key && r.i == 0).count() >= 4,
+                "{key}"
+            );
         }
         assert!(all.iter().all(|r| r.o.is_finite() && r.scale.is_finite()));
-        let known = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/electrolyte.tsv"))
-            .unwrap();
+        let known = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/electrolyte.tsv"
+        ))
+        .unwrap();
         for r in &all {
             let args: Vec<String> = r.args.iter().map(|v| format!("{v}")).collect();
             let line = args.join(",");
-            assert!(!known.contains(&format!("{}\t{line}\t", r.key)), "{} is a fixture input", r.key);
+            assert!(
+                !known.contains(&format!("{}\t{line}\t", r.key)),
+                "{} is a fixture input",
+                r.key
+            );
         }
     }
 
     #[test]
     // Given bad electrolyte inputs, when called, then InvalidInput names the first bad argument (D3.21).
     fn electrolyte_rejects_bad_inputs_and_has_zero_limits() {
-        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0, -0.0 - 1e-300] {
-            assert!(matches!(dhll_ln_gamma(1.17, 1, 1, bad), Err(Error::InvalidInput { name: "ionic_strength", .. })), "{bad}");
-            assert!(matches!(davies_ln_gamma(bad, 1, 1, 0.1), Err(Error::InvalidInput { name: "a", .. })), "{bad}");
-            assert!(matches!(edh_ln_gamma(1.17, bad, 1, 1, 0.1), Err(Error::InvalidInput { name: "ba", .. })), "{bad}");
+        for bad in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            -1.0,
+            -0.0 - 1e-300,
+        ] {
+            assert!(
+                matches!(
+                    dhll_ln_gamma(1.17, 1, 1, bad),
+                    Err(Error::InvalidInput {
+                        name: "ionic_strength",
+                        ..
+                    })
+                ),
+                "{bad}"
+            );
+            assert!(
+                matches!(
+                    davies_ln_gamma(bad, 1, 1, 0.1),
+                    Err(Error::InvalidInput { name: "a", .. })
+                ),
+                "{bad}"
+            );
+            assert!(
+                matches!(
+                    edh_ln_gamma(1.17, bad, 1, 1, 0.1),
+                    Err(Error::InvalidInput { name: "ba", .. })
+                ),
+                "{bad}"
+            );
         }
-        assert!(matches!(dhll_ln_gamma(0.0, 1, 1, 0.1), Err(Error::InvalidInput { name: "a", .. })));
-        assert!(matches!(dhll_ln_gamma(1.0, 0, 1, 0.1), Err(Error::InvalidInput { name: "z_plus", .. })));
-        assert!(matches!(dhll_ln_gamma(1.0, 1, 0, 0.1), Err(Error::InvalidInput { name: "z_minus", .. })));
-        assert!(matches!(dhll_ln_gamma(f32::NAN, 1, 1, 0.1_f32), Err(Error::InvalidInput { name: "a", .. })));
-        for f in [dhll_ln_gamma::<f64>(1.17, 2, 1, 0.0), davies_ln_gamma(1.17, 2, 1, 0.0), edh_ln_gamma(1.17, 1.5, 2, 1, 0.0)] {
+        assert!(matches!(
+            dhll_ln_gamma(0.0, 1, 1, 0.1),
+            Err(Error::InvalidInput { name: "a", .. })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(1.0, 0, 1, 0.1),
+            Err(Error::InvalidInput { name: "z_plus", .. })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(1.0, 1, 0, 0.1),
+            Err(Error::InvalidInput {
+                name: "z_minus",
+                ..
+            })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(f32::NAN, 1, 1, 0.1_f32),
+            Err(Error::InvalidInput { name: "a", .. })
+        ));
+        for f in [
+            dhll_ln_gamma::<f64>(1.17, 2, 1, 0.0),
+            davies_ln_gamma(1.17, 2, 1, 0.0),
+            edh_ln_gamma(1.17, 1.5, 2, 1, 0.0),
+        ] {
             assert_eq!(f.unwrap(), 0.0);
         }
     }
@@ -2763,7 +2827,11 @@ mod added {
     fn electrolyte_range_ends_do_not_panic() {
         let sub = f64::from_bits(1);
         for ion in [sub, f64::MIN_POSITIVE, f64::MAX, 1e300] {
-            for r in [dhll_ln_gamma(1.17, 1, 1, ion), davies_ln_gamma(1.17, 1, 1, ion), edh_ln_gamma(1.17, 1.5, 1, 1, ion)] {
+            for r in [
+                dhll_ln_gamma(1.17, 1, 1, ion),
+                davies_ln_gamma(1.17, 1, 1, ion),
+                edh_ln_gamma(1.17, 1.5, 1, 1, ion),
+            ] {
                 match r {
                     Ok(v) => assert!(v.is_finite()),
                     Err(e) => assert!(matches!(e, Error::NoValue { .. }), "{e:?}"),
@@ -2782,13 +2850,19 @@ mod added {
     fn electrolyte_identities() {
         for ion in [1e-6, 0.01, 0.3, 2.0, 40.0] {
             let d = dhll_ln_gamma(1.17_f64, 2, 1, ion).unwrap();
-            assert_eq!(edh_ln_gamma(1.17_f64, 0.0, 2, 1, ion).unwrap().to_bits(), d.to_bits());
+            assert_eq!(
+                edh_ln_gamma(1.17_f64, 0.0, 2, 1, ion).unwrap().to_bits(),
+                d.to_bits()
+            );
             assert!(d <= 0.0);
             assert!(davies_ln_gamma(1.17_f64, 2, 1, ion).unwrap().is_finite());
             let twice = dhll_ln_gamma(2.34_f64, 2, 1, ion).unwrap();
             assert!((twice - 2.0 * d).abs() <= 4.0 * f64::EPSILON * d.abs());
         }
-        let (d, v) = (dhll_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap(), davies_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap());
+        let (d, v) = (
+            dhll_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap(),
+            davies_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap(),
+        );
         assert!((v / d - 1.0).abs() < 1e-4);
     }
 
@@ -2803,23 +2877,44 @@ mod added {
         assert_eq!(pitzer_ln_gamma(&s, 0.0).unwrap(), 0.0);
         assert_eq!(pitzer_osmotic_coefficient(&s, 0.0).unwrap(), 1.0);
         for m in [-1.0, f64::NAN, f64::INFINITY] {
-            assert!(matches!(pitzer_ln_gamma(&s, m), Err(Error::InvalidInput { .. })), "{m}");
+            assert!(
+                matches!(pitzer_ln_gamma(&s, m), Err(Error::InvalidInput { .. })),
+                "{m}"
+            );
         }
         let mut b = s;
         b.nu_m = 2; // nu_m z_m != nu_x z_x
-        assert!(matches!(pitzer_ln_gamma(&b, 1.0), Err(Error::InvalidInput { .. })));
+        assert!(matches!(
+            pitzer_ln_gamma(&b, 1.0),
+            Err(Error::InvalidInput { .. })
+        ));
         let mut b = s;
         b.nu_m = 0;
-        assert!(matches!(pitzer_osmotic_coefficient(&b, 1.0), Err(Error::InvalidInput { .. })));
-        for (a_phi, alpha) in [(0.0, 2.0), (-1.0, 2.0), (0.39, 0.0), (0.39, -2.0), (f64::NAN, 2.0)] {
+        assert!(matches!(
+            pitzer_osmotic_coefficient(&b, 1.0),
+            Err(Error::InvalidInput { .. })
+        ));
+        for (a_phi, alpha) in [
+            (0.0, 2.0),
+            (-1.0, 2.0),
+            (0.39, 0.0),
+            (0.39, -2.0),
+            (f64::NAN, 2.0),
+        ] {
             let mut b = s;
             b.a_phi = a_phi;
             b.alpha = alpha;
-            assert!(matches!(pitzer_ln_gamma(&b, 1.0), Err(Error::InvalidInput { .. })), "{a_phi} {alpha}");
+            assert!(
+                matches!(pitzer_ln_gamma(&b, 1.0), Err(Error::InvalidInput { .. })),
+                "{a_phi} {alpha}"
+            );
         }
         let mut b = s;
         b.beta0 = f64::INFINITY;
-        assert!(matches!(pitzer_ln_gamma(&b, 1.0), Err(Error::InvalidInput { name: "beta0", .. })));
+        assert!(matches!(
+            pitzer_ln_gamma(&b, 1.0),
+            Err(Error::InvalidInput { name: "beta0", .. })
+        ));
         let big = pitzer_ln_gamma(&s, f64::MAX);
         assert!(big.is_err() || big.unwrap().is_finite());
     }
@@ -2827,13 +2922,22 @@ mod added {
     #[test]
     // Given the Pitzer pair, when the Gibbs-Duhem integral is formed, then phi-1 = ln g - (1/m) int ln g dm (D4.20).
     fn pitzer_gibbs_duhem() {
-        for salt in [base_salt(), salt(&[0.3915, 0.35, 1.6, -0.003, 2.0, 2.0, 1.0, 1.0, 2.0])] {
+        for salt in [
+            base_salt(),
+            salt(&[0.3915, 0.35, 1.6, -0.003, 2.0, 2.0, 1.0, 1.0, 2.0]),
+        ] {
             for m in [0.1_f64, 1.0, 3.0] {
                 // substitute m' = u^2 so the integrand is smooth at 0; Simpson with 2000 steps
                 let u1 = m.sqrt();
                 let n = 2000;
                 let h = u1 / f64::from(n);
-                let f = |u: f64| if u == 0.0 { 0.0 } else { pitzer_ln_gamma(&salt, u * u).unwrap() * 2.0 * u };
+                let f = |u: f64| {
+                    if u == 0.0 {
+                        0.0
+                    } else {
+                        pitzer_ln_gamma(&salt, u * u).unwrap() * 2.0 * u
+                    }
+                };
                 let mut acc = f(0.0) + f(u1);
                 for k in 1..n {
                     acc += f(h * f64::from(k)) * if k % 2 == 1 { 4.0 } else { 2.0 };
@@ -2875,7 +2979,9 @@ mod added {
         assert!((u.std_dev - p.output.std_dev).abs() <= 1e-12 * u.std_dev);
         // central differences of the plain function check the gradient
         let h = 1e-6;
-        let d_i = (edh_ln_gamma(a, ba, 2, 1, i + h).unwrap() - edh_ln_gamma(a, ba, 2, 1, i - h).unwrap()) / (2.0 * h);
+        let d_i = (edh_ln_gamma(a, ba, 2, 1, i + h).unwrap()
+            - edh_ln_gamma(a, ba, 2, 1, i - h).unwrap())
+            / (2.0 * h);
         assert!((p.gradient[2] - d_i).abs() < 1e-7);
         let z = edh_ln_gamma_propagate([a, ba, i], [0.0; 3], 2, 1, None).unwrap();
         assert_eq!(z.output.std_dev, 0.0);
@@ -2904,7 +3010,10 @@ mod added {
 
     fn close(got: &[f64], want: &[f64], tol: f64) {
         for (g, w) in got.iter().zip(want) {
-            assert!((g - w).abs() <= tol * w.abs().max(1e-3), "{got:?} vs {want:?}");
+            assert!(
+                (g - w).abs() <= tol * w.abs().max(1e-3),
+                "{got:?} vs {want:?}"
+            );
         }
     }
 
@@ -2939,14 +3048,20 @@ mod added {
                 let da = vec![0.0; al.len()];
                 nrtl_ln_gamma(&p, &al, t, x, &mut work, &mut lg).unwrap();
                 nrtl_ln_gamma_dt(&p, &al, &da, t, x, &mut work, &mut dt).unwrap();
-                (nrtl_excess_enthalpy(&p, &al, &da, t, x, &mut work).unwrap(), 0)
+                (
+                    nrtl_excess_enthalpy(&p, &al, &da, t, x, &mut work).unwrap(),
+                    0,
+                )
             }
             "uniquac" => {
                 let p = Interaction::new(n, &a, &b, &e, &f).unwrap();
                 let [r, q] = ["r", "q"].map(|k| conv::<f64>(&c.get(k)));
                 uniquac_ln_gamma(&r, &q, &p, t, x, &mut work, &mut lg).unwrap();
                 uniquac_ln_gamma_dt(&r, &q, &p, t, x, &mut work, &mut dt).unwrap();
-                (uniquac_excess_enthalpy(&r, &q, &p, t, x, &mut work).unwrap(), 0)
+                (
+                    uniquac_excess_enthalpy(&r, &q, &p, t, x, &mut work).unwrap(),
+                    0,
+                )
             }
             _ => {
                 let mm = c.get::<usize>("m")[0];
@@ -2954,15 +3069,22 @@ mod added {
                 let main = c.get::<usize>("main");
                 let groups = Groups::new(n, mm, &r, &q, &main, &nu).unwrap();
                 let psi = Interaction::new(mm, &a, &b, &e, &f).unwrap();
-                let mut work = vec![0.0; unifac_dt_work_len(r.len()).max(unifac_dn_work_len(r.len()))];
+                let mut work =
+                    vec![0.0; unifac_dt_work_len(r.len()).max(unifac_dn_work_len(r.len()))];
                 if m.name == "unifac" {
                     unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut lg).unwrap();
                     unifac_ln_gamma_dt(&groups, &psi, t, x, &mut work, &mut dt).unwrap();
-                    (unifac_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(), 0)
+                    (
+                        unifac_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(),
+                        0,
+                    )
                 } else {
                     unifac_dortmund_ln_gamma(&groups, &psi, t, x, &mut work, &mut lg).unwrap();
                     unifac_dortmund_ln_gamma_dt(&groups, &psi, t, x, &mut work, &mut dt).unwrap();
-                    (unifac_dortmund_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(), 0)
+                    (
+                        unifac_dortmund_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(),
+                        0,
+                    )
                 }
             }
         };
@@ -2970,14 +3092,38 @@ mod added {
     }
 
     const MODELS: [Model; 8] = [
-        Model { name: "wilson", id: 1 },
-        Model { name: "wilson", id: 2 },
-        Model { name: "nrtl", id: 101 },
-        Model { name: "nrtl", id: 102 },
-        Model { name: "uniquac", id: 201 },
-        Model { name: "uniquac", id: 202 },
-        Model { name: "unifac", id: 301 },
-        Model { name: "unifac_dortmund", id: 302 },
+        Model {
+            name: "wilson",
+            id: 1,
+        },
+        Model {
+            name: "wilson",
+            id: 2,
+        },
+        Model {
+            name: "nrtl",
+            id: 101,
+        },
+        Model {
+            name: "nrtl",
+            id: 102,
+        },
+        Model {
+            name: "uniquac",
+            id: 201,
+        },
+        Model {
+            name: "uniquac",
+            id: 202,
+        },
+        Model {
+            name: "unifac",
+            id: 301,
+        },
+        Model {
+            name: "unifac_dortmund",
+            id: 302,
+        },
     ];
 
     fn comp(n: usize, shift: f64) -> Vec<f64> {
@@ -2998,12 +3144,20 @@ mod added {
                 close(&dt, &fd, 1e-6);
                 let sum: f64 = x.iter().zip(&dt).map(|(a, b)| a * b).sum();
                 let want = -GAS_CONSTANT * t * t * sum;
-                assert!((h - want).abs() <= 1e-9 * want.abs().max(1.0), "{} {}: {h} vs {want}", m.name, m.id);
+                assert!(
+                    (h - want).abs() <= 1e-9 * want.abs().max(1.0),
+                    "{} {}: {h} vs {want}",
+                    m.name,
+                    m.id
+                );
                 // amounts scaled by exactly 2 leave every output unchanged
                 let x2: Vec<f64> = x.iter().map(|v| v * 2.0).collect();
                 let (_, dt2, h2) = run(m, t, &x2);
                 assert_eq!(h2.to_bits(), h.to_bits(), "{} {}", m.name, m.id);
-                assert_eq!(dt2.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), dt.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+                assert_eq!(
+                    dt2.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    dt.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
             }
         }
     }
@@ -3016,7 +3170,12 @@ mod added {
             let mut pure = vec![0.0; n];
             pure[0] = 1.0;
             let (_, dt, h) = run(m, 320.0, &pure);
-            assert!(h.abs() <= 1e-9, "{} {}: hE of the pure component {h}", m.name, m.id);
+            assert!(
+                h.abs() <= 1e-9,
+                "{} {}: hE of the pure component {h}",
+                m.name,
+                m.id
+            );
             assert!(dt[0].abs() <= 1e-12, "{} {}: {dt:?}", m.name, m.id);
         }
     }
@@ -3028,16 +3187,34 @@ mod added {
         let [a, b, e, f] = tab(&cs[&1]);
         let p = Interaction::new(2, &a, &b, &e, &f).unwrap();
         let (mut work, mut out) = ([0.0; 8], [0.0; 2]);
-        assert!(matches!(wilson_ln_gamma_dt(&p, f64::NAN, &[0.4, 0.6], &mut work, &mut out), Err(Error::InvalidInput { name: "t", .. })));
-        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[-0.1, 1.1], &mut work, &mut out), Err(Error::InvalidInput { .. })));
-        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.0, 0.0], &mut work, &mut out), Err(Error::InvalidInput { .. })));
-        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..3], &mut out), Err(Error::InvalidInput { name: "work", .. })));
-        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work, &mut out[..1]), Err(Error::InvalidInput { name: "out", .. })));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, f64::NAN, &[0.4, 0.6], &mut work, &mut out),
+            Err(Error::InvalidInput { name: "t", .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[-0.1, 1.1], &mut work, &mut out),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.0, 0.0], &mut work, &mut out),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..3], &mut out),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work, &mut out[..1]),
+            Err(Error::InvalidInput { name: "out", .. })
+        ));
         assert!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..4], &mut out).is_ok());
         // a zero amount is allowed and finite
         wilson_ln_gamma_dt(&p, 320.0, &[0.0, 1.0], &mut work, &mut out).unwrap();
         assert!(out.iter().all(|v| v.is_finite()));
-        assert!(matches!(wilson_excess_enthalpy(&p, 320.0, &[0.4, 0.6], &mut work[..3]), Err(Error::InvalidInput { name: "work", .. })));
+        assert!(matches!(
+            wilson_excess_enthalpy(&p, 320.0, &[0.4, 0.6], &mut work[..3]),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
     }
 
     #[test]
@@ -3060,18 +3237,31 @@ mod added {
         let mut out = vec![0.0; n * n];
         let mut w = vec![0.0; unifac_dt_work_len(g)];
         unifac_ln_gamma_dt(&groups, &psi, 320.0, &x, &mut w, &mut out[..n]).unwrap();
-        assert!(matches!(unifac_ln_gamma_dt(&groups, &psi, 320.0, &x, &mut w[..7 * g - 1], &mut out[..n]), Err(Error::InvalidInput { name: "work", .. })));
+        assert!(matches!(
+            unifac_ln_gamma_dt(&groups, &psi, 320.0, &x, &mut w[..7 * g - 1], &mut out[..n]),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
         let mut w = vec![0.0; unifac_dn_work_len(g)];
         unifac_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w, &mut out).unwrap();
-        assert!(matches!(unifac_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w[..6 * g - 1], &mut out), Err(Error::InvalidInput { name: "work", .. })));
-        assert!(matches!(unifac_dortmund_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w, &mut out[..n * n - 1]), Err(Error::InvalidInput { name: "out", .. })));
+        assert!(matches!(
+            unifac_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w[..6 * g - 1], &mut out),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+        assert!(matches!(
+            unifac_dortmund_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w, &mut out[..n * n - 1]),
+            Err(Error::InvalidInput { name: "out", .. })
+        ));
     }
 
     #[test]
     // Given the amount matrices, when compared with a central difference of ln gamma over N_k, then they agree, are symmetric and null-summed (D2.21, D4.23).
     fn dn_forms_match_finite_differences_and_symmetry() {
         let cs = cases();
-        for (name, id) in [("wilson", 2_usize), ("unifac", 301), ("unifac_dortmund", 302)] {
+        for (name, id) in [
+            ("wilson", 2_usize),
+            ("unifac", 301),
+            ("unifac_dortmund", 302),
+        ] {
             let c = &cs[&id];
             let n = c.get::<usize>("n")[0];
             let [a, b, e, f] = tab(c);
@@ -3103,14 +3293,22 @@ mod added {
                 let (u, v) = (lg(&hi), lg(&lo));
                 for i in 0..n {
                     let fd = (u[i] - v[i]) / (2.0 * h);
-                    assert!((out[i * n + k] - fd).abs() <= 1e-5 * fd.abs().max(1.0), "{name} [{i},{k}]: {} vs {fd}", out[i * n + k]);
+                    assert!(
+                        (out[i * n + k] - fd).abs() <= 1e-5 * fd.abs().max(1.0),
+                        "{name} [{i},{k}]: {} vs {fd}",
+                        out[i * n + k]
+                    );
                 }
             }
             for i in 0..n {
                 let row: f64 = (0..n).map(|k| out[i * n + k] * x[k]).sum();
                 assert!(row.abs() <= 1e-10, "{name} row {i} null sum {row}");
                 for k in 0..n {
-                    assert!((out[i * n + k] - out[k * n + i]).abs() <= 1e-10 * out[i * n + k].abs().max(1.0), "{name} symmetry");
+                    assert!(
+                        (out[i * n + k] - out[k * n + i]).abs()
+                            <= 1e-10 * out[i * n + k].abs().max(1.0),
+                        "{name} symmetry"
+                    );
                 }
             }
         }
@@ -3118,7 +3316,10 @@ mod added {
 
     fn eq_bits<T: Float>(a: &Result<[T; 2], Error>, b: &Result<[T; 2], Error>) -> bool {
         match (a, b) {
-            (Ok(p), Ok(q)) => p[0].to_f64().to_bits() == q[0].to_f64().to_bits() && p[1].to_f64().to_bits() == q[1].to_f64().to_bits(),
+            (Ok(p), Ok(q)) => {
+                p[0].to_f64().to_bits() == q[0].to_f64().to_bits()
+                    && p[1].to_f64().to_bits() == q[1].to_f64().to_bits()
+            }
             (Err(p), Err(q)) => p == q,
             _ => false,
         }
@@ -3133,24 +3334,40 @@ mod added {
         let mut out = vec![Ok([T::from_f64(0.0); 2]); n];
         margules_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
         for k in 0..n {
-            assert!(eq_bits(&out[k], &margules_ln_gamma(a12[k], a21[k], x1[k])), "margules lane {k}");
+            assert!(
+                eq_bits(&out[k], &margules_ln_gamma(a12[k], a21[k], x1[k])),
+                "margules lane {k}"
+            );
         }
         assert!(out[4].is_err());
         van_laar_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
         for k in 0..n {
-            assert!(eq_bits(&out[k], &van_laar_ln_gamma(a12[k], a21[k], x1[k])), "van laar lane {k}");
+            assert!(
+                eq_bits(&out[k], &van_laar_ln_gamma(a12[k], a21[k], x1[k])),
+                "van laar lane {k}"
+            );
         }
         let mut g = vec![Ok(T::from_f64(0.0)); n];
         margules_gibbs_excess_batch(&a12, &a21, &x1, &mut g).unwrap();
         for k in 0..n {
-            assert_eq!(g[k].map(|v| v.to_f64().to_bits()), margules_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits()));
+            assert_eq!(
+                g[k].map(|v| v.to_f64().to_bits()),
+                margules_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits())
+            );
         }
         van_laar_gibbs_excess_batch(&a12, &a21, &x1, &mut g).unwrap();
         for k in 0..n {
-            assert_eq!(g[k].map(|v| v.to_f64().to_bits()), van_laar_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits()));
+            assert_eq!(
+                g[k].map(|v| v.to_f64().to_bits()),
+                van_laar_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits())
+            );
         }
         // a reversed lane order gives the reversed results
-        let (ra, rb, rx): (Vec<T>, Vec<T>, Vec<T>) = (a12.iter().rev().copied().collect(), a21.iter().rev().copied().collect(), x1.iter().rev().copied().collect());
+        let (ra, rb, rx): (Vec<T>, Vec<T>, Vec<T>) = (
+            a12.iter().rev().copied().collect(),
+            a21.iter().rev().copied().collect(),
+            x1.iter().rev().copied().collect(),
+        );
         let mut rev = vec![Ok([T::from_f64(0.0); 2]); n];
         margules_ln_gamma_batch(&ra, &rb, &rx, &mut rev).unwrap();
         margules_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
