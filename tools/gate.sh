@@ -539,8 +539,21 @@ else
   echo "SKIPPED: gnatformat"
 fi
 step "Ada: gnatcheck"
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
 if command -v gnatcheck >/dev/null 2>&1; then
-  gnatcheck -P ada/ricemath_activity.gpr -rules -from=ada/gnatcheck.rules
+  gc_status=0
+  gc_screen=$(gnatcheck -P ada/ricemath_activity.gpr -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || gc_status=$?
+  printf '%s\n' "$gc_screen"
+  if [ "$gc_status" -ne 0 ]; then
+    echo "gnatcheck failed with exit code $gc_status" >&2
+    if [ -f "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out" ]; then
+      cat "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out"
+    fi
+    exit 1
+  fi
 else
   echo "SKIPPED: gnatcheck"
 fi
