@@ -204,7 +204,9 @@ PY
 step "crates.io package: the unpacked package is tested as the user gets it"
 PKG_ROOT="$PWD"
 PKG_TMP="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="activity-package-"))')"
-cargo package --no-verify --allow-dirty --offline
+# ricemath-core 0.1.3 is not on crates.io yet: the checked copy stands in for it (remove with the [patch] in Cargo.toml).
+PKG_PATCH="patch.crates-io.ricemath-core.path=\"$PKG_ROOT/vendor/generated/num-core\""
+cargo package --no-verify --allow-dirty --offline --config "$PKG_PATCH"
 python3 -I - "$PKG_ROOT" "$PKG_TMP" <<'PY'
 import glob
 import sys
@@ -238,7 +240,7 @@ for d in "$PKG_TMP"/unpacked/ricemath-activity-*; do PKG_DIR="$d"; done
 CARGO_BIN="$(command -v cargo)"
 PKG_LOG="$PKG_TMP/test.log"
 PKG_STATUS=0
-(cd "$PKG_DIR" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" "$CARGO_BIN" test --offline) >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
+(cd "$PKG_DIR" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" "$CARGO_BIN" test --offline --config "$PKG_PATCH") >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then
   cat "$PKG_LOG"
   python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
