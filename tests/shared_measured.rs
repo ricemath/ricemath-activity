@@ -1,9 +1,9 @@
 //! The `Measured` type is the shared type of `ricemath-core`: it goes into a `_u` function with no
 //! conversion, and `Measured::from_fraction` gives an input with no uncertainty.
 
+use num_core::measured::Measured;
 use ricemath_activity::uncertain::{Fraction, UncertainError};
 use ricemath_activity::uncertain_binary::margules_ln_gamma_u;
-use num_core::measured::Measured;
 
 #[test]
 fn shared_measured_goes_into_a_u_function() {

@@ -18,7 +18,7 @@ use crate::error::Error;
 
 pub use num_core::Fraction;
 /// The shared measured-value types of the ricemath libraries (crate `ricemath-core`).
-pub use num_core::measured::{Field, Measured, Uncertain, Unavailable, Warning, WarningKind};
+pub use num_core::measured::{Field, Measured, Unavailable, Uncertain, Warning, WarningKind};
 
 /// The error of the uncertain calls.
 #[derive(Debug, Clone, Copy, PartialEq)]
