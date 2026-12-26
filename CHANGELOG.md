@@ -1,4 +1,5 @@
 # Changelog
+- Gate: the Ada AUnit step adds the `gpr` folders to `GPR_PROJECT_PATH`, builds in a clean folder, fails and names the missing tool (gprbuild or AUnit) instead of printing SKIPPED, keeps the exit status of the runner and prints the count of tests that ran; no Ada library result changed.
 - Tests: `interaction_new_rejects_a_dimension_whose_square_overflows` in `tests/sverif.rs` builds the 2^32 + 1 case with a checked `usize::try_from`, so the test compiles and runs on 32-bit computers (the case is left out there, the `usize::MAX` case stays).
 
 - Fix: `Interaction::new` (Rust, C, Go, Ada and the other bindings) returns InvalidInput named `n` when `n * n` overflows, instead of panicking or accepting a table of the wrong size; closes sverif finding F4.

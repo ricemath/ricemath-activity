@@ -558,7 +558,7 @@ ada_test_status=0
 timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner" >"$ada_test_log" 2>&1 || ada_test_status=$?
 cat "$ada_test_log"
 [ "$ada_test_status" -eq 0 ] || fail "Ada AUnit tests failed with exit status $ada_test_status"
-grep -E "^Total Tests Run: [1-9]" "$ada_test_log" || fail "Ada AUnit output has no count of tests that ran"
+grep -E "^Total Tests Run: +[1-9]" "$ada_test_log" || fail "Ada AUnit output has no count of tests that ran"
 step "Ada: uncertain overloads replay tests/data/uncertain_reference.tsv (C library linked)"
 if command -v gprbuild >/dev/null 2>&1; then
   nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm

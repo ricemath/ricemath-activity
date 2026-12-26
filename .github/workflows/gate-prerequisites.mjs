@@ -110,10 +110,16 @@ test("Given required gate steps, then only repository-file guards can skip check
   assert.doesNotMatch(gate, /(?:if |elif |&& )have(?:_go)?\s|\bhave(?:_go)?\(\)|\bxll_ready\b|CGO_ENABLED=0 go test/);
   assert.equal((gate.match(/rustup target list/g) ?? []).length, 1);
   const skips = gate.split("\n").filter((line) => line.includes("SKIPPED:"));
-  assert.equal(skips.length, 12);
+  assert.equal(skips.length, 11);
   for (const line of skips) {
-    assert.match(line, /SKIPPED: (?:no C files|no JavaScript files|excel\/(?:tools\/addin\.mjs|manifest\.xml) is missing|gprbuild"|gnatformat"|gnatcheck"|gnatprove"|AUnit"|cobc")/);
+    assert.match(line, /SKIPPED: (?:no C files|no JavaScript files|excel\/(?:tools\/addin\.mjs|manifest\.xml) is missing|gprbuild"|gnatformat"|gnatcheck"|gnatprove"|cobc")/);
   }
+  const start = gate.indexOf('step "Ada: AUnit tests for Float and Long_Float"');
+  const end = gate.indexOf('\nstep ', start + 1);
+  const aunit = gate.slice(start, end);
+  assert.doesNotMatch(aunit, /SKIPPED/);
+  assert.match(aunit, /fail "Ada AUnit tests need gprbuild/);
+  assert.match(aunit, /fail "Ada AUnit tests need AUnit/);
 });
 
 function releaseFiles(citation, zenodo) {
