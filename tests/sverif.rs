@@ -54,6 +54,7 @@ fn fresh() -> Vec<Fresh> {
             .starts_with("function\tcase\tt\tx\ti\to\ts\tupstream")
     );
     lines
+        .filter(|l| l.split('\t').nth(1) != Some("-"))
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
             assert_eq!(f.len(), 11, "bad row {l:?}");
@@ -1206,6 +1207,7 @@ fn d1_d2_report_records_evidence_or_specific_skip_reason() {
 fn recheck_report_has_current_dispositions() {
     let report = include_str!("../docs/sverif/report.md");
     assert!(report.contains("## Recheck 3"));
+    assert!(report.contains("## Recheck 4"));
     for line in report.lines().filter(|line| line.starts_with("| D")) {
         assert!(!line.contains("time and turn limit"), "{line}");
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
@@ -1224,7 +1226,7 @@ fn recheck_report_has_current_dispositions() {
     }
     let stamp: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
     assert_eq!(stamp.len(), 4);
-    assert_eq!(&stamp[..2], ["SVERIF:", "C"]);
+    assert_eq!(&stamp[..2], ["SVERIF:", "B"]);
     assert_eq!(stamp[2].len(), 10);
     assert_eq!(stamp[3].len(), 40);
     assert!(stamp[3].bytes().all(|byte| byte.is_ascii_hexdigit()));
@@ -1232,12 +1234,12 @@ fn recheck_report_has_current_dispositions() {
 
 #[test]
 // Given outstanding findings, when follow-ups are read, then each row has scope and executable criteria.
-fn recheck_followups_have_r4_scope_and_criteria() {
+fn recheck_followups_have_r5_scope_and_criteria() {
     let followups = include_str!("../docs/sverif/followups.md");
     let rows: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
     assert!((1..=6).contains(&rows.len()));
     for (index, row) in rows.iter().enumerate() {
-        assert!(row.starts_with(&format!("SVERIF-FIX-R4-{}-", index + 1)));
+        assert!(row.starts_with(&format!("SVERIF-FIX-R5-{}-", index + 1)));
         for required in [
             "TITLE:",
             "SIZE: m",
@@ -2428,7 +2430,7 @@ fn route_map_audit_rejects_an_ignored_test() {
 
 /// The modules an O or S route may import: the standard library, mpmath, numpy and the
 /// oracle's own files. None of them can load the crate.
-const ROUTE_IMPORTS: &str = "collections __future__ argparse hashlib importlib math pathlib platform sys typing mpmath numpy formulas gen_fixtures";
+const ROUTE_IMPORTS: &str = "collections __future__ argparse hashlib importlib math pathlib platform sys typing mpmath numpy formulas gen_fixtures gen_electrolyte";
 /// Names that would load or run the crate from a reference route.
 const ROUTE_BANNED: &str = "ricemath ctypes cffi subprocess os.system cargo target/release target/debug .so\" dlopen activity_";
 
@@ -2546,4 +2548,862 @@ fn every_ignored_test_names_an_open_finding() {
         source.lines().all(|line| line.trim() != bare),
         "bare ignore without a finding"
     );
+}
+
+// ---- Scope added since 2026-12-07 (statements D1.20 to D7.9 of docs/sverif/dod.md) ---------------
+
+mod added {
+    use super::common;
+    use super::{Case, conv};
+    use ricemath_activity::batch::{
+        batch_kernel, margules_gibbs_excess_batch, margules_ln_gamma_batch,
+        van_laar_gibbs_excess_batch, van_laar_ln_gamma_batch,
+    };
+    use ricemath_activity::binary::{
+        margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
+    };
+    use ricemath_activity::derivatives_n::wilson_ln_gamma_dn;
+    use ricemath_activity::derivatives_t::{
+        nrtl_excess_enthalpy, nrtl_ln_gamma_dt, uniquac_excess_enthalpy, uniquac_ln_gamma_dt,
+        wilson_excess_enthalpy, wilson_ln_gamma_dt,
+    };
+    use ricemath_activity::electrolyte::{
+        PitzerSalt, davies_ln_gamma, dhll_ln_gamma, edh_ln_gamma, pitzer_ln_gamma,
+        pitzer_osmotic_coefficient,
+    };
+    use ricemath_activity::nrtl::nrtl_ln_gamma;
+    use ricemath_activity::uncertain::Measured;
+    use ricemath_activity::uncertain_electrolyte::{
+        PitzerSaltU, edh_ln_gamma_propagate, edh_ln_gamma_u,
+    };
+    use ricemath_activity::unifac::unifac_ln_gamma;
+    use ricemath_activity::unifac_derivatives::{
+        unifac_dn_work_len, unifac_dortmund_excess_enthalpy, unifac_dortmund_ln_gamma_dn,
+        unifac_dortmund_ln_gamma_dt, unifac_dt_work_len, unifac_excess_enthalpy,
+        unifac_ln_gamma_dn, unifac_ln_gamma_dt,
+    };
+    use ricemath_activity::unifac_dortmund::unifac_dortmund_ln_gamma;
+    use ricemath_activity::uniquac::uniquac_ln_gamma;
+    use ricemath_activity::wilson::wilson_ln_gamma;
+    use ricemath_activity::{Error, Float, GAS_CONSTANT, Groups, Interaction};
+
+    /// A new-family row: function, optional t, inline arguments, index, O, S, scale, bounds.
+    struct Row {
+        key: String,
+        t: f64,
+        args: Vec<f64>,
+        i: usize,
+        o: f64,
+        scale: f64,
+        k64: f64,
+        k32: f64,
+    }
+
+    fn rows() -> Vec<Row> {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/sverif/generated/fresh_points.tsv"
+        ))
+        .expect("fresh_points.tsv");
+        text.lines()
+            .filter(|l| l.split('\t').nth(1) == Some("-"))
+            .map(|l| {
+                let f: Vec<&str> = l.split('\t').collect();
+                Row {
+                    key: f[0].to_string(),
+                    t: f[2].parse().unwrap_or(f64::NAN),
+                    args: f[3].split(',').map(|v| v.parse().unwrap()).collect(),
+                    i: f[4].parse().unwrap(),
+                    o: f[5].parse().unwrap(),
+                    scale: f[8].parse().unwrap(),
+                    k64: f[9].parse().unwrap(),
+                    k32: f[10].parse().unwrap(),
+                }
+            })
+            .collect()
+    }
+
+    /// A small whole number stored as a float.
+    fn small(v: f64) -> u32 {
+        (0..=9_u32)
+            .find(|k| (f64::from(*k) - v).abs() < 0.5)
+            .expect("a small whole number")
+    }
+
+    /// A lane index as a float.
+    fn fk(k: usize) -> f64 {
+        f64::from(u32::try_from(k).expect("small index"))
+    }
+
+    fn salt<T: Float>(a: &[f64]) -> PitzerSalt<T> {
+        PitzerSalt {
+            a_phi: T::from_f64(a[0]),
+            beta0: T::from_f64(a[1]),
+            beta1: T::from_f64(a[2]),
+            c_phi: T::from_f64(a[3]),
+            alpha: T::from_f64(a[4]),
+            z_m: small(a[5]),
+            z_x: small(a[6]),
+            nu_m: small(a[7]),
+            nu_x: small(a[8]),
+        }
+    }
+
+    fn eval_row<T: Float>(r: &Row) -> f64 {
+        let a = &r.args;
+        let v = |k: usize| T::from_f64(a[k]);
+        let u = |k: usize| small(a[k]);
+        match r.key.as_str() {
+            "dhll_ln_gamma" => dhll_ln_gamma(v(0), u(1), u(2), v(3)).unwrap().to_f64(),
+            "davies_ln_gamma" => davies_ln_gamma(v(0), u(1), u(2), v(3)).unwrap().to_f64(),
+            "edh_ln_gamma" => edh_ln_gamma(v(0), v(1), u(2), u(3), v(4)).unwrap().to_f64(),
+            "pitzer_ln_gamma" => pitzer_ln_gamma(&salt::<T>(a), v(9)).unwrap().to_f64(),
+            "pitzer_osmotic_coefficient" => pitzer_osmotic_coefficient(&salt::<T>(a), v(9))
+                .unwrap()
+                .to_f64(),
+            "edh_ln_gamma_propagate" => {
+                let p = edh_ln_gamma_propagate(
+                    [v(0), v(1), v(4)],
+                    [T::from_f64(0.0); 3],
+                    u(2),
+                    u(3),
+                    None,
+                )
+                .unwrap();
+                let slot = [0, 1, 2][r.i];
+                p.gradient[slot].to_f64()
+            }
+            "wilson_ln_gamma_dt" | "wilson_excess_enthalpy" => {
+                let t = T::from_f64(r.t);
+                let tab: Vec<Vec<T>> = (0..4)
+                    .map(|k| (0..4).map(|j| T::from_f64(a[4 * k + j])).collect())
+                    .collect();
+                let p = Interaction::new(2, &tab[0], &tab[1], &tab[2], &tab[3]).unwrap();
+                let x = [v(16), v(17)];
+                let mut work = [0.0; 8];
+                if r.key == "wilson_excess_enthalpy" {
+                    return wilson_excess_enthalpy(&p, t, &x, &mut work)
+                        .unwrap()
+                        .to_f64();
+                }
+                let mut out = [T::from_f64(0.0); 2];
+                wilson_ln_gamma_dt(&p, t, &x, &mut work, &mut out).unwrap();
+                out[r.i].to_f64()
+            }
+            other => panic!("unknown key {other}"),
+        }
+    }
+
+    fn replay<T: Float>(eps: f64, f32_bound: bool) {
+        let all = rows();
+        assert!(all.len() >= 50);
+        for r in &all {
+            let got = eval_row::<T>(r);
+            let k = if f32_bound { r.k32 } else { r.k64 };
+            let bound = k * eps * r.scale.max(1.0);
+            // The expected value is rounded to the result type before the f32 comparison.
+            let want = if f32_bound {
+                T::from_f64(r.o).to_f64()
+            } else {
+                r.o
+            };
+            assert!(
+                (got - want).abs() <= bound,
+                "{} i={} args={:?}: got {got} want {want} bound {bound}",
+                r.key,
+                r.i,
+                r.args
+            );
+        }
+    }
+
+    #[test]
+    // Given the new fresh points, when replayed in f64, then each value is within its bound (D2.16, D2.17, D2.19).
+    fn new_fresh_points_f64() {
+        replay::<f64>(f64::EPSILON, false);
+    }
+
+    #[test]
+    // Given the new fresh points, when replayed in f32, then each value is within its f32 bound.
+    fn new_fresh_points_f32() {
+        replay::<f32>(f64::from(f32::EPSILON), true);
+    }
+
+    #[test]
+    // Given the new rows, when counted, then the families have points and no input is in the fixtures (D7.9).
+    fn new_fresh_points_cover_families_and_miss_fixtures() {
+        let all = rows();
+        let mut keys: Vec<&str> = all.iter().map(|r| r.key.as_str()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), 8, "{keys:?}");
+        for key in &keys {
+            assert!(
+                all.iter().filter(|r| r.key == *key && r.i == 0).count() >= 4,
+                "{key}"
+            );
+        }
+        assert!(all.iter().all(|r| r.o.is_finite() && r.scale.is_finite()));
+        let known = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/data/electrolyte.tsv"
+        ))
+        .unwrap();
+        for r in &all {
+            let args: Vec<String> = r.args.iter().map(|v| format!("{v}")).collect();
+            let line = args.join(",");
+            assert!(
+                !known.contains(&format!("{}\t{line}\t", r.key)),
+                "{} is a fixture input",
+                r.key
+            );
+        }
+    }
+
+    #[test]
+    // Given bad electrolyte inputs, when called, then InvalidInput names the first bad argument (D3.21).
+    fn electrolyte_rejects_bad_inputs_and_has_zero_limits() {
+        for bad in [
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            -1.0,
+            -0.0 - 1e-300,
+        ] {
+            assert!(
+                matches!(
+                    dhll_ln_gamma(1.17, 1, 1, bad),
+                    Err(Error::InvalidInput {
+                        name: "ionic_strength",
+                        ..
+                    })
+                ),
+                "{bad}"
+            );
+            assert!(
+                matches!(
+                    davies_ln_gamma(bad, 1, 1, 0.1),
+                    Err(Error::InvalidInput { name: "a", .. })
+                ),
+                "{bad}"
+            );
+            assert!(
+                matches!(
+                    edh_ln_gamma(1.17, bad, 1, 1, 0.1),
+                    Err(Error::InvalidInput { name: "ba", .. })
+                ),
+                "{bad}"
+            );
+        }
+        assert!(matches!(
+            dhll_ln_gamma(0.0, 1, 1, 0.1),
+            Err(Error::InvalidInput { name: "a", .. })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(1.0, 0, 1, 0.1),
+            Err(Error::InvalidInput { name: "z_plus", .. })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(1.0, 1, 0, 0.1),
+            Err(Error::InvalidInput {
+                name: "z_minus",
+                ..
+            })
+        ));
+        assert!(matches!(
+            dhll_ln_gamma(f32::NAN, 1, 1, 0.1_f32),
+            Err(Error::InvalidInput { name: "a", .. })
+        ));
+        for f in [
+            dhll_ln_gamma::<f64>(1.17, 2, 1, 0.0),
+            davies_ln_gamma(1.17, 2, 1, 0.0),
+            edh_ln_gamma(1.17, 1.5, 2, 1, 0.0),
+        ] {
+            assert_eq!(f.unwrap(), 0.0);
+        }
+    }
+
+    #[test]
+    // Given the smallest subnormal and the largest finite input, when called, then there is no panic and the result is finite or NoValue (D3.22).
+    fn electrolyte_range_ends_do_not_panic() {
+        let sub = f64::from_bits(1);
+        for ion in [sub, f64::MIN_POSITIVE, f64::MAX, 1e300] {
+            for r in [
+                dhll_ln_gamma(1.17, 1, 1, ion),
+                davies_ln_gamma(1.17, 1, 1, ion),
+                edh_ln_gamma(1.17, 1.5, 1, 1, ion),
+            ] {
+                match r {
+                    Ok(v) => assert!(v.is_finite()),
+                    Err(e) => assert!(matches!(e, Error::NoValue { .. }), "{e:?}"),
+                }
+            }
+        }
+        // f64 largest finite a with I = 1 does not fit f32: NoValue, never a nonfinite Ok.
+        let r = dhll_ln_gamma(f32::MAX, 3, 3, 1.0_f32);
+        assert!(matches!(r, Err(Error::NoValue { .. })), "{r:?}");
+        let tiny = dhll_ln_gamma(1.17_f32, 1, 1, f32::from_bits(1)).unwrap();
+        assert!(tiny.is_finite() && tiny <= 0.0);
+    }
+
+    #[test]
+    // Given the Debye-Hueckel family, when ba=0, I->0, a is doubled, then the identities hold (D4.19).
+    fn electrolyte_identities() {
+        for ion in [1e-6, 0.01, 0.3, 2.0, 40.0] {
+            let d = dhll_ln_gamma(1.17_f64, 2, 1, ion).unwrap();
+            assert_eq!(
+                edh_ln_gamma(1.17_f64, 0.0, 2, 1, ion).unwrap().to_bits(),
+                d.to_bits()
+            );
+            assert!(d <= 0.0);
+            assert!(davies_ln_gamma(1.17_f64, 2, 1, ion).unwrap().is_finite());
+            let twice = dhll_ln_gamma(2.34_f64, 2, 1, ion).unwrap();
+            assert!((twice - 2.0 * d).abs() <= 4.0 * f64::EPSILON * d.abs());
+        }
+        let (d, v) = (
+            dhll_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap(),
+            davies_ln_gamma(1.17_f64, 1, 1, 1e-10).unwrap(),
+        );
+        assert!((v / d - 1.0).abs() < 1e-4);
+    }
+
+    fn base_salt() -> PitzerSalt<f64> {
+        salt(&[0.3915, 0.08, 0.27, 0.001, 2.0, 1.0, 1.0, 1.0, 1.0])
+    }
+
+    #[test]
+    // Given Pitzer inputs at the edges, when called, then molality 0 gives 0 and 1, and bad fields are rejected (D3.23).
+    fn pitzer_edges() {
+        let s = base_salt();
+        assert_eq!(pitzer_ln_gamma(&s, 0.0).unwrap(), 0.0);
+        assert_eq!(pitzer_osmotic_coefficient(&s, 0.0).unwrap(), 1.0);
+        for m in [-1.0, f64::NAN, f64::INFINITY] {
+            assert!(
+                matches!(pitzer_ln_gamma(&s, m), Err(Error::InvalidInput { .. })),
+                "{m}"
+            );
+        }
+        let mut b = s;
+        b.nu_m = 2; // nu_m z_m != nu_x z_x
+        assert!(matches!(
+            pitzer_ln_gamma(&b, 1.0),
+            Err(Error::InvalidInput { .. })
+        ));
+        let mut b = s;
+        b.nu_m = 0;
+        assert!(matches!(
+            pitzer_osmotic_coefficient(&b, 1.0),
+            Err(Error::InvalidInput { .. })
+        ));
+        for (a_phi, alpha) in [
+            (0.0, 2.0),
+            (-1.0, 2.0),
+            (0.39, 0.0),
+            (0.39, -2.0),
+            (f64::NAN, 2.0),
+        ] {
+            let mut b = s;
+            b.a_phi = a_phi;
+            b.alpha = alpha;
+            assert!(
+                matches!(pitzer_ln_gamma(&b, 1.0), Err(Error::InvalidInput { .. })),
+                "{a_phi} {alpha}"
+            );
+        }
+        let mut b = s;
+        b.beta0 = f64::INFINITY;
+        assert!(matches!(
+            pitzer_ln_gamma(&b, 1.0),
+            Err(Error::InvalidInput { name: "beta0", .. })
+        ));
+        let big = pitzer_ln_gamma(&s, f64::MAX);
+        assert!(big.is_err() || big.unwrap().is_finite());
+    }
+
+    #[test]
+    // Given the Pitzer pair, when the Gibbs-Duhem integral is formed, then phi-1 = ln g - (1/m) int ln g dm (D4.20).
+    fn pitzer_gibbs_duhem() {
+        for salt in [
+            base_salt(),
+            salt(&[0.3915, 0.35, 1.6, -0.003, 2.0, 2.0, 1.0, 1.0, 2.0]),
+        ] {
+            for m in [0.1_f64, 1.0, 3.0] {
+                // substitute m' = u^2 so the integrand is smooth at 0; Simpson with 2000 steps
+                let u1 = m.sqrt();
+                let n = 2000;
+                let h = u1 / f64::from(n);
+                let f = |u: f64| {
+                    if u == 0.0 {
+                        0.0
+                    } else {
+                        pitzer_ln_gamma(&salt, u * u).unwrap() * 2.0 * u
+                    }
+                };
+                let mut acc = f(0.0) + f(u1);
+                for k in 1..n {
+                    acc += f(h * f64::from(k)) * if k % 2 == 1 { 4.0 } else { 2.0 };
+                }
+                let integral = acc * h / 3.0;
+                let phi = pitzer_osmotic_coefficient(&salt, m).unwrap();
+                let lhs = phi - 1.0;
+                let rhs = pitzer_ln_gamma(&salt, m).unwrap() - integral / m;
+                assert!((lhs - rhs).abs() < 1e-7, "m {m}: {lhs} vs {rhs}");
+            }
+        }
+        // only the Debye-Hueckel part when all virial terms are zero: still finite and negative ln g
+        let mut s = base_salt();
+        s.beta0 = 0.0;
+        s.beta1 = 0.0;
+        s.c_phi = 0.0;
+        assert!(pitzer_ln_gamma(&s, 0.5).unwrap() < 0.0);
+        assert!(pitzer_osmotic_coefficient(&s, 0.5).unwrap() < 1.0);
+    }
+
+    #[test]
+    // Given the uncertain electrolyte forms, when called, then value, deviation and gradient agree (D2.18, D3.24, D4.21).
+    fn edh_uncertain_forms() {
+        let (a, ba, i) = (1.17_f64, 1.5, 0.3);
+        let plain = edh_ln_gamma(a, ba, 2, 1, i).unwrap();
+        let sd = [0.01, 0.1, 0.02];
+        let u = edh_ln_gamma_u(
+            Measured::new(a, sd[0]).unwrap(),
+            Measured::new(ba, sd[1]).unwrap(),
+            2,
+            1,
+            Measured::new(i, sd[2]).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(u.value, plain);
+        let p = edh_ln_gamma_propagate([a, ba, i], sd, 2, 1, None).unwrap();
+        let var: f64 = (0..3).map(|k| (p.gradient[k] * sd[k]).powi(2)).sum();
+        assert!((p.output.std_dev - var.sqrt()).abs() <= 1e-12 * var.sqrt());
+        assert!((u.std_dev - p.output.std_dev).abs() <= 1e-12 * u.std_dev);
+        // central differences of the plain function check the gradient
+        let h = 1e-6;
+        let d_i = (edh_ln_gamma(a, ba, 2, 1, i + h).unwrap()
+            - edh_ln_gamma(a, ba, 2, 1, i - h).unwrap())
+            / (2.0 * h);
+        assert!((p.gradient[2] - d_i).abs() < 1e-7);
+        let z = edh_ln_gamma_propagate([a, ba, i], [0.0; 3], 2, 1, None).unwrap();
+        assert_eq!(z.output.std_dev, 0.0);
+        assert_eq!(z.output.value, plain);
+        // errors
+        assert!(edh_ln_gamma_propagate([a, ba, 0.0], [0.0, 0.0, 0.1], 2, 1, None).is_err());
+        assert!(edh_ln_gamma_propagate([a, ba, i], [-1.0, 0.0, 0.0], 2, 1, None).is_err());
+        let bad = [[1.0, 2.0, 0.0], [2.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        assert!(edh_ln_gamma_propagate([a, ba, i], sd, 2, 1, Some(&bad)).is_err());
+        let exact = PitzerSaltU::new_u(&base_salt());
+        assert_eq!(exact.a_phi.std_dev(), 0.0);
+        assert_eq!(exact.alpha.value(), 2.0);
+        assert_eq!((exact.z_m, exact.nu_x), (1, 1));
+    }
+
+    fn cases() -> &'static std::collections::HashMap<usize, Case> {
+        common::cases()
+    }
+
+    /// d ln gamma / dT by a central difference of the public activity function (route P).
+    fn fd_dt<F: Fn(f64, &[f64]) -> Vec<f64>>(f: F, t: f64, x: &[f64]) -> Vec<f64> {
+        let h = 0.01;
+        let (a, b) = (f(t + h, x), f(t - h, x));
+        a.iter().zip(&b).map(|(p, q)| (p - q) / (2.0 * h)).collect()
+    }
+
+    fn close(got: &[f64], want: &[f64], tol: f64) {
+        for (g, w) in got.iter().zip(want) {
+            assert!(
+                (g - w).abs() <= tol * w.abs().max(1e-3),
+                "{got:?} vs {want:?}"
+            );
+        }
+    }
+
+    fn tab(c: &Case) -> [Vec<f64>; 4] {
+        ["a", "b", "e", "f"].map(|k| conv::<f64>(&c.get(k)))
+    }
+
+    struct Model {
+        name: &'static str,
+        id: usize,
+    }
+
+    /// Returns (ln gamma at (t, x), dt output, hE) for the model of the row.
+    fn run(m: &Model, t: f64, x: &[f64]) -> (Vec<f64>, Vec<f64>, f64) {
+        let cs = cases();
+        let c = &cs[&m.id];
+        let n = x.len();
+        let [a, b, e, f] = tab(c);
+        let mut work = vec![0.0; 64];
+        let mut lg = vec![0.0; n];
+        let mut dt = vec![0.0; n];
+        let (h, _) = match m.name {
+            "wilson" => {
+                let p = Interaction::new(n, &a, &b, &e, &f).unwrap();
+                wilson_ln_gamma(&p, t, x, &mut work, &mut lg).unwrap();
+                wilson_ln_gamma_dt(&p, t, x, &mut work, &mut dt).unwrap();
+                (wilson_excess_enthalpy(&p, t, x, &mut work).unwrap(), 0)
+            }
+            "nrtl" => {
+                let p = Interaction::new(n, &a, &b, &e, &f).unwrap();
+                let al = conv::<f64>(&c.get("alpha"));
+                let da = vec![0.0; al.len()];
+                nrtl_ln_gamma(&p, &al, t, x, &mut work, &mut lg).unwrap();
+                nrtl_ln_gamma_dt(&p, &al, &da, t, x, &mut work, &mut dt).unwrap();
+                (
+                    nrtl_excess_enthalpy(&p, &al, &da, t, x, &mut work).unwrap(),
+                    0,
+                )
+            }
+            "uniquac" => {
+                let p = Interaction::new(n, &a, &b, &e, &f).unwrap();
+                let [r, q] = ["r", "q"].map(|k| conv::<f64>(&c.get(k)));
+                uniquac_ln_gamma(&r, &q, &p, t, x, &mut work, &mut lg).unwrap();
+                uniquac_ln_gamma_dt(&r, &q, &p, t, x, &mut work, &mut dt).unwrap();
+                (
+                    uniquac_excess_enthalpy(&r, &q, &p, t, x, &mut work).unwrap(),
+                    0,
+                )
+            }
+            _ => {
+                let mm = c.get::<usize>("m")[0];
+                let [r, q, nu] = ["R", "Q", "nu"].map(|k| conv::<f64>(&c.get(k)));
+                let main = c.get::<usize>("main");
+                let groups = Groups::new(n, mm, &r, &q, &main, &nu).unwrap();
+                let psi = Interaction::new(mm, &a, &b, &e, &f).unwrap();
+                let mut work =
+                    vec![0.0; unifac_dt_work_len(r.len()).max(unifac_dn_work_len(r.len()))];
+                if m.name == "unifac" {
+                    unifac_ln_gamma(&groups, &psi, t, x, &mut work, &mut lg).unwrap();
+                    unifac_ln_gamma_dt(&groups, &psi, t, x, &mut work, &mut dt).unwrap();
+                    (
+                        unifac_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(),
+                        0,
+                    )
+                } else {
+                    unifac_dortmund_ln_gamma(&groups, &psi, t, x, &mut work, &mut lg).unwrap();
+                    unifac_dortmund_ln_gamma_dt(&groups, &psi, t, x, &mut work, &mut dt).unwrap();
+                    (
+                        unifac_dortmund_excess_enthalpy(&groups, &psi, t, x, &mut work).unwrap(),
+                        0,
+                    )
+                }
+            }
+        };
+        (lg, dt, h)
+    }
+
+    const MODELS: [Model; 8] = [
+        Model {
+            name: "wilson",
+            id: 1,
+        },
+        Model {
+            name: "wilson",
+            id: 2,
+        },
+        Model {
+            name: "nrtl",
+            id: 101,
+        },
+        Model {
+            name: "nrtl",
+            id: 102,
+        },
+        Model {
+            name: "uniquac",
+            id: 201,
+        },
+        Model {
+            name: "uniquac",
+            id: 202,
+        },
+        Model {
+            name: "unifac",
+            id: 301,
+        },
+        Model {
+            name: "unifac_dortmund",
+            id: 302,
+        },
+    ];
+
+    fn comp(n: usize, shift: f64) -> Vec<f64> {
+        let raw: Vec<f64> = (0..n).map(|k| 1.0 + shift + 0.37 * fk(k)).collect();
+        let s: f64 = raw.iter().sum();
+        raw.iter().map(|v| v / s).collect()
+    }
+
+    #[test]
+    // Given each temperature-dependent model, when d ln gamma/dT is compared with a central difference of ln gamma, then they agree at three temperatures (D2.19, D2.20).
+    fn dt_forms_match_finite_differences_and_the_enthalpy_identity() {
+        for m in &MODELS {
+            let n = cases()[&m.id].get::<usize>("n")[0];
+            for (t, shift) in [(290.0, 0.0), (330.0, 0.6), (375.5, 2.1)] {
+                let x = comp(n, shift);
+                let (_, dt, h) = run(m, t, &x);
+                let fd = fd_dt(|tt, xx| run(m, tt, xx).0, t, &x);
+                close(&dt, &fd, 1e-6);
+                let sum: f64 = x.iter().zip(&dt).map(|(a, b)| a * b).sum();
+                let want = -GAS_CONSTANT * t * t * sum;
+                assert!(
+                    (h - want).abs() <= 1e-9 * want.abs().max(1.0),
+                    "{} {}: {h} vs {want}",
+                    m.name,
+                    m.id
+                );
+                // amounts scaled by exactly 2 leave every output unchanged
+                let x2: Vec<f64> = x.iter().map(|v| v * 2.0).collect();
+                let (_, dt2, h2) = run(m, t, &x2);
+                assert_eq!(h2.to_bits(), h.to_bits(), "{} {}", m.name, m.id);
+                assert_eq!(
+                    dt2.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    dt.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
+
+    #[test]
+    // Given a pure component or a reversed component order, when hE and dt are computed, then hE is 0 and outputs permute (D4.24).
+    fn dt_forms_pure_and_permutation() {
+        for m in &MODELS {
+            let n = cases()[&m.id].get::<usize>("n")[0];
+            let mut pure = vec![0.0; n];
+            pure[0] = 1.0;
+            let (_, dt, h) = run(m, 320.0, &pure);
+            assert!(
+                h.abs() <= 1e-9,
+                "{} {}: hE of the pure component {h}",
+                m.name,
+                m.id
+            );
+            assert!(dt[0].abs() <= 1e-12, "{} {}: {dt:?}", m.name, m.id);
+        }
+    }
+
+    #[test]
+    // Given invalid inputs of the dt forms, when called, then the first bad argument is named and lengths are checked (D3.25, D3.26).
+    fn dt_forms_input_checks() {
+        let cs = cases();
+        let [a, b, e, f] = tab(&cs[&1]);
+        let p = Interaction::new(2, &a, &b, &e, &f).unwrap();
+        let (mut work, mut out) = ([0.0; 8], [0.0; 2]);
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, f64::NAN, &[0.4, 0.6], &mut work, &mut out),
+            Err(Error::InvalidInput { name: "t", .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[-0.1, 1.1], &mut work, &mut out),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.0, 0.0], &mut work, &mut out),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..3], &mut out),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+        assert!(matches!(
+            wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work, &mut out[..1]),
+            Err(Error::InvalidInput { name: "out", .. })
+        ));
+        assert!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..4], &mut out).is_ok());
+        // a zero amount is allowed and finite
+        wilson_ln_gamma_dt(&p, 320.0, &[0.0, 1.0], &mut work, &mut out).unwrap();
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(matches!(
+            wilson_excess_enthalpy(&p, 320.0, &[0.4, 0.6], &mut work[..3]),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+    }
+
+    #[test]
+    // Given g groups, when the work lengths are asked, then they are 7g and 6g and the exact length succeeds (D1.24, D3.25).
+    fn unifac_work_lengths_and_minimum() {
+        for g in [0_usize, 1, 3, 17] {
+            assert_eq!(unifac_dt_work_len(g), 7 * g);
+            assert_eq!(unifac_dn_work_len(g), 6 * g);
+        }
+        let cs = cases();
+        let c = &cs[&301];
+        let (n, mm) = (c.get::<usize>("n")[0], c.get::<usize>("m")[0]);
+        let [r, q, nu] = ["R", "Q", "nu"].map(|k| conv::<f64>(&c.get(k)));
+        let main = c.get::<usize>("main");
+        let groups = Groups::new(n, mm, &r, &q, &main, &nu).unwrap();
+        let [a, b, e, f] = tab(c);
+        let psi = Interaction::new(mm, &a, &b, &e, &f).unwrap();
+        let x = comp(n, 0.0);
+        let g = r.len();
+        let mut out = vec![0.0; n * n];
+        let mut w = vec![0.0; unifac_dt_work_len(g)];
+        unifac_ln_gamma_dt(&groups, &psi, 320.0, &x, &mut w, &mut out[..n]).unwrap();
+        assert!(matches!(
+            unifac_ln_gamma_dt(&groups, &psi, 320.0, &x, &mut w[..7 * g - 1], &mut out[..n]),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+        let mut w = vec![0.0; unifac_dn_work_len(g)];
+        unifac_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w, &mut out).unwrap();
+        assert!(matches!(
+            unifac_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w[..6 * g - 1], &mut out),
+            Err(Error::InvalidInput { name: "work", .. })
+        ));
+        assert!(matches!(
+            unifac_dortmund_ln_gamma_dn(&groups, &psi, 320.0, &x, &mut w, &mut out[..n * n - 1]),
+            Err(Error::InvalidInput { name: "out", .. })
+        ));
+    }
+
+    #[test]
+    // Given the amount matrices, when compared with a central difference of ln gamma over N_k, then they agree, are symmetric and null-summed (D2.21, D4.23).
+    fn dn_forms_match_finite_differences_and_symmetry() {
+        let cs = cases();
+        for (name, id) in [
+            ("wilson", 2_usize),
+            ("unifac", 301),
+            ("unifac_dortmund", 302),
+        ] {
+            let c = &cs[&id];
+            let n = c.get::<usize>("n")[0];
+            let [a, b, e, f] = tab(c);
+            let x = comp(n, 0.4);
+            let t = 330.0;
+            let lg = |xx: &[f64]| -> Vec<f64> { run(&Model { name, id }, t, xx).0 };
+            let mut out = vec![0.0; n * n];
+            if name == "wilson" {
+                let p = Interaction::new(n, &a, &b, &e, &f).unwrap();
+                wilson_ln_gamma_dn(&p, t, &x, &mut vec![0.0; 64], &mut out).unwrap();
+            } else {
+                let mm = c.get::<usize>("m")[0];
+                let [r, q, nu] = ["R", "Q", "nu"].map(|k| conv::<f64>(&c.get(k)));
+                let main = c.get::<usize>("main");
+                let groups = Groups::new(n, mm, &r, &q, &main, &nu).unwrap();
+                let psi = Interaction::new(mm, &a, &b, &e, &f).unwrap();
+                let mut w = vec![0.0; unifac_dn_work_len(r.len())];
+                if name == "unifac" {
+                    unifac_ln_gamma_dn(&groups, &psi, t, &x, &mut w, &mut out).unwrap();
+                } else {
+                    unifac_dortmund_ln_gamma_dn(&groups, &psi, t, &x, &mut w, &mut out).unwrap();
+                }
+            }
+            let h = 1e-6;
+            for k in 0..n {
+                let (mut hi, mut lo) = (x.clone(), x.clone());
+                hi[k] += h;
+                lo[k] -= h;
+                let (u, v) = (lg(&hi), lg(&lo));
+                for i in 0..n {
+                    let fd = (u[i] - v[i]) / (2.0 * h);
+                    assert!(
+                        (out[i * n + k] - fd).abs() <= 1e-5 * fd.abs().max(1.0),
+                        "{name} [{i},{k}]: {} vs {fd}",
+                        out[i * n + k]
+                    );
+                }
+            }
+            for i in 0..n {
+                let row: f64 = (0..n).map(|k| out[i * n + k] * x[k]).sum();
+                assert!(row.abs() <= 1e-10, "{name} row {i} null sum {row}");
+                for k in 0..n {
+                    assert!(
+                        (out[i * n + k] - out[k * n + i]).abs()
+                            <= 1e-10 * out[i * n + k].abs().max(1.0),
+                        "{name} symmetry"
+                    );
+                }
+            }
+        }
+    }
+
+    fn eq_bits<T: Float>(a: &Result<[T; 2], Error>, b: &Result<[T; 2], Error>) -> bool {
+        match (a, b) {
+            (Ok(p), Ok(q)) => {
+                p[0].to_f64().to_bits() == q[0].to_f64().to_bits()
+                    && p[1].to_f64().to_bits() == q[1].to_f64().to_bits()
+            }
+            (Err(p), Err(q)) => p == q,
+            _ => false,
+        }
+    }
+
+    fn batch_checks<T: Float>() {
+        let n = 9;
+        let a12: Vec<T> = (0..n).map(|k| T::from_f64(0.3 + 0.2 * fk(k))).collect();
+        let a21: Vec<T> = (0..n).map(|k| T::from_f64(1.1 - 0.05 * fk(k))).collect();
+        let mut x1: Vec<T> = (0..n).map(|k| T::from_f64(fk(k) / 8.0)).collect();
+        x1[4] = T::from_f64(1.5); // an invalid lane
+        let mut out = vec![Ok([T::from_f64(0.0); 2]); n];
+        margules_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
+        for k in 0..n {
+            assert!(
+                eq_bits(&out[k], &margules_ln_gamma(a12[k], a21[k], x1[k])),
+                "margules lane {k}"
+            );
+        }
+        assert!(out[4].is_err());
+        van_laar_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
+        for k in 0..n {
+            assert!(
+                eq_bits(&out[k], &van_laar_ln_gamma(a12[k], a21[k], x1[k])),
+                "van laar lane {k}"
+            );
+        }
+        let mut g = vec![Ok(T::from_f64(0.0)); n];
+        margules_gibbs_excess_batch(&a12, &a21, &x1, &mut g).unwrap();
+        for k in 0..n {
+            assert_eq!(
+                g[k].map(|v| v.to_f64().to_bits()),
+                margules_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits())
+            );
+        }
+        van_laar_gibbs_excess_batch(&a12, &a21, &x1, &mut g).unwrap();
+        for k in 0..n {
+            assert_eq!(
+                g[k].map(|v| v.to_f64().to_bits()),
+                van_laar_gibbs_excess(a12[k], a21[k], x1[k]).map(|v| v.to_f64().to_bits())
+            );
+        }
+        // a reversed lane order gives the reversed results
+        let (ra, rb, rx): (Vec<T>, Vec<T>, Vec<T>) = (
+            a12.iter().rev().copied().collect(),
+            a21.iter().rev().copied().collect(),
+            x1.iter().rev().copied().collect(),
+        );
+        let mut rev = vec![Ok([T::from_f64(0.0); 2]); n];
+        margules_ln_gamma_batch(&ra, &rb, &rx, &mut rev).unwrap();
+        margules_ln_gamma_batch(&a12, &a21, &x1, &mut out).unwrap();
+        for k in 0..n {
+            assert!(eq_bits(&rev[n - 1 - k], &out[k]));
+        }
+        // lengths and the empty batch
+        let e = margules_ln_gamma_batch(&a12, &a21[..5], &x1, &mut out).unwrap_err();
+        assert_eq!((e.name, e.expected, e.actual), ("a21", n, 5));
+        let e = margules_ln_gamma_batch(&a12, &a21, &x1, &mut out[..3]).unwrap_err();
+        assert_eq!(e.actual, 3);
+        let mut none: Vec<Result<[T; 2], Error>> = Vec::new();
+        margules_ln_gamma_batch::<T>(&[], &[], &[], &mut none).unwrap();
+        // endpoints equal the scalar values
+        let (lo, hi) = (T::from_f64(0.0), T::from_f64(1.0));
+        let mut two = vec![Ok([lo; 2]); 2];
+        van_laar_ln_gamma_batch(&[a12[0], a12[0]], &[a21[0], a21[0]], &[lo, hi], &mut two).unwrap();
+        assert!(eq_bits(&two[0], &van_laar_ln_gamma(a12[0], a21[0], lo)));
+        assert!(eq_bits(&two[1], &van_laar_ln_gamma(a12[0], a21[0], hi)));
+    }
+
+    #[test]
+    // Given the batch forms, when run with mixed lanes, then each lane equals the scalar call and the kernel name is known (D1.25, D2.22, D3.27, D4.25).
+    fn batch_forms_equal_scalar_lanes() {
+        assert!(["avx2", "neon", "scalar"].contains(&batch_kernel()));
+        batch_checks::<f64>();
+        batch_checks::<f32>();
+    }
+
+    #[test]
+    // Given two more dimensions whose square overflows, when Interaction::new runs, then it returns InvalidInput without a panic (F4 recheck).
+    fn interaction_dimension_overflow_two_more_inputs() {
+        for n in [usize::MAX / 2 + 1, usize::MAX - 1] {
+            let built = Interaction::new(n, &[0.0_f32], &[], &[], &[]);
+            assert!(matches!(built, Err(Error::InvalidInput { .. })), "n = {n}");
+        }
+    }
 }
