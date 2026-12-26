@@ -549,7 +549,7 @@ fi
 step "Ada: AUnit tests for Float and Long_Float"
 command -v gprbuild >/dev/null 2>&1 || fail "Ada AUnit tests need gprbuild, which is missing"
 command -v gprls >/dev/null 2>&1 || fail "Ada AUnit tests need gprls, which is missing"
-gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1 ||
+gprls -P aunit >/dev/null 2>&1 ||
   fail "Ada AUnit tests need AUnit (aunit.gpr), which is missing from GPR_PROJECT_PATH"
 rm -rf "$ACTIVITY_ADA_BUILD/tests"
 nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
