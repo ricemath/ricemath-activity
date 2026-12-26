@@ -380,7 +380,7 @@ package body Model_Properties is
               [0.2, 0.3, 0.5],
               W,
               Matrix);
-         Big : constant Interaction_Result :=
+         Big      : constant Interaction_Result :=
            New_Interaction (Natural'Last, Empty, Empty, Empty, Empty);
       begin
          Assert
