@@ -6,6 +6,7 @@ Usage: check_core_snapshot.py [folder]   (default: vendor/generated/num-core)
 Each `file <sha256> <path>` line of SNAPSHOT must match a regular file. A missing, extra,
 changed or linked file is an error that names the file.
 """
+
 import hashlib
 import shutil
 import sys
@@ -14,7 +15,8 @@ from pathlib import Path
 DEFAULT = "vendor/generated/num-core"
 
 
-def read_listed(folder):
+def read_listed(folder: str | Path) -> dict[str, str]:
+    """Return the path to digest map of the SNAPSHOT file."""
     listed = {}
     text = (Path(folder) / "SNAPSHOT").read_text(encoding="utf-8")
     for line in text.splitlines():
@@ -24,7 +26,8 @@ def read_listed(folder):
     return listed
 
 
-def check_listed(folder, listed):
+def check_listed(folder: str | Path, listed: dict[str, str]) -> list[str]:
+    """Check each listed file."""
     errors = []
     for rel, digest in sorted(listed.items()):
         path = Path(folder) / rel
@@ -37,7 +40,8 @@ def check_listed(folder, listed):
     return errors
 
 
-def check_extra(folder, listed):
+def check_extra(folder: str | Path, listed: dict[str, str]) -> list[str]:
+    """Find files that SNAPSHOT does not list."""
     errors = []
     root = Path(folder)
     for path in sorted(root.rglob("*")):
@@ -51,7 +55,8 @@ def check_extra(folder, listed):
     return errors
 
 
-def check(folder):
+def check(folder: str | Path) -> list[str]:
+    """Return the errors of a folder."""
     try:
         listed = read_listed(folder)
     except OSError as e:
@@ -59,20 +64,24 @@ def check(folder):
     return check_listed(folder, listed) + check_extra(folder, listed)
 
 
-def mutate_changed(d):
+def mutate_changed(d: str | Path) -> None:
+    """Change one byte."""
     with (d / "src/lib.rs").open("ab") as f:
         f.write(b"x")
 
 
-def mutate_missing(d):
+def mutate_missing(d: str | Path) -> None:
+    """Remove one file."""
     (d / "NOTICE").unlink()
 
 
-def mutate_extra(d):
+def mutate_extra(d: str | Path) -> None:
+    """Add one file."""
     (d / "extra.txt").write_text("x", encoding="utf-8")
 
 
-def mutate_linked(d):
+def mutate_linked(d: str | Path) -> None:
+    """Replace one file by a link."""
     (d / "NOTICE").unlink()
     (d / "NOTICE").symlink_to("README.md")
 
@@ -85,7 +94,8 @@ CASES = {
 }
 
 
-def self_test():
+def self_test() -> int:
+    """Run the checker on mutated copies."""
     base = Path("target") / "check_core_snapshot_selftest"
     shutil.rmtree(base, ignore_errors=True)
     if check(DEFAULT):
@@ -104,7 +114,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the command line."""
     if argv[1:] == ["--self-test"]:
         return self_test()
     errors = check(argv[1] if len(argv) > 1 else DEFAULT)
