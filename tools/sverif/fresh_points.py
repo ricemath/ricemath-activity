@@ -42,7 +42,7 @@ def key_factors(name: str) -> dict[str, int]:
     raise SystemExit(msg)
 
 
-def draw(rng: np.random.Generator, n: int, kind: int) -> list[float]:
+def draw(rng: Any, n: int, kind: int) -> list[float]:
     """Return a composition of n entries: interior (0), near 0 (1) or near 1 (2)."""
     if n == 1:
         return [gf.f32(rng.uniform(0.02, 0.98))]
