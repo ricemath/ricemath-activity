@@ -362,7 +362,10 @@ def wilson_dt_rows(rng: Rng) -> list[str]:
         t = gf.f32([rng.uniform(290, 390), 281.25, 398.5][k % 3])
         x1 = gf.f32([rng.uniform(0.1, 0.9), 2.0**-12, 1 - 2.0**-12][k % 3])
         x = [x1, gf.f32(1.0 - x1)]
-        args = [*(v for t in tables for v in t), *x]
+        args: list[float] = []
+        for table in tables:
+            args.extend(table)
+        args.extend(x)
         with mpmath.workdps(60):
             d_o, h_o, h_s = wilson_point(tables, t, x)
             for i in range(2):
