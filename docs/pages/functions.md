@@ -1076,6 +1076,8 @@ These functions take plain numbers only, because they take arrays, a callback or
 
 ## Rust uncertain forms
 
+The type `Measured` is shared by the ricemath libraries (it is the type of `ricemath-core`), so a measured value of another ricemath library goes into a `_u` function with no conversion.
+
 Each function of the binary and electrolyte models has a form with the suffix `_u` in the Rust
 modules `uncertain_binary` and `uncertain_electrolyte`. It takes one `Measured` number (value and
 standard deviation) for each real input, in the order of the plain function, and gives the same

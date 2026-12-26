@@ -131,3 +131,5 @@ The standard deviation of the result uses the slope at the nominal point. It is 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+The Rust type `Measured` (and `Uncertain`, `Warning`, `Unavailable`) is shared by the ricemath libraries: it is the type of `ricemath-core`, so a measured value of another ricemath library goes into a `_u` function with no conversion.

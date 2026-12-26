@@ -5,6 +5,12 @@
 //! value of the plain call with its standard deviation. The standard deviation comes from the
 //! exact first derivatives: `var = sum_ij g_i g_j u_i u_j r_ij`, with `r` the identity unless a
 //! correlation matrix is given to a `_propagate` function.
+//!
+//! The types [`Measured`], [`Uncertain`], [`Warning`], [`WarningKind`], [`Unavailable`] and
+//! [`Field`] are shared by the ricemath libraries: they come from `ricemath-core`
+//! (`ricemath_core::measured`), so a measured value of another ricemath library goes into a `_u`
+//! function with no conversion. `Measured::new` gives the shared error, which converts with `?`
+//! into [`UncertainError`].
 
 use core::fmt;
 

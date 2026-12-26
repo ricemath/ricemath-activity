@@ -121,6 +121,7 @@ name = "ricemath-activity"
 version = "0.1.2"
 dependencies = [
  "libm",
+ "ricemath-core",
 ]
 
 [[package]]
@@ -128,6 +129,13 @@ name = "ricemath-activity-capi"
 version = "0.1.2"
 dependencies = [
  "ricemath-activity",
+]
+
+[[package]]
+name = "ricemath-core"
+version = "0.1.3"
+dependencies = [
+ "libm",
 ]
 
 [[package]]

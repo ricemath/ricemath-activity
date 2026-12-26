@@ -1330,7 +1330,7 @@ let r = margules_gibbs_excess_u(m(1.3, 0.01), m(0.7, 0.01), m(0.35, 0.005))?;
 // r.value equals plain; r.std_dev is the standard deviation of the result.
 ```
 
-The plain call does not change. [The guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md) has the details.
+The Rust type `Measured` is shared by the ricemath libraries (`ricemath-core`). The plain call does not change. [The guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md) has the details.
 
 ## Sources
 
