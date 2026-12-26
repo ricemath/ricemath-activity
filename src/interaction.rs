@@ -31,11 +31,11 @@ pub struct Interaction<'a, T> {
     f: &'a [T],
 }
 
-fn table<T: Float>(name: &'static str, m: &[T], n: usize) -> Result<(), Error> {
+fn table<T: Float>(name: &'static str, m: &[T], n: usize, cells: usize) -> Result<(), Error> {
     if m.is_empty() {
         return Ok(());
     }
-    length(name, m.len(), n * n, true)?;
+    length(name, m.len(), cells, true)?;
     for (idx, &v) in m.iter().enumerate() {
         let v = finite(name, v)?;
         if idx % (n + 1) == 0 && v != 0.0 {
@@ -68,7 +68,8 @@ impl<'a, T: Float> Interaction<'a, T> {
     ///
     /// # Errors
     ///
-    /// [`Error::InvalidInput`] named `n` when zero, otherwise named for the first table
+    /// [`Error::InvalidInput`] named `n` when zero or when `n * n` overflows `usize` (checked
+    /// with `checked_mul`, so a huge `n` never panics or wraps, even with empty tables), otherwise named for the first table
     /// (`a`, `b`, `e`, `f`) with a wrong nonempty length, nonfinite entry, or nonzero diagonal.
     ///
     /// # Examples
@@ -106,10 +107,14 @@ impl<'a, T: Float> Interaction<'a, T> {
                 reason: "needs at least one row",
             });
         }
-        table("a", a, n)?;
-        table("b", b, n)?;
-        table("e", e, n)?;
-        table("f", f, n)?;
+        let cells = n.checked_mul(n).ok_or(Error::InvalidInput {
+            name: "n",
+            reason: "is too large: n * n overflows",
+        })?;
+        table("a", a, n, cells)?;
+        table("b", b, n, cells)?;
+        table("e", e, n, cells)?;
+        table("f", f, n, cells)?;
         Ok(Self { n, a, b, e, f })
     }
 

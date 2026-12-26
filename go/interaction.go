@@ -11,11 +11,15 @@ type Interaction[T Float] struct {
 // NewInteraction checks n > 0 then tables a, b, e, f in order for E_ij(t).
 // Each table is empty (zero) or n*n finite entries with zero diagonal.
 // Units are dimensionless for a and e, K for b, and 1/K for f.
+// n whose square overflows int gives InvalidInputError named n, as in Rust.
 // It returns InvalidInputError naming the first invalid argument.
 func NewInteraction[T Float](n int, a, b, e, f []T) (Interaction[T], error) {
 	var zero Interaction[T]
 	if n <= 0 {
 		return zero, invalid("n", "needs at least one row")
+	}
+	if n > int(^uint(0)>>1)/n {
+		return zero, invalid("n", "is too large: n*n overflows")
 	}
 	for _, table := range []struct {
 		name   string
