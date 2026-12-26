@@ -103,18 +103,6 @@ method = "docs/methods/interaction.md#interactionnew"
 kind = "definition"
 method = "docs/methods/interaction.md#interactioncount"
 
-["Measured::new"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measurednew"
-
-["Measured::exact"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measuredexact"
-
-["Measured::*"]
-kind = "definition"
-method = "docs/methods/uncertain.md#measured-accessors"
-
 ["nrtl_ln_gamma"]
 kind = "published"
 method = "docs/methods/nrtl.md#nrtl_ln_gamma"
