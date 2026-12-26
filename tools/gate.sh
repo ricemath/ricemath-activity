@@ -516,6 +516,11 @@ rm -rf "$tmp"
 ADA_TREE_BEFORE=$(find ada -type f -print | sort)
 export ACTIVITY_ADA_BUILD="$PWD/target/ada"
 mkdir -p "$ACTIVITY_ADA_BUILD"
+tmp_ada="$ACTIVITY_ADA_BUILD"
+for gpr_dir in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+  GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
+done
+export GPR_PROJECT_PATH
 step "Ada: build with warnings as errors"
 if command -v gprbuild >/dev/null 2>&1; then
   nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
@@ -542,13 +547,18 @@ else
   echo "SKIPPED: gnatprove"
 fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && command -v gprls >/dev/null 2>&1 &&
-  gprls --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr >/dev/null 2>&1; then
-  nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
-  timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner"
-else
-  echo "SKIPPED: AUnit"
-fi
+command -v gprbuild >/dev/null 2>&1 || fail "Ada AUnit tests need gprbuild, which is missing"
+command -v gprls >/dev/null 2>&1 || fail "Ada AUnit tests need gprls, which is missing"
+gprls -P aunit >/dev/null 2>&1 ||
+  fail "Ada AUnit tests need AUnit (aunit.gpr), which is missing from GPR_PROJECT_PATH"
+rm -rf "$ACTIVITY_ADA_BUILD/tests"
+nice -n 10 gprbuild -p -j2 --implicit-with=aunit -XACTIVITY_ADA_MODE=tests -P ada/ricemath_activity.gpr
+ada_test_log="$tmp_ada/ada_tests.log"
+ada_test_status=0
+timeout 60 "$ACTIVITY_ADA_BUILD/bin/activity_test_runner" >"$ada_test_log" 2>&1 || ada_test_status=$?
+cat "$ada_test_log"
+[ "$ada_test_status" -eq 0 ] || fail "Ada AUnit tests failed with exit status $ada_test_status"
+grep -E "^Total Tests Run: +[1-9]" "$ada_test_log" || fail "Ada AUnit output has no count of tests that ran"
 step "Ada: uncertain overloads replay tests/data/uncertain_reference.tsv (C library linked)"
 if command -v gprbuild >/dev/null 2>&1; then
   nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm
