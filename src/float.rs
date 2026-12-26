@@ -28,7 +28,9 @@ mod private {
 /// assert_eq!(<f64 as Float>::from_f64(1.5).to_f64(), 1.5);
 /// assert!(<f64 as Float>::EPSILON > 0.0);
 /// ```
-pub trait Float: Copy + Debug + Display + PartialOrd + private::Sealed {
+pub trait Float:
+    Copy + Debug + Display + PartialOrd + private::Sealed + num_core::measured::MeasuredFloat
+{
     /// The machine epsilon (the distance from 1 to the next larger value).
     const EPSILON: Self;
     /// The number of significand bits, the hidden bit included (24 or 53).

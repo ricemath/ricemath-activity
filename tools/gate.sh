@@ -86,6 +86,10 @@ if (existsSync(folder)) {
 }
 JS
 
+step "vendored shared core equals its SNAPSHOT (check and its self-test)"
+python3 -I tools/check_core_snapshot.py --self-test
+python3 -I tools/check_core_snapshot.py
+
 step "action pins: no old PyPI publish pin, every sha is 40 lowercase hex (standard-library check)"
 python3 -I tools/check_action_pins.py --self-test
 python3 -I tools/check_action_pins.py

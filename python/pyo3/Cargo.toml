@@ -16,6 +16,9 @@ ricemath-activity = { path = "../.." }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
 # The C functions are linked in as a Rust library, so a source package needs no built C library.
 ricemath-activity-capi = { path = "../../capi", default-features = true }
+# The shared number crate, as a path dependency too, so the source package carries its checked copy
+# (the [patch.crates-io] line below points at the same folder).
+ricemath-core = { path = "../../vendor/generated/num-core" }
 
 [features]
 default = ["abi3"]
@@ -24,6 +27,9 @@ free-threaded = []
 
 [lints]
 workspace = true
+
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
 
 # A separate workspace; the lint tables are copies of the root lint tables (lint standard v1).
 [workspace]
