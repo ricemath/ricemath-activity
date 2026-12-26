@@ -16,7 +16,8 @@ import importlib
 import pathlib
 import sys
 from itertools import chain
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Protocol
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -32,6 +33,23 @@ fm = importlib.import_module("formulas")
 PER_FUNCTION = 6
 
 
+
+class Rng(Protocol):
+    """The calls of numpy.random.Generator that this file uses."""
+
+    def uniform(self, low: float, high: float) -> float:
+        """Return a float drawn uniformly from [low, high)."""
+        ...
+
+    def integers(self, high: int) -> int:
+        """Return an integer drawn from [0, high)."""
+        ...
+
+    def dirichlet(self, alpha: object) -> list[float]:
+        """Return a point of the simplex."""
+        ...
+
+
 def key_factors(name: str) -> dict[str, int]:
     """Read the `k by key` line of a fixture file."""
     for line in (ROOT / "tests" / "fixtures" / name).read_text().splitlines():
@@ -42,7 +60,7 @@ def key_factors(name: str) -> dict[str, int]:
     raise SystemExit(msg)
 
 
-def draw(rng: Any, n: int, kind: int) -> list[float]:
+def draw(rng: Rng, n: int, kind: int) -> list[float]:
     """Return a composition of n entries: interior (0), near 0 (1) or near 1 (2)."""
     if n == 1:
         return [gf.f32(rng.uniform(0.02, 0.98))]
@@ -73,7 +91,7 @@ def checked_route_s(fn: str, cid: int, t: float | None, x: list[float], o: list)
     return pairs
 
 
-def one_function(fn: str, known: set, rng: Any, ks: tuple[dict, dict]) -> list[str]:
+def one_function(fn: str, known: set, rng: Rng, ks: tuple[dict, dict]) -> list[str]:
     """Return the rows of the fresh points of one function."""
     k64, k32 = ks
     out: list[str] = []
@@ -161,7 +179,7 @@ def mp_row(name: str, where: tuple, values: tuple) -> str:
     )
 
 
-def closed_dh(name: str, par: tuple, zz: int, ion: Any) -> Any:
+def closed_dh(name: str, par: tuple, zz: int, ion: float) -> float:
     """Evaluate the Debye-Hueckel family in closed form; par = (a, ba)."""
     a, ba = par
     root = mpmath.sqrt(ion)
@@ -172,7 +190,7 @@ def closed_dh(name: str, par: tuple, zz: int, ion: Any) -> Any:
     return -a * zz * (root / (1 + root) - mpmath.mpf(3) / 10 * ion)
 
 
-def dh_rows(rng: Any) -> list[str]:
+def dh_rows(rng: Rng) -> list[str]:
     """Return rows of dhll, edh and davies at interior, near-zero and large ionic strength."""
     out: list[str] = []
     for name in ("dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"):
@@ -199,7 +217,7 @@ def dh_rows(rng: Any) -> list[str]:
     return out
 
 
-def pitzer_values(name: str, p: dict, m: Any, nu: int) -> list[Any]:
+def pitzer_values(name: str, p: dict, m: float, nu: int) -> list[Any]:
     """Return the O and S values: two differentiation steps of the excess Gibbs energy."""
     results = []
     for step in (None, m * mpmath.mpf("1e-12")):
@@ -210,7 +228,7 @@ def pitzer_values(name: str, p: dict, m: Any, nu: int) -> list[Any]:
     return results
 
 
-def pitzer_rows(rng: Any) -> list[str]:
+def pitzer_rows(rng: Rng) -> list[str]:
     """Return rows of the one-salt Pitzer functions."""
     out: list[str] = []
     for name in ("pitzer_ln_gamma", "pitzer_osmotic_coefficient"):
@@ -238,19 +256,19 @@ def pitzer_rows(rng: Any) -> list[str]:
     return out
 
 
-def edh_partial(point: list, zz: int, i: int, h: Any) -> Any:
+def edh_partial(point: list, zz: int, i: int, h: float) -> float:
     """Return edh_ln_gamma with input i moved by h."""
     q = point.copy()
     q[i] = q[i] + h
     return closed_dh("edh_ln_gamma", (q[0], q[1]), zz, q[2])
 
 
-def partial_of(point: list, zz: int, i: int) -> Any:
+def partial_of(point: list, zz: int, i: int) -> Callable[[float], float]:
     """Return the function h -> edh_ln_gamma with input i moved by h."""
     return lambda h: edh_partial(point, zz, i, h)
 
 
-def edh_gradient_rows(rng: Any) -> list[str]:
+def edh_gradient_rows(rng: Rng) -> list[str]:
     """Return the gradient of edh_ln_gamma with respect to a, ba and I (rows i = 0, 1, 2)."""
     out: list[str] = []
     for k in range(4):
@@ -290,7 +308,7 @@ def wilson_pair(e: list[list[Any]], x: list[Any]) -> tuple[list[Any], Any]:
     return lng, -sum(xn[i] * mpmath.log(big[i]) for i in range(n))
 
 
-def interaction_e(tables: list[list[float]], temp: Any) -> list[list[Any]]:
+def interaction_e(tables: list[list[float]], temp: float) -> list[list[Any]]:
     """Return E_ij = a + b/T + e ln T + f T of a 2x2 table set (zero diagonal)."""
     a, b, e, f = ([mpmath.mpf(v) for v in tab] for tab in tables)
     return [
@@ -331,7 +349,7 @@ def wilson_point(tables: list[list[float]], t: float, x: list[float]) -> tuple:
     return d_o, h_o, h_s
 
 
-def wilson_dt_rows(rng: Any) -> list[str]:
+def wilson_dt_rows(rng: Rng) -> list[str]:
     """Return rows of wilson_ln_gamma_dt (i = 0, 1) and wilson_excess_enthalpy (i = 0)."""
     out: list[str] = []
     for k in range(6):
