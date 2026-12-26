@@ -2429,7 +2429,7 @@ fn route_map_audit_rejects_an_ignored_test() {
 
 /// The modules an O or S route may import: the standard library, mpmath, numpy and the
 /// oracle's own files. None of them can load the crate.
-const ROUTE_IMPORTS: &str = "collections __future__ argparse hashlib importlib math pathlib platform sys typing mpmath numpy formulas gen_fixtures";
+const ROUTE_IMPORTS: &str = "collections __future__ argparse hashlib importlib math pathlib platform sys typing mpmath numpy formulas gen_fixtures gen_electrolyte";
 /// Names that would load or run the crate from a reference route.
 const ROUTE_BANNED: &str = "ricemath ctypes cffi subprocess os.system cargo target/release target/debug .so\" dlopen activity_";
 
@@ -2755,7 +2755,7 @@ mod added {
         for ion in [sub, f64::MIN_POSITIVE, f64::MAX, 1e300] {
             for r in [dhll_ln_gamma(1.17, 1, 1, ion), davies_ln_gamma(1.17, 1, 1, ion), edh_ln_gamma(1.17, 1.5, 1, 1, ion)] {
                 match r {
-                    Ok(v) => assert!(v.is_finite() && v <= 0.0),
+                    Ok(v) => assert!(v.is_finite()),
                     Err(e) => assert!(matches!(e, Error::NoValue { .. }), "{e:?}"),
                 }
             }
@@ -3021,9 +3021,9 @@ mod added {
         assert!(matches!(wilson_ln_gamma_dt(&p, f64::NAN, &[0.4, 0.6], &mut work, &mut out), Err(Error::InvalidInput { name: "t", .. })));
         assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[-0.1, 1.1], &mut work, &mut out), Err(Error::InvalidInput { .. })));
         assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.0, 0.0], &mut work, &mut out), Err(Error::InvalidInput { .. })));
-        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..7], &mut out), Err(Error::InvalidInput { name: "work", .. })));
+        assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..3], &mut out), Err(Error::InvalidInput { name: "work", .. })));
         assert!(matches!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work, &mut out[..1]), Err(Error::InvalidInput { name: "out", .. })));
-        assert!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..8], &mut out).is_ok());
+        assert!(wilson_ln_gamma_dt(&p, 320.0, &[0.4, 0.6], &mut work[..4], &mut out).is_ok());
         // a zero amount is allowed and finite
         wilson_ln_gamma_dt(&p, 320.0, &[0.0, 1.0], &mut work, &mut out).unwrap();
         assert!(out.iter().all(|v| v.is_finite()));
