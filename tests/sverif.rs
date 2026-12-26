@@ -2624,7 +2624,7 @@ mod added {
 
     /// A small whole number stored as a float.
     fn small(v: f64) -> u32 {
-        (0..=9_u32).find(|k| f64::from(*k) == v).expect("a small whole number")
+        (0..=9_u32).find(|k| (f64::from(*k) - v).abs() < 0.5).expect("a small whole number")
     }
 
     /// A lane index as a float.
