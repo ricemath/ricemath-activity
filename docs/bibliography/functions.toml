@@ -314,3 +314,49 @@ starts = ["unifac_dortmund_ln_gamma"]
 refs = [
   { work = "weidlich1987", locator = "missing", read = "none", role = "see-also" },
 ]
+
+["uniquac_ln_gamma"]
+kind = "published"
+method = "docs/methods/uniquac.md#uniquac_ln_gamma"
+refs = [
+  { work = "abrams1975", locator = "missing", read = "none", role = "formula" },
+]
+
+["uniquac_gibbs_excess"]
+kind = "published"
+method = "docs/methods/uniquac.md#uniquac_gibbs_excess"
+refs = [
+  { work = "abrams1975", locator = "missing", read = "none", role = "formula" },
+]
+
+["uniquac_ln_gamma_dn"]
+kind = "derived"
+method = "docs/methods/uniquac.md#uniquac_ln_gamma_dn"
+starts = ["uniquac_ln_gamma"]
+refs = [
+  { work = "abrams1975", locator = "missing", read = "none", role = "see-also" },
+]
+
+["wilson_ln_gamma"]
+kind = "published"
+method = "docs/methods/wilson.md#wilson_ln_gamma"
+refs = [
+  { work = "wilson1964", locator = "missing", read = "none", role = "formula" },
+]
+
+["wilson_gibbs_excess"]
+kind = "published"
+method = "docs/methods/wilson.md#wilson_gibbs_excess"
+refs = [
+  { work = "wilson1964", locator = "missing", read = "none", role = "formula" },
+]
+
+["bubble_pressure"]
+kind = "textbook"
+method = "docs/methods/vle.md#bubble_pressure"
+note = "The modified Raoult law; no work of the register is named for it and no source text was read."
+
+["dew_pressure"]
+kind = "textbook"
+method = "docs/methods/vle.md#dew_pressure"
+note = "The modified Raoult law with successive substitution; no work of the register is named for it and no source text was read."

@@ -347,6 +347,8 @@ The Wilson model suits liquids that dissolve fully in each other.
 
 **Method:** It sums the interaction terms of each component and takes the logarithm.
 
+**Sources:** Method: `docs/methods/wilson.md#wilson_ln_gamma`. Wilson (1964), Vapor-Liquid Equilibrium. XI. A New Expression for the Excess Free Energy of Mixing, Journal of the American Chemical Society, DOI 10.1021/ja01056a002: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### wilson_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with the Wilson model. You need it for an energy check.
@@ -366,6 +368,8 @@ The Wilson model suits liquids that dissolve fully in each other.
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `t`, `x`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It sums the logarithms of these terms, weighted by the mole fractions.
+
+**Sources:** Method: `docs/methods/wilson.md#wilson_gibbs_excess`. Wilson (1964), Vapor-Liquid Equilibrium. XI. A New Expression for the Excess Free Energy of Mixing, Journal of the American Chemical Society, DOI 10.1021/ja01056a002: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ## NRTL model
 
@@ -447,6 +451,8 @@ The UNIQUAC model uses the size and the surface of the molecules.
 
 **Method:** It adds a part for the size of the molecules and a part for how the molecules touch.
 
+**Sources:** Method: `docs/methods/uniquac.md#uniquac_ln_gamma`. Abrams and Prausnitz (1975), Statistical thermodynamics of liquid mixtures: A new expression for the excess Gibbs energy of partly or completely miscible systems, AIChE Journal, DOI 10.1002/aic.690210115: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
+
 ### uniquac_gibbs_excess
 
 **In plain words:** Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC. You need it for an energy check.
@@ -468,6 +474,8 @@ The UNIQUAC model uses the size and the surface of the molecules.
 **It fails when:** An input check fails (`Error::InvalidInput` names the input; the order is `r`, `q`, `t`, `x`), or `Error::NoValue` when the result is not finite or does not fit in the output type.
 
 **Method:** It sums these parts, weighted by the mole fractions.
+
+**Sources:** Method: `docs/methods/uniquac.md#uniquac_gibbs_excess`. Abrams and Prausnitz (1975), Statistical thermodynamics of liquid mixtures: A new expression for the excess Gibbs energy of partly or completely miscible systems, AIChE Journal, DOI 10.1002/aic.690210115: formula, read none, locator missing. Not complete: source not read; the equations were written from memory.
 
 ## UNIFAC models
 
@@ -838,6 +846,8 @@ The drawing shows the idea for an ideal mixture of two components. A liquid star
 
 **Method:** It sums mole fraction times activity coefficient times saturation pressure over the components.
 
+**Sources:** Method: `docs/methods/vle.md#bubble_pressure`. Not complete: textbook relation (modified Raoult law); no source named and none read.
+
 ### dew_pressure
 
 **In plain words:** Tells you the pressure at which a vapour mixture starts to condense, and what the first drop holds. You need it when you know the vapour and want the liquid.
@@ -859,6 +869,8 @@ The drawing shows the idea for an ideal mixture of two components. A liquid star
 **It fails when:** `psat` is empty or has an entry that is not above 0, or `y` has the wrong length or a bad number, or `work` is too short, or `x` has the wrong length (`Error::InvalidInput`, checked in this order). Or your function `ln_gamma` returns an error. Or the pressure or a fraction is not finite (`Error::NoValue`). Or the search does not settle within `DEW_STEPS` (200) steps (`Error::NotConverged`).
 
 **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
+
+**Sources:** Method: `docs/methods/vle.md#dew_pressure`. Not complete: textbook relation (modified Raoult law); no source named and none read.
 
 ## Electrolyte functions in Ada
 
