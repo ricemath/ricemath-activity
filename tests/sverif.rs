@@ -3396,4 +3396,13 @@ mod added {
         batch_checks::<f64>();
         batch_checks::<f32>();
     }
+
+    #[test]
+    // Given two more dimensions whose square overflows, when Interaction::new runs, then it returns InvalidInput without a panic (F4 recheck).
+    fn interaction_dimension_overflow_two_more_inputs() {
+        for n in [usize::MAX / 2 + 1, usize::MAX - 1] {
+            let built = Interaction::new(n, &[0.0_f32], &[], &[], &[]);
+            assert!(matches!(built, Err(Error::InvalidInput { .. })), "n = {n}");
+        }
+    }
 }
