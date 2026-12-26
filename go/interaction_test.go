@@ -41,6 +41,15 @@ func TestInteractionChecks(t *testing.T) {
 	}
 }
 
+func TestInteractionRejectsOverflowingDimension(t *testing.T) {
+	for _, n := range []int{math.MaxInt, 1<<32 + 1, 1<<31 + 1<<30} {
+		_, err := NewInteraction(n, []float64{0}, nil, nil, nil)
+		checkParameterError(t, err, "n")
+		_, err = NewInteraction[float64](n, nil, nil, nil, nil)
+		checkParameterError(t, err, "n")
+	}
+}
+
 func TestInteractionEvalOrder(t *testing.T) {
 	a, b, e, f := []float64{0, 0.5, 0, 0}, []float64{0, 300, 0, 0}, []float64{0, 0.25, 0, 0}, []float64{0, 0.001, 0, 0}
 	m, err := NewInteraction(2, a, b, e, f)

@@ -44,6 +44,7 @@ Current disposition: Recheck 3 at the end supersedes Recheck 2, which supersedes
   product wraps to 1, the length check passes, and `idx % (n + 1)` panics at line 41) instead of returning
   InvalidInput. Found by R3-1 (its test comment), confirmed by the ignored failing test
   `interaction_new_rejects_a_dimension_whose_square_overflows`. Code not fixed in this row.
+  2026-12-25: F4 closed. `Interaction::new` uses `checked_mul` and returns InvalidInput named `n` (Rust, Go, Ada). Test: `interaction_new_rejects_a_dimension_whose_square_overflows` in tests/sverif.rs, Go `TestInteractionRejectsOverflowingDimension`. Grade line unchanged.
 
 ## Tools
 
