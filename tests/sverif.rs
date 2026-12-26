@@ -1207,6 +1207,7 @@ fn d1_d2_report_records_evidence_or_specific_skip_reason() {
 fn recheck_report_has_current_dispositions() {
     let report = include_str!("../docs/sverif/report.md");
     assert!(report.contains("## Recheck 3"));
+    assert!(report.contains("## Recheck 4"));
     for line in report.lines().filter(|line| line.starts_with("| D")) {
         assert!(!line.contains("time and turn limit"), "{line}");
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
@@ -1225,7 +1226,7 @@ fn recheck_report_has_current_dispositions() {
     }
     let stamp: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
     assert_eq!(stamp.len(), 4);
-    assert_eq!(&stamp[..2], ["SVERIF:", "C"]);
+    assert_eq!(&stamp[..2], ["SVERIF:", "B"]);
     assert_eq!(stamp[2].len(), 10);
     assert_eq!(stamp[3].len(), 40);
     assert!(stamp[3].bytes().all(|byte| byte.is_ascii_hexdigit()));
@@ -1233,12 +1234,12 @@ fn recheck_report_has_current_dispositions() {
 
 #[test]
 // Given outstanding findings, when follow-ups are read, then each row has scope and executable criteria.
-fn recheck_followups_have_r4_scope_and_criteria() {
+fn recheck_followups_have_r5_scope_and_criteria() {
     let followups = include_str!("../docs/sverif/followups.md");
     let rows: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
     assert!((1..=6).contains(&rows.len()));
     for (index, row) in rows.iter().enumerate() {
-        assert!(row.starts_with(&format!("SVERIF-FIX-R4-{}-", index + 1)));
+        assert!(row.starts_with(&format!("SVERIF-FIX-R5-{}-", index + 1)));
         for required in [
             "TITLE:",
             "SIZE: m",

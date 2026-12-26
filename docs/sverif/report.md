@@ -424,3 +424,69 @@ Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07.
   the source tree`. That is a limit of the temporary folder location, not a test failure.
 
 SVERIF: C 2026-12-07 4810cf4511854d6f910bc6c23a1bc17eb369760e
+
+## Recheck 4 (SVERIF-4-RECHECK-4)
+
+Base commit: 156a48ac32981bc367e0f59c41bdada38f4e6505. Date: 2026-12-26. The Recheck 4 text supersedes the grade and the dispositions above.
+
+- New public names since 4810cf4511854d6f910bc6c23a1bc17eb369760e: 30 (38 to 68 names by `git grep`, `const fn` and
+  `fn` forms of `batch_kernel` and `unifac_dn_work_len` counted once each): batch (6), electrolyte (5), uncertain
+  electrolyte (3), `wilson_ln_gamma_dn`, the temperature forms of Wilson, NRTL, UNIQUAC, UNIFAC and Dortmund (14), and
+  the two UNIFAC work-length functions. The definitions D1.20 to D7.9 were written in docs/sverif/dod.md before any body
+  of them was read.
+- Tests: `cargo test --offline --test sverif` -> `67 passed; 0 failed; 0 ignored`. 51 old tests plus 16 new tests in
+  module `added`. `cargo clippy --offline --test sverif` prints no error; `python3 tools/lint/check_lints.py` prints
+  `lint standard v1: ok`. The whole gate was not run in this row (too long for the session); the factory runs it.
+- Fresh points: `python3 -I tools/sverif/fresh_points.py --date 2026-12-26` writes 290 rows (old 230 rows unchanged, 60 new
+  rows for `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma`, `pitzer_ln_gamma`, `pitzer_osmotic_coefficient`,
+  `edh_ln_gamma_propagate` (gradient), `wilson_ln_gamma_dt`, `wilson_excess_enthalpy`). Values come from mpmath at 60
+  digits and a second method (120-digit closed form, a second differentiation step, or the Gibbs derivative for the
+  enthalpy). The test `new_fresh_points_f64` and `new_fresh_points_f32` pass. NRTL, UNIQUAC, UNIFAC and Dortmund
+  temperature forms and the amount matrices have no fresh O/S rows: they are checked by route P (central differences of the
+  public activity functions, identities), not by mpmath points.
+- Finding F4: closed. Test `interaction_new_rejects_a_dimension_whose_square_overflows` passes (usize::MAX and 2^32+1);
+  `interaction_dimension_overflow_two_more_inputs` passes for usize::MAX/2+1 and usize::MAX-1.
+- Finding F2: stays closed; `vle_nonfinite_inputs_and_callback_outcomes` passes.
+- Finding F1: open, grade B. D2.10 to D2.13 stay SKIPPED (no fresh O/S rows for the binary derivatives, the NRTL, UNIQUAC and
+  regular matrices; reason: generator scope). D3.3, D3.5, D3.20 stay as in the table. D1.15 and the D5 partial rows stay.
+- Finding F3: open, grade B (D6.1, D6.3, D6.5 partial; the new items give `read: none` sources only).
+- No new finding: no check of this row failed, so no test is ignored. Changed old row: D3.7 is yes (F4 closed).
+- Old statements D1.1 to D7.8: all old tests ran again (see the count above); the table above keeps its yes, no, SKIPPED and
+  partial values, with the one change D3.7 = yes.
+
+### Statements added since 2026-12-07
+
+| Id | Result | Evidence |
+|---|---|---|
+| D1.20 | yes | `new_fresh_points_f64` and `new_fresh_points_f32` call the five electrolyte functions in both types |
+| D1.21 | yes | `edh_uncertain_forms` calls `edh_ln_gamma_u`, `edh_ln_gamma_propagate` and `PitzerSaltU::new_u` (exact fields) |
+| D1.22 | yes | `new_fresh_points_f32` (Wilson, f32), `dt_forms_match_finite_differences_and_the_enthalpy_identity` (all six, f64); tests/derivatives_t.rs replays both types |
+| D1.23 | yes | `dn_forms_match_finite_differences_and_symmetry` (f64); tests/derivatives_n.rs replays both types |
+| D1.24 | yes | `unifac_work_lengths_and_minimum`: 7*g and 6*g; tests/unifac_derivatives.rs replays both types |
+| D1.25 | partial | `batch_forms_equal_scalar_lanes` (both types, `batch_kernel` in avx2, neon, scalar); `force_scalar_kernel` exists only with feature `simd` and is not called in the default build |
+| D2.16 | yes | fresh rows `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma` (6 each), `new_fresh_points_f64` |
+| D2.17 | yes | fresh rows `pitzer_ln_gamma`, `pitzer_osmotic_coefficient` (6 each), `new_fresh_points_f64` |
+| D2.18 | yes | fresh gradient rows `edh_ln_gamma_propagate` (12), `edh_uncertain_forms` (value, deviation, central difference) |
+| D2.19 | yes | fresh rows `wilson_ln_gamma_dt` and `wilson_excess_enthalpy` (6 inputs); NRTL and UNIQUAC by central difference in `dt_forms_match_finite_differences_and_the_enthalpy_identity` |
+| D2.20 | yes | same test, models 301 (UNIFAC) and 302 (Dortmund), difference 1e-6 relative |
+| D2.21 | yes | `dn_forms_match_finite_differences_and_symmetry` for Wilson, UNIFAC, Dortmund |
+| D2.22 | yes | `batch_forms_equal_scalar_lanes`: equal bits for the four batch forms, both types |
+| D3.21 | yes | `electrolyte_rejects_bad_inputs_and_has_zero_limits`: NaN, both infinities, negative values, zero charge; I=0 gives 0 |
+| D3.22 | yes | `electrolyte_range_ends_do_not_panic`: subnormal, MIN_POSITIVE, MAX, f32 narrowing gives NoValue |
+| D3.23 | yes | `pitzer_edges`: unbalanced charge, zero count, alpha and a_phi not positive, negative molality; molality 0 gives 0 and 1 |
+| D3.24 | partial | `edh_uncertain_forms`: errors are returned for I=0 with deviation, negative deviation, bad correlation; the variant is not matched |
+| D3.25 | partial | `dt_forms_input_checks` (Wilson: NaN t, negative, zero sum, short work, short out) and `unifac_work_lengths_and_minimum` (UNIFAC and Dortmund lengths); NRTL and UNIQUAC length matrices not checked in this row |
+| D3.26 | partial | zero amount allowed and finite, all-zero and negative rejected for Wilson only; n=1 not checked in this row |
+| D3.27 | yes | `batch_forms_equal_scalar_lanes`: unequal lengths give BatchError with name and counts, empty batch, endpoints |
+| D4.19 | yes | `electrolyte_identities`: ba=0 equal bits, Davies/dhll near 0, doubling a |
+| D4.20 | yes | `pitzer_gibbs_duhem`: phi-1 = ln g - (1/m) int ln g dm to 1e-7 for two salts at three molalities |
+| D4.21 | partial | `edh_uncertain_forms`: zero deviation gives zero uncertainty for `edh_ln_gamma_propagate`; the Pitzer `_u` forms not checked in this row |
+| D4.22 | yes | `dt_forms_match_finite_differences_and_the_enthalpy_identity`: hE = -R t^2 sum x dlnγ/dT for 8 cases, bit-equal under scaling by 2 |
+| D4.23 | yes | `dn_forms_match_finite_differences_and_symmetry`: symmetry and null sums at 1e-10 |
+| D4.24 | partial | `dt_forms_pure_and_permutation`: pure hE is zero for 8 cases; permutation not checked in this row |
+| D4.25 | partial | `batch_forms_equal_scalar_lanes`: reversed lane order gives reversed results; `force_scalar_kernel` not called (feature `simd`) |
+| D5.19 | SKIPPED | Reason: not checked in this row: the binding sources were not searched for the 30 new names |
+| D6.7 | partial | `python3 -I tools/lint/check_fn_docs.py` prints `Public function rustdoc sections OK`; item-level sources are `read: none` (F3) |
+| D7.9 | yes | `new_fresh_points_cover_families_and_miss_fixtures`: 8 keys, at least 4 inputs each, no input in tests/data/electrolyte.tsv; the generator takes only inputs outside the fixture cases |
+
+SVERIF: B 2026-12-26 156a48ac32981bc367e0f59c41bdada38f4e6505
