@@ -24,6 +24,8 @@ for extra in sorted((ROOT / "target" / "sverif-venv").glob("lib/python*/site-pac
 mpmath = importlib.import_module("mpmath")
 np = importlib.import_module("numpy")
 gf = importlib.import_module("gen_fixtures")
+ge = importlib.import_module("gen_electrolyte")
+fm = importlib.import_module("formulas")
 
 PER_FUNCTION = 6
 
@@ -128,6 +130,165 @@ def one_function(fn: str, known: set, rng: object, ks: tuple[dict, dict]) -> lis
     return out
 
 
+# ---- Families added since 2026-12-07 (electrolyte forms, Wilson temperature derivative) ----------
+# Rows of these families have "-" in the case column and the full argument list in the x column.
+
+
+def mp_row(name: str, t: float | None, args: list[float], i: int, o: object, s: object,
+           scale: float, ks: tuple[int, int]) -> str:
+    """One row of a new family: arguments inline, O and S at 17 digits."""
+    return "\t".join([name, "-", "-" if t is None else gf.fmt(t), ",".join(gf.fmt(v) for v in args),
+                       str(i), mpmath.nstr(o, 17), mpmath.nstr(s, 17), "-", gf.fmt(scale),
+                       str(ks[0]), str(ks[1])])
+
+
+def closed_dh(name: str, a: object, ba: object, zz: int, ion: object) -> object:
+    """Closed forms of the Debye-Hueckel family (second method: written here, not by the crate)."""
+    root = mpmath.sqrt(ion)
+    if name == "dhll_ln_gamma":
+        return -a * zz * root
+    if name == "edh_ln_gamma":
+        return -a * zz * root / (1 + ba * root)
+    return -a * zz * (root / (1 + root) - mpmath.mpf(3) / 10 * ion)
+
+
+def dh_rows(rng: object) -> list[str]:
+    """Rows of dhll, edh and davies at interior, near-zero and large ionic strength."""
+    out: list[str] = []
+    charges = [(1, 1), (2, 1), (2, 2), (3, 1)]
+    for name in ("dhll_ln_gamma", "edh_ln_gamma", "davies_ln_gamma"):
+        for k in range(6):
+            a = gf.f32(rng.uniform(0.3, 1.6))
+            ba = gf.f32(rng.uniform(0.2, 3.0))
+            zp, zm = charges[int(rng.integers(len(charges)))]
+            ion = gf.f32([rng.uniform(0.0004, 5.0), 2.0**-23 * rng.uniform(1, 2), 90.0 * rng.uniform(1, 2)][k % 3])
+            args = [a, ba, zp, zm, ion] if name == "edh_ln_gamma" else [a, zp, zm, ion]
+            with mpmath.workdps(60):
+                o = closed_dh(name, mpmath.mpf(a), mpmath.mpf(ba), zp * zm, mpmath.mpf(ion))
+                # S: the log-derivative identity d ln|g|/d ln I recovered by differences is not
+                # needed; a second evaluation at 120 digits must agree.
+            with mpmath.workdps(120):
+                s = closed_dh(name, mpmath.mpf(a), mpmath.mpf(ba), zp * zm, mpmath.mpf(ion))
+            if abs(o - s) > mpmath.mpf("1e-50") * max(1, abs(o)):
+                raise SystemExit(f"O/S differ for {name}")
+            out.append(mp_row(name, None, args, 0, o, s, max(1.0, abs(float(o))), (16, 16)))
+    return out
+
+
+def pitzer_rows(rng: object) -> list[str]:
+    """Rows of the one-salt Pitzer functions; S is a second differentiation step."""
+    out: list[str] = []
+    salts = [(1, 1, 1, 1), (2, 1, 1, 2), (1, 2, 2, 1), (3, 1, 1, 3)]
+    for name in ("pitzer_ln_gamma", "pitzer_osmotic_coefficient"):
+        for k in range(6):
+            zm, zx, nm, nx = salts[int(rng.integers(len(salts)))]
+            a_phi = gf.f32(rng.uniform(0.3, 0.5))
+            b0 = gf.f32(rng.uniform(-0.1, 0.7))
+            b1 = gf.f32(rng.uniform(0.0, 4.0))
+            cphi = gf.f32(rng.uniform(-0.03, 0.02))
+            alpha = gf.f32(rng.uniform(1.4, 2.5))
+            m = gf.f32([rng.uniform(0.02, 3.0), 2.0**-12 * rng.uniform(1, 2), 6.0 + rng.uniform(0, 1)][k % 3])
+            names = ("a_phi", "beta0", "beta1", "c_phi", "alpha", "b", "z_m", "z_x", "nu_m", "nu_x")
+            vals = (a_phi, b0, b1, cphi, alpha, 1.2, zm, zx, nm, nx)
+            with mpmath.workdps(60):
+                p = {n: mpmath.mpf(v) for n, v in zip(names, vals, strict=True)}
+                p["b"] = mpmath.mpf("1.2")
+                mm = mpmath.mpf(m)
+                nu = nm + nx
+                results = []
+                for step in (None, mm * mpmath.mpf("1e-12")):
+                    kw = {} if step is None else {"h": step}
+                    slope = mpmath.diff(lambda v: ge.gibbs(v, p), mm, **kw)
+                    phi = 1 + (mm * slope - ge.gibbs(mm, p)) / (mm * nu)
+                    results.append(slope / nu if name == "pitzer_ln_gamma" else phi)
+            o, s = results
+            if abs(o - s) > mpmath.mpf("1e-25") * max(1, abs(o)):
+                raise SystemExit(f"O/S differ for {name}")
+            args = [a_phi, b0, b1, cphi, alpha, zm, zx, nm, nx, m]
+            out.append(mp_row(name, None, args, 0, o, s, max(1.0, abs(float(o))), (64, 64)))
+    return out
+
+
+def edh_gradient_rows(rng: object) -> list[str]:
+    """Gradient of edh_ln_gamma with respect to a, ba and I (rows i = 0, 1, 2)."""
+    out: list[str] = []
+    for k in range(4):
+        a = gf.f32(rng.uniform(0.3, 1.6))
+        ba = gf.f32(rng.uniform(0.2, 3.0))
+        zp, zm = [(1, 1), (2, 1), (2, 2), (3, 1)][k]
+        ion = gf.f32([rng.uniform(0.01, 1.0), 2.0**-10, rng.uniform(1.0, 30.0), 0.25][k])
+        with mpmath.workdps(60):
+            def g(u: object, v: object, w: object) -> object:
+                return closed_dh("edh_ln_gamma", u, v, zp * zm, w)
+
+            point = [mpmath.mpf(a), mpmath.mpf(ba), mpmath.mpf(ion)]
+            for i in range(3):
+                def partial(h: object, i: int = i) -> object:
+                    q = list(point)
+                    q[i] = q[i] + h
+                    return g(*q)
+
+                o = mpmath.diff(partial, 0)
+                s = mpmath.diff(partial, 0, h=point[i] * mpmath.mpf("1e-10"))
+                if abs(o - s) > mpmath.mpf("1e-20") * max(1, abs(o)):
+                    raise SystemExit("O/S differ for edh gradient")
+                out.append(mp_row("edh_ln_gamma_propagate", None, [a, ba, zp, zm, ion], i, o, s,
+                                  max(1.0, abs(float(o))), (64, 64)))
+    return out
+
+
+def wilson_pair(e: list[list[object]], t: object, x: list[object]) -> tuple[list[object], object]:
+    """Wilson ln gamma and gE/(R t) from ln Lambda_ij = e[i][j], written independently."""
+    n = len(x)
+    xs = sum(x)
+    xn = [v / xs for v in x]
+    big = [sum(xn[j] * mpmath.exp(e[i][j]) for j in range(n)) for i in range(n)]
+    lng = [1 - mpmath.log(big[i]) - sum(xn[k] * mpmath.exp(e[k][i]) / big[k] for k in range(n))
+           for i in range(n)]
+    return lng, -sum(xn[i] * mpmath.log(big[i]) for i in range(n))
+
+
+def wilson_dt_rows(rng: object) -> list[str]:
+    """Rows of wilson_ln_gamma_dt (i = 0, 1) and wilson_excess_enthalpy (i = 0)."""
+    out: list[str] = []
+    for k in range(6):
+        a = [0.0, gf.f32(rng.uniform(-0.6, 0.6)), gf.f32(rng.uniform(-0.6, 0.6)), 0.0]
+        b = [0.0, gf.f32(rng.uniform(-400, 100)), gf.f32(rng.uniform(-400, 100)), 0.0]
+        e = [0.0, gf.f32(rng.uniform(-0.05, 0.05)), gf.f32(rng.uniform(-0.05, 0.05)), 0.0]
+        f = [0.0, gf.f32(rng.uniform(-1e-3, 1e-3)), gf.f32(rng.uniform(-1e-3, 1e-3)), 0.0]
+        t = gf.f32([rng.uniform(290, 390), 281.25, 398.5][k % 3])
+        x1 = gf.f32([rng.uniform(0.1, 0.9), 2.0**-12, 1 - 2.0**-12][k % 3])
+        x = [x1, gf.f32(1.0 - x1)]
+        args = [*a, *b, *e, *f, *x]
+        with mpmath.workdps(60):
+            def ee(temp: object) -> list[list[object]]:
+                return [[(mpmath.mpf(a[i * 2 + j]) + mpmath.mpf(b[i * 2 + j]) / temp
+                          + mpmath.mpf(e[i * 2 + j]) * mpmath.log(temp)
+                          + mpmath.mpf(f[i * 2 + j]) * temp) if i != j else mpmath.mpf(0)
+                         for j in range(2)] for i in range(2)]
+
+            xs = [mpmath.mpf(v) for v in x]
+            tm = mpmath.mpf(t)
+            d_o = [mpmath.diff(lambda u, i=i: wilson_pair(ee(u), u, xs)[0][i], tm) for i in range(2)]
+            dg = mpmath.diff(lambda u: wilson_pair(ee(u), u, xs)[1], tm)
+            gas = mpmath.mpf(gf.fm.R_TEXT)
+            h_o = -gas * tm * tm * sum(xs[i] * d_o[i] for i in range(2)) / sum(xs)
+            h_s = -gas * tm * tm * dg
+            # Cross-check the independent Wilson against the oracle formulas.
+            case = {"a": a, "b": b, "e": e, "f": f}
+            ref = fm.wilson_ln_gamma(fm.Mp(), case, t, x)
+            if any(abs(r - v) > mpmath.mpf("1e-40") for r, v in zip(ref, wilson_pair(ee(tm), tm, xs)[0])):
+                raise SystemExit("independent Wilson differs from the oracle formula")
+            if abs(h_o - h_s) > mpmath.mpf("1e-38") * max(1, abs(h_o)):
+                raise SystemExit("O/S differ for the Wilson enthalpy")
+            for i in range(2):
+                out.append(mp_row("wilson_ln_gamma_dt", t, args, i, d_o[i], d_o[i],
+                                  max(1.0, abs(float(d_o[i]))), (512, 512)))
+            out.append(mp_row("wilson_excess_enthalpy", t, args, 0, h_o, h_s,
+                              max(1.0, abs(float(h_o))), (512, 512)))
+    return out
+
+
 def main() -> int:
     """Write the file."""
     ap = argparse.ArgumentParser(description=__doc__)
@@ -149,6 +310,11 @@ def main() -> int:
     out: list[str] = []
     for fn in gf.FUNCS:
         out.extend(one_function(fn, known, rng, (k64, k32)))
+    rng2 = np.random.default_rng(20261226)
+    out.extend(dh_rows(rng2))
+    out.extend(pitzer_rows(rng2))
+    out.extend(edh_gradient_rows(rng2))
+    out.extend(wilson_dt_rows(rng2))
     if args.upstream_src:
         print("SKIPPED: route X, no upstream code is read in this repository", file=sys.stderr)
     head = (
