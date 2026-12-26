@@ -201,6 +201,65 @@ if size > LIMIT:
 print(f"crates.io package: {len(listed)} files, archive {size} bytes")
 PY
 
+step "crates.io package: the unpacked package is tested as the user gets it"
+PKG_ROOT="$PWD"
+PKG_TMP="$(python3 -I -c 'import tempfile; print(tempfile.mkdtemp(prefix="activity-package-"))')"
+cargo package --no-verify --allow-dirty --offline
+python3 -I - "$PKG_ROOT" "$PKG_TMP" <<'PY'
+import glob
+import sys
+import tarfile
+import os
+
+root, tmp = sys.argv[1], sys.argv[2]
+crates = glob.glob(os.path.join(root, "target", "package", "ricemath-activity-*.crate"))
+if len(crates) != 1:
+    raise SystemExit(f"gate: ERROR: expected one .crate file of ricemath-activity, found {crates}")
+os.makedirs(os.path.join(tmp, "unpacked"))
+with tarfile.open(crates[0], "r:gz") as tar:
+    tar.extractall(os.path.join(tmp, "unpacked"), filter="data")
+# A thin PATH: links to the build tools and scripts that end with 127 in place of python3, node and git.
+bin_dir = os.path.join(tmp, "bin")
+os.makedirs(bin_dir)
+import shutil
+for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+    found = shutil.which(tool)
+    if found:
+        os.symlink(found, os.path.join(bin_dir, tool))
+for tool in ("python3", "node", "git"):
+    path = os.path.join(bin_dir, tool)
+    with open(path, "w") as handle:
+        handle.write(f'#!/bin/sh\necho "{tool} is not available in the package test" >&2\nexit 127\n')
+    os.chmod(path, 0o755)
+PY
+PKG_DIR=""
+for d in "$PKG_TMP"/unpacked/ricemath-activity-*; do PKG_DIR="$d"; done
+[ -d "$PKG_DIR" ] || fail "unpacked package folder not found"
+CARGO_BIN="$(command -v cargo)"
+PKG_LOG="$PKG_TMP/test.log"
+PKG_STATUS=0
+(cd "$PKG_DIR" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" "$CARGO_BIN" test --offline) >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
+if [ "$PKG_STATUS" -ne 0 ]; then
+  cat "$PKG_LOG"
+  python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
+  fail "tests of the unpacked package failed (exit $PKG_STATUS)"
+fi
+PKG_SUM="$(python3 -I - "$PKG_LOG" <<'PY'
+import re
+import sys
+
+total = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    found = re.match(r"test result: ok\. (\d+) passed", line)
+    if found:
+        total += int(found.group(1))
+print(total)
+PY
+)"
+python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
+echo "unpacked package: $PKG_SUM tests passed"
+[ "$PKG_SUM" -gt 0 ] || fail "the unpacked package ran 0 tests"
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
