@@ -64,23 +64,23 @@ def check(folder: str | Path) -> list[str]:
     return check_listed(folder, listed) + check_extra(folder, listed)
 
 
-def mutate_changed(d: str | Path) -> None:
+def mutate_changed(d: Path) -> None:
     """Change one byte."""
     with (d / "src/lib.rs").open("ab") as f:
         f.write(b"x")
 
 
-def mutate_missing(d: str | Path) -> None:
+def mutate_missing(d: Path) -> None:
     """Remove one file."""
     (d / "NOTICE").unlink()
 
 
-def mutate_extra(d: str | Path) -> None:
+def mutate_extra(d: Path) -> None:
     """Add one file."""
     (d / "extra.txt").write_text("x", encoding="utf-8")
 
 
-def mutate_linked(d: str | Path) -> None:
+def mutate_linked(d: Path) -> None:
     """Replace one file by a link."""
     (d / "NOTICE").unlink()
     (d / "NOTICE").symlink_to("README.md")
