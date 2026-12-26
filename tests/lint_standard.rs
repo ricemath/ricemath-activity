@@ -90,7 +90,9 @@ fn given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rej
 #[test]
 fn given_no_aunit_when_gate_runs_ada_tests_then_it_fails_and_names_the_tool() {
     let gate = include_str!("../tools/gate.sh");
-    let start = gate.find("step \"Ada: AUnit tests for Float and Long_Float\"").unwrap();
+    let start = gate
+        .find("step \"Ada: AUnit tests for Float and Long_Float\"")
+        .unwrap();
     let end = gate[start..]
         .find("step \"Ada: uncertain overloads")
         .unwrap()
@@ -105,5 +107,9 @@ fn given_no_aunit_when_gate_runs_ada_tests_then_it_fails_and_names_the_tool() {
     assert!(!output.status.success());
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(stderr.contains("AUnit"), "{stderr}");
-    assert!(!String::from_utf8(output.stdout).unwrap().contains("SKIPPED"));
+    assert!(
+        !String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("SKIPPED")
+    );
 }
