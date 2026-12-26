@@ -16,8 +16,10 @@ import importlib
 import pathlib
 import sys
 from itertools import chain
-from collections.abc import Callable
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -31,7 +33,6 @@ ge = importlib.import_module("gen_electrolyte")
 fm = importlib.import_module("formulas")
 
 PER_FUNCTION = 6
-
 
 
 class Rng(Protocol):
