@@ -49,6 +49,7 @@ step "scratch and build files: no tracked file matches the scratch or build patt
 scratch_or_build() {
   case "$1" in
     *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*|*/.scratch*|perl/blib|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build|python/build/*|obj|obj/*|*/obj/*|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc) return 0 ;;
+    fortran/*.mod|fortran/*.smod) return 0 ;; # Fortran module files from a compiler run; `*` also matches deeper folders, go/go.mod is not below fortran/
   esac
   return 1
 }

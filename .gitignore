@@ -28,3 +28,7 @@ obj/
 # Copies of the licence files for the wheel build (wheels.yml); the source package takes the root files.
 /python/LICENSE-MIT
 /python/LICENSE-APACHE
+
+# Fortran module files: a compiler run writes them (fpm builds them under fortran/build/). Not go/go.mod.
+/fortran/**/*.mod
+/fortran/**/*.smod
