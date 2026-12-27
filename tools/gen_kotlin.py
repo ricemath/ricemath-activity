@@ -161,13 +161,15 @@ def render_wrapper(methods: list[Method]) -> str:
         "/** The molar gas constant in J/(mol K). */",
         "const val GAS_CONSTANT: Double = Activity.GAS_CONSTANT\n",
     ))
-    out.append("/**")
-    out.append(" * Make a measured input: a value and its standard deviation.")
-    out.append(" * @param value the nominal value")
-    out.append(" * @param stdDev the standard deviation; 0 means an exact value")
-    out.append(" */")
-    out.append("fun measured(value: Double, stdDev: Double = 0.0): Measured =")
-    out.append("    Measured(value, stdDev)\n")
+    out.extend((
+        "/**",
+        " * Make a measured input: a value and its standard deviation.",
+        " * @param value the nominal value",
+        " * @param stdDev the standard deviation; 0 means an exact value",
+        " */",
+        "fun measured(value: Double, stdDev: Double = 0.0): Measured =",
+        "    Measured(value, stdDev)\n",
+    ))
     out.extend(render_function(m) + "\n" for m in methods)
     return "\n".join(out)
 
