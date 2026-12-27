@@ -63,7 +63,6 @@ await test("Given the guide, when source and metadata are read, then the example
   ) as { functions: { id: string }[] };
   for (const { id } of metadata.functions) assert.ok(text.includes(`\`ACTIVITY.${id}(`), id);
   for (const title of [
-    "Status",
     "Functions",
     "Errors",
     "How it works",
@@ -73,7 +72,7 @@ await test("Given the guide, when source and metadata are read, then the example
   ]) {
     assert.ok(text.includes(`## ${title}\n`), title);
   }
-  assert.match(text, /owner steps/i);
+  assert.match(text, /by hand on your computer/i);
   assert.doesNotMatch(text, /TODO/);
 });
 
