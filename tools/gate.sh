@@ -695,6 +695,9 @@ fi
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Python: pyright --verifytypes reaches 100 percent (py.typed completeness)"
+require_tool pyright
+PYTHONPATH=python pyright --verifytypes pyrmathactivity --ignoreexternal
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-activity-wasm --example fixture_results > target/python/fixture_results.tsv

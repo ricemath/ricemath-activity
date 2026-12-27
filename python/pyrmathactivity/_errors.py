@@ -21,6 +21,13 @@ ErrorKind: Any = IntEnum(
 class ActivityError(Exception):
     """Native status, kind, core name, reason, position and present numeric details."""
 
+    status: int
+    kind: IntEnum
+    kind_name: str
+    name: str
+    reason: str
+    position: int | None
+
     def __init__(self, status: int, detail: Structure) -> None:
         """Copy details before the caller's temporary storage is released."""
         self.status, self.kind = status, ErrorKind(status & 255)
