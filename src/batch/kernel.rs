@@ -51,13 +51,17 @@ pub(super) fn run<T: Float, R: Copy>(
             .zip(x.chunks(4))
             .zip(lanes.chunks_mut(4));
         for (((ga, gb), gx), gl) in groups {
-            if let (Ok(pa), Ok(pb), Ok(px)) = (
+            let fast = match (
                 <[T; 4]>::try_from(ga),
                 <[T; 4]>::try_from(gb),
                 <[T; 4]>::try_from(gx),
-            ) && let Some([p, q]) =
-                fast4(op, pa.map(T::to_f64), pb.map(T::to_f64), px.map(T::to_f64))
-            {
+            ) {
+                (Ok(pa), Ok(pb), Ok(px)) => {
+                    fast4(op, pa.map(T::to_f64), pb.map(T::to_f64), px.map(T::to_f64))
+                }
+                _ => None,
+            };
+            if let Some([p, q]) = fast {
                 for ((lane, &u), &v) in gl.iter_mut().zip(&p).zip(&q) {
                     *lane = wrap([u, v]);
                 }
