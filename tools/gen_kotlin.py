@@ -7,6 +7,7 @@ The wrapper is a thin layer over the Java class `Activity`. It has no calculatio
 import re
 import sys
 from dataclasses import dataclass, field
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -134,24 +135,32 @@ def render_function(method: Method) -> str:
         lines.append(f" * @{tag} {text}")
     lines.append(" */")
     call = ", ".join(name for name, _ in method.params)
-    lines.append(f"fun {method.name}{signature(method)} =")
-    lines.append(f"    Activity.{method.name}({call})")
+    lines.extend((
+        f"fun {method.name}{signature(method)} =",
+        f"    Activity.{method.name}({call})",
+    ))
     return "\n".join(lines)
 
 
 def render_wrapper(methods: list[Method]) -> str:
     """Return the text of the generated Kotlin source file."""
     out = [HEADER, "package com.ricemath.activity.kotlin\n"]
-    out.append("import com.ricemath.activity.Activity")
-    out.append("import com.ricemath.activity.Measured")
-    out.append("import com.ricemath.activity.MeasuredResult\n")
-    out.append("/** The error kinds of a rejected call. */")
-    out.append("typealias ErrorKind = com.ricemath.activity.ActivityException.ErrorKind\n")
+    out.extend((
+        "import com.ricemath.activity.Activity",
+        "import com.ricemath.activity.Measured",
+        "import com.ricemath.activity.MeasuredResult\n",
+        "/** The error kinds of a rejected call. */",
+        "typealias ErrorKind = com.ricemath.activity.ActivityException.ErrorKind\n",
+    ))
     for record in RECORDS:
-        out.append(f"/** The Java type `Activity.{record}`. */")
-        out.append(f"typealias {record} = Activity.{record}\n")
-    out.append("/** The molar gas constant in J/(mol K). */")
-    out.append("const val GAS_CONSTANT: Double = Activity.GAS_CONSTANT\n")
+        out.extend((
+            f"/** The Java type `Activity.{record}`. */",
+            f"typealias {record} = Activity.{record}\n",
+        ))
+    out.extend((
+        "/** The molar gas constant in J/(mol K). */",
+        "const val GAS_CONSTANT: Double = Activity.GAS_CONSTANT\n",
+    ))
     out.append("/**")
     out.append(" * Make a measured input: a value and its standard deviation.")
     out.append(" * @param value the nominal value")
@@ -213,7 +222,7 @@ def render_table(methods: list[Method]) -> str:
         "| Function | Inputs, with units | Result, with unit | Forms |",
         "| --- | --- | --- | --- |",
     ]
-    lines.extend(table_row(name, items) for name, items in groups(methods).items())
+    lines.extend(starmap(table_row, groups(methods).items()))
     return "\n".join(lines)
 
 
