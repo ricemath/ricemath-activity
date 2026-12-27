@@ -4,11 +4,18 @@ Standard library only. Run: python3 -I tools/gen_swift.py [--check]
 The wrapper calls the C library through the headers in capi/include. It has no calculation.
 """
 
+import importlib
 import re
 import sys
 from dataclasses import dataclass
 from itertools import starmap
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+_KOTLIN = importlib.import_module("gen_kotlin")
+camel = _KOTLIN.camel
+plain_words = _KOTLIN.plain_words
+splice = _KOTLIN.splice
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADERS = ("capi/include/ricemath_activity.h", "capi/include/ricemath_activity_uncertain.h")
@@ -169,6 +176,58 @@ def is_binary_array(func: Function) -> bool:
     return func.base.startswith(BINARY) and func.base.endswith(("ln_gamma", "ln_gamma_dx"))
 
 
+def len_param(func: Function, plan: Plan, p: Param, outputs: list[str]) -> None:
+    """Add a pointer parameter that is followed by its length."""
+    name = camel(p.name)
+    if p.name == "work":
+        plan.pre.extend((
+            f"let workLength = {work_length(func)}",
+            f"let work = arena.output(workLength, 0 as {element(p.ctype)})",
+        ))
+        plan.args.extend(["work", "workLength"])
+    elif p.ctype.startswith("const"):
+        plan.params.append(f"_ {name}: [{element(p.ctype)}]")
+        plan.args.extend([f"arena.input({name})", f"{name}.count"])
+    else:
+        zero = f"0 as {element(p.ctype)}"
+        length = out_length(func) if p.name == "out" else "psat.count"
+        plan.pre.extend((
+            f"let {name}Length = {length}",
+            f"let {name} = arena.output({name}Length, {zero})",
+        ))
+        plan.args.extend([name, f"{name}Length"])
+        if p.name != "out":
+            outputs.append(name)
+
+
+def single_param(func: Function, plan: Plan, p: Param, scalar: str) -> None:
+    """Add a parameter that has no length."""
+    name = camel(p.name)
+    if p.ctype.startswith("rm_activity_error_detail"):
+        plan.args.append("&detail")
+    elif "rm_activity_callback" in p.ctype:
+        plan.params.append(f"_ {name}: @escaping ([{scalar}]) -> [{scalar}]")
+        plan.callback = name
+        plan.args.append("callback")
+    elif p.ctype.startswith("const rm_activity_"):
+        plan.params.append(f"_ {name}: {model_type(p.ctype, scalar)}")
+        plan.args.append(f"arena.model({name})")
+    elif p.name == "out":
+        count = 2 if is_binary_array(func) else 1
+        plan.pre.append(f"let out = arena.output({count}, 0 as {element(p.ctype)})")
+        plan.args.append("out")
+    else:
+        plan.params.append(f"_ {name}: {element(p.ctype)}")
+        plan.args.append(name)
+
+
+def is_array(p: Param) -> bool:
+    """Return True for a pointer parameter that holds numbers."""
+    if "rm_activity_" in p.ctype:
+        return False
+    return p.ctype.endswith("*") or p.ctype.startswith("const")
+
+
 def plain_plan(func: Function) -> Plan:
     """Return the plan of a plain call."""
     scalar = "Float" if func.single else "Double"
@@ -178,47 +237,13 @@ def plain_plan(func: Function) -> Plan:
     outputs: list[str] = []
     while index < len(params):
         p = params[index]
-        name = camel(p.name)
         nxt = params[index + 1] if index + 1 < len(params) else None
         has_len = nxt is not None and nxt.name == f"{p.name}_len"
-        if p.ctype.startswith("rm_activity_error_detail"):
-            plan.args.append("&detail")
-        elif "rm_activity_callback" in p.ctype:
-            plan.params.append(f"_ {name}: @escaping ([{scalar}]) -> [{scalar}]")
-            plan.callback = name
-            plan.args.append("callback")
-        elif p.ctype.startswith("const rm_activity_"):
-            plan.params.append(f"_ {name}: {model_type(p.ctype, scalar)}")
-            plan.args.append(f"arena.model({name})")
-        elif p.name == "work" and has_len:
-            plan.pre.extend((
-                f"let workLength = {work_length(func)}",
-                f"let work = arena.output(workLength, 0 as {element(p.ctype)})",
-            ))
-            plan.args.extend(["work", "workLength"])
+        if has_len and is_array(p):
+            len_param(func, plan, p, outputs)
             index += 1
-        elif p.ctype.startswith("const") and has_len:
-            plan.params.append(f"_ {name}: [{element(p.ctype)}]")
-            plan.args.extend([f"arena.input({name})", f"{name}.count"])
-            index += 1
-        elif p.ctype.endswith("*") and has_len:
-            zero = f"0 as {element(p.ctype)}"
-            length = out_length(func) if p.name == "out" else "psat.count"
-            plan.pre.extend((
-                f"let {name}Length = {length}",
-                f"let {name} = arena.output({name}Length, {zero})",
-            ))
-            plan.args.extend([name, f"{name}Length"])
-            if p.name != "out":
-                outputs.append(name)
-            index += 1
-        elif p.name == "out":
-            count = 2 if is_binary_array(func) else 1
-            plan.pre.append(f"let out = arena.output({count}, 0 as {element(p.ctype)})")
-            plan.args.append("out")
         else:
-            plan.params.append(f"_ {name}: {element(p.ctype)}")
-            plan.args.append(name)
+            single_param(func, plan, p, scalar)
         index += 1
     finish_plain(func, plan, scalar, outputs)
     return plan
