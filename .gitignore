@@ -33,3 +33,9 @@ obj/
 # Fortran module files: a compiler run writes them (fpm builds them under fortran/build/). Not go/go.mod.
 /fortran/**/*.mod
 /fortran/**/*.smod
+
+# Build output of the Swift, Kotlin and Visual Basic packages.
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/

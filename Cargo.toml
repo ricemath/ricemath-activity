@@ -22,6 +22,7 @@ include = [
     "!/tests/uncertain_ada_cobol.rs", "!/tests/validation_report_coverage.rs",
     "!/tests/uncertain_reference_go.rs", "!/tests/data/uncertain_reference_go.tsv",
     "!/tests/sverif/**",
+    "!/kotlin/**", "!/php/**", "!/swift/**", "!/vb/**",
 ]
 
 [lib]

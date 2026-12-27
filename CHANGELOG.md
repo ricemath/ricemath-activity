@@ -1,4 +1,5 @@
 - C library: the shared library names itself (`libricemath_activity_capi.so` on Linux, `@rpath/libricemath_activity_capi.dylib` on macOS), so a program finds it where it is installed, not in the build folder. The release checks the name and runs the library from a folder with no build folder.
+- Pages: Kotlin, PHP, Swift and Visual Basic have a page that says the package is in preparation; the Languages line links to them, and `tools/gate.sh` has a step for each language.
 - Build: the crate builds with the minimum Rust version of Cargo.toml (1.85): `batch/kernel.rs` no longer uses a let chain; the gate runs `cargo check --lib` with that toolchain (a missing toolchain is reported as not run, and is a fault when CI=true).
 # Changelog
 - Licence: `NOTICE` has the licence text of each crate that a compiled package (wheel, npm package, C archive) contains, written by `tools/third_party_notices.py --write` and checked by the gate with `--check`; `libm` is MIT only in `NOTICE`. The wheel carries `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` (`license-files`); the npm package and the C archive carry the same `NOTICE`.

@@ -8,17 +8,16 @@ import re
 import sys
 
 B = "https://github.com/ricemath/ricemath-activity/blob/main/"
-U = B + "docs/pages/under-construction.md#"
 LANGUAGES = (
     f"**Languages:** [Rust]({B}README.md) | [Go]({B}go/README.md) | [Python]({B}python/README.md)"
     f" | [JavaScript and TypeScript]({B}wasm/js/README.md) | [C]({B}docs/c-api.md)"
     f" | [R]({B}r/README.md) | [Perl]({B}docs/perl.md)"
     f" | [Java]({B}java/README.md) | [Ada]({B}docs/ada.md)"
-    f" | [Kotlin (under construction)]({U}kotlin)"
+    f" | [Kotlin]({B}kotlin/README.md)"
     f" | [Fortran]({B}fortran/README.md)"
     f" | [MATLAB and Octave]({B}docs/matlab.md) | [C# and .NET]({B}csharp/README.md)"
-    f" | [Excel]({B}docs/excel.md) | [PHP (under construction)]({U}php)"
-    f" | [Swift (under construction)]({U}swift) | [Visual Basic (under construction)]({U}vb)"
+    f" | [Excel]({B}docs/excel.md) | [PHP]({B}php/README.md)"
+    f" | [Swift]({B}swift/README.md) | [Visual Basic]({B}vb/README.md)"
     f" | [COBOL]({B}cobol/README.md)"
 )
 FOOTER = (
@@ -36,6 +35,8 @@ SKIP = ("functions.md", "under-construction.md", "numbers-with-an-uncertainty.md
 EXTRA_PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
 EXTRA_PAGES += ("r/README.md", "fortran/README.md", "java/README.md", "csharp/README.md")
 EXTRA_PAGES += ("cobol/README.md",)
+EXTRA_PAGES += ("kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
+PREP = "<!-- package: in preparation -->"
 EXTRA_PAGES += ("docs/guide/numbers-with-an-uncertainty.md",)
 # These pages must also name each function that functions.md has in a module, for example
 # the temperature functions: a section, or the line "Not in this language".
@@ -121,7 +122,7 @@ def check_page(text: str, base: str, names: set[str], words: dict[str, str | Non
         faults.append("## Release notes is missing")
     head = text.partition("\n## Technical notes")[0]
     faults.extend(f"banned text: {word}" for word in BANNED if word in head)
-    if base in SKIP:
+    if base in SKIP or PREP in text:
         return faults
     fset = {norm(n) for n in names}
     seen = set()
@@ -196,6 +197,12 @@ def self_test() -> list[str]:
         ("languages", faults(ok.replace("**Languages:**", "Languages:"))),
         ("release notes", faults(ok.replace("## Release notes", "## Other"))),
         ("banned text", faults(ok.replace("# T", "# T\n\nSee PLAN.md"))),
+        (
+            "in preparation page needs no functions",
+            not faults(missing.replace("# T\n", f"# T\n\n{PREP}\n", 1)),
+        ),
+        ("no preparation line and no functions fails", faults(missing)),
+        ("preparation page keeps banned words", faults(f"{ok}\n{PREP}\nSee PLAN.md")),
         ("banned in technical notes", not faults(tech)),
         ("functions.md needs no notes", not faults(ok, "functions.md")),
         ("doc functions", doc_functions("### a_b\n\n### New\n### c_d_e \n") == {"a_b", "c_d_e"}),
