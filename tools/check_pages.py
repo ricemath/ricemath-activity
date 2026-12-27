@@ -197,7 +197,10 @@ def self_test() -> list[str]:
         ("languages", faults(ok.replace("**Languages:**", "Languages:"))),
         ("release notes", faults(ok.replace("## Release notes", "## Other"))),
         ("banned text", faults(ok.replace("# T", "# T\n\nSee PLAN.md"))),
-        ("in preparation page needs no functions", not faults(ok.replace("### rafter_length\n", "### other\n").replace("# T\n", f"# T\n\n{PREP}\n", 1))),
+        (
+            "in preparation page needs no functions",
+            not faults(missing.replace("# T\n", f"# T\n\n{PREP}\n", 1)),
+        ),
         ("no preparation line and no functions fails", faults(missing)),
         ("preparation page keeps banned words", faults(f"{ok}\n{PREP}\nSee PLAN.md")),
         ("banned in technical notes", not faults(tech)),

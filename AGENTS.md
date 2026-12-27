@@ -123,6 +123,7 @@
     Use the Java 22 Foreign Function and Memory API with no third-party dependency or JNI.
     Tests are plain Java main programs under `java/src/test/java/`, run with native access enabled.
     Each call owns a confined arena. Keep strict javac and javadoc checks green.
+14. Kotlin, PHP, Swift and Visual Basic: each folder (`kotlin/`, `php/`, `swift/`, `vb/`) has its package, its tests, its page and its own `gate.sh`; a task of one language changes only its folder and its generator in `tools/`.
 
 ## 7. Where things are
 
