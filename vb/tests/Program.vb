@@ -122,12 +122,12 @@ Module Program
                 Continue For
             End If
             Dim row As String() = line.Split(ControlChars.Tab)
-            Dim single As Boolean = row(1) = "f32"
+            Dim isSingle As Boolean = row(1) = "f32"
             Dim number As Integer = Integer.Parse(row(2), CultureInfo.InvariantCulture)
             Dim wanted As Integer = Integer.Parse(row(6), CultureInfo.InvariantCulture)
             Dim cursor As New Cursor(Decode(row(4)))
             Try
-                Dim got As Double() = If(single, Call32(number, cursor), Call64(number, cursor))
+                Dim got As Double() = If(isSingle, Call32(number, cursor), Call64(number, cursor))
                 If got Is Nothing Then
                     Continue For
                 End If
@@ -219,9 +219,9 @@ Module Program
             seen.Add(c(0))
         Next
         Check(seen.Count = 8, "functions seen: " & seen.Count.ToString())
-        Dim near As UncertainResult = ActivityApi.MargulesGibbsExcess(
+        Dim limit As UncertainResult = ActivityApi.MargulesGibbsExcess(
             Measured.Exact(1.3), Measured.Exact(0.7), New Measured(0.995, 0.005))
-        Check(near.Warnings.Count = 1 AndAlso near.Warnings(0).Contains("x1", StringComparison.Ordinal), "the note names x1")
+        Check(limit.Warnings.Count = 1 AndAlso limit.Warnings(0).Contains("x1", StringComparison.Ordinal), "the note names x1")
     End Sub
 
     ' Given the page, when each function name of it is looked up, then the assembly has a method with that name.

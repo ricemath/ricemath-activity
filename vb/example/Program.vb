@@ -14,8 +14,8 @@ Module Example
 
         Try
             ActivityApi.MargulesGibbsExcess(1.0, 1.0, -0.1)
-        Catch error As ActivityException
-            Console.WriteLine(error.Kind.ToString() & " field=" & error.Field)
+        Catch failure As ActivityException
+            Console.WriteLine(failure.Kind.ToString() & " field=" & failure.Field)
         End Try
     End Sub
 End Module
