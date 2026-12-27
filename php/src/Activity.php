@@ -451,7 +451,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -469,7 +469,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');
@@ -487,7 +487,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('double[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -504,7 +504,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('float[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -521,7 +521,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -539,7 +539,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');
@@ -557,7 +557,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('double[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -574,7 +574,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacWorkLen($n, $model->groups->m);
+        $workN = $n + 3 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('float[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -1262,7 +1262,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -1280,7 +1280,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');
@@ -1298,7 +1298,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('double[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -1315,7 +1315,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('float[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -1332,7 +1332,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDnWorkLen($model->groups->m);
+        $workN = 6 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n * $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -1350,7 +1350,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDnWorkLen($model->groups->m);
+        $workN = 6 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n * $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');
@@ -1368,7 +1368,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -1386,7 +1386,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');
@@ -1404,7 +1404,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('double[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -1421,7 +1421,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDtWorkLen($model->groups->m);
+        $workN = 7 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $out = $ffi->new('float[1]');
         $err = $ffi->new('rm_activity_error_detail');
@@ -1438,7 +1438,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, false, $keep);
         $xC = Native::array($ffi, 'double', $x);
-        $workN = Activity::unifacDnWorkLen($model->groups->m);
+        $workN = 6 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n * $n;
         $outC = $ffi->new('double[' . max(1, $outN) . ']');
@@ -1456,7 +1456,7 @@ final class Activity
         $keep = [];
         $modelC = $model->toC($ffi, true, $keep);
         $xC = Native::array($ffi, 'float', $x);
-        $workN = Activity::unifacDnWorkLen($model->groups->m);
+        $workN = 6 * count($model->groups->r);
         $workC = $ffi->new('double[' . max(1, $workN) . ']');
         $outN = $n * $n;
         $outC = $ffi->new('float[' . max(1, $outN) . ']');

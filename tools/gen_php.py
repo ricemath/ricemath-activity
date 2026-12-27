@@ -203,10 +203,10 @@ def work_expr(cname: str) -> str:
     if "unifac" not in cname:
         return "4 * $n + 4"
     if "_dn" in cname:
-        return "Activity::unifacDnWorkLen($model->groups->m)"
+        return "6 * count($model->groups->r)"
     if "_dt" in cname or "enthalpy" in cname:
-        return "Activity::unifacDtWorkLen($model->groups->m)"
-    return "Activity::unifacWorkLen($n, $model->groups->m)"
+        return "7 * count($model->groups->r)"
+    return "$n + 3 * count($model->groups->r)"
 
 
 def new_array(ctype: str, size: str) -> str:
