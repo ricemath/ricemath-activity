@@ -87,10 +87,13 @@ final class Native
         return $out;
     }
 
-    /** Read a static C text. */
-    public static function text(?CData $pointer): string
+    /** Read a static C text (the FFI gives a PHP string for a C text). */
+    public static function text(string|CData|null $text): string
     {
-        return $pointer === null ? '' : FFI::string($pointer);
+        if ($text === null) {
+            return '';
+        }
+        return is_string($text) ? $text : FFI::string($text);
     }
 
     /** Throw the exception of a C error code that is not 0. */
