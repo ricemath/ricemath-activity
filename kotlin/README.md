@@ -89,6 +89,8 @@ Each function has a `Double` form, a `Float` form, and a form with `Measured` in
 A parameter record has the same name as in the Java package: `Interaction`, `Nrtl`, `Uniquac`,
 `Regular`, `Groups` and `Unifac`, with `F32` at the end for the `Float` form.
 
+The C function `note_text` is not in this package. The text of a note is in `warnings()` and `unavailableReason`.
+
 <!-- kotlin-table:begin -->
 | Function | Inputs, with units | Result, with unit | Forms |
 | --- | --- | --- | --- |
