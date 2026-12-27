@@ -83,8 +83,7 @@ class Function:
     @property
     def base(self) -> str:
         """Return the name without the width and form endings."""
-        text = self.name.removesuffix("_u").removesuffix("_propagate")
-        return text.removesuffix("_f32")
+        return self.name.removesuffix("_u").removesuffix("_propagate").removesuffix("_f32")
 
     @property
     def swift_name(self) -> str:
