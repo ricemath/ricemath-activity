@@ -32,7 +32,7 @@ T::check($e !== null && $e->kind === ErrorKind::InvalidInput && $e->field === 'a
 $table = new Interaction(2, [0.0, 0.1, 0.2], [], [], []);
 $e = fails(fn() => Activity::wilsonLnGamma($table, 300.0, [0.5, 0.5]));
 T::check($e !== null && $e->kind === ErrorKind::InvalidInput, 'a table of the wrong size');
-T::check($e !== null && ($e->set & 3) === 3 && $e->expected === 4 && $e->found === 3, 'expected and found sizes');
+T::check($e !== null && $e->field === 'a' && str_contains($e->reason, 'length'), 'field and reason of the size error');
 $e = fails(fn() => Activity::wilsonLnGamma(new Interaction(2), -1.0, [0.5, 0.5]));
 T::check($e !== null && $e->field === 't', 'a negative temperature');
 
