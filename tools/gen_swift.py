@@ -7,6 +7,7 @@ The wrapper calls the C library through the headers in capi/include. It has no c
 import re
 import sys
 from dataclasses import dataclass
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,15 +82,8 @@ class Function:
     @property
     def swift_name(self) -> str:
         """Return the Swift name of the function."""
-        first, *rest = self.base.split("_")
-        name = first + "".join(word.capitalize() for word in rest)
-        return name + ("Propagate" if self.suffix == "propagate" else "")
-
-
-def camel(snake: str) -> str:
-    """Return the lowerCamelCase form of a snake_case name."""
-    first, *rest = snake.split("_")
-    return first + "".join(word.capitalize() for word in rest)
+        suffix = "Propagate" if self.suffix == "propagate" else ""
+        return camel(self.base) + suffix
 
 
 def parse_header(text: str) -> list[Function]:
@@ -197,8 +191,10 @@ def plain_plan(func: Function) -> Plan:
             plan.params.append(f"_ {name}: {model_type(p.ctype, scalar)}")
             plan.args.append(f"arena.model({name})")
         elif p.name == "work" and has_len:
-            plan.pre.append(f"let workLength = {work_length(func)}")
-            plan.pre.append(f"let work = arena.output(workLength, 0 as {element(p.ctype)})")
+            plan.pre.extend((
+                f"let workLength = {work_length(func)}",
+                f"let work = arena.output(workLength, 0 as {element(p.ctype)})",
+            ))
             plan.args.extend(["work", "workLength"])
             index += 1
         elif p.ctype.startswith("const") and has_len:
@@ -208,8 +204,10 @@ def plain_plan(func: Function) -> Plan:
         elif p.ctype.endswith("*") and has_len:
             zero = f"0 as {element(p.ctype)}"
             length = out_length(func) if p.name == "out" else "psat.count"
-            plan.pre.append(f"let {name}Length = {length}")
-            plan.pre.append(f"let {name} = arena.output({name}Length, {zero})")
+            plan.pre.extend((
+                f"let {name}Length = {length}",
+                f"let {name} = arena.output({name}Length, {zero})",
+            ))
             plan.args.extend([name, f"{name}Length"])
             if p.name != "out":
                 outputs.append(name)
@@ -332,14 +330,18 @@ def render_function(func: Function) -> str:
         call = f"withCallback({plan.callback}) {{ callback in {call} }}"
     lines = [f"/// {func.comment or func.name.replace('_', ' ')} Calls `rm_activity_{func.name}`."]
     params = ", ".join(plan.params)
-    lines.append(f"public func {func.swift_name}({params}) throws -> {plan.result_type} {{")
-    lines.append("    let arena = Arena()")
-    lines.append("    var detail = rm_activity_error_detail()")
+    lines.extend((
+        f"public func {func.swift_name}({params}) throws -> {plan.result_type} {{",
+        "    let arena = Arena()",
+        "    var detail = rm_activity_error_detail()",
+    ))
     lines.extend(f"    {text}" for text in plan.pre)
-    lines.append(f"    let status = {call}")
-    lines.append("    try check(status, detail)")
-    lines.append(f"    return {plan.result}")
-    lines.append("}")
+    lines.extend((
+        f"    let status = {call}",
+        "    try check(status, detail)",
+        f"    return {plan.result}",
+        "}",
+    ))
     return "\n".join(lines)
 
 
@@ -420,19 +422,8 @@ def render_table(functions: list[Function]) -> str:
         "| --- | --- | --- | --- |",
         "| `version` | none | `String`, text | Double |",
     ]
-    lines.extend(table_row(n, items) for n, items in groups(functions).items())
+    lines.extend(starmap(table_row, groups(functions).items()))
     return "\n".join(lines)
-
-
-def plain_words(text: str) -> dict[str, str]:
-    """Return the In plain words paragraph of each function in functions.md, by Swift name."""
-    result = {}
-    flags = re.MULTILINE | re.DOTALL
-    for found in re.finditer(r"^### ([a-z][a-z0-9_]*)\s*$(.*?)(?=^### |\Z)", text, flags):
-        words = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.DOTALL)
-        if words:
-            result[camel(found.group(1))] = " ".join(words.group(1).split())
-    return result
 
 
 def render_sections(functions: list[Function], words: dict[str, str]) -> str:
@@ -444,17 +435,6 @@ def render_sections(functions: list[Function], words: dict[str, str]) -> str:
         out.append(f"### {name}\n\n**In plain words:** {words[name]}\n")
         out.extend(f"`{signature(f)}`\n" for f in items)
     return "\n".join(out)
-
-
-def splice(text: str, tag: str, body: str) -> str:
-    """Return the page text with the body between the two marker comments of the tag."""
-    begin, end = f"<!-- {tag}:begin -->", f"<!-- {tag}:end -->"
-    head, found, rest = text.partition(begin)
-    if not found or end not in rest:
-        message = f"the page has no marker pair {tag}"
-        raise ValueError(message)
-    tail = rest.partition(end)[2]
-    return f"{head}{begin}\n{body}\n{end}{tail}"
 
 
 DISPATCH_HEAD = """// DO NOT EDIT: written by tools/gen_swift.py from the C headers.
