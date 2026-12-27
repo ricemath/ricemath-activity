@@ -68,7 +68,7 @@ private fun coverage() {
     var count = 0
     for ((c, name) in exports()) {
         if (c in skip) continue
-        val single = c.contains("_f32")
+        val single = c.endsWith("_f32")
         val present = methods.any { m ->
             m.name == name && (!single || m.parameterTypes.any { it == Float::class.javaPrimitiveType ||
                 it == FloatArray::class.java || it.simpleName.endsWith("F32") })
