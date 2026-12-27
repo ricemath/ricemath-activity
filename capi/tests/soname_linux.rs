@@ -11,9 +11,8 @@ fn repo() -> PathBuf {
 }
 
 fn shared_library() -> PathBuf {
-    let target = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| repo().join("target"));
+    let target =
+        std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| repo().join("target"), PathBuf::from);
     let profile = if cfg!(debug_assertions) {
         "debug"
     } else {
@@ -31,8 +30,11 @@ fn shared_library() -> PathBuf {
     if profile == "release" {
         build.arg("--release");
     }
-    let status = build.status().expect("cargo must run");
-    assert!(status.success(), "building the shared library failed");
+    let status = build.status();
+    assert!(
+        matches!(&status, Ok(s) if s.success()),
+        "building the shared library failed: {status:?}"
+    );
     let path = target.join(profile).join(SHORT_NAME);
     assert!(
         path.exists(),
@@ -43,12 +45,15 @@ fn shared_library() -> PathBuf {
 }
 
 fn dynamic_entries(file: &Path, kind: &str) -> Vec<String> {
-    let out = Command::new("readelf")
-        .arg("-d")
-        .arg(file)
-        .output()
-        .expect("readelf must run");
-    assert!(out.status.success(), "readelf failed on {}", file.display());
+    let out = Command::new("readelf").arg("-d").arg(file).output();
+    assert!(
+        matches!(&out, Ok(o) if o.status.success()),
+        "readelf failed on {}: {out:?}",
+        file.display()
+    );
+    let Ok(out) = out else {
+        return Vec::new();
+    };
     String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter(|l| l.contains(kind))
