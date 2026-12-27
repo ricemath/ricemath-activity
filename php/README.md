@@ -151,23 +151,23 @@ that has `bulk` or `batch` would have its own line; the C library has no such ca
 | `Activity::errorKindName(int $kind)` | `kind` (no unit) | text | none |
 | `Activity::version()` | none | text | none |
 | `Activity::margulesLnGamma(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | list of numbers (no unit) | `margulesLnGammaF32`, `margulesLnGammaU`, `margulesLnGammaPropagate`, `margulesLnGammaF32U`, `margulesLnGammaF32Propagate` |
-| `Activity::margulesGibbsExcess(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | number (R t) | `margulesGibbsExcessF32`, `margulesGibbsExcessU`, `margulesGibbsExcessPropagate`, `margulesGibbsExcessF32U`, `margulesGibbsExcessF32Propagate` |
+| `Activity::margulesGibbsExcess(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | number (no unit) | `margulesGibbsExcessF32`, `margulesGibbsExcessU`, `margulesGibbsExcessPropagate`, `margulesGibbsExcessF32U`, `margulesGibbsExcessF32Propagate` |
 | `Activity::vanLaarLnGamma(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | list of numbers (no unit) | `vanLaarLnGammaF32`, `vanLaarLnGammaU`, `vanLaarLnGammaPropagate`, `vanLaarLnGammaF32U`, `vanLaarLnGammaF32Propagate` |
-| `Activity::vanLaarGibbsExcess(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | number (R t) | `vanLaarGibbsExcessF32`, `vanLaarGibbsExcessU`, `vanLaarGibbsExcessPropagate`, `vanLaarGibbsExcessF32U`, `vanLaarGibbsExcessF32Propagate` |
+| `Activity::vanLaarGibbsExcess(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | number (no unit) | `vanLaarGibbsExcessF32`, `vanLaarGibbsExcessU`, `vanLaarGibbsExcessPropagate`, `vanLaarGibbsExcessF32U`, `vanLaarGibbsExcessF32Propagate` |
 | `Activity::wilsonLnGamma(Interaction $lambda, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `wilsonLnGammaF32` |
-| `Activity::wilsonGibbsExcess(Interaction $lambda, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `wilsonGibbsExcessF32` |
+| `Activity::wilsonGibbsExcess(Interaction $lambda, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `wilsonGibbsExcessF32` |
 | `Activity::nrtlLnGamma(Nrtl $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `nrtlLnGammaF32` |
-| `Activity::nrtlGibbsExcess(Nrtl $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `nrtlGibbsExcessF32` |
+| `Activity::nrtlGibbsExcess(Nrtl $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `nrtlGibbsExcessF32` |
 | `Activity::uniquacLnGamma(Uniquac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `uniquacLnGammaF32` |
-| `Activity::uniquacGibbsExcess(Uniquac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `uniquacGibbsExcessF32` |
+| `Activity::uniquacGibbsExcess(Uniquac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `uniquacGibbsExcessF32` |
 | `Activity::regularLnGamma(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `regularLnGammaF32` |
-| `Activity::regularGibbsExcess(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `regularGibbsExcessF32` |
+| `Activity::regularGibbsExcess(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `regularGibbsExcessF32` |
 | `Activity::regularFloryHugginsLnGamma(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `regularFloryHugginsLnGammaF32` |
-| `Activity::regularFloryHugginsGibbsExcess(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `regularFloryHugginsGibbsExcessF32` |
+| `Activity::regularFloryHugginsGibbsExcess(Regular $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `regularFloryHugginsGibbsExcessF32` |
 | `Activity::unifacLnGamma(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `unifacLnGammaF32` |
-| `Activity::unifacGibbsExcess(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `unifacGibbsExcessF32` |
+| `Activity::unifacGibbsExcess(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `unifacGibbsExcessF32` |
 | `Activity::unifacDortmundLnGamma(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | list of numbers (no unit) | `unifacDortmundLnGammaF32` |
-| `Activity::unifacDortmundGibbsExcess(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (R t) | `unifacDortmundGibbsExcessF32` |
+| `Activity::unifacDortmundGibbsExcess(Unifac $model, float $t, array $x)` | `t` (K), `x` (mole amounts, no unit) | number (no unit) | `unifacDortmundGibbsExcessF32` |
 | `Activity::unifacWorkLen(int $n, int $g)` | `n` (no unit), `g` (no unit) | whole number | none |
 | `Activity::margulesLnGammaDx(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | list of numbers (dimensionless) | `margulesLnGammaDxF32`, `margulesLnGammaDxU`, `margulesLnGammaDxPropagate`, `margulesLnGammaDxF32U`, `margulesLnGammaDxF32Propagate` |
 | `Activity::margulesStability(float $a12, float $a21, float $x1)` | `a12` (no unit), `a21` (no unit), `x1` (mole fraction, no unit) | number (dimensionless) | `margulesStabilityF32`, `margulesStabilityU`, `margulesStabilityPropagate`, `margulesStabilityF32U`, `margulesStabilityF32Propagate` |
