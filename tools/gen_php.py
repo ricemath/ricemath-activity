@@ -322,8 +322,10 @@ def piece_plain_pointer(slot: Slot, cname: str) -> Piece:
     if param.const and param.name == "corr":
         return Piece(
             decl="?array $corr = null",
-            pre=[f"$corrC = $corr === null ? null : Native::array($ffi, '{param.ctype}', "
-                 "Native::flat($corr));"],
+            pre=[
+                "$corrC = $corr === null ? null : "
+                f"Native::array($ffi, '{param.ctype}', Native::flat($corr));"
+            ],
             args=["$corrC"],
         )
     if param.const:
@@ -349,27 +351,35 @@ def piece_scalar(slot: Slot, cname: str) -> Piece:
     return Piece(decl=f"{php} ${name}", args=[f"${name}"])
 
 
+def piece_with_length(slot: Slot, cname: str) -> Piece:
+    """Return the piece of a pointer that has a length parameter."""
+    if slot.param.const:
+        return piece_array_in(slot, cname)
+    if slot.param.name == "work":
+        return piece_work(slot, cname)
+    return piece_array_out(slot, cname)
+
+
 def piece_for(slot: Slot, cname: str) -> Piece:
     """Choose the piece for a slot."""
     param = slot.param
     kind = param.ctype
-    if kind == "rm_activity_error_detail":
-        return piece_detail(slot, cname)
-    if kind.startswith("rm_activity_callback"):
-        return piece_callback(slot, cname)
+    named = {
+        "rm_activity_error_detail": piece_detail,
+        "rm_activity_callback": piece_callback,
+        "rm_activity_callback_f32": piece_callback,
+    }
+    if kind in named:
+        return named[kind](slot, cname)
     if param.ptr and kind.startswith("rm_activity_") and param.const:
         return piece_model(slot, cname)
     if kind.startswith("rm_measured") and not param.ptr:
         return piece_measured(slot, cname)
     if slot.length is not None:
-        if param.const:
-            return piece_array_in(slot, cname)
-        return piece_work(slot, cname) if param.name == "work" else piece_array_out(slot, cname)
+        return piece_with_length(slot, cname)
     if param.ptr and param.name == "out" and kind != "int32_t":
         return piece_out(slot, cname)
-    if param.ptr:
-        return piece_plain_pointer(slot, cname)
-    return piece_scalar(slot, cname)
+    return piece_plain_pointer(slot, cname) if param.ptr else piece_scalar(slot, cname)
 
 
 def return_stmt(func: Func, pieces: list[Piece]) -> tuple[str, str]:
@@ -385,7 +395,8 @@ def return_stmt(func: Func, pieces: list[Piece]) -> tuple[str, str]:
         count = output_count(func.cname)
         return "PropagateResult", f"return Native::propagated({count}, count($value), {names});"
     if len(outs) == 2:
-        return "Pressure", f"return new Pressure({outs[0].out}, {outs[1].out});"
+        first, second = sorted(outs, key=lambda p: p.role != "scalar")
+        return "Pressure", f"return new Pressure({first.out}, {second.out});"
     if not outs:
         return "void", ""
     kinds = {"scalar": "float", "size": "int", "array": "array", "measured": "MeasuredResult"}
@@ -399,7 +410,6 @@ def method_code(func: Func) -> tuple[str, str]:
     """Return the PHP method text and its signature line."""
     pieces = [piece_for(s, func.cname) for s in group_slots(func.params)]
     decls = ", ".join(p.decl for p in pieces if p.decl)
-    decls = decls.replace(", ?array $corr = null", ", ?array $corr = null")
     args = ", ".join(a for p in pieces for a in p.args)
     kind, ret = return_stmt(func, pieces)
     body = ["$ffi = Native::ffi();"]
@@ -416,7 +426,8 @@ def method_code(func: Func) -> tuple[str, str]:
         body.append(ret)
     name = php_name(func.cname)
     head = f"public static function {name}({decls}): {kind}"
-    lines = [f"    /** {func.comment or 'Call ' + func.cname}. */".replace("..", "."), f"    {head}", "    {"]
+    doc = (func.comment or "Call " + func.cname).rstrip(".")
+    lines = [f"    /** {doc}. */", f"    {head}", "    {"]
     lines += [f"        {line}" for line in body]
     lines.append("    }")
     return "\n".join(lines), f"Activity::{name}({decls})"
@@ -444,8 +455,8 @@ def activity_php(scan: Scan) -> str:
 def plain_words(text: str) -> dict[str, str]:
     """Return the In plain words paragraph of each function of functions.md."""
     out: dict[str, str] = {}
-    for found in re.finditer(r"^### ([a-z0-9_]+)\s*\n(.*?)(?=^### |\Z)", text, re.M | re.S):
-        para = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.S)
+    for found in re.finditer(r"^### ([a-z0-9_]+)\s*\n(.*?)(?=^### |\Z)", text, re.MULTILINE | re.DOTALL):
+        para = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.DOTALL)
         if para:
             out[found.group(1)] = " ".join(para.group(1).split())
     return out
@@ -473,9 +484,8 @@ def input_text(func: Func) -> str:
     names = []
     for slot in group_slots(func.params):
         param = slot.param
-        if param.name == "detail" or param.name in ("out", "work") or (param.ptr and not slot.length):
-            continue
-        if slot.length is not None and not param.const:
+        hidden = param.name in ("detail", "out", "work") or (param.ptr and not slot.length)
+        if hidden or (slot.length is not None and not param.const):
             continue
         names.append(f"`{camel(param.name)}` ({unit_of(param.name)})")
     return ", ".join(names) if names else "none"
@@ -483,7 +493,9 @@ def input_text(func: Func) -> str:
 
 def page_block(scan: Scan, words: dict[str, str]) -> str:
     """Return the generated part of the page."""
-    plain = {f.cname: f for f in scan.funcs if base_name(f.cname) == f.cname.removeprefix("rm_activity_")}
+    plain = {
+        f.cname: f for f in scan.funcs if base_name(f.cname) == f.cname.removeprefix("rm_activity_")
+    }
     forms: dict[str, list[str]] = {}
     for func in scan.funcs:
         forms.setdefault(base_name(func.cname), []).append(php_name(func.cname))
