@@ -171,3 +171,12 @@ func noteText(_ note: Int32) -> String {
     guard let text = rm_activity_note_text(note) else { return "" }
     return String(cString: text)
 }
+
+func flatten<Element: Scalar>(_ matrix: [[Element]]?, _ n: Int) throws -> [Element] {
+    guard let matrix else { return [] }
+    guard matrix.count == n, matrix.allSatisfy({ $0.count == n }) else {
+        throw ActivityError(kind: .badCorrelation, field: "corr",
+                            reason: "the correlation matrix must be n x n")
+    }
+    return matrix.flatMap { $0 }
+}
