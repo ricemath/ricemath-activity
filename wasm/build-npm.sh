@@ -9,5 +9,6 @@ cargo="$(command -v cargo || echo "${CARGO_HOME:-$HOME/.cargo}/bin/cargo")"
 cp "$root/target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm" "$root/wasm/js/activity.wasm"
 for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
   cp "$root/$file" "$root/wasm/js/$file"
+  cmp "$root/$file" "$root/wasm/js/$file"
 done
 echo "build-npm: wasm/js/activity.wasm LICENSE-MIT LICENSE-APACHE NOTICE"
