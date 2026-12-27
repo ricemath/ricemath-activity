@@ -59,7 +59,10 @@ java --enable-native-access=ALL-UNNAMED -Dricemath.activity.lib="$PWD/target/rel
 Set `KOTLIN_STDLIB` to the path of `kotlin-stdlib.jar`. Output:
 
 ```text
-OUTPUT
+[0.25, 0.25]
+0.25
+value=0.25 available=true
+INVALID_INPUT field=x1
 ```
 
 ## Errors
