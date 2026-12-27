@@ -1,0 +1,6 @@
+ACTIVITY-PACKAGES-CARRY-LICENCE-TEXTS: go/NOTICE equals the root NOTICE
+
+The Go copy of NOTICE still had the old libm line ("MIT OR Apache-2.0").
+Copy the root file over it so TestLicenceFilesEqualRoot passes.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
