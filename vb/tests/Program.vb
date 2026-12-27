@@ -259,7 +259,8 @@ Module Program
         Dim failed As Integer = 0
         For Each test As KeyValuePair(Of String, Action) In tests
             Try
-                test.Value()
+                Dim run As Action = test.Value
+                run()
                 Console.WriteLine("PASS " & test.Key)
             Catch ex As Exception
                 failed += 1
