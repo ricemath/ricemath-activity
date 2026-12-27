@@ -121,7 +121,7 @@ Module Program
             If line.StartsWith("END ", StringComparison.Ordinal) Then
                 Continue For
             End If
-            Dim row As String() = line.Split(vbTab(0))
+            Dim row As String() = line.Split(ControlChars.Tab)
             Dim single As Boolean = row(1) = "f32"
             Dim number As Integer = Integer.Parse(row(2), CultureInfo.InvariantCulture)
             Dim wanted As Integer = Integer.Parse(row(6), CultureInfo.InvariantCulture)
@@ -199,7 +199,7 @@ Module Program
             If line.Length = 0 OrElse line.StartsWith("#", StringComparison.Ordinal) Then
                 Continue For
             End If
-            Dim c As String() = line.Split(vbTab(0))
+            Dim c As String() = line.Split(ControlChars.Tab)
             Dim point As Double() = c(3).Split(","c).Select(AddressOf Parse).ToArray()
             Dim m As Measured() = point.Select(Function(v) New Measured(v, Sd)).ToArray()
             Dim results As UncertainResult() = Uncertain(c(0), m)
