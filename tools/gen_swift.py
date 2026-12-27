@@ -94,12 +94,14 @@ def camel(snake: str) -> str:
 
 def parse_header(text: str) -> list[Function]:
     """Return the functions with a status result, in file order."""
-    functions = []
+    functions: list[Function] = []
     comment = ""
+    pending = False
     for line in text.split("\n"):
         note = re.match(r"^/\* (.*) \*/$", line)
         if note:
             comment = note.group(1)
+            pending = True
             continue
         found = PROTOTYPE.match(line)
         if not found or found.group(1) in HAND_WRITTEN:
@@ -109,8 +111,11 @@ def parse_header(text: str) -> list[Function]:
             parts = PARAM.match(item.strip())
             if parts:
                 params.append(Param(parts.group(1).strip(), parts.group(2)))
-        functions.append(Function(found.group(1), comment, params))
-        comment = ""
+        func = Function(found.group(1), comment, params)
+        if functions and functions[-1].base != func.base and not pending:
+            func.comment = ""
+        functions.append(func)
+        pending = False
     return functions
 
 
@@ -342,3 +347,215 @@ def render_files(functions: list[Function]) -> dict[str, str]:
         UNCERTAIN_FILE: [render_function(f) for f in uncertain],
     }
     return {path: HEADER + "\n" + "\n\n".join(parts) + "\n" for path, parts in bodies.items()}
+
+
+def plan_of(func: Function) -> Plan:
+    """Return the plan of a function, whatever its form."""
+    if func.suffix == "u":
+        return measured_plan(func)
+    if func.suffix == "propagate":
+        return propagate_plan(func)
+    return plain_plan(func)
+
+
+def groups(functions: list[Function]) -> dict[str, list[Function]]:
+    """Group the functions by Swift name, in file order."""
+    result: dict[str, list[Function]] = {}
+    for func in functions:
+        result.setdefault(func.swift_name, []).append(func)
+    return result
+
+
+def signature(func: Function) -> str:
+    """Return the Swift signature text of a function."""
+    plan = plan_of(func)
+    return f"func {func.swift_name}({', '.join(plan.params)}) throws -> {plan.result_type}"
+
+
+def result_unit(name: str) -> str:
+    """Return the unit of the result of a function."""
+    unit = "no unit"
+    if name.endswith(("Dt", "DtPropagate")):
+        unit = "1/K"
+    elif "ExcessEnthalpy" in name:
+        unit = "J/mol"
+    elif name.endswith("WorkLen"):
+        unit = "count"
+    elif "Pressure" in name and "Osmotic" not in name:
+        unit = "input pressure unit, and fractions with no unit"
+    return unit
+
+
+def table_row(name: str, items: list[Function]) -> str:
+    """Return one table line for a Swift function name."""
+    plain = [f for f in items if f.suffix != "u"]
+    base = plain[0]
+    plan = plan_of(base)
+    inputs = ", ".join(
+        f"`{p.removeprefix('_ ').split(':')[0]}: {p.split(': ', 1)[1]}`"
+        f" ({UNITS.get(p.removeprefix('_ ').split(':')[0], 'no unit')})"
+        for p in plan.params
+    )
+    result = plan.result_type
+    if base.suffix != "propagate" and any(f.suffix == "u" for f in items):
+        result += f" or `MeasuredResult` (same unit)"
+    forms = ["Double"]
+    if any(f.single for f in items):
+        forms.append("Float")
+    if any(f.suffix == "u" for f in items):
+        forms.append("Measured")
+    cells = (f"`{name}`", inputs or "none", f"`{result}`, {result_unit(name)}", ", ".join(forms))
+    return "| " + " | ".join(cells) + " |"
+
+
+def render_table(functions: list[Function]) -> str:
+    """Return the Markdown function table, with the helper functions of the package."""
+    lines = [
+        "| Function | Inputs, with units | Result, with unit | Forms |",
+        "| --- | --- | --- | --- |",
+        "| `version` | none | `String`, text | Double |",
+    ]
+    lines.extend(table_row(n, items) for n, items in groups(functions).items())
+    return "\n".join(lines)
+
+
+def plain_words(text: str) -> dict[str, str]:
+    """Return the In plain words paragraph of each function in functions.md, by Swift name."""
+    result = {}
+    flags = re.MULTILINE | re.DOTALL
+    for found in re.finditer(r"^### ([a-z][a-z0-9_]*)\s*$(.*?)(?=^### |\Z)", text, flags):
+        words = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.DOTALL)
+        if words:
+            result[camel(found.group(1))] = " ".join(words.group(1).split())
+    return result
+
+
+def render_sections(functions: list[Function], words: dict[str, str]) -> str:
+    """Return one section for each function that functions.md describes."""
+    out = []
+    for name, items in groups(functions).items():
+        if name not in words:
+            continue
+        out.append(f"### {name}\n\n**In plain words:** {words[name]}\n")
+        out.extend(f"`{signature(f)}`\n" for f in items)
+    return "\n".join(out)
+
+
+def splice(text: str, tag: str, body: str) -> str:
+    """Return the page text with the body between the two marker comments of the tag."""
+    begin, end = f"<!-- {tag}:begin -->", f"<!-- {tag}:end -->"
+    head, found, rest = text.partition(begin)
+    if not found or end not in rest:
+        message = f"the page has no marker pair {tag}"
+        raise ValueError(message)
+    tail = rest.partition(end)[2]
+    return f"{head}{begin}\n{body}\n{end}{tail}"
+
+
+DISPATCH_HEAD = """// DO NOT EDIT: written by tools/gen_swift.py from the C headers.
+// Copyright (c) 2026 Kevin J. Rice
+import RiceMathActivity
+
+"""
+
+DISPATCH = """func dispatch{S}(_ number: Int, _ c: Cursor) throws -> [Double] {
+    func s() -> {T} { c.scalar() }
+    func v() -> [{T}] { c.array() }
+    func rest() -> [{T}] { c.rest() }
+    func tab() -> Interaction<{T}> { c.interaction() }
+    func nrtl() -> Nrtl<{T}> { c.nrtl() }
+    func uniquac() -> Uniquac<{T}> { c.uniquac() }
+    func regular() -> Regular<{T}> { c.regular() }
+    func unifac() -> Unifac<{T}> { c.unifac() }
+    func nan(_ x: [{T}]) -> [{T}] { [{T}](repeating: .nan, count: x.count) }
+    switch number {
+    case 0: return try margulesLnGamma(s(), s(), s()).map(Double.init)
+    case 1: return try [Double(margulesGibbsExcess(s(), s(), s()))]
+    case 2: return try vanLaarLnGamma(s(), s(), s()).map(Double.init)
+    case 3: return try [Double(vanLaarGibbsExcess(s(), s(), s()))]
+    case 4: return try wilsonLnGamma(tab(), s(), rest()).map(Double.init)
+    case 5: return try [Double(wilsonGibbsExcess(tab(), s(), rest()))]
+    case 6: return try nrtlLnGamma(nrtl(), s(), rest()).map(Double.init)
+    case 7: return try [Double(nrtlGibbsExcess(nrtl(), s(), rest()))]
+    case 8: return try uniquacLnGamma(uniquac(), s(), rest()).map(Double.init)
+    case 9: return try [Double(uniquacGibbsExcess(uniquac(), s(), rest()))]
+    case 10: return try regularLnGamma(regular(), s(), rest()).map(Double.init)
+    case 11: return try [Double(regularGibbsExcess(regular(), s(), rest()))]
+    case 12: return try regularFloryHugginsLnGamma(regular(), s(), rest()).map(Double.init)
+    case 13: return try [Double(regularFloryHugginsGibbsExcess(regular(), s(), rest()))]
+    case 14: return try unifacLnGamma(unifac(), s(), rest()).map(Double.init)
+    case 15: return try [Double(unifacGibbsExcess(unifac(), s(), rest()))]
+    case 16: return try unifacDortmundLnGamma(unifac(), s(), rest()).map(Double.init)
+    case 17: return try [Double(unifacDortmundGibbsExcess(unifac(), s(), rest()))]
+    case 18: return try [Double(unifacWorkLen(Int(c.next()), Int(c.next())))]
+    case 19: return try margulesLnGammaDx(s(), s(), s()).map(Double.init)
+    case 20: return try [Double(margulesStability(s(), s(), s()))]
+    case 21: return try vanLaarLnGammaDx(s(), s(), s()).map(Double.init)
+    case 22: return try [Double(vanLaarStability(s(), s(), s()))]
+    case 23: return try nrtlLnGammaDn(nrtl(), s(), rest()).map(Double.init)
+    case 24: return try regularLnGammaDn(regular(), s(), rest()).map(Double.init)
+    case 25: return try regularFloryHugginsLnGammaDn(regular(), s(), rest()).map(Double.init)
+    case 26: return try uniquacLnGammaDn(uniquac(), s(), rest()).map(Double.init)
+    case 27, 28:
+        let psat = v()
+        let x = v()
+        try c.expectSlot()
+        let pressure = number == 27
+            ? try bubblePressure(psat, x, nan)
+            : try dewPressure(psat, x, nan)
+        return [Double(pressure.pressure)] + pressure.fractions.map(Double.init)
+    case 29: return try [Double(dhllLnGamma(s(), s(), s(), s()))]
+    case 30: return try [Double(edhLnGamma(s(), s(), s(), s(), s()))]
+    case 31: return try [Double(daviesLnGamma(s(), s(), s(), s()))]
+    case 32:
+        return try [Double(pitzerLnGamma(s(), s(), s(), s(), s(), s(), s(), s(), s(), s()))]
+    case 33:
+        return try [Double(pitzerOsmoticCoefficient(
+            s(), s(), s(), s(), s(), s(), s(), s(), s(), s()))]
+    default: throw ReplayFailure.message("no replay call for number \\(number)")
+    }
+}
+"""
+
+
+def render_dispatch() -> str:
+    """Return the text of the generated replay dispatch file of the tests."""
+    parts = [
+        DISPATCH.replace("{S}", suffix).replace("{T}", scalar)
+        for suffix, scalar in (("64", "Double"), ("32", "Float"))
+    ]
+    return DISPATCH_HEAD + "\n".join(parts)
+
+
+def build() -> dict[str, str]:
+    """Return the new text of each generated file, by path."""
+    functions = []
+    for header in HEADERS:
+        functions.extend(parse_header((ROOT / header).read_text(encoding="utf-8")))
+    words = plain_words((ROOT / FUNCTIONS).read_text(encoding="utf-8"))
+    page = (ROOT / PAGE).read_text(encoding="utf-8")
+    page = splice(page, "swift-table", render_table(functions))
+    page = splice(page, "swift-sections", render_sections(functions, words))
+    files = render_files(functions)
+    files[PAGE] = page
+    files["swift/tests/RiceMathActivityTests/ReplayDispatch.swift"] = render_dispatch()
+    return files
+
+
+def main(argv: list[str]) -> int:
+    """Write the generated files, or with --check report a difference."""
+    status = 0
+    for rel, text in build().items():
+        path = ROOT / rel
+        if "--check" in argv:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                print(f"gen_swift: {rel} differs from the generator output")
+                status = 1
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
