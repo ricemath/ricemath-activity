@@ -1,0 +1,6 @@
+ACTIVITY-PACKAGES-CARRY-LICENCE-TEXTS: move scratch commit message out of the root
+
+The root file .git-msg was an untracked scratch file. It is moved into docs/worker-notes/.
+go/NOTICE already equals the root NOTICE (verified with cmp).
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
