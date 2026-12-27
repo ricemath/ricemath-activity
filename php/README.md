@@ -2,7 +2,146 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-activity/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-activity/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-activity/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-activity/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-activity/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-activity/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-activity/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-activity/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-activity/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-activity/blob/main/cobol/README.md)
 
+This package calculates activity coefficients for liquid mixtures, excess Gibbs energies,
+composition derivatives and bubble and dew pressures. It also has electrolyte models.
+You give the chemical parameters. The package has no table of parameters.
+It is a thin layer over the C library of this project. It uses the FFI extension of PHP.
+
+## Install
+
+You need PHP 8.2 or later with the `ffi` extension, and a 64-bit system. The C library must
+match the operating system and the processor of PHP. The package has no other dependency.
+
+1. Copy the `php/` folder of the source tree into your project.
+2. Build the C library with cargo, in the source tree:
+
+```sh
+cargo build --release --offline --locked -p ricemath-activity-capi
+```
+
+3. Tell the package where the library is. The loader tries, in this order: the file named in the
+   variable `RICEMATH_ACTIVITY_LIB`, the folder `php/lib/` (copy the library there), then the
+   system search path. If all fail, the exception lists each place that it tried.
+   The file name is `libricemath_activity_capi.so` on Linux, `libricemath_activity_capi.dylib`
+   on macOS and `ricemath_activity_capi.dll` on Windows.
+4. To use Composer, add the copied folder as a path repository in the `composer.json` of your
+   project, with `{"type": "path", "url": "php"}`, and require the package `ricemath/activity`.
+   Without Composer, use `require 'php/src/autoload.php';`.
+
+### The ffi.enable setting
+
+PHP blocks FFI in a web server unless you allow it. In the command line, the default value
+`ffi.enable=preload` works. In a web server, use one of these two ways:
+
+- Set `ffi.enable=1` in `php.ini`. All scripts can then use FFI.
+- Keep `ffi.enable=preload`, and load the package in a preload script (`opcache.preload`) with
+  `FFI::load` or with the autoloader. Only the preloaded code can then use FFI.
+
+The package calls `new`, `cast` and `type` on the FFI object. It runs on PHP 8.2 to 8.5 with
+`error_reporting(E_ALL)` and gives no message.
+
+## Example
+
+Save this complete program as `example.php` in the folder that has the `php/` folder:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require 'php/src/autoload.php';
+
+use RiceMath\Activity\Activity;
+use RiceMath\Activity\ActivityException;
+
+echo implode(' ', Activity::margulesLnGamma(1.0, 1.0, 0.5)), "\n";
+echo Activity::margulesGibbsExcess(1.0, 1.0, 0.5), "\n";
+try {
+    Activity::margulesGibbsExcess(1.0, 1.0, -0.1);
+} catch (ActivityException $error) {
+    echo $error->kind->name, ' field=', $error->field, "\n";
+}
+```
+
+Run it on Linux:
+
+```sh
+RICEMATH_ACTIVITY_LIB="$PWD/target/release/libricemath_activity_capi.so" php -d ffi.enable=1 example.php
+```
+
+Output:
+
+```text
+0.25 0.25
+0.25
+InvalidInput field=x1
+```
+
+## Errors
+
+A call that the library rejects throws `ActivityException`. This is the only exception class.
+Read these fields:
+
+- `kind`: an `ErrorKind` value: `InvalidInput`, `NoValue`, `NotConverged`, `NullPointer`,
+  `Panic`, `UnknownError`, `BadStdDev`, `BadCorrelation` or `Unavailable`. `LoadFailed` means
+  that the C library did not load.
+- `field` and `reason`: the input that is wrong, and why. They can be empty strings.
+- `position`: the zero-based place of the wrong argument in the C parameter list, or -1.
+- `set`, `expected`, `found`, `index`, `expectedValue` and `foundValue`: the numbers of the
+  error detail. The bits of `set` show which numbers are present: 1 `expected`, 2 `found`,
+  4 `index`, 8 `expectedValue`, 16 `foundValue`.
+
+A PHP function that you give to `bubblePressure` or `dewPressure` can throw. The package stops
+the solver, then throws the same exception again after the C call ends.
+
+## Parameters and results
+
+All methods are static methods of `Activity`. A PHP `float` is a C `double`. The methods with
+the ending `F32` use the C `float` type; they take and give the same PHP types.
+A list of numbers is a PHP array. The package finds each length from the arrays.
+
+- `new Interaction($n, $a, $b, $e, $f)`: a table of n by n numbers, row-major. Each entry is
+  `a + b/t + e ln(t) + f t`. `a` and `e` have no unit, `b` is in K and `f` is in 1/K.
+  An empty array means no coefficient.
+- `new Nrtl($tau, $alpha)`: adds a table `alpha` of n by n numbers (no unit).
+- `new Uniquac($tau, $r, $q)`: adds volumes and surfaces (no unit), n numbers each.
+- `new Regular($v, $delta)`: molar volumes in m^3/mol and solubility parameters in Pa^(1/2).
+- `new Groups($n, $m, $r, $q, $main, $nu)` and `new Unifac($groups, $psi)`: the UNIFAC models.
+- `Pressure`: a pressure in the unit of the input and the mole fractions of the other phase.
+
+Temperatures are in K. Amounts are finite and not negative, and their sum is above 0.
+Logarithms and `gE/(R t)` have no unit. The package makes the scratch space and the outputs.
+
+## Numbers with an uncertainty
+
+Methods with the ending `U` take a `Measured` for each input, in the order of the plain method.
+`Measured::exact($x)` is a number with no uncertainty. Use it for each count, such as a charge.
+
+```php
+$g = Activity::margulesGibbsExcess(1.3, 0.7, 0.35);            // plain call
+$r = Activity::margulesGibbsExcessU(                            // uncertain call
+    new Measured(1.3, 0.01), new Measured(0.7, 0.01), new Measured(0.35, 0.01));
+$r->value;     // the same bits as $g
+$r->stdDev;    // the standard deviation of the result
+$r->note;      // 0, or a code that you can read with Activity::noteText($r->note)
+```
+
+A method with two results (for example `margulesLnGammaU`) gives a list of two `MeasuredResult`.
+The note is 0 when there is nothing to report. When an input is within 2 standard deviations
+of its limit, the note kind is 1 (`isNearLimit()`): the result is valid. When an output has a
+jump, the note kind is 2 (`isAvailable()` is false): the value and the standard deviation are
+NaN. A negative, infinite or NaN standard deviation throws an `ActivityException` of kind
+`BadStdDev`. The methods with the ending `Propagate` take arrays of values and of standard
+deviations, and an optional correlation matrix. They give a `PropagateResult` with the
+gradient of each output for each input. See the
+[guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ## Functions
+
+Each line of the table is one function. The `F32`, `U` and `Propagate` forms share the line of
+the plain function. Units: temperature in K, no unit when none is shown. A call with a name
+that has `bulk` or `batch` would have its own line; the C library has no such call now.
+
 
 <!-- php-functions:begin -->
 
@@ -234,7 +373,9 @@
 
 ## Release notes
 
-No release yet.
+The first PHP package. It covers each function of the C library, in the `double` form, in the
+`float` form (`F32`) and with an uncertainty (`U` and `Propagate`).
+There is no release on a package index yet. Install it from the source tree.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
