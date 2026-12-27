@@ -474,14 +474,21 @@ def unit_of(name: str) -> str:
 
 def result_text(func: Func) -> str:
     """Return the result text of a table line."""
-    comment = func.comment
-    unit = re.search(r"\(([^)]*)\)", comment)
-    if "pressure" in comment and "caller pressure unit" in comment:
-        return "pressure in the unit of psat, with the fractions of the other phase"
-    if func.ret.startswith("const char"):
-        return "text"
-    what = "number" if not func.params or func.params[-1].name == "detail" else "result"
-    return f"{what} ({unit.group(1) if unit else 'no unit'})"
+    pieces = [piece_for(s, func.cname) for s in group_slots(func.params)]
+    kind = return_stmt(func, pieces)[0]
+    units = re.findall(r"\(([^)]*)\)", func.comment)
+    unit_text = units[-1] if units else "no unit"
+    if kind == "Pressure":
+        return (
+            "`Pressure`: the pressure in the unit of `psat`, and the fractions of the other phase"
+        )
+    shapes = {
+        "string": "text",
+        "int": "whole number",
+        "float": f"number ({unit_text})",
+        "array": f"list of numbers ({unit_text})",
+    }
+    return shapes.get(kind, f"`{kind}`")
 
 
 def input_text(func: Func) -> str:
@@ -492,7 +499,8 @@ def input_text(func: Func) -> str:
         hidden = param.name in ("detail", "out", "work") or (param.ptr and not slot.length)
         if hidden or (slot.length is not None and not param.const):
             continue
-        names.append(f"`{camel(param.name)}` ({unit_of(param.name)})")
+        unit = "PHP function: list of x, list of ln gamma" if "callback" in param.ctype else None
+        names.append(f"`{camel(param.name)}` ({unit or unit_of(param.name)})")
     return ", ".join(names) if names else "none"
 
 
