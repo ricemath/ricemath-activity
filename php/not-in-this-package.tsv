@@ -1,0 +1,2 @@
+# function<TAB>reason. A C function that this package does not call is named here with the reason.
+# Every function of the C headers has a wrapper now, so this list has no entry.
