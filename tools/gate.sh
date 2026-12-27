@@ -281,6 +281,9 @@ python3 -I tools/check_specs.py
 step "source register: every public function has its entry, method section and sources (standard-library check)"
 python3 -I tools/bibliography.py --check
 
+step "compiled package licence notices match the linked crates and root files"
+python3 -I tools/third_party_notices.py --check
+
 step "user-facing text: no task names or plan-row wording"
 python3 tools/check_user_text.py
 python3 -I tools/check_pages.py --self-test
@@ -726,6 +729,7 @@ echo "maturin: $("${MATURIN[@]}" --version)"
   # maturin builds the pyo3 module; the ctypes layer takes the C library and header from _lib/.
   mkdir -p python/pyrmathactivity/_lib target/wheels/maturin
   cp target/release/libricemath_activity_capi.so capi/include/ricemath_activity.h python/pyrmathactivity/_lib/
+  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
   find target/wheels/maturin -maxdepth 1 -name 'pyrmathactivity-*.whl' -delete
   (
     cd python
@@ -737,6 +741,19 @@ echo "maturin: $("${MATURIN[@]}" --version)"
     target/wheels/maturin/pyrmathactivity-0.1.2-cp311-abi3-*.whl) ;;
     *) fail "the wheel $WHEELS is not tagged cp311-abi3-<platform>" ;;
   esac
+  python3 -I - "$WHEELS" <<'PY'
+import sys
+import zipfile
+from pathlib import Path
+
+archive = Path(sys.argv[1])
+expected = {name: Path(name).read_bytes() for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")}
+with zipfile.ZipFile(archive) as wheel:
+    by_name = {Path(name).name: name for name in wheel.namelist() if "/licenses/" in name}
+    for name, content in expected.items():
+        if name not in by_name or wheel.read(by_name[name]) != content:
+            raise SystemExit(f"gate: ERROR: wheel licence file differs or is missing: {name}")
+PY
   python3 -m venv --clear --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   mkdir -p target/wheel-run
@@ -752,7 +769,7 @@ echo "maturin: $("${MATURIN[@]}" --version)"
 step "Python: source package holds the sources and no built file, installs with no C library, replays"
 {
   # The source package takes the licence files of the repository root, so python/ must hold no copy.
-  find python -maxdepth 1 -name 'LICENSE-*' -delete
+  find python -maxdepth 1 \( -name 'LICENSE-*' -o -name NOTICE \) -delete
   sdist_out=target/sdist-gate
   mkdir -p "$sdist_out"
   find "$sdist_out" -maxdepth 1 -name 'pyrmathactivity-*.tar.gz' -delete
