@@ -14,17 +14,31 @@ fn shared_library() -> PathBuf {
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| repo().join("target"));
-    let profile = if cfg!(debug_assertions) { "debug" } else { "release" };
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
     // Cargo builds the cdylib for a test of the package only on request, so build it here.
     let mut build = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()));
-    build.args(["build", "--offline", "-p", "ricemath-activity-capi", "--lib"]);
+    build.args([
+        "build",
+        "--offline",
+        "-p",
+        "ricemath-activity-capi",
+        "--lib",
+    ]);
     if profile == "release" {
         build.arg("--release");
     }
     let status = build.status().expect("cargo must run");
     assert!(status.success(), "building the shared library failed");
     let path = target.join(profile).join(SHORT_NAME);
-    assert!(path.exists(), "shared library not built: {}", path.display());
+    assert!(
+        path.exists(),
+        "shared library not built: {}",
+        path.display()
+    );
     path
 }
 
@@ -50,7 +64,12 @@ fn dynamic_entries(file: &Path, kind: &str) -> Vec<String> {
 fn shared_library_has_short_soname() {
     let lib = shared_library();
     let soname = dynamic_entries(&lib, "(SONAME)");
-    assert_eq!(soname, vec![SHORT_NAME.to_string()], "SONAME of {}", lib.display());
+    assert_eq!(
+        soname,
+        vec![SHORT_NAME.to_string()],
+        "SONAME of {}",
+        lib.display()
+    );
 }
 
 #[test]
