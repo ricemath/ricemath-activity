@@ -5,7 +5,7 @@ import RiceMathActivity
 /// The root folder of the repository, found from the place of this file.
 let repoRoot: URL = {
     var url = URL(fileURLWithPath: #filePath)
-    for _ in 0..<5 { url.deleteLastPathComponent() }
+    for _ in 0..<4 { url.deleteLastPathComponent() }
     return url
 }()
 
@@ -130,9 +130,7 @@ func wrapperSource() throws -> String {
 func missingNames(_ names: [String], source: String, omitted: String) -> [String] {
     let listed = Set(omitted.split(separator: "\n").filter { !$0.hasPrefix("#") }
         .compactMap { $0.split(separator: "\t").first.map(String.init) })
-    return names.filter { name in
-        !source.contains("\(name)(") || false
-    }.filter { !listed.contains($0) }
+    return names.filter { !source.contains("\($0)(") && !listed.contains($0) }
 }
 
 /// The public function names of the wrapper.
