@@ -22,8 +22,14 @@ public enum ErrorKind: Int32, Sendable, CaseIterable {
 
     /// The name of the kind, as the C library writes it.
     public var name: String {
-        guard let text = rm_activity_error_kind_name(rawValue) else { return "unknown_error" }
-        return String(cString: text)
+        switch self {
+        case .badStdDev: return "bad_std_dev"
+        case .badCorrelation: return "bad_correlation"
+        case .unavailable: return "unavailable"
+        default:
+            guard let text = rm_activity_error_kind_name(rawValue) else { return "unknown_error" }
+            return String(cString: text)
+        }
     }
 
     /// Decode a C status code that you already have.
