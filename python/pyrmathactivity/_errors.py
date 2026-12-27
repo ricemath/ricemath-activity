@@ -26,7 +26,6 @@ class ActivityError(Exception):
     kind_name: str
     name: str
     reason: str
-    position: int | None
 
     def __init__(self, status: int, detail: Structure) -> None:
         """Copy details before the caller's temporary storage is released."""
