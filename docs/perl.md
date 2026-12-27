@@ -1280,13 +1280,6 @@ print join( q{ }, map { sprintf q{%.6f}, $_ } @{$x} ), "\n";
 
 - **Method:** It starts from an ideal liquid and repeats a substitution step until the pressure and the fractions stop changing.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 - **Single precision:** `dew_pressure_f32` takes and gives native float values. Scratch arrays stay double.
 
 ### `dhll_ln_gamma`
@@ -1787,21 +1780,6 @@ See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/m
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
 
-## Technical notes
-
-- The module uses FFI::Platypus to call the C library of `capi/` ([c-api.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md)). It has no XS code and no second implementation.
-- The gate runs `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc`, and `prove -I perl/lib -r perl/t`.
-- A `## no critic` comment must name one policy and give a reason: `## no critic (Policy::Name) -- reason`.
-- `perl/t/20-docs.t` runs the examples of this page and compares their output with the page. `perl/t/21-dist.t` builds the dist in a temporary copy.
-- The outputs of the function examples were made with the Go port, which uses the same inputs, because FFI::Platypus was not installed where the page was written. `perl/t/20-docs.t` checks them against the real module.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Numbers with an uncertainty
 
 Plain calls do not change: the same arguments give the same result, with the same bits.
@@ -1825,3 +1803,17 @@ An input that is within 2 standard deviations of its limit gives the full result
 
 See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
 
+## Technical notes
+
+- The module uses FFI::Platypus to call the C library of `capi/` ([c-api.md](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md)). It has no XS code and no second implementation.
+- The gate runs `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc`, and `prove -I perl/lib -r perl/t`.
+- A `## no critic` comment must name one policy and give a reason: `## no critic (Policy::Name) -- reason`.
+- `perl/t/20-docs.t` runs the examples of this page and compares their output with the page. `perl/t/21-dist.t` builds the dist in a temporary copy.
+- The outputs of the function examples were made with the Go port, which uses the same inputs, because FFI::Platypus was not installed where the page was written. `perl/t/20-docs.t` checks them against the real module.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

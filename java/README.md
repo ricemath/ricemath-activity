@@ -1089,7 +1089,6 @@ The Java API uses the final Foreign Function and Memory API of Java 22.
 It includes both precisions, model derivatives, electrolyte models, phase-pressure
 callbacks and detailed exceptions. It requires a matching 64-bit C library.
 
----
 ## Numbers with an uncertainty
 
 Plain calls do not change: same signature, same result bits, no new argument and no new dependency.
@@ -1115,12 +1114,11 @@ WARNING. An output that has a jump is unavailable: `isAvailable()` is false and 
 `ActivityException` with the reason. A negative, infinite or NaN `stdDev` throws an `ActivityException` of kind
 `BAD_STD_DEV`. The methods with the ending `Propagate` take arrays and an optional correlation matrix.
 
+See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-See the [guide on numbers with an uncertainty](https://github.com/ricemath/ricemath-activity/blob/main/docs/guide/numbers-with-an-uncertainty.md).
-

@@ -1,11 +1,44 @@
 # Excel XLL
 
-## Status
+## Install
 
 The XLL is for **64-bit Excel for Windows only**. It is not signed and is not
-published. The add-in is never code-signed (owner decision D55). The core and
+published. The add-in is never code-signed. The core and
 C library are also unpublished. All model and group parameters are caller inputs;
 no published parameter database is included.
+
+### Build
+
+Run from the repository root. You need mingw-w64 (`x86_64-w64-mingw32-gcc`) and the Rust
+target `x86_64-pc-windows-gnu`. Build the C static library with:
+
+```sh
+cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-activity-capi
+```
+
+Then link `excel-xll/src/xll.c` with
+`target/x86_64-pc-windows-gnu/release/libricemath_activity_capi.a` and the native
+libraries reported by `cargo rustc -- --print native-static-libs`.
+The output is `target/xll/ricemath_activity.xll`.
+There is no signing step and no certificate placeholder in the build.
+
+### Install and unblock
+
+Do these steps by hand on your computer, in Windows:
+
+1. Copy `ricemath_activity.xll` to a trusted folder that you control. Keep the
+   add-in there after installing it, and load only the XLL or Office.js route.
+2. The add-in is never signed. For a downloaded file, right-click the XLL,
+   choose **Properties**, tick **Unblock** if shown, and click **Apply**, then
+   **OK**. Do this before adding the file to Excel.
+3. In 64-bit Windows Excel, choose **File > Options > Add-ins**. Select
+   **Excel Add-ins** in the Manage list, click **Go**, then **Browse** to the
+   XLL. Select it and enable the add-in.
+4. Windows SmartScreen or Excel may warn about an unsigned add-in. Confirm the
+   file's origin before proceeding. Organization policy may still block it;
+   contact the policy owner rather than disabling security controls globally.
+5. Enter a worksheet function from the table. To unload, clear the add-in's
+   checkbox in Excel Add-ins before replacing the file.
 
 ## Which route
 
@@ -152,45 +185,6 @@ The low byte of a C status selects the error kind. XLL calls discard C error
 details and return a cell error without a detailed hover message. See the C API
 when a caller needs the parameter and reason fields.
 
-## Build
-
-Run from the repository root. Prerequisites for the XLL steps are mingw-w64
-(`x86_64-w64-mingw32-gcc`) and Rust target `x86_64-pc-windows-gnu`. Wine is needed
-for the runtime harness. The project gate builds and checks all bindings:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
-Its XLL steps build the C static library with
-`cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-activity-capi`,
-then link `excel-xll/src/xll.c` with
-`target/x86_64-pc-windows-gnu/release/libricemath_activity_capi.a` and the native
-libraries reported by `cargo rustc -- --print native-static-libs`.
-The output is `target/xll/ricemath_activity.xll`; the test executable is
-`target/xll/harness.exe`. A successful gate ends with `GATE GREEN`. Missing
-cross tools or the Rust target skip the XLL steps; missing Wine skips runtime
-validation. Check those steps before treating a gate run as XLL validation.
-There is no signing step and no certificate placeholder in the build.
-
-## Install and unblock
-
-These are **owner steps**, performed in Windows, outside the gate:
-
-1. Copy `ricemath_activity.xll` to a trusted folder that you control. Keep the
-   add-in there after installing it, and load only the XLL or Office.js route.
-2. The add-in is never signed (D55). For a downloaded file, right-click the XLL,
-   choose **Properties**, tick **Unblock** if shown, and click **Apply**, then
-   **OK**. Do this before adding the file to Excel.
-3. In 64-bit Windows Excel, choose **File > Options > Add-ins**. Select
-   **Excel Add-ins** in the Manage list, click **Go**, then **Browse** to the
-   XLL. Select it and enable the add-in.
-4. Windows SmartScreen or Excel may warn about an unsigned add-in. Confirm the
-   file's origin before proceeding. Organization policy may still block it;
-   contact the policy owner rather than disabling security controls globally.
-5. Enter a worksheet function from the table. To unload, clear the add-in's
-   checkbox in Excel Add-ins before replacing the file.
-
 ## The declarations
 
 `excel-xll/src/xll_abi.h` contains our own declarations written from public
@@ -205,7 +199,39 @@ size (32 bytes) and type-tag offset (24 bytes). These compile-time size checks
 pin the layout; the harness checks registration, callback metadata and returned
 values. They do not establish support for another platform or word size.
 
-## Lint and tests
+## Example
+
+Use these invented inputs, not published mixture parameters. Set `lambda` to
+`{2,0,0,0,0}`, `x` to `{3,7}`, `v` to `{0.0001,0.0001}` m^3/mol, and `delta` to
+`{10000,20000}` Pa^(1/2). Temperature is 300 K. The harness formats numerical
+results with `%.12g` (12 significant digits, with trailing zeros omitted).
+The final call uses an invalid mole fraction and returns `#NUM!`.
+
+<!-- expected output of the XLL harness example -->
+```text
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,0.37) = 0.2149182
+ACTIVITY.WILSON_GIBBS_EXCESS(lambda,300,x) = -0
+ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,300,x) = 0.841906485299
+ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,-1) = #NUM!
+```
+
+## Technical notes
+
+### Build and gate
+
+Prerequisites for the XLL steps are mingw-w64 and the Rust target above. Wine is needed
+for the runtime harness. The project gate builds and checks all bindings:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+Its XLL steps build the C static library and link the XLL as shown in Install. The test executable is
+`target/xll/harness.exe`. A successful gate ends with `GATE GREEN`. Missing
+cross tools or the Rust target skip the XLL steps; missing Wine skips runtime
+validation. Check those steps before treating a gate run as XLL validation.
+
+### Lint and tests
 
 The cross build uses GCC C11, `-O2 -static-libgcc`, and these checks:
 
@@ -241,20 +267,4 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 
 The isolated Wine prefix is `target/xll/wine`. DLL overrides disable mscoree and
 mshtml so the harness does not require the Mono or HTML runtimes. This harness
-checks the ABI under Wine; installing and testing in Excel remain owner steps.
-
-## Example
-
-Use these invented inputs, not published mixture parameters. Set `lambda` to
-`{2,0,0,0,0}`, `x` to `{3,7}`, `v` to `{0.0001,0.0001}` m^3/mol, and `delta` to
-`{10000,20000}` Pa^(1/2). Temperature is 300 K. The harness formats numerical
-results with `%.12g` (12 significant digits, with trailing zeros omitted).
-The final call uses an invalid mole fraction and returns `#NUM!`.
-
-<!-- expected output of the XLL harness example -->
-```text
-ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,0.37) = 0.2149182
-ACTIVITY.WILSON_GIBBS_EXCESS(lambda,300,x) = -0
-ACTIVITY.REGULAR_GIBBS_EXCESS(v,delta,300,x) = 0.841906485299
-ACTIVITY.MARGULES_GIBBS_EXCESS(0.7,1.3,-1) = #NUM!
-```
+checks the ABI under Wine.
