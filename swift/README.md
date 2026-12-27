@@ -2,18 +2,113 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-activity/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-activity/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-activity/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-activity/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-activity/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-activity/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-activity/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-activity/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-activity/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-activity/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-activity/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-activity/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-activity/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-activity/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-activity/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-activity/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-activity/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-activity/blob/main/cobol/README.md)
 
-PLACEHOLDER
+This library calculates activity coefficients for liquid mixtures, excess Gibbs energies,
+composition derivatives and bubble and dew pressures. It also provides electrolyte models.
+You supply the chemical parameters. The library contains no parameter tables.
+The Swift package calls the C library of this project. It does no calculation.
+It is for Swift 6 on Linux. The parts for iPhone and Mac are not in this release.
+
+## Install
+
+You need Swift 6 or later on Linux, `cargo`, and the source of this project.
+This package is not on a package index. Use a path dependency on the `swift/` folder.
+Build the C library first:
+
+```sh
+cargo build --release --offline --locked -p ricemath-activity-capi
+```
+
+In the `Package.swift` of your program, add the dependency and the product:
+
+```swift
+dependencies: [.package(path: "../ricemath-activity/swift")],
+targets: [
+    .executableTarget(
+        name: "App",
+        dependencies: [.product(name: "RiceMathActivity", package: "swift")]
+    ),
+]
+```
+
+Tell the linker where the C library is. Use the same folder for `-rpath`, so that the program finds
+`libricemath_activity_capi.so` when it runs:
+
+```sh
+swift build -Xlinker -L../ricemath-activity/target/release -Xlinker -rpath -Xlinker "$PWD/../ricemath-activity/target/release"
+```
+
+To run the tests of the package, use `bash swift/gate.sh` from the root of the source folder.
+
+## Example
+
+Save this complete program as `main.swift`:
+
+```swift
+import RiceMathActivity
+
+print(try margulesLnGamma(1.0, 1.0, 0.5))
+print(try margulesGibbsExcess(1.0, 1.0, 0.5))
+let result = try margulesGibbsExcess(Measured(1.0, stdDev: 0.01), Measured(1.0), Measured(0.5))
+print("value=\(result.value) available=\(result.isAvailable)")
+do {
+    _ = try margulesGibbsExcess(1.0, 1.0, -0.1)
+} catch let error as ActivityError {
+    print("\(error.kind.name) field=\(error.field)")
+}
+```
+
+Output:
+
+```text
+[0.25, 0.25]
+0.25
+value=0.25 available=true
+invalid_input field=x1
+```
+
+## Errors
+
+Every rejected call throws `ActivityError`. Read `error.kind` (an `ErrorKind`: `invalidInput`,
+`noValue`, `notConverged`, `nullPointer`, `panic`, `unknownError`, `badStdDev`, `badCorrelation`
+or `unavailable`), `error.field` (the name of the input) and `error.reason` (the text).
+`error.position` is the zero-based position of the argument in the C parameter list, or `nil`.
+`error.kind.name` gives the name of the kind as text. No call returns a status code.
+`ErrorKind(code:)` decodes a C status code that you already have.
+
+## Numbers with a standard deviation
+
+Give each input as `Measured(value, stdDev: sigma)`. Use `Measured(x)` for an exact input.
+The call has the same name as the plain call. It returns a `MeasuredResult`
+(an array of them for the calls that give two results).
+Read `value`, `stdDev` and `note`. The note is 0 when there is nothing to report.
+`isNearLimit` is true when an input is within 2 standard deviations of its limit.
+The result is then complete. `noteDescription` gives the text of the note.
+When the output has a jump, `isAvailable` is false and `value` and `stdDev` are NaN.
+A negative, infinite or NaN `stdDev` throws `ActivityError` of kind `badStdDev`.
+The functions with the ending `Propagate` take arrays of values and standard deviations,
+and an optional correlation matrix (default `nil`). They also fill `gradient`:
+the partial derivatives of the value for each input.
 
 ## Functions
+
+All temperatures are in K. Compositions are mole amounts. Logarithms and `gE/(R T)` have no unit.
+Each function has a `Double` form and a `Float` form. The forms with `Measured` inputs
+use the same name. A model is a struct: `Interaction`, `Nrtl`, `Uniquac`, `Regular`, `Groups`
+and `Unifac`, with the type `Double` or `Float` in angle brackets, for example `Interaction<Double>`.
+A bubble or dew pressure call takes a closure that gives the activity logarithms for a composition.
+The functions `bubblePressure` and `dewPressure` return a `Pressure` with the pressure and the
+fractions of the other phase. The call `version()` gives the version of the C library.
+The calls that need a work area make it for you. The C function `rm_activity_note_text` is read
+inside the calls with a standard deviation, and `noteDescription` gives its text.
 
 <!-- swift-table:begin -->
 | Function | Inputs, with units | Result, with unit | Forms |
 | --- | --- | --- | --- |
 | `version` | none | `String`, text | Double |
-| `margulesLnGamma` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double] or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `margulesGibbsExcess` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `vanLaarLnGamma` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double] or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `vanLaarGibbsExcess` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
+| `margulesLnGamma` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double]` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `margulesGibbsExcess` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `vanLaarLnGamma` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double]` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `vanLaarGibbsExcess` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
 | `wilsonLnGamma` | `lambda: Interaction<Double>` (table, see below), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `wilsonGibbsExcess` | `lambda: Interaction<Double>` (table, see below), `t: Double` (K), `x: [Double]` (mol (amounts)) | `Double`, no unit | Double, Float |
 | `nrtlLnGamma` | `model: Nrtl<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
@@ -29,21 +124,21 @@ PLACEHOLDER
 | `unifacDortmundLnGamma` | `model: Unifac<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `unifacDortmundGibbsExcess` | `model: Unifac<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `Double`, no unit | Double, Float |
 | `unifacWorkLen` | `n: Int` (count), `g: Int` (count) | `Int`, count | Double |
-| `margulesLnGammaDx` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double] or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `margulesStability` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `vanLaarLnGammaDx` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double] or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `vanLaarStability` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
+| `margulesLnGammaDx` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double]` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `margulesStability` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `vanLaarLnGammaDx` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `[Double]` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `vanLaarStability` | `a12: Double` (no unit), `a21: Double` (no unit), `x1: Double` (mole fraction, no unit) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
 | `nrtlLnGammaDn` | `model: Nrtl<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `regularLnGammaDn` | `model: Regular<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `regularFloryHugginsLnGammaDn` | `model: Regular<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `uniquacLnGammaDn` | `model: Uniquac<Double>` (model value), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
 | `bubblePressure` | `psat: [Double]` (one pressure unit, for example Pa), `x: [Double]` (mol (amounts)), `lnGamma: @escaping ([Double]) -> [Double]` (closure, no unit) | `Pressure<Double>`, input pressure unit, and fractions with no unit | Double, Float |
 | `dewPressure` | `psat: [Double]` (one pressure unit, for example Pa), `y: [Double]` (mol (amounts)), `lnGamma: @escaping ([Double]) -> [Double]` (closure, no unit) | `Pressure<Double>`, input pressure unit, and fractions with no unit | Double, Float |
-| `dhllLnGamma` | `a: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `edhLnGamma` | `a: Double` ((kg/mol)^1/2), `ba: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `daviesLnGamma` | `a: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `pitzerLnGamma` | `aPhi: Double` ((kg/mol)^1/2), `beta0: Double` (kg/mol), `beta1: Double` (kg/mol), `cPhi: Double` ((kg/mol)^2), `alpha: Double` ((kg/mol)^1/2), `zM: Double` (no unit), `zX: Double` (no unit), `nuM: Double` (no unit), `nuX: Double` (no unit), `molality: Double` (mol/kg) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
-| `pitzerOsmoticCoefficient` | `aPhi: Double` ((kg/mol)^1/2), `beta0: Double` (kg/mol), `beta1: Double` (kg/mol), `cPhi: Double` ((kg/mol)^2), `alpha: Double` ((kg/mol)^1/2), `zM: Double` (no unit), `zX: Double` (no unit), `nuM: Double` (no unit), `nuX: Double` (no unit), `molality: Double` (mol/kg) | `Double or `MeasuredResult` (same unit)`, no unit | Double, Float, Measured |
+| `dhllLnGamma` | `a: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `edhLnGamma` | `a: Double` ((kg/mol)^1/2), `ba: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `daviesLnGamma` | `a: Double` ((kg/mol)^1/2), `zPlus: Double` (no unit), `zMinus: Double` (no unit), `ionicStrength: Double` (mol/kg) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `pitzerLnGamma` | `aPhi: Double` ((kg/mol)^1/2), `beta0: Double` (kg/mol), `beta1: Double` (kg/mol), `cPhi: Double` ((kg/mol)^2), `alpha: Double` ((kg/mol)^1/2), `zM: Double` (no unit), `zX: Double` (no unit), `nuM: Double` (no unit), `nuX: Double` (no unit), `molality: Double` (mol/kg) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
+| `pitzerOsmoticCoefficient` | `aPhi: Double` ((kg/mol)^1/2), `beta0: Double` (kg/mol), `beta1: Double` (kg/mol), `cPhi: Double` ((kg/mol)^2), `alpha: Double` ((kg/mol)^1/2), `zM: Double` (no unit), `zX: Double` (no unit), `nuM: Double` (no unit), `nuX: Double` (no unit), `molality: Double` (mol/kg) | `Double` or `MeasuredResult` (same unit), no unit | Double, Float, Measured |
 | `wilsonLnGammaDt` | `lambda: Interaction<Double>` (table, see below), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, 1/K | Double, Float |
 | `wilsonExcessEnthalpy` | `lambda: Interaction<Double>` (table, see below), `t: Double` (K), `x: [Double]` (mol (amounts)) | `Double`, J/mol | Double, Float |
 | `wilsonLnGammaDn` | `lambda: Interaction<Double>` (table, see below), `t: Double` (K), `x: [Double]` (mol (amounts)) | `[Double]`, no unit | Double, Float |
@@ -319,7 +414,8 @@ PLACEHOLDER
 
 ## Release notes
 
-No release yet.
+Version 0.1.0: first release of the Swift package, for Swift 6 on Linux.
+The parts for iPhone and Mac are not in this release.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

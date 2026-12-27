@@ -262,7 +262,10 @@ def measured_plan(func: Function) -> Plan:
         else:
             plan.params.append(f"_ {name}: {scalar}")
             plan.args.append(name)
-    build = f"MeasuredResult<{scalar}>(value: out[i].value, stdDev: out[i].std_dev, note: out[i].note, gradient: [])"
+    build = (
+        f"MeasuredResult<{scalar}>(value: out[i].value, stdDev: out[i].std_dev, "
+        "note: out[i].note, gradient: [])"
+    )
     if outs == 1:
         plan.result_type, plan.result = f"MeasuredResult<{scalar}>", build.replace("[i]", "[0]")
     else:
@@ -308,7 +311,8 @@ def propagate_plan(func: Function) -> Plan:
         "gradient: array(outGrad + i * n, n))"
     )
     if outs == 1:
-        plan.result_type, plan.result = f"MeasuredResult<{scalar}>", build.replace("[i]", "[0]").replace(" + i * n", "")
+        plan.result_type = f"MeasuredResult<{scalar}>"
+        plan.result = build.replace("[i]", "[0]").replace(" + i * n", "")
     else:
         plan.result_type = f"[MeasuredResult<{scalar}>]"
         plan.result = f"(0..<{outs}).map {{ i in {build} }}"
@@ -327,7 +331,8 @@ def render_function(func: Function) -> str:
     if plan.callback:
         call = f"withCallback({plan.callback}) {{ callback in {call} }}"
     lines = [f"/// {func.comment or func.name.replace('_', ' ')} Calls `rm_activity_{func.name}`."]
-    lines.append(f"public func {func.swift_name}({', '.join(plan.params)}) throws -> {plan.result_type} {{")
+    params = ", ".join(plan.params)
+    lines.append(f"public func {func.swift_name}({params}) throws -> {plan.result_type} {{")
     lines.append("    let arena = Arena()")
     lines.append("    var detail = rm_activity_error_detail()")
     lines.extend(f"    {text}" for text in plan.pre)
@@ -396,15 +401,15 @@ def table_row(name: str, items: list[Function]) -> str:
         f" ({UNITS.get(p.removeprefix('_ ').split(':')[0], 'no unit')})"
         for p in plan.params
     )
-    result = plan.result_type
+    result = f"`{plan.result_type}`"
     if base.suffix != "propagate" and any(f.suffix == "u" for f in items):
-        result += f" or `MeasuredResult` (same unit)"
+        result += " or `MeasuredResult` (same unit)"
     forms = ["Double"]
     if any(f.single for f in items):
         forms.append("Float")
     if any(f.suffix == "u" for f in items):
         forms.append("Measured")
-    cells = (f"`{name}`", inputs or "none", f"`{result}`, {result_unit(name)}", ", ".join(forms))
+    cells = (f"`{name}`", inputs or "none", f"{result}, {result_unit(name)}", ", ".join(forms))
     return "| " + " | ".join(cells) + " |"
 
 
