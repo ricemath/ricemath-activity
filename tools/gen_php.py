@@ -314,6 +314,12 @@ def piece_measured(slot: Slot, cname: str) -> Piece:
     )
 
 
+def corr_line(ctype: str) -> str:
+    """Return the PHP line that converts the correlation matrix."""
+    flat = f"Native::array($ffi, '{ctype}', Native::flat($corr))"
+    return f"$corrC = $corr === null ? null : {flat};"
+
+
 def piece_plain_pointer(slot: Slot, cname: str) -> Piece:
     """Return the piece of an array without a length (the propagate form)."""
     param = slot.param
@@ -322,10 +328,7 @@ def piece_plain_pointer(slot: Slot, cname: str) -> Piece:
     if param.const and param.name == "corr":
         return Piece(
             decl="?array $corr = null",
-            pre=[
-                "$corrC = $corr === null ? null : "
-                f"Native::array($ffi, '{param.ctype}', Native::flat($corr));"
-            ],
+            pre=[corr_line(param.ctype)],
             args=["$corrC"],
         )
     if param.const:
@@ -455,7 +458,9 @@ def activity_php(scan: Scan) -> str:
 def plain_words(text: str) -> dict[str, str]:
     """Return the In plain words paragraph of each function of functions.md."""
     out: dict[str, str] = {}
-    for found in re.finditer(r"^### ([a-z0-9_]+)\s*\n(.*?)(?=^### |\Z)", text, re.MULTILINE | re.DOTALL):
+    for found in re.finditer(
+        r"^### ([a-z0-9_]+)\s*\n(.*?)(?=^### |\Z)", text, re.MULTILINE | re.DOTALL
+    ):
         para = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.DOTALL)
         if para:
             out[found.group(1)] = " ".join(para.group(1).split())
