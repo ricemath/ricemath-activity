@@ -226,7 +226,8 @@ def camel(snake: str) -> str:
 def plain_words(text: str) -> dict[str, str]:
     """Return the In plain words paragraph of each function in functions.md, by Kotlin name."""
     result = {}
-    for found in re.finditer(r"^### ([a-z][a-z0-9_]*)\s*$(.*?)(?=^### |\Z)", text, re.M | re.DOTALL):
+    flags = re.MULTILINE | re.DOTALL
+    for found in re.finditer(r"^### ([a-z][a-z0-9_]*)\s*$(.*?)(?=^### |\Z)", text, flags):
         words = re.search(r"\*\*In plain words:\*\*(.*?)(\n\s*\n|$)", found.group(2), re.DOTALL)
         if words:
             result[camel(found.group(1))] = " ".join(words.group(1).split())
