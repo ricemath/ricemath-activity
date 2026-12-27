@@ -15,6 +15,7 @@ cargo build --release -p ricemath-activity-capi
 ```
 
 - This builds a static library, `target/release/libricemath_activity_capi.a`, and a shared library. The header is `capi/include/ricemath_activity.h`.
+- A program finds the shared library by its name in the file: `libricemath_activity_capi.so` on Linux and `@rpath/libricemath_activity_capi.dylib` on macOS. Link with `-L` and an rpath to the folder that holds it, or install it in a standard folder (for example `/usr/local/lib`), so that the build folder is not needed at run time.
 - Platforms: Linux with a C99 compiler. A microcontroller build also exists (see Technical notes).
 - The header also works in C++ (C++11 or later). Include it as it is.
 
