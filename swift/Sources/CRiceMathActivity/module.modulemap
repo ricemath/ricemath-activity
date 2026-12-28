@@ -1,0 +1,6 @@
+module CRiceMathActivity [system] {
+    header "../../../capi/include/ricemath_activity.h"
+    header "../../../capi/include/ricemath_activity_uncertain.h"
+    link "ricemath_activity_capi"
+    export *
+}
