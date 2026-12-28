@@ -24,13 +24,13 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>chemistry;thermodynamics;activity-coefficient;gibbs-energy;electrolyte</PackageTags>
     <IncludeBuildOutput>true</IncludeBuildOutput>
-    <!-- NativeRoot: a folder that holds runtimes/&lt;rid&gt;/native/&lt;library file&gt;. The pack step sets it. -->
-    <NativeRoot></NativeRoot>
+    <!-- NativeDir: a folder that holds &lt;rid&gt;/native/&lt;library file&gt; for each platform. csharp/pack.sh sets it. -->
+    <NativeDir></NativeDir>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
-  <ItemGroup Condition="'$(NativeRoot)' != ''">
-    <None Include="$(NativeRoot)/runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <None Include="$(NativeDir)/*/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" Visible="false" />
   </ItemGroup>
 </Project>
