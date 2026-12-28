@@ -145,11 +145,7 @@ mod simd {
         #[cfg(target_arch = "aarch64")]
         let fast = "neon";
         #[cfg(not(target_arch = "aarch64"))]
-        let fast = if cfg!(target_arch = "x86_64") && std::is_x86_feature_detected!("avx2") {
-            "avx2"
-        } else {
-            "scalar"
-        };
+        let fast = "scalar";
         force_scalar_kernel(false);
         assert_eq!(batch_kernel(), fast);
         f64_bits_errors_and_lengths();

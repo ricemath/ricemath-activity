@@ -107,7 +107,7 @@ error: invalid input t: must be finite and greater than 0
 
 ## SIMD kernels
 
-The batch functions in `ricemath_activity::batch` can use SIMD kernels (AVX2 on x86-64, NEON on ARM64).
+The batch functions in `ricemath_activity::batch` can use a SIMD kernel on ARM64 (NEON). On x86-64 the AVX2 kernels were not faster than the scalar kernel and were removed, so the batch functions use the scalar kernel there.
 
 - Turn the feature on: `cargo add ricemath-activity --features simd`, or `features = ["simd"]` in Cargo.toml.
 - The feature is off by default. No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
