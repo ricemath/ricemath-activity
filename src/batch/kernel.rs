@@ -12,7 +12,12 @@ pub(crate) enum Op {
 }
 
 #[cfg(feature = "simd")]
-use crate::simd::fast4;
+use crate::simd::{active as simd_active, fast4};
+
+#[cfg(not(feature = "simd"))]
+const fn simd_active() -> bool {
+    false
+}
 
 #[cfg(not(feature = "simd"))]
 fn fast4(_: Op, _: [f64; 4], _: [f64; 4], _: [f64; 4]) -> Option<[[f64; 4]; 2]> {
@@ -38,41 +43,31 @@ pub(super) fn run<T: Float, R: Copy>(
             });
         }
     }
-    for (((a, b), x), output) in a12
-        .chunks(64)
-        .zip(a21.chunks(64))
-        .zip(x1.chunks(64))
-        .zip(out.chunks_mut(64))
-    {
-        let mut lanes = [Err(Error::NotConverged { steps: 0 }); 64];
-        let groups = a
-            .chunks(4)
-            .zip(b.chunks(4))
-            .zip(x.chunks(4))
-            .zip(lanes.chunks_mut(4));
-        for (((ga, gb), gx), gl) in groups {
-            let fast = match (
+    let use_simd = simd_active();
+    let groups = a12
+        .chunks(4)
+        .zip(a21.chunks(4))
+        .zip(x1.chunks(4))
+        .zip(out.chunks_mut(4));
+    for (((ga, gb), gx), gl) in groups {
+        if use_simd {
+            if let (Ok(pa), Ok(pb), Ok(px)) = (
                 <[T; 4]>::try_from(ga),
                 <[T; 4]>::try_from(gb),
                 <[T; 4]>::try_from(gx),
             ) {
-                (Ok(pa), Ok(pb), Ok(px)) => {
+                if let Some([p, q]) =
                     fast4(op, pa.map(T::to_f64), pb.map(T::to_f64), px.map(T::to_f64))
+                {
+                    for ((lane, &u), &v) in gl.iter_mut().zip(&p).zip(&q) {
+                        *lane = wrap([u, v]);
+                    }
+                    continue;
                 }
-                _ => None,
-            };
-            if let Some([p, q]) = fast {
-                for ((lane, &u), &v) in gl.iter_mut().zip(&p).zip(&q) {
-                    *lane = wrap([u, v]);
-                }
-                continue;
-            }
-            for (((&av, &bv), &xv), lane) in ga.iter().zip(gb).zip(gx).zip(gl.iter_mut()) {
-                *lane = scalar(av, bv, xv);
             }
         }
-        for (slot, lane) in output.iter_mut().zip(lanes) {
-            *slot = lane;
+        for (((&av, &bv), &xv), lane) in ga.iter().zip(gb).zip(gx).zip(gl.iter_mut()) {
+            *lane = scalar(av, bv, xv);
         }
     }
     Ok(())

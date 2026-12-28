@@ -23,18 +23,18 @@ pub(crate) fn name() -> &'static str {
 }
 
 #[cfg(all(target_arch = "x86_64", feature = "std"))]
-fn active() -> bool {
+pub(crate) fn active() -> bool {
     !FORCE_SCALAR.load(core::sync::atomic::Ordering::Relaxed)
         && std::is_x86_feature_detected!("avx2")
 }
 
 #[cfg(target_arch = "aarch64")]
-fn active() -> bool {
+pub(crate) fn active() -> bool {
     !FORCE_SCALAR.load(core::sync::atomic::Ordering::Relaxed)
 }
 
 #[cfg(not(any(target_arch = "aarch64", all(target_arch = "x86_64", feature = "std"))))]
-fn active() -> bool {
+pub(crate) fn active() -> bool {
     false
 }
 
@@ -50,7 +50,7 @@ pub(crate) fn fast4(op: Op, a: [f64; 4], b: [f64; 4], x: [f64; 4]) -> Option<[[f
         let sign = !van_laar || (*p > 0.0 && *q > 0.0) || (*p < 0.0 && *q < 0.0);
         Some(base && sign)
     };
-    if !(0..4).all(|i| ok(i) == Some(true)) || !active() {
+    if !(0..4).all(|i| ok(i) == Some(true)) {
         return None;
     }
     #[cfg(target_arch = "x86_64")]
