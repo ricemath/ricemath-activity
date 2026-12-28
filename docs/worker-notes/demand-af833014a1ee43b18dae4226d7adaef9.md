@@ -1,0 +1,3 @@
+- Plan: replace digest of ghcr.io/ricemath/ricemath-gate in .github/workflows/ with the fixed sha; run node --test gate-prerequisites.mjs.
+- Edited ci.yml line 16 and gate-prerequisites.mjs line 290 to ad930e digest; running node test.
+- node --test: 85/85 pass. Committing.
