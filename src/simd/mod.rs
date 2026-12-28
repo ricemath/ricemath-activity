@@ -11,11 +11,7 @@ pub(crate) static FORCE_SCALAR: core::sync::atomic::AtomicBool =
 
 /// The name of the active kernel.
 pub(crate) fn name() -> &'static str {
-    if active() {
-        "neon"
-    } else {
-        "scalar"
-    }
+    if active() { "neon" } else { "scalar" }
 }
 
 #[cfg(target_arch = "aarch64")]
