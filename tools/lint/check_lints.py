@@ -115,7 +115,7 @@ UNSAFE_LINES = (
 )
 SIMD_MOD = (
     '#[cfg(feature = "simd")]\n'
-    '#[cfg_attr(any(target_arch = "x86_64", target_arch = "aarch64"), '
+    '#[cfg_attr(target_arch = "aarch64", '
     'expect(unsafe_code, reason = "SIMD kernels: std::arch intrinsics, '
     'scalar kernels are the reference"))]\n'
     "mod simd;"
