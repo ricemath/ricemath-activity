@@ -1,8 +1,6 @@
-//! SIMD kernels of the batch functions. The scalar kernels are the reference.
+//! SIMD kernels of the batch functions. Only NEON (ARM64) remains: the AVX2 kernels were not faster
+//! than the scalar kernel (see `docs/benchmarks.md`) and were removed. The scalar kernels are the reference.
 use crate::batch::kernel::Op;
-
-#[cfg(target_arch = "x86_64")]
-mod x86_64;
 
 #[cfg(target_arch = "aarch64")]
 mod aarch64;
@@ -13,19 +11,11 @@ pub(crate) static FORCE_SCALAR: core::sync::atomic::AtomicBool =
 
 /// The name of the active kernel.
 pub(crate) fn name() -> &'static str {
-    if !active() {
-        "scalar"
-    } else if cfg!(target_arch = "aarch64") {
+    if active() {
         "neon"
     } else {
-        "avx2"
+        "scalar"
     }
-}
-
-#[cfg(all(target_arch = "x86_64", feature = "std"))]
-pub(crate) fn active() -> bool {
-    !FORCE_SCALAR.load(core::sync::atomic::Ordering::Relaxed)
-        && std::is_x86_feature_detected!("avx2")
 }
 
 #[cfg(target_arch = "aarch64")]
@@ -33,7 +23,7 @@ pub(crate) fn active() -> bool {
     !FORCE_SCALAR.load(core::sync::atomic::Ordering::Relaxed)
 }
 
-#[cfg(not(any(target_arch = "aarch64", all(target_arch = "x86_64", feature = "std"))))]
+#[cfg(not(target_arch = "aarch64"))]
 pub(crate) fn active() -> bool {
     false
 }
@@ -53,15 +43,11 @@ pub(crate) fn fast4(op: Op, a: [f64; 4], b: [f64; 4], x: [f64; 4]) -> Option<[[f
     if !(0..4).all(|i| ok(i) == Some(true)) {
         return None;
     }
-    #[cfg(target_arch = "x86_64")]
-    {
-        Some(x86_64::compute(op, a, b, x))
-    }
     #[cfg(target_arch = "aarch64")]
     {
         Some(aarch64::compute(op, a, b, x))
     }
-    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    #[cfg(not(target_arch = "aarch64"))]
     {
         None
     }
