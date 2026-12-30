@@ -3,3 +3,4 @@
 - Plan: write files, run --self-test, run scoped gate on temp commit, time it, record steps left out.
 - 10:31 files written; self-test ok (18 s). next: cargo test gate_scope, temp commit proof.
 - 10:34 fixed clippy doc-markdown in tests/gate_scope.rs; amended commit; redo temp proof
+- 2026-12-30T16:35:21Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: CHANGELOG.d/gate-scope.md, docs/worker-notes/demand-f648bbec5f6d498da8e635f67b12a2d0.md, perl/examples/example.pl, tests/gate_scope.rs, tools/gate.sh, tools/gate_scope.py.
