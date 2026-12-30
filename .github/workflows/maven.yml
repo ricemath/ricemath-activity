@@ -159,7 +159,7 @@ jobs:
       - name: Replay from the jar with no library property and no library path
         run: |
           jar_file=$(ls dist/ricemath-activity-*.jar | grep -v -e -sources -e -javadoc | head -n 1)
-          java/scripts/replay_jar.sh "$jar_file" target/java/fixture_results.tsv
+          bash java/scripts/replay_jar.sh "$jar_file" target/java/fixture_results.tsv
 
   publish:
     needs: replay
