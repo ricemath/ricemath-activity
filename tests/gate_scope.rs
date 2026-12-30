@@ -1,4 +1,4 @@
-//! Given tools/gate_scope.py, its self-test passes against tools/gate.sh.
+//! Given `tools/gate_scope.py`, its self-test passes against tools/gate.sh.
 use std::path::Path;
 use std::process::Command;
 
