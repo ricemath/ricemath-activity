@@ -2,3 +2,4 @@
 - Why: owner wants review to run only steps of changed languages; merge gate unchanged.
 - Plan: write files, run --self-test, run scoped gate on temp commit, time it, record steps left out.
 - 10:31 files written; self-test ok (18 s). next: cargo test gate_scope, temp commit proof.
+- 10:34 fixed clippy doc-markdown in tests/gate_scope.rs; amended commit; redo temp proof
