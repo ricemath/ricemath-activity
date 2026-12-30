@@ -17,8 +17,15 @@ fn all_workflows() -> Vec<(String, String)> {
     let dir = root().join(".github/workflows");
     for entry in fs::read_dir(dir).expect("list workflows") {
         let path = entry.expect("entry").path();
-        let name = path.file_name().expect("name").to_string_lossy().to_string();
-        if name.ends_with(".yml") {
+        let name = path
+            .file_name()
+            .expect("name")
+            .to_string_lossy()
+            .to_string();
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("yml"))
+        {
             let text = fs::read_to_string(&path).expect("read");
             out.push((name, text));
         }
@@ -34,9 +41,14 @@ fn lib_names(text: &str) -> BTreeSet<String> {
     let mut i = 0;
     while let Some(pos) = text[i..].find("LIB_") {
         let start = i + pos;
-        let before_ok = start == 0 || !(bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
+        let before_ok =
+            start == 0 || !(bytes[start - 1].is_ascii_alphanumeric() || bytes[start - 1] == b'_');
         let mut end = start + 4;
-        while end < bytes.len() && (bytes[end].is_ascii_uppercase() || bytes[end].is_ascii_digit() || bytes[end] == b'_') {
+        while end < bytes.len()
+            && (bytes[end].is_ascii_uppercase()
+                || bytes[end].is_ascii_digit()
+                || bytes[end] == b'_')
+        {
             end += 1;
         }
         if before_ok && end > start + 4 {
@@ -60,7 +72,10 @@ fn lib_defined(text: &str) -> BTreeSet<String> {
 
 fn undefined_lib_names(text: &str) -> Vec<String> {
     let defined = lib_defined(text);
-    lib_names(text).into_iter().filter(|n| !defined.contains(n)).collect()
+    lib_names(text)
+        .into_iter()
+        .filter(|n| !defined.contains(n))
+        .collect()
 }
 
 /// Split a workflow into job blocks (text between two lines `  name:` under `jobs:`).
@@ -119,10 +134,16 @@ fn cpanm_and_pytest_are_installed_in_the_job() {
     for (name, text) in all_workflows() {
         for (job, body) in jobs(&text) {
             if uses_word(&body, "cpanm") {
-                assert!(body.contains("PERL5LIB=") && body.contains("GITHUB_ENV"), "{name}/{job}: cpanm without PERL5LIB in GITHUB_ENV");
+                assert!(
+                    body.contains("PERL5LIB=") && body.contains("GITHUB_ENV"),
+                    "{name}/{job}: cpanm without PERL5LIB in GITHUB_ENV"
+                );
             }
             if body.contains("-m pytest") || uses_word(&body, "pytest") {
-                assert!(body.contains("pip install") && body.contains("pytest"), "{name}/{job}: pytest not installed");
+                assert!(
+                    body.contains("pip install") && body.contains("pytest"),
+                    "{name}/{job}: pytest not installed"
+                );
                 let install = body.find("install").expect("install");
                 let run = body.find("pytest -q").unwrap_or(body.len());
                 assert!(install < run, "{name}/{job}: pytest installed after use");
@@ -137,8 +158,14 @@ fn java_jobs_have_setup_java() {
         for (job, body) in jobs(&text) {
             let needs = ["javac", "java", "mvn"].iter().any(|w| uses_word(&body, w));
             if needs {
-                assert!(body.contains("actions/setup-java@"), "{name}/{job}: no setup-java step");
-                assert!(!body.contains("JAVA_HOME_"), "{name}/{job}: machine Java name used");
+                assert!(
+                    body.contains("actions/setup-java@"),
+                    "{name}/{job}: no setup-java step"
+                );
+                assert!(
+                    !body.contains("JAVA_HOME_"),
+                    "{name}/{job}: machine Java name used"
+                );
             }
         }
     }
@@ -146,7 +173,9 @@ fn java_jobs_have_setup_java() {
 
 fn version_step_script() -> String {
     let text = workflow("cpan.yml");
-    let start = text.find("Check the tag version against the tarball version").expect("step");
+    let start = text
+        .find("Check the tag version against the tarball version")
+        .expect("step");
     let rest = &text[start..];
     let run = rest.find("run: |\n").expect("run") + "run: |\n".len();
     let mut script = String::new();
