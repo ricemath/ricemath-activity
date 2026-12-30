@@ -1,0 +1,1 @@
+- Release workflows: maven.yml uses setup-java (Temurin 25) in every Java job; cpan.yml compares the tag and tarball versions with the v taken from both, takes the tarball name with basename, and installs Perl modules with PERL5LIB in GITHUB_ENV (also fixes the uploader install); tests/release_workflows.rs checks the workflows.

@@ -18,7 +18,9 @@ jobs:
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-activity-capi
       - name: Install Perl modules
-        run: sudo cpanm --notest FFI::Platypus Test2::V0
+        run: |
+          cpanm --notest -l "$HOME/perl5" FFI::Platypus Test2::V0
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
       - name: Build the CPAN tarball
         working-directory: perl
         run: perl Makefile.PL && make distcheck && make dist
@@ -53,14 +55,15 @@ jobs:
         run: |
           tag_ver="${TAG#perl-}"
           tag_ver="${tag_ver#v}"
-          tarball="$(ls dist/Math-RiceMath-Activity-*.tar.gz)"
+          tarball="$(basename "$(find dist -name 'Math-RiceMath-Activity-*.tar.gz' | head -n 1)")"
           file_ver="$(basename "$tarball" .tar.gz)"
           file_ver="${file_ver#Math-RiceMath-Activity-}"
+          file_ver="${file_ver#v}"
           if [ "$tag_ver" != "$file_ver" ]; then
             echo "tag version $tag_ver does not match tarball version $file_ver" >&2
             exit 1
           fi
-          echo "VERSION=$file_ver" >> "$GITHUB_ENV"
+          echo "VERSION=v$file_ver" >> "$GITHUB_ENV"
       - name: Check MetaCPAN for this release
         run: |
           code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Activity-${VERSION}")"
@@ -72,7 +75,10 @@ jobs:
           echo "UPLOAD=yes" >> "$GITHUB_ENV"
       - name: Install CPAN::Uploader
         if: env.UPLOAD == 'yes'
-        run: sudo cpanm --notest CPAN::Uploader
+        run: |
+          cpanm --notest -l "$HOME/perl5" CPAN::Uploader
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Upload to PAUSE
         if: env.UPLOAD == 'yes'
         env:
