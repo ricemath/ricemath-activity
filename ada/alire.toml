@@ -1,5 +1,5 @@
 name = "ricemath_activity"
-version = "0.1.1"
+version = "0.1.2"
 description = "Liquid activity coefficients with caller-supplied parameters"
 licenses = "MIT OR Apache-2.0"
 project-files = ["ricemath_activity.gpr"]

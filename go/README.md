@@ -1481,7 +1481,7 @@ The Rust code was compared with a reference calculation with 60 digits (mpmath) 
 - **0.1.2:** the Go package holds the Margules, van Laar, NRTL, regular solution, Flory-Huggins, UNIQUAC, UNIFAC, Dortmund UNIFAC and Wilson models, and the bubble and dew pressure functions. The Rust crate of the same version was released on crates.io on 2026-12-14.
 - **0.1.0:** the Rust crate (crates.io, 2026-12-07) that this package ports.
 
-The Go module `ricemath.com/activity` is on the Go module proxy as v0.1.2. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+The Go module `ricemath.com/activity` is on the Go module proxy as v0.1.2. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 

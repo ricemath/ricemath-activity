@@ -1,7 +1,7 @@
 Package: ricemathactivity
 Type: Package
 Title: Activity Coefficients and Vapour-Liquid Equilibrium
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"),
     email = "noreply@ricemath.com")
 Description: Activity coefficient models (Margules, Van Laar, Wilson, NRTL,

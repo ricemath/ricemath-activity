@@ -1820,7 +1820,7 @@ The Rust results were compared with a 60-digit reference. The unit of the error 
 - **Unreleased** (the library is in this repository only): 28 model functions in double and single precision with the bits of the Rust result, `unifac_work_len`, stateless error codes with optional error details, the generated header `capi/include/ricemath_activity.h`, and a `no_std` static library.
 - The Rust library `ricemath-activity` has releases 0.1.0 (2026-12-07) and 0.1.1 (2026-12-08) on crates.io.
 
-The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ## Prebuilt archives
 

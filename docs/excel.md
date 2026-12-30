@@ -1357,7 +1357,7 @@ Excel uses the f64 results of the same core. A test replays the example formulas
 
 ## Release notes
 
-Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 - **Unreleased:** the `ACTIVITY` functions for Excel as an Office add-in and as an XLL. There are 32 functions. They are in this repository only.
 

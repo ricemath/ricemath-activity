@@ -1774,7 +1774,7 @@ The Rust code was compared with a reference calculation with 60 digits (mpmath) 
 - **0.1.2:** the Perl module is on CPAN. It is also in this repository, and it holds all the functions on this page.
 - **0.1.1:** the Rust crate was released on crates.io on 2026-12-08. The C library of this repository has the same functions.
 
-See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 
