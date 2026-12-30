@@ -114,72 +114,87 @@ fn binary_and_regular() {
 fn wilson_nrtl_uniquac() {
     sweeps! {
         wilson_ln_gamma(a = -0.3, b = 0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             wilson_ln_gamma(&p, t, &[x1, x2], &mut [0.0; WILSON_WORK], &mut out).map(|_| out)
         };
         wilson_gibbs_excess(a = -0.3, b = 0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             wilson_gibbs_excess(&p, t, &[x1, x2])
         };
         wilson_ln_gamma_dn(a = -0.3, b = 0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             derivatives_n::wilson_ln_gamma_dn(&p, t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         wilson_ln_gamma_dt(a = -0.3, b = 0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             let mut out = [0.0; 2];
             derivatives_t::wilson_ln_gamma_dt(&p, t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         wilson_excess_enthalpy(a = -0.3, b = 0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             derivatives_t::wilson_excess_enthalpy(&p, t, &[x1, x2], &mut [0.0; 4])
         };
         nrtl_ln_gamma(a = 0.3, b = -0.2, al = 0.3, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             nrtl_ln_gamma(&p, &[0.0, al, al, 0.0], t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         nrtl_gibbs_excess(a = 0.3, b = -0.2, al = 0.3, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             nrtl_gibbs_excess(&p, &[0.0, al, al, 0.0], t, &[x1, x2])
         };
         nrtl_ln_gamma_dn(a = 0.3, b = -0.2, al = 0.3, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             nrtl::nrtl_ln_gamma_dn(&p, &[0.0, al, al, 0.0], t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         nrtl_ln_gamma_dt(a = 0.3, b = -0.2, c = 10.0, al = 0.3, d = 0.001, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             let mut out = [0.0; 2];
             derivatives_t::nrtl_ln_gamma_dt(&p, &[0.0, al, al, 0.0], &[0.0, d, d, 0.0], t, &[x1, x2], &mut [0.0; 8], &mut out).map(|_| out)
         };
         nrtl_excess_enthalpy(a = 0.3, b = -0.2, c = 10.0, al = 0.3, d = 0.001, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             derivatives_t::nrtl_excess_enthalpy(&p, &[0.0, al, al, 0.0], &[0.0, d, d, 0.0], t, &[x1, x2], &mut [0.0; 8])
         };
         uniquac_ln_gamma(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             uniquac_ln_gamma(&[r1, r2], &[q1, q2], &p, t, &[x1, x2], &mut [0.0; 8], &mut out).map(|_| out)
         };
         uniquac_gibbs_excess(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             uniquac_gibbs_excess(&[r1, r2], &[q1, q2], &p, t, &[x1, x2])
         };
         uniquac_ln_gamma_dn(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+            let ta = table(a, b);
+            let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
             uniquac::uniquac_ln_gamma_dn(&[r1, r2], &[q1, q2], &p, t, &[x1, x2], &mut [0.0; 8], &mut out).map(|_| out)
         };
         uniquac_ln_gamma_dt(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             let mut out = [0.0; 2];
             derivatives_t::uniquac_ln_gamma_dt(&[r1, r2], &[q1, q2], &p, t, &[x1, x2], &mut [0.0; 8], &mut out).map(|_| out)
         };
         uniquac_excess_enthalpy(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
-            let p = Interaction::new(2, &table(a, b), &table(c, -c), &[], &[])?;
+            let (ta, tc) = (table(a, b), table(c, -c));
+            let p = Interaction::new(2, &ta, &tc, &[], &[])?;
             derivatives_t::uniquac_excess_enthalpy(&[r1, r2], &[q1, q2], &p, t, &[x1, x2], &mut [0.0; 8])
         };
     }
@@ -191,8 +206,10 @@ macro_rules! unifac_sweeps {
             [2.0, 3.0, 1.8, 2.5, 1.0, 0.0, 0.0, 1.0, 0.3, -0.2, 350.0, 0.4, 0.6],
             |[r1, r2, q1, q2, n11, n12, n21, n22, a, b, $t, x1, x2]| {
                 let ($x, $w, mut $out) = ([x1, x2], &mut [0.0; 64][..], [0.0; 2]);
-                let $g = Groups::new(2, 2, &[r1, r2], &[q1, q2], &[0, 1], &[n11, n12, n21, n22])?;
-                let $p = Interaction::new(2, &table(a, b), &[], &[], &[])?;
+                let (rv, qv, nu) = ([r1, r2], [q1, q2], [n11, n12, n21, n22]);
+                let $g = Groups::new(2, 2, &rv, &qv, &[0, 1], &nu)?;
+                let ta = table(a, b);
+                let $p = Interaction::new(2, &ta, &[], &[], &[])?;
                 $call
             });)+
     };
@@ -202,13 +219,13 @@ macro_rules! unifac_sweeps {
 fn unifac_family() {
     unifac_sweeps! {
         unifac_ln_gamma => |g, p, t, x, w, out| unifac_ln_gamma(&g, &p, t, &x, w, &mut out).map(|_| out);
-        unifac_gibbs_excess => |g, p, t, x, w, out| unifac_gibbs_excess(&g, &p, t, &x, w);
+        unifac_gibbs_excess => |g, p, t, x, w, out| { out.reverse(); unifac_gibbs_excess(&g, &p, t, &x, w) };
         unifac_dortmund_ln_gamma => |g, p, t, x, w, out| unifac_dortmund_ln_gamma(&g, &p, t, &x, w, &mut out).map(|_| out);
-        unifac_dortmund_gibbs_excess => |g, p, t, x, w, out| unifac_dortmund_gibbs_excess(&g, &p, t, &x, w);
+        unifac_dortmund_gibbs_excess => |g, p, t, x, w, out| { out.reverse(); unifac_dortmund_gibbs_excess(&g, &p, t, &x, w) };
         unifac_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_ln_gamma_dt(&g, &p, t, &x, w, &mut out).map(|_| out);
-        unifac_excess_enthalpy => |g, p, t, x, w, out| unifac_derivatives::unifac_excess_enthalpy(&g, &p, t, &x, w);
+        unifac_excess_enthalpy => |g, p, t, x, w, out| { out.reverse(); unifac_derivatives::unifac_excess_enthalpy(&g, &p, t, &x, w) };
         unifac_dortmund_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_ln_gamma_dt(&g, &p, t, &x, w, &mut out).map(|_| out);
-        unifac_dortmund_excess_enthalpy => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_excess_enthalpy(&g, &p, t, &x, w);
+        unifac_dortmund_excess_enthalpy => |g, p, t, x, w, out| { out.reverse(); unifac_derivatives::unifac_dortmund_excess_enthalpy(&g, &p, t, &x, w) };
         unifac_ln_gamma_dn => |g, p, t, x, w, out| unifac_derivatives::unifac_ln_gamma_dn(&g, &p, t, &x, w, &mut out).map(|_| out);
         unifac_dortmund_ln_gamma_dn => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_ln_gamma_dn(&g, &p, t, &x, w, &mut out).map(|_| out);
     }
@@ -314,13 +331,12 @@ fn batch_lanes() {
         }
     }
     assert!(!batch_kernel().is_empty());
-    force_scalar_kernel(true);
-    force_scalar_kernel(false);
 }
 
 #[test]
 fn empty_lists_and_wrong_lengths() {
-    let p = Interaction::new(2, &table(0.3, -0.2), &[], &[], &[]).unwrap();
+    let tab = table(0.3, -0.2);
+    let p = Interaction::new(2, &tab, &[], &[], &[]).unwrap();
     for len in [0, 1, 3, 5] {
         let x = vec![0.5; len];
         let v = vec![1.0; len];
