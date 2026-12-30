@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Print the state of the GIL before and after the import of the package.
 
-Run in a fresh process: `python3 -I python/tests/gil_probe.py`. The output is two words, True or False.
+Run in a fresh process: `python3 -I python/tests/gil_probe.py`. The output is two words.
 """
 
 import sys
@@ -13,8 +13,8 @@ def gil_state() -> bool:
     return True if check is None else bool(check())
 
 
-def compare(before: bool, after: bool, free_threaded: bool) -> bool:
-    """Return True when the import left the lock as it was; a free-threaded Python needs both False."""
+def compare(*, before: bool, after: bool, free_threaded: bool) -> bool:
+    """Return True when the import left the lock as it was; free-threaded needs both False."""
     if free_threaded:
         return before is False and after is False
     return before == after
