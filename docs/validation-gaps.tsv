@@ -24,3 +24,7 @@ unifac_ln_gamma_dt	compared with the rows of tests/data/unifac_derivatives.tsv i
 error_kind	C-only helper: gives a whole number code of an error
 error_kind_name	C-only helper: gives a text
 version	C-only helper: gives a text
+batch_kernel	helper of the batch module that takes slices, no reference rows; compared in tests/batch.rs
+count	a getter that takes no number and gives a whole number
+force_scalar_kernel	takes a bool only and exists only with feature simd; compared in tests/batch.rs
+new	a constructor with no reference rows; its value is used in the tests that call it
