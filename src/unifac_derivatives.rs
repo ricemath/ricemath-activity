@@ -50,7 +50,7 @@ use crate::{Float, GAS_CONSTANT, Groups, Interaction};
 /// Method: `docs/methods/unifac_derivatives.md#unifac_dt_work_len`. Complete.
 #[must_use]
 pub const fn unifac_dt_work_len(g: usize) -> usize {
-    7 * g
+    g.saturating_mul(7)
 }
 
 /// Scratch length `6 * g` in `f64` entries for the UNIFAC composition derivatives.
@@ -80,7 +80,7 @@ pub const fn unifac_dt_work_len(g: usize) -> usize {
 /// Method: `docs/methods/unifac_derivatives.md#unifac_dn_work_len`. Complete.
 #[must_use]
 pub const fn unifac_dn_work_len(g: usize) -> usize {
-    6 * g
+    g.saturating_mul(6)
 }
 
 fn num<T: Float>(v: &T) -> f64 {

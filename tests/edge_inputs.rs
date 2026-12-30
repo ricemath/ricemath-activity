@@ -49,7 +49,9 @@ fn sweep<const N: usize, R: Debug>(
     good: [f64; N],
     call: impl Fn([f64; N]) -> Result<R, Error>,
 ) {
-    assert!(call(good).is_ok(), "{name}: the good input fails");
+    if let Err(e) = call(good) {
+        panic!("{name}: the good input fails: {e}");
+    }
     for i in 0..N {
         for j in i..N {
             for x in SPECIAL {
@@ -100,11 +102,11 @@ fn binary_and_regular() {
             regular_flory_huggins_gibbs_excess(&[v1, v2], &[d1, d2], t, &[x1, x2])
         };
         regular_ln_gamma_dn(v1 = 60.0, v2 = 90.0, d1 = 15.0, d2 = 18.0, t = 300.0, x1 = 0.4, x2 = 0.6) => {
-            let mut out = [0.0; 2];
+            let mut out = [0.0; 4];
             regular::regular_ln_gamma_dn(&[v1, v2], &[d1, d2], t, &[x1, x2], &mut out).map(|_| out)
         };
         regular_flory_huggins_ln_gamma_dn(v1 = 60.0, v2 = 90.0, d1 = 15.0, d2 = 18.0, t = 300.0, x1 = 0.4, x2 = 0.6) => {
-            let mut out = [0.0; 2];
+            let mut out = [0.0; 4];
             regular::regular_flory_huggins_ln_gamma_dn(&[v1, v2], &[d1, d2], t, &[x1, x2], &mut out).map(|_| out)
         };
     }
@@ -117,7 +119,7 @@ fn wilson_nrtl_uniquac() {
             let ta = table(a, b);
             let p = Interaction::new(2, &ta, &[], &[], &[])?;
             let mut out = [0.0; 2];
-            wilson_ln_gamma(&p, t, &[x1, x2], &mut [0.0; WILSON_WORK], &mut out).map(|_| out)
+            wilson_ln_gamma(&p, t, &[x1, x2], &mut [0.0; 2 * WILSON_WORK], &mut out).map(|_| out)
         };
         wilson_gibbs_excess(a = -0.3, b = 0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
             let ta = table(a, b);
@@ -127,7 +129,7 @@ fn wilson_nrtl_uniquac() {
         wilson_ln_gamma_dn(a = -0.3, b = 0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
             let ta = table(a, b);
             let p = Interaction::new(2, &ta, &[], &[], &[])?;
-            let mut out = [0.0; 2];
+            let mut out = [0.0; 4];
             derivatives_n::wilson_ln_gamma_dn(&p, t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         wilson_ln_gamma_dt(a = -0.3, b = 0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
@@ -155,7 +157,7 @@ fn wilson_nrtl_uniquac() {
         nrtl_ln_gamma_dn(a = 0.3, b = -0.2, al = 0.3, t = 350.0, x1 = 0.4, x2 = 0.6) => {
             let ta = table(a, b);
             let p = Interaction::new(2, &ta, &[], &[], &[])?;
-            let mut out = [0.0; 2];
+            let mut out = [0.0; 4];
             nrtl::nrtl_ln_gamma_dn(&p, &[0.0, al, al, 0.0], t, &[x1, x2], &mut [0.0; 4], &mut out).map(|_| out)
         };
         nrtl_ln_gamma_dt(a = 0.3, b = -0.2, c = 10.0, al = 0.3, d = 0.001, t = 350.0, x1 = 0.4, x2 = 0.6) => {
@@ -183,7 +185,7 @@ fn wilson_nrtl_uniquac() {
         uniquac_ln_gamma_dn(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, t = 350.0, x1 = 0.4, x2 = 0.6) => {
             let ta = table(a, b);
             let p = Interaction::new(2, &ta, &[], &[], &[])?;
-            let mut out = [0.0; 2];
+            let mut out = [0.0; 4];
             uniquac::uniquac_ln_gamma_dn(&[r1, r2], &[q1, q2], &p, t, &[x1, x2], &mut [0.0; 8], &mut out).map(|_| out)
         };
         uniquac_ln_gamma_dt(r1 = 2.0, r2 = 3.0, q1 = 1.8, q2 = 2.5, a = 0.3, b = -0.2, c = 10.0, t = 350.0, x1 = 0.4, x2 = 0.6) => {
@@ -205,7 +207,7 @@ macro_rules! unifac_sweeps {
         $(sweep(stringify!($name),
             [2.0, 3.0, 1.8, 2.5, 1.0, 0.0, 0.0, 1.0, 0.3, -0.2, 350.0, 0.4, 0.6],
             |[r1, r2, q1, q2, n11, n12, n21, n22, a, b, $t, x1, x2]| {
-                let ($x, $w, mut $out) = ([x1, x2], &mut [0.0; 64][..], [0.0; 2]);
+                let ($x, $w, mut $out) = ([x1, x2], &mut [0.0; 64][..], [0.0; 4]);
                 let (rv, qv, nu) = ([r1, r2], [q1, q2], [n11, n12, n21, n22]);
                 let $g = Groups::new(2, 2, &rv, &qv, &[0, 1], &nu)?;
                 let ta = table(a, b);
@@ -218,13 +220,13 @@ macro_rules! unifac_sweeps {
 #[test]
 fn unifac_family() {
     unifac_sweeps! {
-        unifac_ln_gamma => |g, p, t, x, w, out| unifac_ln_gamma(&g, &p, t, &x, w, &mut out).map(|_| out);
+        unifac_ln_gamma => |g, p, t, x, w, out| unifac_ln_gamma(&g, &p, t, &x, w, &mut out[..2]).map(|_| out);
         unifac_gibbs_excess => |g, p, t, x, w, out| { out.reverse(); unifac_gibbs_excess(&g, &p, t, &x, w) };
-        unifac_dortmund_ln_gamma => |g, p, t, x, w, out| unifac_dortmund_ln_gamma(&g, &p, t, &x, w, &mut out).map(|_| out);
+        unifac_dortmund_ln_gamma => |g, p, t, x, w, out| unifac_dortmund_ln_gamma(&g, &p, t, &x, w, &mut out[..2]).map(|_| out);
         unifac_dortmund_gibbs_excess => |g, p, t, x, w, out| { out.reverse(); unifac_dortmund_gibbs_excess(&g, &p, t, &x, w) };
-        unifac_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_ln_gamma_dt(&g, &p, t, &x, w, &mut out).map(|_| out);
+        unifac_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_ln_gamma_dt(&g, &p, t, &x, w, &mut out[..2]).map(|_| out);
         unifac_excess_enthalpy => |g, p, t, x, w, out| { out.reverse(); unifac_derivatives::unifac_excess_enthalpy(&g, &p, t, &x, w) };
-        unifac_dortmund_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_ln_gamma_dt(&g, &p, t, &x, w, &mut out).map(|_| out);
+        unifac_dortmund_ln_gamma_dt => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_ln_gamma_dt(&g, &p, t, &x, w, &mut out[..2]).map(|_| out);
         unifac_dortmund_excess_enthalpy => |g, p, t, x, w, out| { out.reverse(); unifac_derivatives::unifac_dortmund_excess_enthalpy(&g, &p, t, &x, w) };
         unifac_ln_gamma_dn => |g, p, t, x, w, out| unifac_derivatives::unifac_ln_gamma_dn(&g, &p, t, &x, w, &mut out).map(|_| out);
         unifac_dortmund_ln_gamma_dn => |g, p, t, x, w, out| unifac_derivatives::unifac_dortmund_ln_gamma_dn(&g, &p, t, &x, w, &mut out).map(|_| out);
@@ -305,32 +307,45 @@ fn vle() {
     }
 }
 
+/// A lane that gives a value has no NaN and its inputs have none.
+fn lane<R: Debug>(name: &str, a: &[f64], out: Result<(), BatchError>, lanes: &[Result<R, Error>]) {
+    assert!(out.is_ok(), "{name}{a:?}: lengths are equal");
+    run(name, a, || lanes[0].as_ref().map(|v| format!("{v:?}")).map_err(|e| *e));
+}
+
 #[test]
 fn batch_lanes() {
-    for name in ["margules_ln_gamma_batch", "van_laar_gibbs_excess_batch"] {
-        for x in SPECIAL {
-            for y in SPECIAL {
-                let a = [x, y, 0.3];
-                run(name, &a, || {
-                    let mut out = [Ok([0.0; 2]); 1];
-                    margules_ln_gamma_batch(&[x], &[y], &[0.3], &mut out).map(|()| out)
-                });
-                run(name, &a, || {
-                    let mut out = [Ok(0.0); 1];
-                    van_laar_gibbs_excess_batch(&[x], &[y], &[0.3], &mut out).map(|()| out)
-                });
-                run("margules_gibbs_excess_batch", &a, || {
-                    let mut out = [Ok(0.0); 1];
-                    margules_gibbs_excess_batch(&[x], &[y], &[0.3], &mut out).map(|()| out)
-                });
-                run("van_laar_ln_gamma_batch", &a, || {
-                    let mut out = [Ok([0.0; 2]); 1];
-                    van_laar_ln_gamma_batch(&[x], &[y], &[0.3], &mut out).map(|()| out)
-                });
+    for x in SPECIAL {
+        for y in SPECIAL {
+            for z in [0.3, f64::NAN, f64::INFINITY, -0.0, 1.0] {
+                let a = [x, y, z];
+                let name = "margules_ln_gamma_batch";
+                let mut out = [Ok([0.0; 2]); 1];
+                let r = margules_ln_gamma_batch(&[x], &[y], &[z], &mut out);
+                lane(name, &a, r, &out);
+                let name = "margules_gibbs_excess_batch";
+                let mut out = [Ok(0.0); 1];
+                let r = margules_gibbs_excess_batch(&[x], &[y], &[z], &mut out);
+                lane(name, &a, r, &out);
+                let name = "van_laar_ln_gamma_batch";
+                let mut out = [Ok([0.0; 2]); 1];
+                let r = van_laar_ln_gamma_batch(&[x], &[y], &[z], &mut out);
+                lane(name, &a, r, &out);
+                let name = "van_laar_gibbs_excess_batch";
+                let mut out = [Ok(0.0); 1];
+                let r = van_laar_gibbs_excess_batch(&[x], &[y], &[z], &mut out);
+                lane(name, &a, r, &out);
             }
         }
     }
     assert!(!batch_kernel().is_empty());
+    // Wrong lane counts and empty lists are an error, never a panic.
+    for n in [0, 1, 2] {
+        let mut out = [Ok(0.0); 1];
+        run("margules_gibbs_excess_batch", &[], || {
+            margules_gibbs_excess_batch(&vec![0.1; n], &[0.1], &[0.3], &mut out)
+        });
+    }
 }
 
 #[test]

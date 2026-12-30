@@ -82,7 +82,7 @@ use crate::{Float, Groups, Interaction};
 /// Method: `docs/methods/unifac.md#unifac_work_len`. Complete.
 #[must_use]
 pub const fn unifac_work_len(n: usize, g: usize) -> usize {
-    3 * g + n
+    g.saturating_mul(3).saturating_add(n)
 }
 fn checked<T: Float>(
     groups: &Groups<'_, T>,
