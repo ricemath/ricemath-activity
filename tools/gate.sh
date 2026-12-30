@@ -396,6 +396,20 @@ echo '#include "ricemath_activity.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pe
 echo '#include "ricemath_activity_uncertain.h"' | cc -std=c99 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c -
 echo '#include "ricemath_activity_uncertain.h"' | c++ -std=c++11 -Wall -Wextra -Werror -pedantic -fsyntax-only -I capi/include -x c++ -
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/uncertain.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/uncertain_c && target/capi/uncertain_c
+step "C library: parts list and pkg-config file"
+SBOM_DIR=$(mktemp -d)
+python3 -I tools/make_sbom.py ricemath-activity-capi "$SBOM_DIR/capi.cdx.json"
+test -s "$SBOM_DIR/capi.cdx.json"
+mkdir -p "$SBOM_DIR/pkg/include" "$SBOM_DIR/pkg/lib"
+cp capi/include/ricemath_activity.h "$SBOM_DIR/pkg/include/"
+cp target/release/libricemath_activity_capi.so "$SBOM_DIR/pkg/lib/"
+python3 -I tools/c_pkg_config.py "$SBOM_DIR/pkg" ricemath_activity_capi
+PKG_CONFIG_PATH="$SBOM_DIR/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_activity_capi
+cc -std=c99 capi/examples/example.c $(PKG_CONFIG_PATH="$SBOM_DIR/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_activity_capi) -o "$SBOM_DIR/example"
+LD_LIBRARY_PATH="$SBOM_DIR/pkg/lib" "$SBOM_DIR/example" >/dev/null
+step "Repository basics: self-test and check (tools/check_basics.py)"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
 step "COBOL: copybook, example program and reference replay (needs cobc)"
 if command -v cobc >/dev/null 2>&1; then
   RICEMATH_COBOL_TESTS=uncertain timeout 120 bash cobol/run-tests.sh
