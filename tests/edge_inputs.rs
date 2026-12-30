@@ -282,7 +282,9 @@ fn electrolytes() {
         for z2 in [0, 1, u32::MAX] {
             run("dhll_ln_gamma", &[], || dhll_ln_gamma(1.17, z, z2, 0.01));
             run("edh_ln_gamma", &[], || edh_ln_gamma(1.17, 1.5, z, z2, 0.01));
-            run("davies_ln_gamma", &[], || davies_ln_gamma(1.17, z, z2, 0.01));
+            run("davies_ln_gamma", &[], || {
+                davies_ln_gamma(1.17, z, z2, 0.01)
+            });
             let mut s = salt([0.39, 0.0765, 0.2664, 0.00127, 2.0]);
             (s.z_m, s.z_x, s.nu_m, s.nu_x) = (z, z2, z2, z);
             run("pitzer_ln_gamma", &[], || pitzer_ln_gamma(&s, 0.1));
@@ -310,7 +312,9 @@ fn vle() {
 /// A lane that gives a value has no NaN and its inputs have none.
 fn lane<R: Debug>(name: &str, a: &[f64], out: Result<(), BatchError>, lanes: &[Result<R, Error>]) {
     assert!(out.is_ok(), "{name}{a:?}: lengths are equal");
-    run(name, a, || lanes[0].as_ref().map(|v| format!("{v:?}")).map_err(|e| *e));
+    run(name, a, || {
+        lanes[0].as_ref().map(|v| format!("{v:?}")).map_err(|e| *e)
+    });
 }
 
 #[test]
@@ -371,24 +375,49 @@ fn empty_lists_and_wrong_lengths() {
                 regular_ln_gamma(&v, &v, 300.0, &x, &mut out)
             });
             run("bubble_pressure", &[], || {
-                bubble_pressure(&v, &x, |_, lg| { lg.fill(0.0); Ok(()) }, &mut out)
+                bubble_pressure(
+                    &v,
+                    &x,
+                    |_, lg| {
+                        lg.fill(0.0);
+                        Ok(())
+                    },
+                    &mut out,
+                )
             });
             run("dew_pressure", &[], || {
-                dew_pressure(&v, &x, |_, lg| { lg.fill(0.0); Ok(()) }, &mut work, &mut out)
+                dew_pressure(
+                    &v,
+                    &x,
+                    |_, lg| {
+                        lg.fill(0.0);
+                        Ok(())
+                    },
+                    &mut work,
+                    &mut out,
+                )
             });
             run("unifac_ln_gamma", &[], || {
                 let g = Groups::new(2, 2, &v, &v, &[0, 1], &x)?;
                 unifac_ln_gamma(&g, &p, 300.0, &x, &mut work, &mut out)
             });
         }
-        run("wilson_gibbs_excess", &[], || wilson_gibbs_excess(&p, 300.0, &x));
-        run("nrtl_gibbs_excess", &[], || nrtl_gibbs_excess(&p, &v, 300.0, &x));
+        run("wilson_gibbs_excess", &[], || {
+            wilson_gibbs_excess(&p, 300.0, &x)
+        });
+        run("nrtl_gibbs_excess", &[], || {
+            nrtl_gibbs_excess(&p, &v, 300.0, &x)
+        });
         run("uniquac_gibbs_excess", &[], || {
             uniquac_gibbs_excess(&v, &v, &p, 300.0, &x)
         });
-        run("regular_gibbs_excess", &[], || regular_gibbs_excess(&v, &v, 300.0, &x));
+        run("regular_gibbs_excess", &[], || {
+            regular_gibbs_excess(&v, &v, 300.0, &x)
+        });
     }
     for n in [0, usize::MAX] {
-        run("Interaction::new", &[], || Interaction::<f64>::new(n, &[], &[], &[], &[]));
+        run("Interaction::new", &[], || {
+            Interaction::<f64>::new(n, &[], &[], &[], &[])
+        });
     }
 }
