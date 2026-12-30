@@ -1,0 +1,1 @@
+- Ada package: `ada/alire.toml` now has the fixed `authors` and `maintainers` fields; the Go test `TestAdaPackageFields` checks them. `maintainers-logins` is not set (empty).
