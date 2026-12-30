@@ -11,6 +11,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | numpy | 2.5.5 | BSD-3-Clause | documentation | the float mirror of the methods in the generator (tolerance factors), random test inputs |
 | thermo, chemicals (Python, MIT) | any | MIT | no (this seed) | not read, not run, not installed in the oracle environment |
 | Clapeyron.jl, DWSIM, other activity coefficient code | any | various | no | not read, not run |
+<!-- parts -->
 
 Values: mpmath 1.4.1 and numpy 2.5.5 (Python 3.14.4) in the oracle environment of the owner. The generator
 computes every reference value from the model equations; no value of another library is in the fixtures.

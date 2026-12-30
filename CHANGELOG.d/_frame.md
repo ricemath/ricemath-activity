@@ -34,6 +34,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - CI: the `gate` workflow runs on push only to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches no longer start a GitHub gate run per push.
 
 - C#: NuGet package `RiceMath.Activity` built and tested by `csharp/pack.sh` (the C library in `runtimes/<rid>/native/` for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64; win-arm64 is not built). `.github/workflows/nuget.yml` builds and tests it and uploads the artifact `nuget-package`; it publishes nothing, the repository ricemath/ricemath-publish uploads. The gate runs `bash csharp/pack.sh`.
