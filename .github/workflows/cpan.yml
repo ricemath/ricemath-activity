@@ -18,7 +18,9 @@ jobs:
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-activity-capi
       - name: Install Perl modules
-        run: sudo cpanm --notest FFI::Platypus Test2::V0
+        run: |
+          cpanm --notest -l "$HOME/perl5" FFI::Platypus Test2::V0
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
       - name: Build the CPAN tarball
         working-directory: perl
         run: perl Makefile.PL && make distcheck && make dist
@@ -73,7 +75,10 @@ jobs:
           echo "UPLOAD=yes" >> "$GITHUB_ENV"
       - name: Install CPAN::Uploader
         if: env.UPLOAD == 'yes'
-        run: sudo cpanm --notest CPAN::Uploader
+        run: |
+          cpanm --notest -l "$HOME/perl5" CPAN::Uploader
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Upload to PAUSE
         if: env.UPLOAD == 'yes'
         env:
