@@ -305,3 +305,24 @@ fn small(v: f64) -> u32 {
         .find(|k| (f64::from(*k) - v).abs() < 0.5)
         .unwrap()
 }
+
+/// All ricemath libraries use one exact version of `libm`: another one makes two libraries unusable together.
+#[test]
+fn libm_version_is_exact() {
+    let manifest = include_str!("../Cargo.toml");
+    let line = manifest
+        .lines()
+        .find(|l| l.trim_start().starts_with("libm"))
+        .expect("Cargo.toml has no libm line");
+    assert!(
+        line.contains("\"=0.2.16\""),
+        "libm must be exactly =0.2.16: {line}"
+    );
+    assert!(
+        !line.contains("force-soft-floats"),
+        "libm feature force-soft-floats is not allowed: {line}"
+    );
+}
+
+// not here: error_kind: C-only helper, its codes are tested in the C tests of capi/
+// not here: error_kind_name: C-only helper, its text is tested in the C tests of capi/

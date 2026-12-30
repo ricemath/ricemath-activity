@@ -1,0 +1,26 @@
+# function<TAB>reason: functions that are not in docs/validation-report.json
+davies_ln_gamma	compared with the rows of tests/data/electrolyte.tsv in tests/electrolyte.rs
+dhll_ln_gamma	compared with the rows of tests/data/electrolyte.tsv in tests/electrolyte.rs
+edh_ln_gamma	compared with the rows of tests/data/electrolyte.tsv in tests/electrolyte.rs
+pitzer_ln_gamma	compared with the rows of tests/data/electrolyte.tsv in tests/electrolyte.rs
+pitzer_osmotic_coefficient	compared with the rows of tests/data/electrolyte.tsv in tests/electrolyte.rs
+margules_ln_gamma_dx	compared with the rows of tests/data/binary_dx.tsv in tests/binary_dx.rs
+margules_stability	compared with the rows of tests/data/binary_dx.tsv in tests/binary_dx.rs
+van_laar_ln_gamma_dx	compared with the rows of tests/data/binary_dx.tsv in tests/binary_dx.rs
+van_laar_stability	compared with the rows of tests/data/binary_dx.tsv in tests/binary_dx.rs
+nrtl_ln_gamma_dn	compared with the rows of tests/data/nrtl_dn.tsv in tests/nrtl_dn.rs
+regular_flory_huggins_ln_gamma_dn	compared with the rows of tests/data/regular_dn.tsv in tests/regular_dn.rs
+regular_ln_gamma_dn	compared with the rows of tests/data/regular_dn.tsv in tests/regular_dn.rs
+uniquac_ln_gamma_dn	compared with the rows of tests/data/uniquac_dn.tsv in tests/uniquac_dn.rs
+unifac_dn_work_len	gives a whole number, no reference rows; its value is pinned in tests/data/plain_api.txt
+unifac_dt_work_len	gives a whole number, no reference rows; its value is pinned in tests/data/plain_api.txt
+unifac_work_len	gives a whole number, no reference rows; its value is pinned in tests/data/plain_api.txt
+unifac_dortmund_excess_enthalpy	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+unifac_dortmund_ln_gamma_dn	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+unifac_dortmund_ln_gamma_dt	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+unifac_excess_enthalpy	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+unifac_ln_gamma_dn	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+unifac_ln_gamma_dt	compared with the rows of tests/data/unifac_derivatives.tsv in tests/unifac_derivatives.rs
+error_kind	C-only helper: gives a whole number code of an error
+error_kind_name	C-only helper: gives a text
+version	C-only helper: gives a text
