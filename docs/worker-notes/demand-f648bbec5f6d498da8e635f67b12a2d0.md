@@ -1,3 +1,4 @@
 - Start: add tools/gate_scope.py (text from packet), hook lines in tools/gate.sh after cd, Rust test in tests/, changelog line.
 - Why: owner wants review to run only steps of changed languages; merge gate unchanged.
 - Plan: write files, run --self-test, run scoped gate on temp commit, time it, record steps left out.
+- 10:31 files written; self-test ok (18 s). next: cargo test gate_scope, temp commit proof.
