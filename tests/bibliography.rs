@@ -151,11 +151,14 @@ fn via_and_heading_and_locator_are_required() {
 }
 
 #[test]
-fn written_file_that_differs_fails() {
-    let root = sample("differs");
-    let bib = read(&root, "docs/bibliography/works.bib") + "% edited by hand\n";
-    write(&root, "docs/bibliography/works.bib", &bib);
-    fails_with(&root, "works.bib: differs from what --write gives");
+fn check_writes_the_files_that_are_not_in_git() {
+    let root = sample("made");
+    write(&root, "docs/bibliography/works.bib", "% edited by hand\n");
+    let (ok, text) = tool(&root, "--check");
+    assert!(ok, "{text}");
+    assert!(!read(&root, "docs/bibliography/works.bib").contains("edited by hand"));
+    assert!(read(&root, "docs/pages/bibliography.md").contains("# Sources"));
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[test]

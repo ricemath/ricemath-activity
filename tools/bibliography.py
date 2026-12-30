@@ -3,7 +3,6 @@
 python3 -I tools/bibliography.py --check   fail, with the name and what to write, when it is wrong
 python3 -I tools/bibliography.py --write   write works.bib, the bibliography page, the rustdoc
                                            `# References` parts, the Sources lines of functions.md
-                                           and the README line
 Option --root DIR uses another tree (the tests use small samples).
 Input files: docs/bibliography/works.toml, functions.toml, first-gaps.txt,
 docs/missing-citations.txt,
@@ -37,7 +36,6 @@ PART = [
     "unifac_derivatives",
     "unifac_dortmund",
 ]
-BASE = "https://github.com/ricemath/ricemath-activity/blob/main/"
 WORDS = {
     "none": "no source text was read; the equations were written from memory",
     "via": "read through another work",
@@ -425,10 +423,7 @@ class Register:
     def generate(self) -> dict[str, str]:
         """Do the step named generate."""
         root = self.root
-        out = {
-            "docs/bibliography/works.bib": self.bib(),
-            "docs/pages/bibliography.md": self.page(),
-        }
+        out: dict[str, str] = {}
         for path in sorted((root / "src").glob("*.rs")):
             if path.stem not in PART:
                 continue
@@ -449,9 +444,6 @@ class Register:
         fpath = root / "docs" / "pages" / "functions.md"
         if fpath.exists():
             out["docs/pages/functions.md"] = self.functions_page(fpath.read_text(encoding="utf-8"))
-        readme = root / "README.md"
-        if readme.exists():
-            out["README.md"] = self.readme(readme.read_text(encoding="utf-8"))
         return out
 
     def put_refs(self, lines: list[str], i: int, name: str) -> list[str]:
@@ -495,30 +487,15 @@ class Register:
             lines = lines[:a] + body + lines[b:]
         return "\n".join(lines)
 
-    def readme(self, text: str) -> str:
-        """Do the step named readme."""
-        total, done, gaps = self.counts()
-        line = (
-            f"Source register: the crate has {total} public functions; "
-            f"{done} are complete and {gaps} are in the gap list. "
-            f"See [the source page]({BASE}docs/pages/bibliography.md)."
-        )
-        lines = text.split("\n")
-        while any(ln.startswith("Source register:") for ln in lines):
-            at = next(n for n, ln in enumerate(lines) if ln.startswith("Source register:"))
-            del lines[at : at + 2]
-        anchor = next(
-            (
-                n
-                for n, ln in enumerate(lines)
-                if ln.startswith("The crate has no table of published")
-            ),
-            None,
-        )
-        if anchor is None:
-            return "\n".join(lines)
-        lines[anchor:anchor] = [line, ""]
-        return "\n".join(lines)
+    def write_made(self) -> None:
+        """Write works.bib and the bibliography page: they are not in git and not compared."""
+        for rel, text in {
+            "docs/bibliography/works.bib": self.bib(),
+            "docs/pages/bibliography.md": self.page(),
+        }.items():
+            path = self.root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
 
     def check_files(self) -> list[str]:
         """Do the step named check files."""
@@ -542,12 +519,14 @@ def main() -> int:
     args = ap.parse_args()
     reg = Register(pathlib.Path(args.root))
     if args.write:
+        reg.write_made()
         for rel, text in reg.generate().items():
             path = reg.root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         print("bibliography: written")
         return 0
+    reg.write_made()
     errors = reg.check()
     for e in errors:
         print(f"bibliography: {e}", file=sys.stderr)

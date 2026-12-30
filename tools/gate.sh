@@ -42,6 +42,9 @@ for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || fail "required JavaScript package $package is missing"
 done
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -225,7 +228,7 @@ with tarfile.open(crates[0], "r:gz") as tar:
 import shutil as _shutil
 for profile in glob.glob(os.path.join(root, "target", "package-test", "*")):
     for part in (".fingerprint", "build", "deps", "incremental"):
-        for old in glob.glob(os.path.join(profile, part, "ricemath[-_]activity-*")):
+        for old in glob.glob(os.path.join(profile, part, "ricemath[-_]activity*")):
             if os.path.isdir(old):
                 _shutil.rmtree(old, ignore_errors=True)
             elif os.path.exists(old):
@@ -908,4 +911,9 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
 printf '\nGATE GREEN\n'

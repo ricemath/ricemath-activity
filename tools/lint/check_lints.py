@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import importlib.util
 import json
 import os
 import re
@@ -293,12 +294,26 @@ def source_counts(root: Path, faults: list[str]) -> dict[str, int]:
     return counts
 
 
+def baseline_text(root: Path) -> str:
+    """Return the baseline: the file when it exists, else the join of tools/lint/baseline.d/."""
+    path = root / "tools/lint/baseline.txt"
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("parts", root / "tools/parts.py")
+    message = "tools/parts.py cannot be loaded"
+    if spec is None or spec.loader is None:
+        raise ValueError(message)
+    parts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(parts)
+    return parts.joined(parts.here(), parts.text_of)["tools/lint/baseline.txt"]
+
+
 def check_counts(root: Path) -> list[str]:
     """Require exact agreement between suppression counts and the baseline."""
     faults = []
     counts = source_counts(root, faults)
     baseline = {}
-    text = (root / "tools/lint/baseline.txt").read_text(encoding="utf-8")
+    text = baseline_text(root)
     for line in significant(text):
         name, count = line.split()
         if name in baseline or int(count) <= 0:
@@ -424,7 +439,7 @@ def main() -> int:
         print("\n".join(faults))
         return 1
     total = sum(
-        int(line.split()[1]) for line in significant((ROOT / "tools/lint/baseline.txt").read_text())
+        int(line.split()[1]) for line in significant(baseline_text(ROOT))
     )
     print(f"lint standard v1: ok, {total} baseline exceptions")
     return 0
