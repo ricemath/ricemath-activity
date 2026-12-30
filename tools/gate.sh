@@ -228,7 +228,7 @@ with tarfile.open(crates[0], "r:gz") as tar:
 import shutil as _shutil
 for profile in glob.glob(os.path.join(root, "target", "package-test", "*")):
     for part in (".fingerprint", "build", "deps", "incremental"):
-        for old in glob.glob(os.path.join(profile, part, "ricemath[-_]activity-*")):
+        for old in glob.glob(os.path.join(profile, part, "ricemath[-_]activity*")):
             if os.path.isdir(old):
                 _shutil.rmtree(old, ignore_errors=True)
             elif os.path.exists(old):
