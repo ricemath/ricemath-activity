@@ -13,3 +13,4 @@
 - 2026-12-30T16:42:27Z launcher: no commit for 60 s; 699 s elapsed. Files changed so far: CHANGELOG.d/gate-scope.md, docs/worker-notes/demand-f648bbec5f6d498da8e635f67b12a2d0.md, perl/examples/example.pl, tests/gate_scope.rs, tools/gate.sh, tools/gate_scope.py.
 - 2026-12-30T16:43:28Z launcher: no commit for 60 s; 759 s elapsed. Files changed so far: CHANGELOG.d/gate-scope.md, docs/worker-notes/demand-f648bbec5f6d498da8e635f67b12a2d0.md, perl/examples/example.pl, tests/gate_scope.rs, tools/gate.sh, tools/gate_scope.py.
 - 2026-12-30T16:44:29Z launcher: no commit for 60 s; 821 s elapsed. Files changed so far: CHANGELOG.d/gate-scope.md, docs/worker-notes/demand-f648bbec5f6d498da8e635f67b12a2d0.md, perl/examples/example.pl, tests/gate_scope.rs, tools/gate.sh, tools/gate_scope.py.
+- 10:45 out of time: example.pl restored to base; scoped success path not proven; fallback path proven (perltidy temp blank line -> whole gate ran).
