@@ -1091,7 +1091,7 @@ The MEX file returns the same bits as the Rust core. A test compares the hexadec
 
 ## Release notes
 
-Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+Newest first. Read the [full change log](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 - **Unreleased:** the `ricemath.activity` package for MATLAB and Octave. It has 29 functions with double and single precision, error structs and exception identifiers, and the Octave package builder. It is in this repository only.
 

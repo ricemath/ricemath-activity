@@ -2045,7 +2045,7 @@ The Rust results were compared with a 60-digit reference. The unit of the error 
 - **0.1.1** (npm, 2026-12-10): the first npm release of `@ricemath/activity`. It has 29 functions in double and single precision, TypeScript declarations, and the error class `ActivityError`.
 - The Rust library `ricemath-activity` has releases 0.1.0 (2026-12-07) and 0.1.1 (2026-12-08) on crates.io.
 
-The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ## Numbers with an uncertainty
 

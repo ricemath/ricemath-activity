@@ -2037,7 +2037,7 @@ These values are measured errors, not bounds for all inputs. No test compares wi
 
 ## Release notes
 
-Newest first. The full list is in the [changelog](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+Newest first. The full list is in the [changelog](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ### 0.1.2 (2026-12-14)
 

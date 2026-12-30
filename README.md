@@ -1341,9 +1341,9 @@ The crate uses these published models. The author wrote the equations from memor
 - Regular solution (Hildebrand and Scott), Flory-Huggins (Flory 1942, Huggins 1942), Margules (1895) and van Laar (1910).
 - Modified Raoult law: a textbook relation for an ideal vapour and a liquid with activity coefficients.
 
-The [bibliography](https://github.com/ricemath/ricemath-activity/blob/main/docs/pages/bibliography.md) names the source of each function.
+The [bibliography](https://github.com/ricemath/ricemath-activity/blob/main/docs/bibliography/README.md) names the source of each function.
 
-The crate has no table of published parameters. No code of another library was read or copied. For the citation table with the exact state of each source, see [PROVENANCE.md](https://github.com/ricemath/ricemath-activity/blob/main/PROVENANCE.md).
+The crate has no table of published parameters. No code of another library was read or copied. For the citation table with the exact state of each source, see [PROVENANCE.md](https://github.com/ricemath/ricemath-activity/blob/main/PROVENANCE.d/_frame.md).
 
 ## Release notes
 
@@ -1351,7 +1351,7 @@ The crate has no table of published parameters. No code of another library was r
   - New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
   - New module `batch`: `margules_ln_gamma_batch`, `margules_gibbs_excess_batch`, `van_laar_ln_gamma_batch` and `van_laar_gibbs_excess_batch` compute many mixtures in one call. Each result has the same bits and the same error as one call of the plain function. `batch_kernel` gives the name of the kernel. Slices of different lengths give the error `BatchError`.
   - No change to the other functions or their results.
-- **0.1.1** (2026-12-08): published on crates.io. [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md) has no separate list of changes for this version.
+- **0.1.1** (2026-12-08): published on crates.io. [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md) has no separate list of changes for this version.
 - **0.1.0** (2026-12-07): first release.
   - Shared types: `Float` for `f32` and `f64`, `Error`, `Interaction`, `Groups` and `GAS_CONSTANT`.
   - Wilson, NRTL, UNIQUAC, original UNIFAC and Dortmund UNIFAC, each with `ln_gamma` and `gibbs_excess` functions, and `unifac_work_len`.
@@ -1359,7 +1359,7 @@ The crate has no table of published parameters. No code of another library was r
   - `bubble_pressure` and `dew_pressure` by the modified Raoult law.
   - The crate is `no_std`, allocates no memory and has `libm` as its only dependency. No unsafe code in the default build. The optional feature `simd` uses unsafe code for the processor instructions, in `src/simd/` only.
 
-The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.md).
+The full list of changes is in [CHANGELOG.md](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 
