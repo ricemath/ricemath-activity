@@ -8,6 +8,15 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
+/// The unpacked crate has no `.github/`: then the tests print a message and pass.
+fn workflows_present() -> bool {
+    let present = root().join(".github/workflows").is_dir();
+    if !present {
+        eprintln!("no .github/workflows folder here (unpacked crate): test skipped");
+    }
+    present
+}
+
 fn workflow(name: &str) -> String {
     fs::read_to_string(root().join(".github/workflows").join(name)).expect("read workflow")
 }
@@ -117,6 +126,9 @@ fn uses_word(text: &str, word: &str) -> bool {
 
 #[test]
 fn every_lib_name_is_defined() {
+    if !workflows_present() {
+        return;
+    }
     for (name, text) in all_workflows() {
         let missing = undefined_lib_names(&text);
         assert!(missing.is_empty(), "{name}: undefined names {missing:?}");
@@ -131,6 +143,9 @@ fn an_undefined_lib_name_is_found_and_named() {
 
 #[test]
 fn cpanm_and_pytest_are_installed_in_the_job() {
+    if !workflows_present() {
+        return;
+    }
     for (name, text) in all_workflows() {
         for (job, body) in jobs(&text) {
             if uses_word(&body, "cpanm") {
@@ -154,6 +169,9 @@ fn cpanm_and_pytest_are_installed_in_the_job() {
 
 #[test]
 fn java_jobs_have_setup_java() {
+    if !workflows_present() {
+        return;
+    }
     for (name, text) in all_workflows() {
         for (job, body) in jobs(&text) {
             let needs = ["javac", "java", "mvn"].iter().any(|w| uses_word(&body, w));
@@ -215,6 +233,9 @@ fn run_version_step(tag: &str) -> bool {
 
 #[test]
 fn cpan_version_step_accepts_matching_tags_and_rejects_others() {
+    if !workflows_present() {
+        return;
+    }
     assert!(run_version_step("v0.2.0"));
     assert!(run_version_step("perl-v0.2.0"));
     assert!(!run_version_step("v0.2.1"));
