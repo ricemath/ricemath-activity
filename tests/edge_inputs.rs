@@ -13,6 +13,8 @@ use std::panic::catch_unwind;
 // not here: error_kind: C-only helper of the header, no Rust function
 // not here: error_kind_name: C-only helper of the header, no Rust function
 // not here: version: C-only helper of the header; the Rust constant VERSION is a text
+// not here: count: a getter of Interaction that takes no number and gives a whole number
+// not here: force_scalar_kernel: takes a bool only and exists only with feature simd
 
 const SPECIAL: [f64; 12] = [
     f64::NAN,
