@@ -53,14 +53,15 @@ jobs:
         run: |
           tag_ver="${TAG#perl-}"
           tag_ver="${tag_ver#v}"
-          tarball="$(ls dist/Math-RiceMath-Activity-*.tar.gz)"
+          tarball="$(basename "$(find dist -name 'Math-RiceMath-Activity-*.tar.gz' | head -n 1)")"
           file_ver="$(basename "$tarball" .tar.gz)"
           file_ver="${file_ver#Math-RiceMath-Activity-}"
+          file_ver="${file_ver#v}"
           if [ "$tag_ver" != "$file_ver" ]; then
             echo "tag version $tag_ver does not match tarball version $file_ver" >&2
             exit 1
           fi
-          echo "VERSION=$file_ver" >> "$GITHUB_ENV"
+          echo "VERSION=v$file_ver" >> "$GITHUB_ENV"
       - name: Check MetaCPAN for this release
         run: |
           code="$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Activity-${VERSION}")"

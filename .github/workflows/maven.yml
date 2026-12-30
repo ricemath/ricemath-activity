@@ -94,12 +94,10 @@ jobs:
           pattern: native-*
           path: native-stage/native
           merge-multiple: true
-      - name: Select a JDK 22 or newer
-        run: |
-          home="${JAVA_HOME_25_X64:-${JAVA_HOME_24_X64:-${JAVA_HOME_23_X64:-}}}"
-          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Check that the jar holds all five platforms and the version matches
         run: |
           for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
@@ -146,12 +144,10 @@ jobs:
         with:
           name: jar
           path: dist
-      - name: Select a JDK 22 or newer
-        run: |
-          home="${JAVA_HOME_25_X64:-${JAVA_HOME_25_arm64:-${JAVA_HOME_24_X64:-${JAVA_HOME_24_arm64:-}}}}"
-          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Make the replay table
         run: |
           mkdir -p target/java
@@ -203,13 +199,11 @@ jobs:
           pattern: native-*
           path: native-stage/native
           merge-multiple: true
-      - name: Select a JDK 22 or newer
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         if: steps.exists.outputs.skip == 'false'
-        run: |
-          home="${JAVA_HOME_25_X64:-${JAVA_HOME_24_X64:-${JAVA_HOME_23_X64:-}}}"
-          if [ -z "$home" ]; then echo "ERROR: the runner has no JDK 22 or newer" >&2; exit 1; fi
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and publish to Maven Central
         if: steps.exists.outputs.skip == 'false'
         run: |
