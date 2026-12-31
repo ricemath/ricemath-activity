@@ -115,7 +115,7 @@ fn given_ratio_header_when_python_loads_abi_then_signed_integer_types_are_preser
         .args([
             "-I",
             "-c",
-            r#"
+            r"
 import ctypes
 import runpy
 from unittest.mock import Mock, patch
@@ -135,7 +135,7 @@ except KeyError:
     pass
 else:
     raise AssertionError('unknown C types must still fail')
-"#,
+",
         ])
         .env("RICEMATH_ACTIVITY_LIB", "unused-for-header-parser-test")
         .current_dir(root)
