@@ -704,8 +704,3 @@ pub fn unifac_dortmund_ln_gamma_dn<T: Float>(
 ) -> Result<(), Error> {
     dn_run(groups, psi, t, x, work, out, true)
 }
-
-#[rustfmt::skip]
-#[path = "generated/unifac_derivatives.rs"]
-mod forms;
-pub use forms::*;

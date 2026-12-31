@@ -4,48 +4,6 @@
 use super::{Interaction};
 use crate::{Error, ExactNumber, number};
 
-/// [`uniquac_ln_gamma`](super::uniquac_ln_gamma) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn uniquac_ln_gamma_ratio(
-    r: &[impl ExactNumber],
-    q: &[impl ExactNumber],
-    tau: &Interaction<'_, f64>,
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    work: &mut [f64],
-    out: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (r_f64, work_f64) = number::fill(r, work_f64, "r")?;
-    let (q_f64, work_f64) = number::fill(q, work_f64, "q")?;
-    let (x_f64, _work_f64) = number::fill(x, work_f64, "x")?;
-    super::uniquac_ln_gamma(r_f64, q_f64, tau, number::real(t, "t")?, x_f64, work, out)
-}
-
-/// [`uniquac_ln_gamma_dn`](super::uniquac_ln_gamma_dn) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn uniquac_ln_gamma_dn_ratio(
-    r: &[impl ExactNumber],
-    q: &[impl ExactNumber],
-    tau: &Interaction<'_, f64>,
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    work: &mut [f64],
-    out: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (r_f64, work_f64) = number::fill(r, work_f64, "r")?;
-    let (q_f64, work_f64) = number::fill(q, work_f64, "q")?;
-    let (x_f64, _work_f64) = number::fill(x, work_f64, "x")?;
-    super::uniquac_ln_gamma_dn(r_f64, q_f64, tau, number::real(t, "t")?, x_f64, work, out)
-}
-
 /// [`uniquac_gibbs_excess`](super::uniquac_gibbs_excess) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -70,21 +28,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn uniquac_ln_gamma_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
-        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(uniquac_ln_gamma_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::uniquac_ln_gamma(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
-    }
-
-    #[test]
-    fn uniquac_ln_gamma_dn_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        assert_eq!(uniquac_ln_gamma_dn_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::uniquac_ln_gamma_dn(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
-    }
-
-    #[test]
     fn uniquac_gibbs_excess_forms() {
-        assert_eq!(uniquac_gibbs_excess_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::uniquac_gibbs_excess(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6]));
+        assert_eq!(uniquac_gibbs_excess_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::uniquac_gibbs_excess(&[1.2, 0.9], &[1.1, 0.8], &Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6]));
     }
 }

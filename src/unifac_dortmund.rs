@@ -224,8 +224,3 @@ pub fn unifac_dortmund_gibbs_excess<T: Float>(
     }
     value(acc)
 }
-
-#[rustfmt::skip]
-#[path = "generated/unifac_dortmund.rs"]
-mod forms;
-pub use forms::*;

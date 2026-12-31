@@ -565,8 +565,3 @@ pub fn uniquac_excess_enthalpy<T: Float>(
     let state = uniquac_setup(r, q, p, t, x, work, None)?;
     enthalpy(state.t, x, state.s, |i| state.dot(work, i))
 }
-
-#[rustfmt::skip]
-#[path = "generated/derivatives_t.rs"]
-mod forms;
-pub use forms::*;

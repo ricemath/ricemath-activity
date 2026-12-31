@@ -3,25 +3,6 @@
 
 use crate::{Error, ExactNumber, number};
 
-/// [`regular_ln_gamma`](super::regular_ln_gamma) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn regular_ln_gamma_ratio(
-    v: &[impl ExactNumber],
-    delta: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (v_f64, work) = number::fill(v, work, "v")?;
-    let (delta_f64, work) = number::fill(delta, work, "delta")?;
-    let (x_f64, _work) = number::fill(x, work, "x")?;
-    super::regular_ln_gamma(v_f64, delta_f64, number::real(t, "t")?, x_f64, out)
-}
-
 /// [`regular_gibbs_excess`](super::regular_gibbs_excess) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -38,25 +19,6 @@ pub fn regular_gibbs_excess_ratio(
     let (delta_f64, work) = number::fill(delta, work, "delta")?;
     let (x_f64, _work) = number::fill(x, work, "x")?;
     super::regular_gibbs_excess(v_f64, delta_f64, number::real(t, "t")?, x_f64)
-}
-
-/// [`regular_flory_huggins_ln_gamma`](super::regular_flory_huggins_ln_gamma) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn regular_flory_huggins_ln_gamma_ratio(
-    v: &[impl ExactNumber],
-    delta: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (v_f64, work) = number::fill(v, work, "v")?;
-    let (delta_f64, work) = number::fill(delta, work, "delta")?;
-    let (x_f64, _work) = number::fill(x, work, "x")?;
-    super::regular_flory_huggins_ln_gamma(v_f64, delta_f64, number::real(t, "t")?, x_f64, out)
 }
 
 /// [`regular_flory_huggins_gibbs_excess`](super::regular_flory_huggins_gibbs_excess) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
@@ -77,53 +39,9 @@ pub fn regular_flory_huggins_gibbs_excess_ratio(
     super::regular_flory_huggins_gibbs_excess(v_f64, delta_f64, number::real(t, "t")?, x_f64)
 }
 
-/// [`regular_ln_gamma_dn`](super::regular_ln_gamma_dn) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn regular_ln_gamma_dn_ratio(
-    v: &[impl ExactNumber],
-    delta: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (v_f64, work) = number::fill(v, work, "v")?;
-    let (delta_f64, work) = number::fill(delta, work, "delta")?;
-    let (x_f64, _work) = number::fill(x, work, "x")?;
-    super::regular_ln_gamma_dn(v_f64, delta_f64, number::real(t, "t")?, x_f64, out)
-}
-
-/// [`regular_flory_huggins_ln_gamma_dn`](super::regular_flory_huggins_ln_gamma_dn) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn regular_flory_huggins_ln_gamma_dn_ratio(
-    v: &[impl ExactNumber],
-    delta: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    out: &mut [f64],
-    work: &mut [f64],
-) -> Result<(), Error> {
-    let (v_f64, work) = number::fill(v, work, "v")?;
-    let (delta_f64, work) = number::fill(delta, work, "delta")?;
-    let (x_f64, _work) = number::fill(x, work, "x")?;
-    super::regular_flory_huggins_ln_gamma_dn(v_f64, delta_f64, number::real(t, "t")?, x_f64, out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn regular_ln_gamma_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(regular_ln_gamma_ratio(&[(1, 10_000), (1, 5_000)], &[20_000_i64, 18_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut out_f64, &mut [0.0; 64]), super::super::regular_ln_gamma(&[0.000_1, 0.000_2], &[20_000.0, 18_000.0], 300.0, &[0.4, 0.6], &mut out_f64));
-    }
 
     #[test]
     fn regular_gibbs_excess_forms() {
@@ -131,25 +49,7 @@ mod tests {
     }
 
     #[test]
-    fn regular_flory_huggins_ln_gamma_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(regular_flory_huggins_ln_gamma_ratio(&[(1, 10_000), (1, 5_000)], &[20_000_i64, 18_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut out_f64, &mut [0.0; 64]), super::super::regular_flory_huggins_ln_gamma(&[0.000_1, 0.000_2], &[20_000.0, 18_000.0], 300.0, &[0.4, 0.6], &mut out_f64));
-    }
-
-    #[test]
     fn regular_flory_huggins_gibbs_excess_forms() {
         assert_eq!(regular_flory_huggins_gibbs_excess_ratio(&[(1, 10_000), (1, 10_000)], &[20_000_i64, 20_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::regular_flory_huggins_gibbs_excess(&[0.000_1, 0.000_1], &[20_000.0, 20_000.0], 300.0, &[0.4, 0.6]));
-    }
-
-    #[test]
-    fn regular_ln_gamma_dn_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        assert_eq!(regular_ln_gamma_dn_ratio(&[(1, 10_000), (1, 10_000)], &[20_000_i64, 20_000_i64], 300_i64, &[3_i64, 7_i64], &mut out_f64, &mut [0.0; 64]), super::super::regular_ln_gamma_dn(&[0.000_1, 0.000_1], &[20_000.0, 20_000.0], 300.0, &[3.0, 7.0], &mut out_f64));
-    }
-
-    #[test]
-    fn regular_flory_huggins_ln_gamma_dn_forms() {
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        assert_eq!(regular_flory_huggins_ln_gamma_dn_ratio(&[(1, 10_000), (1, 10_000)], &[20_000_i64, 20_000_i64], 300_i64, &[3_i64, 7_i64], &mut out_f64, &mut [0.0; 64]), super::super::regular_flory_huggins_ln_gamma_dn(&[0.000_1, 0.000_1], &[20_000.0, 20_000.0], 300.0, &[3.0, 7.0], &mut out_f64));
     }
 }

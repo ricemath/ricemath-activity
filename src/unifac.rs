@@ -348,11 +348,6 @@ pub fn unifac_gibbs_excess<T: Float>(
     value(acc)
 }
 
-#[rustfmt::skip]
-#[path = "generated/unifac.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::sizes;

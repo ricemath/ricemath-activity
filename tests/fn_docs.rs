@@ -14,10 +14,15 @@ fn python_available() -> bool {
 }
 
 fn check(source: &str) -> Output {
+    check_at(source, "src/nested/sample.rs")
+}
+
+fn check_at(source: &str, name: &str) -> Output {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint/check_fn_docs.py");
     let mut child = Command::new("python3")
-        .args(["-I", "-c", "import pathlib, runpy, sys; m = runpy.run_path(sys.argv[1]); faults = m['check_source'](sys.stdin.read(), 'src/nested/sample.rs'); print('\\n'.join(faults)); sys.exit(bool(faults))"])
+        .args(["-I", "-c", "import pathlib, runpy, sys; m = runpy.run_path(sys.argv[1]); faults = m['check_source'](sys.stdin.read(), sys.argv[2]); print('\\n'.join(faults)); sys.exit(bool(faults))"])
         .arg(script)
+        .arg(name)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -160,4 +165,18 @@ fn given_crate_when_checker_runs_then_docs_pass_and_gate_enforces_both_checks() 
     assert!(gate.contains(
         "RUSTDOCFLAGS=\"-D warnings\" cargo doc --offline --locked $J --workspace --no-deps"
     ));
+}
+
+#[test]
+fn given_generated_forms_when_checked_then_only_generated_wrappers_are_exempt() {
+    if !python_available() {
+        return;
+    }
+    for name in ["plain", "plain_f32", "plain_ratio"] {
+        let source = format!("pub fn {name}() {{}}\n");
+        let handwritten = check_at(&source, "src/sample.rs");
+        assert_eq!(handwritten.status.code(), Some(1));
+        let generated = check_at(&source, "src/generated/sample.rs");
+        assert_eq!(generated.status.success(), name != "plain");
+    }
 }

@@ -4,44 +4,6 @@
 use super::{Interaction};
 use crate::{Error, ExactNumber, number};
 
-/// [`nrtl_ln_gamma_dn`](super::nrtl_ln_gamma_dn) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn nrtl_ln_gamma_dn_ratio(
-    tau: &Interaction<'_, f64>,
-    alpha: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    work: &mut [f64],
-    out: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (alpha_f64, work_f64) = number::fill(alpha, work_f64, "alpha")?;
-    let (x_f64, _work_f64) = number::fill(x, work_f64, "x")?;
-    super::nrtl_ln_gamma_dn(tau, alpha_f64, number::real(t, "t")?, x_f64, work, out)
-}
-
-/// [`nrtl_ln_gamma`](super::nrtl_ln_gamma) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-/// `work` has a place for each number of the lists.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn nrtl_ln_gamma_ratio(
-    tau: &Interaction<'_, f64>,
-    alpha: &[impl ExactNumber],
-    t: impl ExactNumber,
-    x: &[impl ExactNumber],
-    work: &mut [f64],
-    out: &mut [f64],
-    work_f64: &mut [f64],
-) -> Result<(), Error> {
-    let (alpha_f64, work_f64) = number::fill(alpha, work_f64, "alpha")?;
-    let (x_f64, _work_f64) = number::fill(x, work_f64, "x")?;
-    super::nrtl_ln_gamma(tau, alpha_f64, number::real(t, "t")?, x_f64, work, out)
-}
-
 /// [`nrtl_gibbs_excess`](super::nrtl_gibbs_excess) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 /// `work` has a place for each number of the lists.
 ///
@@ -64,21 +26,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn nrtl_ln_gamma_dn_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
-        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
-        assert_eq!(nrtl_ln_gamma_dn_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::nrtl_ln_gamma_dn(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
-    }
-
-    #[test]
-    fn nrtl_ln_gamma_forms() {
-        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
-        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
-        assert_eq!(nrtl_ln_gamma_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::nrtl_ln_gamma(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
-    }
-
-    #[test]
     fn nrtl_gibbs_excess_forms() {
-        assert_eq!(nrtl_gibbs_excess_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::nrtl_gibbs_excess(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6]));
+        assert_eq!(nrtl_gibbs_excess_ratio(&Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::nrtl_gibbs_excess(&Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6]));
     }
 }
