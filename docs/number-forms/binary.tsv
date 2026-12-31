@@ -1,9 +1,9 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-margules_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
-margules_gibbs_excess	yes	native	yes	exact	yes	(x1 * (1 - x1)) * (a21 * x1 + a12 * (1 - x1))	1.0_f64, 1.0, 0.5	
-van_laar_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
-van_laar_gibbs_excess	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
-margules_ln_gamma_dx	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
-margules_stability	yes	native	yes	exact	yes	1 + x1 * ((0 - 2 * (1 - x1)) * (a12 + 2 * (a21 - a12) * x1) + (1 - x1)**2 * (2 * (a21 - a12)))	1.0_f64, 1.0, 0.5	
-van_laar_ln_gamma_dx	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
-van_laar_stability	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	
+margules_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
+margules_gibbs_excess	yes	native	yes	exact	yes	(x1 * (1 - x1)) * (a21 * x1 + a12 * (1 - x1))	1.0_f64, 1.0, 0.5	all forms available
+van_laar_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
+van_laar_gibbs_excess	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
+margules_ln_gamma_dx	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
+margules_stability	yes	native	yes	exact	yes	1 + x1 * ((0 - 2 * (1 - x1)) * (a12 + 2 * (a21 - a12) * x1) + (1 - x1)**2 * (2 * (a21 - a12)))	1.0_f64, 1.0, 0.5	all forms available
+van_laar_ln_gamma_dx	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
+van_laar_stability	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
