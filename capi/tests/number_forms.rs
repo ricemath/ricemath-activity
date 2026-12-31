@@ -44,7 +44,7 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
             r(9_007_199_254_740_993, 1),
             r(9_007_199_254_740_993, 1),
             r(1, 2),
-            &mut out,
+            &raw mut out,
             core::ptr::null_mut(),
         )
     };
@@ -56,7 +56,7 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
             r(i64::MAX, 1),
             r(i64::MAX, 1),
             r(1, 3),
-            &mut out,
+            &raw mut out,
             core::ptr::null_mut(),
         )
     };
@@ -71,8 +71,8 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
             r(9_007_199_254_740_993, 1),
             r(1, 1),
             r(1, 2),
-            &mut rounded,
-            &mut detail,
+            &raw mut rounded,
+            &raw mut detail,
         )
     };
     assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_INVALID_INPUT);
@@ -85,7 +85,7 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
             r(1, 1),
             r(1, 2),
             core::ptr::null_mut(),
-            &mut detail,
+            &raw mut detail,
         )
     };
     assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_NULL_POINTER);
@@ -95,8 +95,8 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
             r(-1, -1),
             r(1, 1),
             r(-1, -2),
-            &mut rounded,
-            &mut detail,
+            &raw mut rounded,
+            &raw mut detail,
         )
     };
     assert_eq!(code, 0);

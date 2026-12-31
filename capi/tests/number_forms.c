@@ -4,13 +4,15 @@
 #include <float.h>
 #include <math.h>
 static void example_margules_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_margules_ln_gamma(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_margules_ln_gamma_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_margules_ln_gamma_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_margules_ln_gamma_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_margules_ln_gamma((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_margules_ln_gamma((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(plain[1] == rounded[1]);
@@ -25,13 +27,15 @@ static void example_margules_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_margules_gibbs_excess(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_margules_gibbs_excess(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_margules_gibbs_excess_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_margules_gibbs_excess_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_margules_gibbs_excess_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, exact, NULL) == 0);
-        assert(rm_activity_margules_gibbs_excess((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_margules_gibbs_excess((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == (double)exact[0].num / (double)exact[0].den);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_margules_gibbs_excess(1, 1, 0, plain, NULL) == 0);
@@ -41,13 +45,15 @@ static void example_margules_gibbs_excess(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_van_laar_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_van_laar_ln_gamma(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_van_laar_ln_gamma_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_van_laar_ln_gamma_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_van_laar_ln_gamma_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_van_laar_ln_gamma((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_van_laar_ln_gamma((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(plain[1] == rounded[1]);
@@ -62,13 +68,15 @@ static void example_van_laar_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_van_laar_gibbs_excess(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_van_laar_gibbs_excess(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_van_laar_gibbs_excess_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_van_laar_gibbs_excess_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_van_laar_gibbs_excess_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_van_laar_gibbs_excess((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_van_laar_gibbs_excess((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_van_laar_gibbs_excess(1, 1, 0, plain, NULL) == 0);
@@ -80,13 +88,15 @@ static void example_van_laar_gibbs_excess(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_margules_ln_gamma_dx(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_margules_ln_gamma_dx(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_margules_ln_gamma_dx_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_margules_ln_gamma_dx_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_margules_ln_gamma_dx_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_margules_ln_gamma_dx((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_margules_ln_gamma_dx((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(plain[1] == rounded[1]);
@@ -101,13 +111,15 @@ static void example_margules_ln_gamma_dx(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_margules_stability(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_margules_stability(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_margules_stability_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_margules_stability_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_margules_stability_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, exact, NULL) == 0);
-        assert(rm_activity_margules_stability((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_margules_stability((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == (double)exact[0].num / (double)exact[0].den);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_margules_stability(1, 1, 0, plain, NULL) == 0);
@@ -117,13 +129,15 @@ static void example_margules_stability(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_van_laar_ln_gamma_dx(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_van_laar_ln_gamma_dx(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_van_laar_ln_gamma_dx_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_van_laar_ln_gamma_dx_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_van_laar_ln_gamma_dx_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_van_laar_ln_gamma_dx((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_van_laar_ln_gamma_dx((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(plain[1] == rounded[1]);
@@ -138,13 +152,15 @@ static void example_van_laar_ln_gamma_dx(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_van_laar_stability(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_van_laar_stability(1.0, 1.0, 0.5, plain, NULL) == 0);
-        assert(rm_activity_van_laar_stability_f32((float)(1.0), (float)(1.0), (float)(0.5), single, NULL) == 0);
+        assert(rm_activity_van_laar_stability_f32(1.0f, 1.0f, 0.5f, single, NULL) == 0);
         assert(rm_activity_van_laar_stability_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 2}, rounded, NULL) == 0);
-        assert(rm_activity_van_laar_stability((double)(float)(1.0), (double)(float)(1.0), (double)(float)(0.5), single_plain, NULL) == 0);
+        assert(rm_activity_van_laar_stability((double)1.0f, (double)1.0f, (double)0.5f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_van_laar_stability(1, 1, 0, plain, NULL) == 0);
@@ -156,13 +172,15 @@ static void example_van_laar_stability(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_dhll_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_dhll_ln_gamma(1.0, 1, 1, 0.25, plain, NULL) == 0);
-        assert(rm_activity_dhll_ln_gamma_f32((float)(1.0), (float)(1), (float)(1), (float)(0.25), single, NULL) == 0);
+        assert(rm_activity_dhll_ln_gamma_f32(1.0f, 1.0f, 1.0f, 0.25f, single, NULL) == 0);
         assert(rm_activity_dhll_ln_gamma_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 4}, rounded, NULL) == 0);
-        assert(rm_activity_dhll_ln_gamma((double)(float)(1.0), (double)(float)(1), (double)(float)(1), (double)(float)(0.25), single_plain, NULL) == 0);
+        assert(rm_activity_dhll_ln_gamma((double)1.0f, (double)1.0f, (double)1.0f, (double)0.25f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_dhll_ln_gamma(1, 1, 1, 0, plain, NULL) == 0);
@@ -174,13 +192,15 @@ static void example_dhll_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_edh_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_edh_ln_gamma(1.0, 2.0, 1, 1, 0.25, plain, NULL) == 0);
-        assert(rm_activity_edh_ln_gamma_f32((float)(1.0), (float)(2.0), (float)(1), (float)(1), (float)(0.25), single, NULL) == 0);
+        assert(rm_activity_edh_ln_gamma_f32(1.0f, 2.0f, 1.0f, 1.0f, 0.25f, single, NULL) == 0);
         assert(rm_activity_edh_ln_gamma_ratio((rm_ratio){1, 1}, (rm_ratio){2, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 4}, rounded, NULL) == 0);
-        assert(rm_activity_edh_ln_gamma((double)(float)(1.0), (double)(float)(2.0), (double)(float)(1), (double)(float)(1), (double)(float)(0.25), single_plain, NULL) == 0);
+        assert(rm_activity_edh_ln_gamma((double)1.0f, (double)2.0f, (double)1.0f, (double)1.0f, (double)0.25f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_edh_ln_gamma(1, 1, 1, 1, 0, plain, NULL) == 0);
@@ -192,13 +212,15 @@ static void example_edh_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_davies_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_davies_ln_gamma(1.0, 1, 1, 0.0, plain, NULL) == 0);
-        assert(rm_activity_davies_ln_gamma_f32((float)(1.0), (float)(1), (float)(1), (float)(0.0), single, NULL) == 0);
+        assert(rm_activity_davies_ln_gamma_f32(1.0f, 1.0f, 1.0f, 0.0f, single, NULL) == 0);
         assert(rm_activity_davies_ln_gamma_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){0, 1}, rounded, NULL) == 0);
-        assert(rm_activity_davies_ln_gamma((double)(float)(1.0), (double)(float)(1), (double)(float)(1), (double)(float)(0.0), single_plain, NULL) == 0);
+        assert(rm_activity_davies_ln_gamma((double)1.0f, (double)1.0f, (double)1.0f, (double)0.0f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_davies_ln_gamma(1, 1, 1, 0, plain, NULL) == 0);
@@ -210,13 +232,15 @@ static void example_davies_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_pitzer_ln_gamma(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_pitzer_ln_gamma(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 0.25, plain, NULL) == 0);
-        assert(rm_activity_pitzer_ln_gamma_f32((float)(0.39), (float)(0.1), (float)(0.2), (float)(0), (float)(2), (float)(1), (float)(1), (float)(1), (float)(1), (float)(0.25), single, NULL) == 0);
+        assert(rm_activity_pitzer_ln_gamma_f32(0.39f, 0.1f, 0.2f, 0.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.25f, single, NULL) == 0);
         assert(rm_activity_pitzer_ln_gamma_ratio((rm_ratio){39, 100}, (rm_ratio){1, 10}, (rm_ratio){1, 5}, (rm_ratio){0, 1}, (rm_ratio){2, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 4}, rounded, NULL) == 0);
-        assert(rm_activity_pitzer_ln_gamma((double)(float)(0.39), (double)(float)(0.1), (double)(float)(0.2), (double)(float)(0), (double)(float)(2), (double)(float)(1), (double)(float)(1), (double)(float)(1), (double)(float)(1), (double)(float)(0.25), single_plain, NULL) == 0);
+        assert(rm_activity_pitzer_ln_gamma((double)0.39f, (double)0.1f, (double)0.2f, (double)0.0f, (double)2.0f, (double)1.0f, (double)1.0f, (double)1.0f, (double)1.0f, (double)0.25f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_pitzer_ln_gamma(1, 1, 1, 1, 1, 1, 1, 1, 1, 0, plain, NULL) == 0);
@@ -228,13 +252,15 @@ static void example_pitzer_ln_gamma(void) {
         (void)rounded; (void)whole; (void)exact;
     }
 static void example_pitzer_osmotic_coefficient(void) {
-        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};
+        double plain[2] = {0};
+        double rounded[2] = {0};
+        double whole[2] = {0};
         float single[2] = {0}; double single_plain[2] = {0};
         rm_ratio exact[2] = {{0, 1}, {0, 1}};
         assert(rm_activity_pitzer_osmotic_coefficient(0.39, 0.1, 0.2, 0, 2, 1, 1, 1, 1, 0.25, plain, NULL) == 0);
-        assert(rm_activity_pitzer_osmotic_coefficient_f32((float)(0.39), (float)(0.1), (float)(0.2), (float)(0), (float)(2), (float)(1), (float)(1), (float)(1), (float)(1), (float)(0.25), single, NULL) == 0);
+        assert(rm_activity_pitzer_osmotic_coefficient_f32(0.39f, 0.1f, 0.2f, 0.0f, 2.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.25f, single, NULL) == 0);
         assert(rm_activity_pitzer_osmotic_coefficient_ratio((rm_ratio){39, 100}, (rm_ratio){1, 10}, (rm_ratio){1, 5}, (rm_ratio){0, 1}, (rm_ratio){2, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 1}, (rm_ratio){1, 4}, rounded, NULL) == 0);
-        assert(rm_activity_pitzer_osmotic_coefficient((double)(float)(0.39), (double)(float)(0.1), (double)(float)(0.2), (double)(float)(0), (double)(float)(2), (double)(float)(1), (double)(float)(1), (double)(float)(1), (double)(float)(1), (double)(float)(0.25), single_plain, NULL) == 0);
+        assert(rm_activity_pitzer_osmotic_coefficient((double)0.39f, (double)0.1f, (double)0.2f, (double)0.0f, (double)2.0f, (double)1.0f, (double)1.0f, (double)1.0f, (double)1.0f, (double)0.25f, single_plain, NULL) == 0);
         assert(plain[0] == rounded[0]);
         assert(single[0] == (float)single_plain[0]);
         assert(rm_activity_pitzer_osmotic_coefficient(1, 1, 1, 1, 1, 1, 1, 1, 1, 0, plain, NULL) == 0);

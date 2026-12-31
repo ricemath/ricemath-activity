@@ -120,7 +120,8 @@ def tests(found: list[Binding]) -> str:
             values = ["0.39", "0.1", "0.2", "0", "2", "1", "1", "1", "1", "0.25"]
         nums = [Fraction(v) for v in values]
         plain = ", ".join(values)
-        single_values = ", ".join(f"(float)({v})" for v in values)
+        single_literals = [f"{v if '.' in v else v + '.0'}f" for v in values]
+        single_values = ", ".join(single_literals)
         ratios = ", ".join(f"(rm_ratio){{{v.numerator}, {v.denominator}}}" for v in nums)
         zeros = ", ".join(
             "0" if n in {"x1", "ionic_strength", "molality"} else "1" for n, _ in args[:-1]
@@ -131,14 +132,16 @@ def tests(found: list[Binding]) -> str:
         fn = f"rm_activity_{name}"
         lines += [
             f"static void example_{name}(void) {{",
-            "        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};",
+            "        double plain[2] = {0};",
+            "        double rounded[2] = {0};",
+            "        double whole[2] = {0};",
             "        float single[2] = {0}; double single_plain[2] = {0};",
             "        rm_ratio exact[2] = {{0, 1}, {0, 1}};",
             f"        assert(rm_activity_{name}({plain}, plain, NULL) == 0);",
             f"        assert(rm_activity_{name}_f32({single_values}, single, NULL) == 0);",
             f"        assert({fn}_ratio({ratios}, {dest}, NULL) == 0);",
         ]
-        single_args = ", ".join(f"(double)(float)({v})" for v in values)
+        single_args = ", ".join(f"(double){v}" for v in single_literals)
         lines.append(f"        assert(rm_activity_{name}({single_args}, single_plain, NULL) == 0);")
         count = 2 if args[-1][1] == "pair" else 1
         for i in range(count):
