@@ -177,7 +177,8 @@ def tests(found: list[Binding]) -> str:
         ]
     lines += [
         "    float out = 7;",
-        "    assert(rm_activity_margules_gibbs_excess_f32(FLT_MAX, FLT_MAX, 0.5f, &out, NULL) == 0);",
+        "    assert(rm_activity_margules_gibbs_excess_f32("
+        "FLT_MAX, FLT_MAX, 0.5f, &out, NULL) == 0);",
         "    assert(rm_activity_dhll_ln_gamma_f32(FLT_MAX, 2, 2, 1, &out, NULL) != 0);",
         "    return 0;",
         "}",
@@ -199,7 +200,8 @@ async def format_rust(source: str) -> str:
     )
     output, _ = await proc.communicate(source.encode())
     if proc.returncode:
-        raise ValueError("rustfmt rejected generated C number forms")
+        message = "rustfmt rejected generated C number forms"
+        raise ValueError(message)
     return output.decode()
 
 
