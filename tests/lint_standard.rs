@@ -22,7 +22,7 @@ fn given_no_javascript_when_gate_runs_then_skip_reason_is_printed() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .contains("SKIPPED: no JavaScript files")
+            .contains("No JavaScript files")
     );
 }
 
