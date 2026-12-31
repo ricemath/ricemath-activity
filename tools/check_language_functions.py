@@ -1,15 +1,15 @@
 """Check that each language folder has each function of the C header.
 
-Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
+Usage: check_language_functions.py [--write | --self-test | --exports LISTING]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
 tools/language_gaps.txt has the functions that are not written yet: `function: language language`.
 This list only becomes shorter: --write takes lines away, and makes the file when there is none.
---exports compares the header with the names in the compiled C library.
+--exports compares the header with the names in the compiled C library. LISTING is the output of
+`nm --dynamic --defined-only --format=posix LIBRARY.so` in a file, or `-` for standard input.
 """
 
 import re
-import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -168,11 +168,9 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
-def exports(root: Path, library: str) -> list[str]:
-    """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)
-    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+def exports(root: Path, listing: str) -> list[str]:
+    """Compare the names in the header with the names of the `nm` listing of the library."""
+    there = {x.split()[0] for x in listing.splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
     return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
@@ -186,7 +184,9 @@ def main() -> None:
     have = {x: names(ROOT, x) for x in LANGUAGES if (ROOT / x).is_dir()}
     mode = sys.argv[1] if sys.argv[1:] else ""
     if mode == "--exports":
-        errors = exports(ROOT, sys.argv[2])
+        listing = sys.argv[2] if sys.argv[2:] else "-"
+        text = sys.stdin.read() if listing == "-" else Path(listing).read_text(encoding="utf-8")
+        errors = exports(ROOT, text)
     elif mode == "--self-test":
         errors = self_test(all_names, have)
     else:
