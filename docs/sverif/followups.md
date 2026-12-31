@@ -71,7 +71,7 @@ A repaired documentation claim does not assert unexecuted numerical or binding c
 | D4.21 | repaired: `repairs::pitzer_exact_uncertainty` checks exact nominal equality and zero standard deviations for both Pitzer uncertain outputs, both precisions, including zero molality. |
 | D4.24 | repaired scope statement: `added::dt_forms_pure_and_permutation` proves pure limits, despite its name. Temperature-form component permutation remains unverified; the core activity permutation tests cannot substitute for that distinct property. |
 | D4.25 | repaired scope statement: default batch tests prove lane reversal, not execution of feature-gated scalar override. Feature-enabled verification is a separate gate configuration; no default-build result is presented as SIMD evidence. |
-| D5.19 | repaired: `python3 -I tools/sverif/binding_inventory.py --check` and `repairs::binding_inventory_is_current` check `docs/sverif/bindings.md`, listing every added item as present or absent for C, wasm, Python and Go. Identifier presence is not runtime coverage. |
+| D5.19 | repaired: `python3 -I tools/check_sverif_bindings.py --check` and `repairs::binding_inventory_is_current` check `docs/sverif/bindings.md`, listing every added item as present or absent for C, wasm, Python and Go. Identifier presence is not runtime coverage. |
 | D6.7 | repaired scope statement: published-model accuracy uses f64 computation with one final rounding; source read status remains in generated References. The new numerical tests verify behavior, not the unavailable literature. |
 
 Fresh references: `tools/sverif/repair_points.py --date 2026-12-31` writes

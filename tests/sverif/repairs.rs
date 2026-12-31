@@ -433,7 +433,7 @@ fn fresh_derivatives_round_once() {
 // Given present binding declarations, when the generated inventory is checked, then absent and present items remain reproducible without claiming runtime coverage.
 fn binding_inventory_is_current() {
     let output = std::process::Command::new("python3")
-        .args(["-I", "tools/sverif/binding_inventory.py", "--check"])
+        .args(["-I", "tools/check_sverif_bindings.py", "--check"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
