@@ -1,0 +1,1 @@
+- Record the five existing Ada Dortmund function names and the Excel callback and private scratch-buffer exclusions in the language coverage table; remove those nine entries from the generated gap lists and check the coverage reasons with Node tests.

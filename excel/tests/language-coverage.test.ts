@@ -18,10 +18,7 @@ await test("Given Ada Dortmund functions, when coverage is read, then all five n
         .split("_")
         .map((word) => word[0]?.toUpperCase() + word.slice(1))
         .join("_")}`;
-      assert.ok(
-        coverage.includes(`| ada | unifac_dortmund_${name} | the name is ${ada} |`),
-        ada,
-      );
+      assert.ok(coverage.includes(`| ada | unifac_dortmund_${name} | the name is ${ada} |`), ada);
       assert.match(source.toLowerCase(), new RegExp(`function dortmund_${name}\\b`));
     }
   }
@@ -40,7 +37,9 @@ await test("Given private derivative scratch, when coverage is read, then both w
   for (const name of ["unifac_dn_work_len", "unifac_dt_work_len"]) {
     assert.match(
       coverage,
-      new RegExp(`\\| excel \\| ${name} \\| [^\\n]*scratch internally[^\\n]*work buffer[^\\n]* \\|`),
+      new RegExp(
+        `\\| excel \\| ${name} \\| [^\\n]*scratch internally[^\\n]*work buffer[^\\n]* \\|`,
+      ),
     );
   }
 });
