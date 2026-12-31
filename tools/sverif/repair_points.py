@@ -56,7 +56,11 @@ def reference(model: str, case: dict, x: list, kind: str, *, second: bool) -> li
                 amounts[j] += v
                 return lng(fm.Mp(), case, t, amounts)[i]
 
-            value = (activity(h) - activity(-h)) / (2 * h) if second else mp.diff(activity, 0)
+            value = (
+                (mp.mpf(activity(h)) - mp.mpf(activity(-h))) / (2 * h)
+                if second
+                else mp.diff(activity, 0)
+            )
             values.append(sum(xs) * value)
     return values
 

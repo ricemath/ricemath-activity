@@ -1,1 +1,2 @@
 - Add independent high-precision derivative and enthalpy references, temperature boundary and uncertainty regressions, reproducible binding declaration inventory, and explicit dispositions for independent verification findings. Add missing shared-constant examples. No numerical result or tolerance changes.
+- Convert derivative callback results to mpmath numbers before subtraction in the repair-point generator, resolving its static type error without changing reference values.
