@@ -133,3 +133,48 @@ fn given_invalid_exact_inputs_when_called_then_forms_preserve_errors() {
         Fraction::new(9_007_199_254_740_993, 8).unwrap()
     );
 }
+
+// Given the twelve mixture functions, when their number-form rows are read, then each
+// records the list-input exclusion and tells the caller how to propagate uncertainty.
+#[test]
+fn given_mixture_lists_when_indexed_then_uncertainty_has_a_caller_route() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/number-forms").is_dir() {
+        eprintln!("skipped: repository number-form lists are unavailable");
+        return;
+    }
+    let functions = [
+        ("derivatives_t", "wilson_excess_enthalpy"),
+        ("derivatives_t", "nrtl_excess_enthalpy"),
+        ("derivatives_t", "uniquac_excess_enthalpy"),
+        ("nrtl", "nrtl_gibbs_excess"),
+        ("regular", "regular_gibbs_excess"),
+        ("regular", "regular_flory_huggins_gibbs_excess"),
+        ("unifac", "unifac_gibbs_excess"),
+        ("unifac_derivatives", "unifac_excess_enthalpy"),
+        ("unifac_derivatives", "unifac_dortmund_excess_enthalpy"),
+        ("unifac_dortmund", "unifac_dortmund_gibbs_excess"),
+        ("uniquac", "uniquac_gibbs_excess"),
+        ("wilson", "wilson_gibbs_excess"),
+    ];
+    for (module, name) in functions {
+        let list =
+            fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+        let mut rows = list
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').next() == Some(name));
+        let row = rows
+            .next()
+            .unwrap_or_else(|| panic!("{module}::{name}: missing row"));
+        assert!(rows.next().is_none(), "{module}::{name}: repeated row");
+        let cells: Vec<_> = row.split('\t').collect();
+        assert_eq!(cells.len(), 9, "{module}::{name}: malformed row");
+        let reason = cells.last().unwrap();
+        assert!(
+            reason.starts_with("uncertain: list input, use Monte Carlo of the caller"),
+            "{module}::{name}: {reason}"
+        );
+        assert!(!reason.contains("to do"), "{module}::{name}: {reason}");
+    }
+}
