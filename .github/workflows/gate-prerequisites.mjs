@@ -82,6 +82,14 @@ test("Given all prerequisites, when gate runs, then it reaches regression tests 
   assert.doesNotMatch(result.stdout + result.stderr, /unexpected cargo invocation|SKIPPED|GATE GREEN/);
 });
 
+test("Given several absent tools, when startup checks run, then every missing tool is named", () => {
+  const result = prerequisite({ missing: "gcc" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /MISSING TOOL: gcc/);
+  assert.match(result.stderr, /MISSING TOOL: gprbuild/);
+  assert.match(result.stderr, /MISSING TOOL: cobc/);
+});
+
 function workflow(content) {
   return sandbox((dir) => {
     if (content !== null) {
