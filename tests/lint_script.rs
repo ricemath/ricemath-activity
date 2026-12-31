@@ -162,4 +162,5 @@ fn missing_tool_fails() {
     let (ok, text) = lint(&s, &["go"]);
     assert!(!ok, "{text}");
     assert!(text.contains("lint: go has findings"), "{text}");
+    assert!(text.contains("MISSING TOOL: golangci-lint"), "{text}");
 }

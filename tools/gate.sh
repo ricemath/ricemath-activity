@@ -116,7 +116,7 @@ require_tools c++ cargo cc clang-tidy cppcheck g++ gcc go gofmt gofumpt goimport
   R Rscript gfortran fpm cobc gprbuild gprls gnatformat gnatcheck gnatprove \
   javac java javadoc jar dotnet pyright kotlinc php swift pkg-config make \
   bash sh nice timeout git find sort sed grep head tail awk cat cmp diff cp mv rm mkdir \
-  mktemp tar readlink dirname uname cut tee touch ar as ld
+  mktemp tar readlink dirname basename uname env cut tee touch ar as ld
 export RICEMATH_REPO_TESTS=1
 
 # A review names the base commit of the change: the steps of the languages that the change does not

@@ -15,7 +15,7 @@ const tools = `c++ cargo cc clang-tidy cppcheck g++ gcc go gofmt gofumpt goimpor
   R Rscript gfortran fpm cobc gprbuild gprls gnatformat gnatcheck gnatprove
   javac java javadoc jar dotnet pyright kotlinc php swift pkg-config make
   bash sh nice timeout git find sort sed grep head tail awk cat cmp diff cp mv rm mkdir
-  mktemp tar readlink dirname uname cut tee touch ar as ld`.split(/\s+/);
+  mktemp tar readlink dirname basename uname env cut tee touch ar as ld`.split(/\s+/);
 
 const targets = ["aarch64-unknown-linux-gnu", "thumbv7em-none-eabihf", "wasm32-unknown-unknown", "x86_64-pc-windows-gnu"];
 
