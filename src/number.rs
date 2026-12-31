@@ -227,7 +227,10 @@ mod tests {
     fn a_pair_and_a_fraction_are_equal() {
         let third = Fraction::new(1, 3);
         assert_eq!((1_i64, 3_i64).to_fraction(), third);
-        assert_eq!(third.and_then(|f| (1_i64, 3_i64).to_fraction().map(|p| p == f)), Some(true));
+        assert_eq!(
+            third.and_then(|f| (1_i64, 3_i64).to_fraction().map(|p| p == f)),
+            Some(true)
+        );
     }
 
     #[test]
