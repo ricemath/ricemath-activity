@@ -110,8 +110,7 @@ fn given_excluded_c_forms_when_kotlin_page_checked_then_names_and_reasons_are_pr
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let exclusions =
-        std::fs::read_to_string(root.join("kotlin/not-in-this-package.tsv")).unwrap();
+    let exclusions = std::fs::read_to_string(root.join("kotlin/not-in-this-package.tsv")).unwrap();
     let page = std::fs::read_to_string(root.join("kotlin/README.md")).unwrap();
     for row in exclusions.lines().filter(|line| !line.is_empty()) {
         let (name, reason) = row.split_once('\t').unwrap();
