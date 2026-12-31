@@ -1,10 +1,88 @@
 //! Given exact inputs, the retained number forms preserve the plain models and errors.
 
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
 use ricemath_activity::binary::{margules_stability, margules_stability_ratio};
 use ricemath_activity::{
     Error, ExactNumber, Fraction, margules_gibbs_excess, margules_gibbs_excess_ratio,
     margules_ln_gamma_ratio, van_laar_gibbs_excess_ratio,
 };
+
+#[test]
+fn given_integer_inputs_when_converted_then_unrepresentable_values_are_refused() {
+    assert_eq!(
+        9_007_199_254_740_992_i64.to_f64(),
+        Some(9_007_199_254_740_992.0)
+    );
+    assert_eq!(9_007_199_254_740_993_i64.to_f64(), None);
+    assert_eq!(u64::MAX.to_f64(), None);
+    assert_eq!(i32::MIN.to_f64(), Some(-2_147_483_648.0));
+    assert_eq!(7_u32.to_f64(), Some(7.0));
+    assert_eq!(
+        (1, 3).to_f64(),
+        Fraction::new(1, 3).and_then(Fraction::to_float)
+    );
+    assert_eq!((1, 0).to_f64(), None);
+}
+
+fn tool(root: &Path, args: &[&str]) -> (bool, String) {
+    let run = Command::new("python3")
+        .arg("-I")
+        .arg(root.join("tools/gen_number_forms.py"))
+        .args(args)
+        .output()
+        .unwrap();
+    let text = [run.stdout, run.stderr].concat();
+    (
+        run.status.success(),
+        String::from_utf8_lossy(&text).into_owned(),
+    )
+}
+
+#[test]
+fn given_a_new_function_or_open_cell_when_checked_then_the_tool_names_it() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !here.join("tools").is_dir() || Command::new("python3").arg("--version").output().is_err() {
+        eprintln!("skipped: repository tool files or python3 are unavailable");
+        return;
+    }
+    let root = std::env::temp_dir().join(format!("rm_number_forms_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::copy(
+        here.join("tools/gen_number_forms.py"),
+        root.join("tools/gen_number_forms.py"),
+    )
+    .unwrap();
+    let source = root.join("src/a.rs");
+    fs::write(
+        &source,
+        "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\npub fn half_u() {}\n",
+    )
+    .unwrap();
+    assert!(tool(&root, &["--write", "a"]).0);
+    assert!(tool(&root, &["--join"]).0);
+    assert!(tool(&root, &["--check", "--complete"]).0);
+
+    let text = fs::read_to_string(&source).unwrap();
+    fs::write(
+        &source,
+        format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n"),
+    )
+    .unwrap();
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(!ok && message.contains("a.tsv: is old"), "{message}");
+    assert!(tool(&root, &["--write", "a"]).0);
+    let (ok, message) = tool(&root, &["--check", "--complete"]);
+    assert!(
+        !ok && message.contains("twice: replace the `?`"),
+        "{message}"
+    );
+    fs::remove_dir_all(root).unwrap();
+}
 
 #[test]
 fn given_rational_margules_inputs_when_evaluated_then_results_are_exact() {

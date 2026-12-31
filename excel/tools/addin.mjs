@@ -158,7 +158,7 @@ function build(out) {
   copy("wasm/js/activity.js");
   if (existsSync(join(root, "target/wasm/activity.wasm")))
     copy("target/wasm/activity.wasm", "excel/src/activity.wasm");
-  else console.log("SKIPPED: activity.wasm is not built; Excel wasm copy");
+  else console.log("activity.wasm is not built; Excel wasm copy awaits the build");
   for (const path of Object.keys(assets))
     if (!existsSync(join(destination, path))) fail(`Missing built manifest file: ${path}`);
 }

@@ -1,4 +1,11 @@
 module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch	batch_kernel	-	-	-	-	-			no real number
+batch	batch_kernel	-	-	-	-	-			no real number
+batch	force_scalar_kernel	-	-	-	-	-			no real number
+batch	margules_ln_gamma_batch	yes	native	-	-	-		&[1.0_f64], &[1.0], &[0.5], &mut out	batch lanes have per-lane outputs; no ratio or measured form
+batch	margules_gibbs_excess_batch	yes	native	-	-	-		&[1.0_f64], &[1.0], &[0.5], &mut out	batch lanes have per-lane outputs; no ratio or measured form
+batch	van_laar_ln_gamma_batch	yes	native	-	-	-		&[1.0_f64], &[1.0], &[0.5], &mut out	batch lanes have per-lane outputs; no ratio or measured form
+batch	van_laar_gibbs_excess_batch	yes	native	-	-	-		&[1.0_f64], &[1.0], &[0.5], &mut out	batch lanes have per-lane outputs; no ratio or measured form
 binary	margules_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available
 binary	margules_gibbs_excess	yes	native	yes	exact	yes	(x1 * (1 - x1)) * (a21 * x1 + a12 * (1 - x1))	1.0_f64, 1.0, 0.5	all forms available
 binary	van_laar_ln_gamma	yes	native	yes	rounded	yes		1.0_f64, 1.0, 0.5	all forms available

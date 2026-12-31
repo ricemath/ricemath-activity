@@ -1,0 +1,2 @@
+- start: resolve docs/number-forms.tsv conflict (merge of origin/dev-002); keep both sides' rows
+- resolved: kept dev-002 batch rows (4-10) and HEAD vle rows; markers removed
