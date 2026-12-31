@@ -8,13 +8,14 @@ The 512 epsilon bound is the existing derivative replay bound, not an all-input 
 from __future__ import annotations
 
 import argparse
+import importlib
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-import formulas as fm
-import gen_derivatives as gd
+fm = importlib.import_module("formulas")
+gd = importlib.import_module("gen_derivatives")
 
 mp = fm.mpmath
 MODELS = {"wilson": 1, "nrtl": 101, "uniquac": 201,
@@ -83,7 +84,8 @@ def generate(date: str) -> None:
     """Write reproducible fresh points without modifying release fixtures."""
     cases = gd.cases()
     out = [f"# generator: tools/sverif/repair_points.py 1.0; {date}; mpmath {mp.__version__}",
-           "# O: differentiation at 60 dps; S: central difference h=1e-100 at 250 dps; O/S <=1e-40 scale",
+           ("# O: differentiation at 60 dps; S: central difference h=1e-100 at 250 dps; "
+            "O/S <=1e-40 scale"),
            "function\tcase\tt\tx\ti\to\ts\tscale\tk"]
     for model, cid in MODELS.items():
         kinds = ("dn",) if model.startswith("regular") else ("dt", "enthalpy", "dn")

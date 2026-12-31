@@ -181,3 +181,84 @@ fn uncertain_error_variants() {
     let bad = [[1.0,2.0,0.0],[2.0,1.0,0.0],[0.0,0.0,1.0]];
     assert!(matches!(edh_ln_gamma_propagate([1.0_f64,1.5,0.3],[0.01,0.1,0.02],2,1,Some(&bad)),Err(UncertainError::BadCorrelation{..})));
 }
+
+fn finite_or_named<T: Float>(result: Result<Vec<T>,Error>, field: &str) {
+    match result {
+        Ok(values) => assert!(values.iter().all(|v|v.to_f64().is_finite()), "{field}: {values:?}"),
+        Err(Error::InvalidInput{name,..}) => assert_eq!(name,field),
+        Err(Error::NoValue) => (),
+        other => panic!("unexpected outcome for {field}: {other:?}"),
+    }
+}
+
+fn scalar_edges<T: Float>() {
+    let narrow = T::MANTISSA_DIGITS == 24;
+    let sub = if narrow {f64::from(f32::from_bits(1))} else {f64::from_bits(1)};
+    let max = if narrow {f64::from(f32::MAX)} else {f64::MAX};
+    for edge in [-0.0,sub,max] {
+        let z = T::from_f64(edge);
+        for index in 0..2 {
+            for field in ["t","x","v","delta","r","q","alpha","psat","a12","a21","x1"] {
+                let mut x = [T::from_f64(0.375),T::from_f64(0.625)];
+                let mut v = [T::from_f64(0.0001);2];
+                let mut d = [T::from_f64(100.0);2];
+                let mut r = [T::from_f64(1.0);2];
+                let mut q = r;
+                let mut al = [T::from_f64(0.0);4];
+                let mut ps = [T::from_f64(100.0);2];
+                let mut ab = [T::from_f64(0.5);2];
+                let mut bx = T::from_f64(0.375);
+                let t = if field == "t" {z} else {T::from_f64(320.0)};
+                match field {
+                    "x"=>x[index]=z,"v"=>v[index]=z,"delta"=>d[index]=z,
+                    "r"=>r[index]=z,"q"=>q[index]=z,"alpha"=>al[index+1]=z,
+                    "psat"=>ps[index]=z,"a12"=>ab[0]=z,"a21"=>ab[1]=z,"x1"=>bx=z,
+                    _=>(),
+                }
+                let p = Interaction::new(2,&[],&[],&[],&[]).unwrap();
+                let mut work = [0.0;8];
+                let mut out = [T::from_f64(0.0);2];
+                let result = match field {
+                    "v"|"delta" => ricemath_activity::regular::regular_ln_gamma(&v,&d,t,&x,&mut out).map(|()|out.to_vec()),
+                    "r"|"q"=>ricemath_activity::uniquac::uniquac_ln_gamma(&r,&q,&p,t,&x,&mut work,&mut out).map(|()|out.to_vec()),
+                    "alpha"=>ricemath_activity::nrtl::nrtl_ln_gamma(&p,&al,t,&x,&mut work,&mut out).map(|()|out.to_vec()),
+                    "psat"=>ricemath_activity::vle::bubble_pressure(&ps,&x,|_,lg|{lg.fill(T::from_f64(0.0));Ok(())},&mut out).map(|p|vec![p,out[0],out[1]]),
+                    "a12"|"a21"|"x1"=>ricemath_activity::binary::margules_ln_gamma(ab[0],ab[1],bx).map(|v|v.to_vec()),
+                    _=>ricemath_activity::wilson::wilson_ln_gamma(&p,t,&x,&mut work,&mut out).map(|()|out.to_vec()),
+                };
+                finite_or_named(result,field);
+            }
+        }
+        for field in 0..4 {
+            let mut tables = [[T::from_f64(0.0);4];4];
+            tables[field][1] = z;
+            let [a,b,e,f] = tables;
+            let p = Interaction::new(2,&a,&b,&e,&f).unwrap();
+            let mut out = [T::from_f64(0.0);2];
+            let result = ricemath_activity::wilson::wilson_ln_gamma(&p,T::from_f64(320.0),&[T::from_f64(0.375),T::from_f64(0.625)],&mut [0.0;2],&mut out);
+            finite_or_named(result.map(|()|out.to_vec()),"t");
+        }
+    }
+}
+
+#[test]
+// Given signed zero, subnormal and MAX field values, when representative scalar and table positions run, then results are finite or preserve the named input/nonfinite error, both widths.
+fn signed_zero_subnormal_max_both_widths() {
+    scalar_edges::<f64>();
+    scalar_edges::<f32>();
+}
+
+#[test]
+// Given fresh derivative inputs, when f32 results are compared with f64, then they are rounded once from the promoted calculation.
+fn fresh_derivatives_round_once() {
+    let cases = common::cases();
+    for line in include_str!("generated/repairs.tsv").lines().filter(|l|!l.starts_with('#')).skip(1) {
+        let f: Vec<_> = line.split('\t').collect();
+        let c = &cases[&f[1].parse::<usize>().unwrap()];
+        let x: Vec<f64> = f[3].split(',').map(|v|v.parse().unwrap()).collect();
+        let t = f[2].parse().unwrap();
+        let wide = evaluate::<f64>(f[0],c,t,&x);
+        let narrow = evaluate::<f32>(f[0],c,f32::from_f64(t),&conv::<f32>(&x));
+        for (a,b) in narrow.iter().zip(wide) { assert_eq!(a.to_bits(),f32::from_f64(b).to_bits(),"{}",f[0]); }
+    }
+}
