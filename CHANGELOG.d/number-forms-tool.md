@@ -1,0 +1,1 @@
+- Added `tools/gen_number_forms.py`, its gate step `tools/gate.d/12-number-forms.sh`, and the `Number forms` section in `AGENTS.md`.
