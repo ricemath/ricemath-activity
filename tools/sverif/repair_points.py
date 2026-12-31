@@ -15,7 +15,6 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 fm = importlib.import_module("formulas")
-gd = importlib.import_module("gen_derivatives")
 
 mp = fm.mpmath
 MODELS = {
@@ -100,7 +99,14 @@ def rows(key: str, cid: int, x: list, oracle: list, check: list) -> list[str]:
 
 def generate(date: str) -> None:
     """Write reproducible fresh points without modifying release fixtures."""
-    cases = gd.cases()
+    cases: dict[int, dict] = {}
+    for line in (ROOT / "tests/fixtures/cases.tsv").read_text().splitlines():
+        if line.startswith(("#", "case")):
+            continue
+        cid, field, values = line.split("\t")
+        cases.setdefault(int(cid), {})[field] = [
+            float(value) for value in values.split(",") if value != "-"
+        ]
     out = [
         f"# generator: tools/sverif/repair_points.py 1.0; {date}; mpmath {mp.__version__}",
         (

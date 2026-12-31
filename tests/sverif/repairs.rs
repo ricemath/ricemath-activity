@@ -70,11 +70,11 @@ fn group<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Vec<T> {
     match key {
         "unifac_ln_gamma_dt" => unifac_ln_gamma_dt(&g, &p, t, x, &mut work, &mut out).unwrap(),
         "unifac_dortmund_ln_gamma_dt" => {
-            unifac_dortmund_ln_gamma_dt(&g, &p, t, x, &mut work, &mut out).unwrap()
+            unifac_dortmund_ln_gamma_dt(&g, &p, t, x, &mut work, &mut out).unwrap();
         }
         "unifac_ln_gamma_dn" => unifac_ln_gamma_dn(&g, &p, t, x, &mut work, &mut out).unwrap(),
         "unifac_dortmund_ln_gamma_dn" => {
-            unifac_dortmund_ln_gamma_dn(&g, &p, t, x, &mut work, &mut out).unwrap()
+            unifac_dortmund_ln_gamma_dn(&g, &p, t, x, &mut work, &mut out).unwrap();
         }
         "unifac_excess_enthalpy" => {
             return vec![unifac_excess_enthalpy(&g, &p, t, x, &mut work).unwrap()];
@@ -108,13 +108,13 @@ fn evaluate<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Vec<T> {
         "wilson_ln_gamma_dn" => wilson_ln_gamma_dn(&p, t, x, &mut w, &mut out).unwrap(),
         "wilson_excess_enthalpy" => return vec![wilson_excess_enthalpy(&p, t, x, &mut w).unwrap()],
         "nrtl_ln_gamma_dt" => {
-            nrtl_ln_gamma_dt(&p, &alpha, &alpha_dt, t, x, &mut w, &mut out).unwrap()
+            nrtl_ln_gamma_dt(&p, &alpha, &alpha_dt, t, x, &mut w, &mut out).unwrap();
         }
         "nrtl_excess_enthalpy" => {
             return vec![nrtl_excess_enthalpy(&p, &alpha, &alpha_dt, t, x, &mut w).unwrap()];
         }
         "nrtl_ln_gamma_dn" => {
-            ricemath_activity::nrtl::nrtl_ln_gamma_dn(&p, &alpha, t, x, &mut w, &mut out).unwrap()
+            ricemath_activity::nrtl::nrtl_ln_gamma_dn(&p, &alpha, t, x, &mut w, &mut out).unwrap();
         }
         "uniquac_ln_gamma_dt" => uniquac_ln_gamma_dt(&r, &q, &p, t, x, &mut w, &mut out).unwrap(),
         "uniquac_excess_enthalpy" => {
@@ -122,14 +122,14 @@ fn evaluate<T: Float>(key: &str, c: &Case, t: T, x: &[T]) -> Vec<T> {
         }
         "uniquac_ln_gamma_dn" => {
             ricemath_activity::uniquac::uniquac_ln_gamma_dn(&r, &q, &p, t, x, &mut w, &mut out)
-                .unwrap()
+                .unwrap();
         }
         "regular_ln_gamma_dn" => {
-            ricemath_activity::regular::regular_ln_gamma_dn(&v, &d, t, x, &mut out).unwrap()
+            ricemath_activity::regular::regular_ln_gamma_dn(&v, &d, t, x, &mut out).unwrap();
         }
         "regular_flory_huggins_ln_gamma_dn" => {
             ricemath_activity::regular::regular_flory_huggins_ln_gamma_dn(&v, &d, t, x, &mut out)
-                .unwrap()
+                .unwrap();
         }
         _ => panic!("unknown key {key}"),
     }
@@ -302,6 +302,24 @@ fn finite_or_named<T: Float>(result: Result<Vec<T>, Error>, field: &str) {
     }
 }
 
+fn table_edges<T: Float>(z: T) {
+    for field in 0..4 {
+        let mut tables = [[T::from_f64(0.0); 4]; 4];
+        tables[field][1] = z;
+        let [a, b, e, f] = tables;
+        let p = Interaction::new(2, &a, &b, &e, &f).unwrap();
+        let mut out = [T::from_f64(0.0); 2];
+        let result = ricemath_activity::wilson::wilson_ln_gamma(
+            &p,
+            T::from_f64(320.0),
+            &[T::from_f64(0.375), T::from_f64(0.625)],
+            &mut [0.0; 2],
+            &mut out,
+        );
+        finite_or_named(result.map(|()| out.to_vec()), "t");
+    }
+}
+
 fn scalar_edges<T: Float>() {
     let narrow = T::MANTISSA_DIGITS == 24;
     let sub = if narrow {
@@ -379,21 +397,7 @@ fn scalar_edges<T: Float>() {
                 finite_or_named(result, field);
             }
         }
-        for field in 0..4 {
-            let mut tables = [[T::from_f64(0.0); 4]; 4];
-            tables[field][1] = z;
-            let [a, b, e, f] = tables;
-            let p = Interaction::new(2, &a, &b, &e, &f).unwrap();
-            let mut out = [T::from_f64(0.0); 2];
-            let result = ricemath_activity::wilson::wilson_ln_gamma(
-                &p,
-                T::from_f64(320.0),
-                &[T::from_f64(0.375), T::from_f64(0.625)],
-                &mut [0.0; 2],
-                &mut out,
-            );
-            finite_or_named(result.map(|()| out.to_vec()), "t");
-        }
+        table_edges(z);
     }
 }
 
