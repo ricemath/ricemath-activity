@@ -129,6 +129,7 @@ static void test_manager(HMODULE dll) {
 #include "electrolyte.h"
 #include "derivatives.h"
 #include "uncertain.h"
+#include "language_gaps.h"
 int main(int argc, char **argv) {
     if (argc < 2) { return 1; }
     WCHAR path[1024];
@@ -152,6 +153,7 @@ int main(int argc, char **argv) {
     failures += electrolyte_check(dll);
     failures += derivatives_check(dll);
     failures += uncertain_check(dll);
+    failures += language_gaps_check(dll);
     test_manager(dll);
     check(close_addin() == 1);
     check(FreeLibrary(dll) != 0);
