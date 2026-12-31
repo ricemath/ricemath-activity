@@ -102,15 +102,17 @@ def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
     kinds = typing.get_type_hints(function)
     # Factory signatures and compiled functions have no record annotations at runtime.
-    package = importlib.import_module("pyrmathactivity")
-    records = {
-        "lambda_": package.Interaction,
-        "tau": package.Interaction,
-        "psi": package.Interaction,
-        "groups": package.Groups,
-        "ln_gamma": "ideal_callback",
-    }
     arguments = copy.deepcopy(entry["example"]["arguments"])
+    records = {}
+    if arguments.keys() & {"lambda_", "tau", "psi", "groups", "ln_gamma"}:
+        package = importlib.import_module("pyrmathactivity")
+        records = {
+            "lambda_": package.Interaction,
+            "tau": package.Interaction,
+            "psi": package.Interaction,
+            "groups": package.Groups,
+            "ln_gamma": "ideal_callback",
+        }
     return simple(
         function(**{k: build(records.get(k, kinds.get(k)), v) for k, v in arguments.items()})
     )
