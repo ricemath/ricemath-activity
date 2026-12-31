@@ -40,6 +40,14 @@ sub numbers {
     return $text eq q{-} ? [] : [ split /,/xms, $text ];
 }
 
+# Given subgroup counts, when sizing either scratch buffer, then the native lengths agree.
+for my $g ( 0, 1, 2, 3, 17 ) {
+    is( Math::RiceMath::Activity::unifac_dt_work_len($g),
+        7 * $g, "temperature scratch for $g subgroups" );
+    is( Math::RiceMath::Activity::unifac_dn_work_len($g),
+        6 * $g, "composition scratch for $g subgroups" );
+}
+
 my %cases;
 for my $line ( read_lines("tests/fixtures/cases.tsv") ) {
     next if $line =~ /\A(?:\#|case\t)/xms;
