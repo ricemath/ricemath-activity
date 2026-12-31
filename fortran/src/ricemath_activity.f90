@@ -661,6 +661,112 @@ module ricemath_activity
             integer(c_int32_t) :: code
         end function unifac_dortmund_gibbs_excess_f32
 
+        function unifac_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_unifac_ln_gamma_dt")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_ln_gamma_dt
+
+        function unifac_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail) result(code) &
+            bind(c, name="rm_activity_unifac_excess_enthalpy")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_excess_enthalpy
+
+        function unifac_ln_gamma_dn(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_unifac_ln_gamma_dn")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_ln_gamma_dn
+
+        function unifac_dortmund_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_unifac_dortmund_ln_gamma_dt")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_dortmund_ln_gamma_dt
+
+        function unifac_dortmund_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail) result(code) &
+            bind(c, name="rm_activity_unifac_dortmund_excess_enthalpy")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_dortmund_excess_enthalpy
+
+        function unifac_dortmund_ln_gamma_dn(model, t, x, x_len, work, work_len, out, out_len, detail) &
+            result(code) bind(c, name="rm_activity_unifac_dortmund_ln_gamma_dn")
+            import
+            type(rm_activity_unifac), intent(in) :: model
+            real(c_double), value :: t
+            real(c_double), intent(in) :: x(*)
+            integer(c_size_t), value :: x_len
+            real(c_double), intent(inout) :: work(*)
+            integer(c_size_t), value :: work_len
+            real(c_double), intent(inout) :: out(*)
+            integer(c_size_t), value :: out_len
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_dortmund_ln_gamma_dn
+
+        function unifac_dt_work_len(g, out, detail) result(code) bind(c, &
+            name="rm_activity_unifac_dt_work_len")
+            import
+            integer(c_size_t), value :: g
+            integer(c_size_t), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_dt_work_len
+
+        function unifac_dn_work_len(g, out, detail) result(code) bind(c, &
+            name="rm_activity_unifac_dn_work_len")
+            import
+            integer(c_size_t), value :: g
+            integer(c_size_t), intent(inout) :: out
+            type(rm_activity_error_detail), intent(out), optional :: detail
+            integer(c_int32_t) :: code
+        end function unifac_dn_work_len
+
         function unifac_work_len(n, g, out, detail) result(code) bind(c, &
             name="rm_activity_unifac_work_len")
             import

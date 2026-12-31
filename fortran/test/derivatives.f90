@@ -270,12 +270,22 @@ contains
         type(rm_activity_error_detail) :: detail
         integer(c_int32_t) :: code
         integer(c_size_t) :: length
-        integer :: i, mode
+        integer :: i, mode, unit, status
+        character(len=line_length) :: line, part(7)
+        real(c_double) :: t
         character(len=4) :: field
 
-        x = case_field(301, "x")
-        ! Compositions are stored in the derivative rows, not the case table.
-        if (size(x) == 0) x = numbers("1,2")
+        open (newunit=unit, file=data_dir // "unifac_derivatives.tsv", status="old", action="read")
+        do
+            read (unit, "(a)", iostat=status) line
+            if (status /= 0) error stop "no UNIFAC reference row"
+            if (line(1:1) == "#" .or. line(1:8) == "function") cycle
+            call split(line, part)
+            x = numbers(part(4))
+            t = first(part(3))
+            exit
+        end do
+        close (unit)
         do i = 1, size(names)
             do mode = 1, 3
                 select case (mode)
@@ -283,11 +293,11 @@ contains
                     call evaluate_unifac(trim(names(i)), 301, 0.0_c_double, x, y, code, detail)
                     field = "t"
                 case (2)
-                    call evaluate_unifac(trim(names(i)), 301, 320.0_c_double, x, y, code, detail, short_work=.true.)
+                    call evaluate_unifac(trim(names(i)), 301, t, x, y, code, detail, short_work=.true.)
                     field = "work"
                 case (3)
                     if (index(names(i), "enthalpy") > 0) cycle
-                    call evaluate_unifac(trim(names(i)), 301, 320.0_c_double, x, y, code, detail, short_out=.true.)
+                    call evaluate_unifac(trim(names(i)), 301, t, x, y, code, detail, short_out=.true.)
                     field = "out"
                 end select
                 if (error_kind(code) /= RM_ACTIVITY_INVALID_INPUT .or. detail_text(detail%field) /= trim(field) &
