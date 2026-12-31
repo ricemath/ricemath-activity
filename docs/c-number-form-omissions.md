@@ -3,6 +3,8 @@ Functions without an additional C number form:
 
 | Function | Reason |
 | --- | --- |
+| `bubble_pressure` | The current C binding uses caller arrays, structures or callbacks; ratio and integer conversion needs extra storage or a new binding. |
+| `dew_pressure` | The current C binding uses caller arrays, structures or callbacks; ratio and integer conversion needs extra storage or a new binding. |
 | `margules_gibbs_excess_batch` | There is no plain C binding for this function. |
 | `margules_ln_gamma_batch` | There is no plain C binding for this function. |
 | `nrtl_excess_enthalpy` | The current C binding uses caller arrays, structures or callbacks; ratio and integer conversion needs extra storage or a new binding. |
