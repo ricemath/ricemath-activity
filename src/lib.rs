@@ -148,7 +148,7 @@ pub const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
 
 /// The crate version, from `Cargo.toml`.
 /// Units, numeric domain, errors and numeric precision: not applicable (a string).
-/// Source: Cargo package metadata; read: direct; locator: Cargo.toml [package].
+/// Source: Cargo package metadata; read: direct; locator: `Cargo.toml [package]`.
 ///
 /// # Examples
 /// ```

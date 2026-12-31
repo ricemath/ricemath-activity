@@ -38,6 +38,13 @@ CRITERIA:
 
 ## Repair evidence
 
+Retained review finding (strict rustdoc): repaired. VERSION's `Cargo.toml [package]`
+locator is inline code, so rustdoc does not interpret the TOML section as an item link.
+The gate's documentation step,
+`RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked -j 2 --workspace --no-deps`,
+reproduced exit 101 before the repair and passes after it. The existing warnings-as-errors
+check is the regression proof; no lint exception was added.
+
 This ledger supersedes the work proposals above. Historical report tables remain an audit trail;
 `report.md` ends with the earlier check's stamp, not a newly assigned grade.
 A repaired documentation claim does not assert unexecuted numerical or binding coverage.
