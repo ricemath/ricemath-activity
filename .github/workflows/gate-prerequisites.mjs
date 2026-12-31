@@ -152,6 +152,21 @@ module["ruff_pairs"](Path(${JSON.stringify(root)}))
   });
 });
 
+test("Given missing Go lint tools, when the lint script runs alone, then it names every tool", () => {
+  sandbox((dir) => {
+    for (const tool of ["dirname", "mktemp", "cat", "touch", "rm", "grep"]) {
+      symlinkSync(`/usr/bin/${tool}`, join(dir, tool));
+    }
+    const result = spawnSync("/bin/sh", [join(root, "tools/lint.sh"), "go"], {
+      encoding: "utf8", timeout: 5000, env: { PATH: dir, HOME: dir },
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    for (const tool of ["gofmt", "go", "golangci-lint", "tee"]) {
+      assert.ok((result.stdout + result.stderr).includes(`MISSING TOOL: ${tool}`));
+    }
+  });
+});
+
 function workflow(content) {
   return sandbox((dir) => {
     if (content !== null) {
