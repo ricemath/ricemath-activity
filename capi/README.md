@@ -30,6 +30,12 @@ rm_activity_margules_gibbs_excess_f32(1, 1, 0.5f, &single, NULL); /* 0.25 */
 rm_activity_margules_gibbs_excess_ratio((rm_ratio){1, 1}, (rm_ratio){1, 1},
                                      (rm_ratio){1, 2}, &exact, NULL); /* {1, 4} */
 rm_activity_van_laar_gibbs_excess_i64(1, 1, 0, &rounded, NULL); /* 0 */
+printf("%.2f %lld/%lld %.0f\n", (double)single,
+       (long long)exact.num, (long long)exact.den, rounded);
+```
+
+```text
+0.25 1/4 0
 ```
 
 The forms of functions with caller arrays, model structures or callbacks are kept
