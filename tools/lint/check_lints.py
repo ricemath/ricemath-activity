@@ -193,7 +193,8 @@ def ruff_pairs(root: Path) -> set[tuple[str, str]]:
     """Collect unsuppressed Python diagnostics, using only the standard config."""
     executable = shutil.which("ruff")
     if executable is None:
-        raise ValueError("MISSING TOOL: ruff")
+        message = "MISSING TOOL: ruff"
+        raise ValueError(message)
     code, out, err = asyncio.run(run_ruff(executable, root))
     if code not in {0, 1}:
         message = f"ruff failed: {err.strip()}"

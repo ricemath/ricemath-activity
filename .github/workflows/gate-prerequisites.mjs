@@ -127,6 +127,31 @@ test("Given standalone maturin, when startup runs, then prerequisites pass", () 
   assert.equal(prerequisite({ standalone: true }).status, 74);
 });
 
+for (const [language, tool] of [["kotlin", "kotlinc"], ["php", "php"], ["swift", "swift"], ["vb", "dotnet"]]) {
+  test(`Given missing ${tool}, when the ${language} gate runs alone, then it fails`, () => {
+    sandbox((dir) => {
+      symlinkSync("/usr/bin/dirname", join(dir, "dirname"));
+      const result = spawnSync("/bin/bash", [join(root, language, "gate.sh")], {
+        encoding: "utf8", timeout: 5000, env: { PATH: dir, HOME: dir },
+      });
+      failed(result, tool);
+    });
+  });
+}
+
+test("Given missing ruff, when the lint checker collects diagnostics, then it fails", () => {
+  sandbox((dir) => {
+    const result = spawnSync("/usr/bin/python3", ["-I", "-c", `
+import runpy
+from pathlib import Path
+module = runpy.run_path(${JSON.stringify(join(root, "tools/lint/check_lints.py"))})
+module["ruff_pairs"](Path(${JSON.stringify(root)}))
+`], { encoding: "utf8", timeout: 5000, env: { PATH: dir } });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /MISSING TOOL: ruff/);
+  });
+});
+
 function workflow(content) {
   return sandbox((dir) => {
     if (content !== null) {
