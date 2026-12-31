@@ -24,12 +24,13 @@ MODULES = (
 def inventory() -> str:
     """Return a deterministic declaration-name audit, with explicit absent entries."""
     surfaces = {
-        "C": [
-            ROOT / "capi/include/ricemath_activity.h",
-            ROOT / "capi/include/ricemath_activity_uncertain.h",
-        ],
+        "C": sorted((ROOT / "capi/include").glob("*.h")),
         "wasm": [ROOT / "wasm/js/activity.d.ts"],
-        "Python": list((ROOT / "python").glob("**/*.pyi")),
+        "Python": sorted(
+            p
+            for p in (ROOT / "python").glob("**/*")
+            if p.suffix in {".py", ".pyi"} and "tests" not in p.parts
+        ),
         "Go": [p for p in (ROOT / "go").glob("*.go") if not p.name.endswith("_test.go")],
     }
     texts = {name: "\n".join(p.read_text() for p in paths) for name, paths in surfaces.items()}

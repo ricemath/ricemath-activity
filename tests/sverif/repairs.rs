@@ -507,3 +507,48 @@ fn pitzer_exact_uncertainty() {
     check::<f64>();
     check::<f32>();
 }
+
+#[test]
+// Given each fresh derivative family, when its input tuples are compared with existing reference files, then at least one input per key is new and each key includes a zero-amount probe.
+fn fresh_derivative_inputs_are_new_and_include_limits() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let files: Vec<_> = std::fs::read_dir(root.join("tests/data"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "tsv"))
+        .map(|p| std::fs::read_to_string(p).unwrap())
+        .collect();
+    let mut seen = std::collections::BTreeMap::new();
+    for line in include_str!("generated/repairs.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .skip(1)
+    {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields[4] != "0" {
+            continue;
+        }
+        let key = fields[0];
+        let x: Vec<f64> = fields[3].split(',').map(|s| s.parse().unwrap()).collect();
+        let repeated = files.iter().any(|file| {
+            file.lines().any(|line| {
+                let f: Vec<_> = line.split('\t').collect();
+                if f.len() < 4 || f[0] != key || f[1] != fields[1] {
+                    return false;
+                }
+                let same_t = key.starts_with("margules")
+                    || key.starts_with("van_laar")
+                    || f[2].parse::<f64>().ok() == fields[2].parse::<f64>().ok();
+                let old_x: Option<Vec<f64>> = f[3].split(',').map(|s| s.parse().ok()).collect();
+                same_t && old_x.as_deref() == Some(x.as_slice())
+            })
+        });
+        let entry = seen.entry(key).or_insert((false, false));
+        entry.0 |= !repeated;
+        entry.1 |= x.contains(&0.0);
+    }
+    assert_eq!(seen.len(), 21);
+    for (key, (fresh, limit)) in seen {
+        assert!(fresh && limit, "{key}: fresh={fresh}, limit={limit}");
+    }
+}
