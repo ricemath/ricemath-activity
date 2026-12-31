@@ -189,6 +189,19 @@ def self_test(data: Entry, questions: list[list[str]], functions: dict[str, Func
             if t not in "\n".join(check(d, q, functions))]
 
 
+def catalogue_text(data: Entry) -> str:
+    """Keep each metadata field readable and each numeric buffer on a single line."""
+    lines = ['{', ' "library": ' + json.dumps(data["library"]) + ',',
+             ' "groups": ' + json.dumps(data["groups"], ensure_ascii=False) + ',',
+             ' "functions": [']
+    for index, entry in enumerate(data["functions"]):
+        fields = ["  " + json.dumps(k) + ": " + json.dumps(v, ensure_ascii=False)
+                  for k, v in entry.items()]
+        lines.append(" {\n" + ",\n".join(fields) + "\n }"
+                     + ("," if index + 1 < len(data["functions"]) else ""))
+    return "\n".join([*lines, " ]", "}", ""])
+
+
 def main() -> None:
     """Run the check that the arguments name."""
     package = importlib.import_module(sys.argv[1])
@@ -200,7 +213,7 @@ def main() -> None:
     if mode == "--write":
         for entry in data["functions"]:
             entry["example"]["result"] = run(functions[entry["function"]], entry)
-        text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+        text = catalogue_text(data)
         source.write_text(text, encoding="utf-8")
         target.write_text(text, encoding="utf-8")
     errors = (self_test if mode == "--self-test" else check)(data, questions, functions)
