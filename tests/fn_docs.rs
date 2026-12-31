@@ -222,3 +222,43 @@ fn given_assigned_number_forms_when_checked_then_lists_are_complete_and_current(
         }
     }
 }
+
+#[test]
+fn given_generated_exports_when_pages_checked_then_handwritten_forms_still_require_docs() {
+    if !python_available() {
+        return;
+    }
+    let result = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            r#"import runpy
+m = runpy.run_path('tools/check_pages.py')
+lib = 'pub use model::{plain_value, plain_value_f32, plain_value_ratio, manual_ratio, manual_f32};'
+expected = {'plain_value', 'manual_ratio', 'manual_f32'}
+assert m['root_functions'](lib, {'plain_value_f32', 'plain_value_ratio', 'plain_value'}) == expected
+assert m['root_functions'](lib) == expected | {'plain_value_f32', 'plain_value_ratio'}
+faults = m['check_functions']('', expected)
+assert len(faults) == 3
+assert 'no ### header for manual_ratio' in faults
+assert 'no ### header for manual_f32' in faults
+"#,
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+}
+
+#[test]
+fn given_number_forms_when_user_pages_checked_then_existing_pages_pass() {
+    if !python_available() {
+        return;
+    }
+    let result = Command::new("python3")
+        .args(["-I", "tools/check_pages.py"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+}
