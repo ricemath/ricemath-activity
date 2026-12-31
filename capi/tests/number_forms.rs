@@ -3,7 +3,9 @@ use std::process::Command;
 
 #[test]
 fn given_index_when_generated_then_all_forms_or_named_reasons_are_current() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
     let output = Command::new("python3")
         .args(["-I", "tools/gen_capi_number_forms.py", "--check"])
         .current_dir(root)

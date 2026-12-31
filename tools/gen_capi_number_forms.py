@@ -34,7 +34,8 @@ def bindings() -> tuple[dict[str, dict[str, str]], list[Binding]]:
     return rows, found
 
 
-HELPERS = """use super::*;
+HELPERS = """use super::{Error, Float, RmRatio, RmActivityErrorDetail, finish, run, put_pair,
+    binary, put, dhll_c, edh_c, davies_c, pitzer_c};
 use ricemath_activity::{ExactNumber, Fraction};
 
 fn invalid_ratio(name: &'static str) -> Error {
@@ -76,7 +77,7 @@ def wrapper(name: str, args: list[list[str]], body: str, row: dict[str, str], fo
     nulls = ["None"] * len(names) + ['out.is_null().then_some("out")']
     mapping = ", ".join(f'&["{n}"]' for n in [*names, "out"])
     lines = [
-        f"/// {name}: {form} inputs; see the plain function for units.",
+        f"/// `{name}`: {form} inputs; see the plain function for units.",
         "/// # Safety",
         "/// Output holds one value (two for logarithm pairs); detail is null or writable.",
         "/// All writable storage is aligned, exclusive and disjoint.",
