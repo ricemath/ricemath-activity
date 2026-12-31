@@ -88,8 +88,8 @@ for my $row (@functions) {
     my $scalar = $base =~ /(?:gibbs_excess|stability|excess_enthalpy)\z/xms;
 
     # Keep other precision forms outside this binding addition.
-    my $unifac_derivative = $base
-        =~ /\Aunifac_(?:(?:dt|dn)_work_len|(?:dortmund_)?(?:ln_gamma_d[tn]|excess_enthalpy))\z/xms;
+    my $unifac_derivative = $base =~ /\Aunifac_/xms
+        && $base =~ /(?:_d[tn]|_enthalpy|[tn]_work_len)\z/xms;
     for my $f32 ( $unifac_derivative ? (0) : ( 0, 1 ) ) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
