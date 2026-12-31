@@ -1235,7 +1235,10 @@ fn recheck_report_has_current_dispositions() {
 #[test]
 // Given outstanding findings, when follow-ups are read, then each row has scope and executable criteria.
 fn recheck_followups_have_r5_scope_and_criteria() {
-    let followups = include_str!("../docs/sverif/followups.md").split("\n## Repair evidence").next().unwrap();
+    let followups = include_str!("../docs/sverif/followups.md")
+        .split("\n## Repair evidence")
+        .next()
+        .unwrap();
     let rows: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
     assert!((1..=6).contains(&rows.len()));
     for (index, row) in rows.iter().enumerate() {
