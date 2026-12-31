@@ -1,6 +1,17 @@
 //! Stateless C bindings for activity models.
 #![cfg_attr(not(feature = "std"), no_std)]
 use core::ffi::c_char;
+mod number_forms;
+pub use number_forms::*;
+/// Exact C ratio; denominator must be nonzero. Results are reduced with positive denominators.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmRatio {
+    /// Signed numerator.
+    pub num: i64,
+    /// Signed denominator on input; positive on success.
+    pub den: i64,
+}
 mod uncertain_c;
 pub use uncertain_c::*;
 // Hosted static and dynamic libraries use the platform panic runtime.

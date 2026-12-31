@@ -113,8 +113,7 @@ def tests(found):
             comparison = f"(double)exact[{i}].num / (double)exact[{i}].den" if exact else f"whole[{i}]"
             lines += [f"        assert(plain[{i}] == {comparison});"]
         if not exact:
-            rest = ", ".join(values[1:])
-            lines += [f"        assert(rm_activity_{name}_ratio((rm_ratio){{9007199254740993LL, 1}}, {', '.join(ratios.split(', ')[2:]) if False else ', '.join(f'(rm_ratio){{{v.numerator}, {v.denominator}}}' for v in nums[1:])}, rounded, NULL) != 0);",
+            lines += [f"        assert(rm_activity_{name}_ratio((rm_ratio){{9007199254740993LL, 1}}, {', '.join(f'(rm_ratio){{{v.numerator}, {v.denominator}}}' for v in nums[1:])}, rounded, NULL) != 0);",
                       f"        assert(rm_activity_{name}_i64(9007199254740993LL, {', '.join(zeros.split(', ')[1:])}, whole, NULL) != 0);"]
         bad = ", ".join(["(rm_ratio){1, 0}", *[f"(rm_ratio){{{v.numerator}, {v.denominator}}}" for v in nums[1:]]])
         lines += [f"        assert(rm_activity_{name}_ratio({bad}, {'exact' if exact else 'rounded'}, NULL) != 0);",

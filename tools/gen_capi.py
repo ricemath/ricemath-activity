@@ -71,7 +71,7 @@ def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
         if rust.startswith(prefix):
             return qualifier + ctype(rust[len(prefix):], scalar, structs) + " *"
     primitives = {"f64": "double", "T": scalar, "$t": scalar, "usize": "size_t",
-                  "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t", "c_char": "char"}
+                  "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t", "i64": "int64_t", "c_char": "char"}
     if rust in primitives:
         return primitives[rust]
     if rust in {"RmActivityCallback<$t>", "RmActivityCallback<T>"}:
@@ -213,7 +213,9 @@ def main() -> int:
         print("usage: python3 -I tools/gen_capi.py [--check]", file=sys.stderr)
         return 2
     try:
-        header = generate((ROOT / "capi/src/lib.rs").read_text(encoding="utf-8"))
+        source = (ROOT / "capi/src/lib.rs").read_text(encoding="utf-8")
+        source = source.split("#[cfg(test)]")[0] + (ROOT / "capi/src/number_forms.rs").read_text(encoding="utf-8")
+        header = generate(source)
         if sys.argv[1:]:
             if not HEADER.is_file() or HEADER.read_text(encoding="utf-8") != header:
                 print("not current: capi/include/ricemath_activity.h")
