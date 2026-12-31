@@ -4,11 +4,11 @@ set -euo pipefail
 here="${BASH_SOURCE[0]%/*}"
 [ "$here" = "${BASH_SOURCE[0]}" ] && here="."
 cd "$here/.."
-command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
+command -v php >/dev/null 2>&1 || { echo "MISSING TOOL: php" >&2; exit 1; }
 fail() { echo "php/gate.sh: ERROR: $*" >&2; exit 1; }
 
 php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || fail "PHP is older than 8.2 ($(php -r 'echo PHP_VERSION;'))"
-php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || fail 'the PHP extension ffi is not loaded'
+php -r 'exit(extension_loaded("ffi") ? 0 : 1);' || { echo 'MISSING TOOL: PHP extension ffi' >&2; exit 1; }
 
 echo "PHP: generated files are current"
 python3 -I tools/gen_php.py --check || fail "run python3 -I tools/gen_php.py"
