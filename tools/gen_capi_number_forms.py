@@ -34,7 +34,7 @@ def bindings() -> tuple[dict[str, dict[str, str]], list[Binding]]:
     return rows, found
 
 
-HELPERS = """use super::{Error, Float, RmRatio, RmActivityErrorDetail, finish, run, put_pair,
+HELPERS = """use super::{Error, RmRatio, RmActivityErrorDetail, finish, run, put_pair,
     binary, put, dhll_c, edh_c, davies_c, pitzer_c};
 use ricemath_activity::{ExactNumber, Fraction};
 
@@ -178,8 +178,10 @@ def tests(found: list[Binding]) -> str:
         ]
     lines += [
         "    float out = 7;",
-        "    assert(rm_activity_margules_gibbs_excess_f32("
-        "FLT_MAX, FLT_MAX, 0.5f, &out, NULL) == 0);",
+        (
+            "    assert(rm_activity_margules_gibbs_excess_f32("
+            "FLT_MAX, FLT_MAX, 0.5f, &out, NULL) == 0);"
+        ),
         "    assert(rm_activity_dhll_ln_gamma_f32(FLT_MAX, 2, 2, 1, &out, NULL) != 0);",
         "    return 0;",
         "}",
