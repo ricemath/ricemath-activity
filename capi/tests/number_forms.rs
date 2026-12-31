@@ -32,3 +32,75 @@ fn given_index_when_generated_then_all_forms_or_named_reasons_are_current() {
         }
     }
 }
+
+#[test]
+fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_details() {
+    use ricemath_activity_capi::*;
+    let r = |num, den| RmRatio { num, den };
+    let mut out = r(7, 1);
+    // SAFETY: out holds one aligned, exclusive ratio; the optional detail is null.
+    let code = unsafe {
+        rm_activity_margules_gibbs_excess_ratio(
+            r(9_007_199_254_740_993, 1),
+            r(9_007_199_254_740_993, 1),
+            r(1, 2),
+            &mut out,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(code, 0);
+    assert_eq!(out, r(9_007_199_254_740_993, 4));
+    // SAFETY: out remains exclusive writable storage for one ratio.
+    let code = unsafe {
+        rm_activity_margules_gibbs_excess_ratio(
+            r(i64::MAX, 1),
+            r(i64::MAX, 1),
+            r(1, 3),
+            &mut out,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_NO_VALUE);
+    assert_eq!(out, r(9_007_199_254_740_993, 4));
+    // SAFETY: zeroed C detail fields are valid integers, characters and floats.
+    let mut detail: RmActivityErrorDetail = unsafe { core::mem::zeroed() };
+    let mut rounded = 7.0;
+    // SAFETY: both outputs are aligned, exclusive and disjoint.
+    let code = unsafe {
+        rm_activity_van_laar_gibbs_excess_ratio(
+            r(9_007_199_254_740_993, 1),
+            r(1, 1),
+            r(1, 2),
+            &mut rounded,
+            &mut detail,
+        )
+    };
+    assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_INVALID_INPUT);
+    assert_eq!(code, detail.code);
+    assert_eq!(rounded, 7.0);
+    // SAFETY: a null output is checked before any value is written; detail is writable.
+    let code = unsafe {
+        rm_activity_van_laar_gibbs_excess_ratio(
+            r(1, 1),
+            r(1, 1),
+            r(1, 2),
+            core::ptr::null_mut(),
+            &mut detail,
+        )
+    };
+    assert_eq!(rm_activity_error_kind(code), RM_ACTIVITY_NULL_POINTER);
+    // SAFETY: the outputs are aligned, exclusive, and disjoint.
+    let code = unsafe {
+        rm_activity_van_laar_gibbs_excess_ratio(
+            r(-1, -1),
+            r(1, 1),
+            r(-1, -2),
+            &mut rounded,
+            &mut detail,
+        )
+    };
+    assert_eq!(code, 0);
+    assert_eq!(rounded, 0.25);
+    assert_eq!(detail.code, 0);
+    assert_eq!(detail.set, 0);
+}

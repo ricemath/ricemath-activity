@@ -17,8 +17,15 @@ fn fraction(value: RmRatio, name: &'static str) -> Result<Fraction, Error> {
 fn real(value: RmRatio, name: &'static str) -> Result<f64, Error> {
     let value = fraction(value, name)?;
     if value.denom() == 1 {
-        let whole = i64::try_from(value.numer()).map_err(|_| invalid_ratio(name))?;
-        whole.to_f64().ok_or(invalid_ratio(name))
+        let converted = i64::try_from(value.numer())
+            .ok()
+            .and_then(ExactNumber::to_f64)
+            .or_else(|| {
+                u64::try_from(value.numer())
+                    .ok()
+                    .and_then(ExactNumber::to_f64)
+            });
+        converted.ok_or(invalid_ratio(name))
     } else {
         value.to_f64().ok_or(invalid_ratio(name))
     }
