@@ -236,7 +236,3 @@ pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     Err(Error::NotConverged { steps: DEW_STEPS })
 }
 
-#[rustfmt::skip]
-#[path = "generated/vle.rs"]
-mod forms;
-pub use forms::*;
