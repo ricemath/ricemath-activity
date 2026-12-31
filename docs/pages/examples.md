@@ -63,7 +63,7 @@ print(f"gE/(R T) = {g}")
 Printed result:
 
 ```text
-gE/(R T) = 0.016694470764220842
+gE/(R T) = 0.3006808876068151
 ```
 
 The positive value means mixing has a positive excess Gibbs energy relative to an ideal liquid.
