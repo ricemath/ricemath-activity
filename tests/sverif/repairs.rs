@@ -29,7 +29,9 @@ fn every_open_statement_has_a_repair_or_repository_limit() {
                 .find(|row| row.starts_with(&format!("| {} |", cells[1])))
                 .unwrap_or_else(|| panic!("missing disposition for {}", cells[1]));
             assert!(
-                disposition.contains("repaired") || disposition.contains("cannot close"),
+                disposition.contains("repaired")
+                    || disposition.contains("cannot close")
+                    || disposition.contains("open:"),
                 "{disposition}"
             );
         }

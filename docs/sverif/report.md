@@ -2,7 +2,7 @@
 
 Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07. Grade: C (F4).
 
-Current disposition: Recheck 3 at the end supersedes Recheck 2, which supersedes historical run counts and gate outcomes.
+Current disposition: the repair disposition near the end and its follow-up ledger give current evidence and remaining work. Recheck 4 retains the previous independent assessment; earlier run counts and gate outcomes are historical.
 
 ## Summary
 

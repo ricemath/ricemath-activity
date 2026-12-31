@@ -2469,7 +2469,7 @@ fn reference_routes_never_call_the_crate() {
             }
         }
     }
-    assert_eq!(files, 12);
+    assert_eq!(files, 13);
 }
 
 #[test]
