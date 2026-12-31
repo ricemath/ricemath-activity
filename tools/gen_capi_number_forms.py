@@ -1,9 +1,9 @@
 """Generate allocation-free C number forms and example tests from the number-form index."""
 
+import asyncio
 import csv
 import re
 import shutil
-import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -38,7 +38,8 @@ HELPERS = """use super::*;
 use ricemath_activity::{ExactNumber, Fraction};
 
 fn invalid_ratio(name: &'static str) -> Error {
-    Error::InvalidInput { name, reason: "denominator must be nonzero and integer inputs must fit double exactly" }
+    Error::InvalidInput { name,
+        reason: "nonzero denominator required; integers must fit double exactly" }
 }
 fn fraction(value: RmRatio, name: &'static str) -> Result<Fraction, Error> {
     Fraction::new(i128::from(value.num), i128::from(value.den)).ok_or(invalid_ratio(name))
@@ -123,6 +124,9 @@ def tests(found: list[Binding]) -> str:
             "0" if n in {"x1", "ionic_strength", "molality"} else "1" for n, _ in args[:-1]
         )
         exact = row["ratio"] == "exact"
+        dest = "exact" if exact else "rounded"
+        intdest = "exact" if exact else "whole"
+        fn = f"rm_activity_{name}"
         lines += [
             "    {",
             "        double plain[2] = {0}, rounded[2] = {0}, whole[2] = {0};",
@@ -130,7 +134,7 @@ def tests(found: list[Binding]) -> str:
             "        rm_ratio exact[2] = {{0, 1}, {0, 1}};",
             f"        assert(rm_activity_{name}({plain}, plain, NULL) == 0);",
             f"        assert(rm_activity_{name}_f32({plain}, single, NULL) == 0);",
-            f"        assert(rm_activity_{name}_ratio({ratios}, {'exact' if exact else 'rounded'}, NULL) == 0);",
+            f"        assert({fn}_ratio({ratios}, {dest}, NULL) == 0);",
         ]
         single_args = ", ".join(f"(double)(float)({v})" for v in values)
         lines.append(f"        assert(rm_activity_{name}({single_args}, single_plain, NULL) == 0);")
@@ -145,7 +149,7 @@ def tests(found: list[Binding]) -> str:
             ]
         lines += [
             f"        assert(rm_activity_{name}({zeros}, plain, NULL) == 0);",
-            f"        assert(rm_activity_{name}_i64({zeros}, {'exact' if exact else 'whole'}, NULL) == 0);",
+            f"        assert({fn}_i64({zeros}, {intdest}, NULL) == 0);",
         ]
         for i in range(count):
             comparison = (
@@ -153,9 +157,12 @@ def tests(found: list[Binding]) -> str:
             )
             lines += [f"        assert(plain[{i}] == {comparison});"]
         if not exact:
+            tail = ", ".join(f"(rm_ratio){{{v.numerator}, {v.denominator}}}" for v in nums[1:])
+            big = "(rm_ratio){9007199254740993LL, 1}"
+            rest = ", ".join(zeros.split(", ")[1:])
             lines += [
-                f"        assert(rm_activity_{name}_ratio((rm_ratio){{9007199254740993LL, 1}}, {', '.join(f'(rm_ratio){{{v.numerator}, {v.denominator}}}' for v in nums[1:])}, rounded, NULL) != 0);",
-                f"        assert(rm_activity_{name}_i64(9007199254740993LL, {', '.join(zeros.split(', ')[1:])}, whole, NULL) != 0);",
+                f"        assert({fn}_ratio({big}, {tail}, rounded, NULL) != 0);",
+                f"        assert({fn}_i64(9007199254740993LL, {rest}, whole, NULL) != 0);",
             ]
         bad = ", ".join(
             [
@@ -164,7 +171,7 @@ def tests(found: list[Binding]) -> str:
             ]
         )
         lines += [
-            f"        assert(rm_activity_{name}_ratio({bad}, {'exact' if exact else 'rounded'}, NULL) != 0);",
+            f"        assert({fn}_ratio({bad}, {dest}, NULL) != 0);",
             "        (void)rounded; (void)whole; (void)exact;",
             "    }",
         ]
@@ -179,6 +186,23 @@ def tests(found: list[Binding]) -> str:
     return "\n".join(lines)
 
 
+async def format_rust(source: str) -> str:
+    """Format generated Rust through the installed compiler toolchain."""
+    proc = await asyncio.create_subprocess_exec(
+        shutil.which("rustfmt") or "/usr/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--emit",
+        "stdout",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+    )
+    output, _ = await proc.communicate(source.encode())
+    if proc.returncode:
+        raise ValueError("rustfmt rejected generated C number forms")
+    return output.decode()
+
+
 def render() -> dict[str, str]:
     """Return all generated files, including the explicit reasons for omissions."""
     rows, found = bindings()
@@ -186,13 +210,7 @@ def render() -> dict[str, str]:
     for name, args, body, row in found:
         for form in ("ratio", "i64"):
             source += wrapper(name, args, body, row, form) + "\n\n"
-    rustfmt = subprocess.run(
-        [shutil.which("rustfmt") or "/usr/bin/rustfmt", "--edition", "2024", "--emit", "stdout"],
-        input=source,
-        text=True,
-        capture_output=True,
-        check=True,
-    )
+    formatted = asyncio.run(format_rust(source))
     page = [
         "<!-- capi-number-omissions:begin -->",
         "Functions without an additional C number form:",
@@ -206,14 +224,15 @@ def render() -> dict[str, str]:
         if row["f64"] == "-" or name in scalar:
             continue
         reason = (
-            "The current C binding uses caller arrays, structures or callbacks; ratio and integer conversion needs extra storage or a new binding."
+            "The current C binding uses caller arrays, structures or callbacks; "
+            "ratio and integer conversion needs extra storage or a new binding."
             if f"rm_activity_{name}," in existing
             else "There is no plain C binding for this function."
         )
         page.append(f"| `{name}` | {reason} |")
     page += ["<!-- capi-number-omissions:end -->"]
     return {
-        "capi/src/number_forms.rs": rustfmt.stdout,
+        "capi/src/number_forms.rs": formatted,
         "capi/tests/number_forms.c": tests(found),
         "docs/c-number-form-omissions.md": "\n".join(page) + "\n",
     }

@@ -5,7 +5,7 @@ use ricemath_activity::{ExactNumber, Fraction};
 fn invalid_ratio(name: &'static str) -> Error {
     Error::InvalidInput {
         name,
-        reason: "denominator must be nonzero and integer inputs must fit double exactly",
+        reason: "nonzero denominator required; integers must fit double exactly",
     }
 }
 fn fraction(value: RmRatio, name: &'static str) -> Result<Fraction, Error> {
