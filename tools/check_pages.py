@@ -48,14 +48,15 @@ def norm(name: str) -> str:
     return name.replace("_", "").replace("`", "").replace("()", "").strip().lower()
 
 
-def root_functions(lib: str) -> set[str]:
-    """Return the snake_case names in the `pub use` lines of the crate root."""
+def root_functions(lib: str, generated: set[str] | None = None) -> set[str]:
+    """Return root exports, omitting only number wrappers found in generated sources."""
     names = set()
     for block in re.findall(r"pub use [^;]*;", lib):
         for word in re.findall(r"[A-Za-z_]\w*", re.sub(r"\w+::", "", block)):
             if re.fullmatch(r"[a-z][a-z0-9]*(_[a-z0-9]+)+", word):
                 names.add(word)
-    return names - {"no_std"}
+    wrappers = {name for name in generated or () if name.endswith(("_f32", "_ratio"))}
+    return names - {"no_std"} - wrappers
 
 
 def doc_functions(text: str) -> set[str]:
@@ -144,7 +145,10 @@ def check_page(text: str, base: str, names: set[str], words: dict[str, str | Non
 
 def run(root: pathlib.Path) -> int:
     """Check all pages under root and print each fault."""
-    names = root_functions((root / "src/lib.rs").read_text(encoding="utf-8"))
+    generated = set()
+    for path in (root / "src/generated").glob("*.rs"):
+        generated.update(re.findall(r"\bpub fn (\w+)\b", path.read_text(encoding="utf-8")))
+    names = root_functions((root / "src/lib.rs").read_text(encoding="utf-8"), generated)
     ftext = (root / "docs/pages/functions.md").read_text(encoding="utf-8")
     faults = {"docs/pages/functions.md": check_functions(ftext, names)}
     sec = sections(ftext)
