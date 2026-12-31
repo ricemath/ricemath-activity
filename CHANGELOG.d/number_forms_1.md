@@ -1,0 +1,3 @@
+- Add complete number-form lists for binary, derivative, electrolyte, NRTL, regular, UNIFAC, UNIQUAC and Wilson functions, with generated ratio/integer forms where supported and exact Margules energy and stability forms.
+- Re-export supported ratio forms beside the existing root functions; record unsupported generated work/output forms in each module list without changing the plain APIs or fixtures.
+- Exempt generated number wrappers from the public-function documentation section check while preserving checks on hand-written functions.

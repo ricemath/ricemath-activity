@@ -180,3 +180,45 @@ fn given_generated_forms_when_checked_then_only_generated_wrappers_are_exempt() 
         assert_eq!(generated.status.success(), name != "plain");
     }
 }
+
+#[test]
+fn given_assigned_number_forms_when_checked_then_lists_are_complete_and_current() {
+    if !python_available() {
+        return;
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let result = Command::new("python3")
+        .args(["-I", "tools/gen_number_forms.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+    for module in [
+        "binary",
+        "derivatives_n",
+        "derivatives_t",
+        "electrolyte",
+        "nrtl",
+        "regular",
+        "unifac",
+        "unifac_derivatives",
+        "unifac_dortmund",
+        "uniquac",
+        "wilson",
+    ] {
+        let text =
+            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+        for row in text.lines().skip(1).filter(|line| !line.starts_with('#')) {
+            let cells: Vec<_> = row.split('\t').collect();
+            assert_eq!(cells.len(), 9, "{module}: malformed row");
+            assert!(!cells.contains(&"?"), "{module}: incomplete row");
+            assert!(
+                !cells[7].is_empty() || cells[1] == "-",
+                "{module}: missing example"
+            );
+            if cells[1..6].contains(&"-") {
+                assert!(!cells[8].is_empty(), "{module}: missing reason");
+            }
+        }
+    }
+}
