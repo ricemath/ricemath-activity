@@ -37,6 +37,8 @@ static metadata shape_info(const char *shape) {
     if (strcmp(shape, "UDH") == 0) { return (metadata){"QBBBBBB$", "a,z_plus,z_minus,ionic_strength,a_sd,ionic_strength_sd"}; }
     if (strcmp(shape, "UEH") == 0) { return (metadata){"QBBBBBBBB$", "a,ba,z_plus,z_minus,ionic_strength,a_sd,ba_sd,ionic_strength_sd"}; }
     if (strcmp(shape, "UPZ") == 0) { return (metadata){"QBBBBBBBBBBBBBBBB$", "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality,a_phi_sd,beta0_sd,beta1_sd,c_phi_sd,alpha_sd,molality_sd"}; }
+    if (strcmp(shape, "GLEN") == 0) { return (metadata){"QB$", "g"}; }
+    if (strcmp(shape, "VERSION") == 0) { return (metadata){"Q$", ""}; }
     switch (shape[0]) {
         case 'B': return (metadata){"QBBB$", "a12,a21,x1"};
         case 'L': return (metadata){"QBB$", "n,g"};
@@ -69,7 +71,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result) {
     if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = path; return xlretSuccess; }
     if (fn == xlFree) { return xlretSuccess; }
     if (fn == xlCoerce && count == 2) { *result = *args[0]; return xlretSuccess; }
-    if (fn != xlfRegister || count < 12 || count > 40) { ++failures; return 1; }
+    if (fn != xlfRegister || count < 10 || count > 40) { ++failures; return 1; }
     if (reject_registration) { return 1; }
     registration(count, args); result->xltype = xltypeNum; result->val.num = 1; return xlretSuccess;
 }

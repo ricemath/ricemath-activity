@@ -96,7 +96,13 @@ static XLOPER12 *evaluate(operation call, char kind, int mode, XLOPER12 **args, 
     int scalar = mode == 0 || mode == 4;
     c.on = scalar ? 1 : c.x.n; if (mode == 2) { c.on *= c.x.n; }
     c.wn = c.x.n * (mode >= 3 ? 4 : 2) + 1;
-    if (ok && kind == 'G') { ok = rm_activity_unifac_work_len(c.g.groups.n, c.g.groups.r_len, &c.wn, NULL) == 0; }
+    if (ok && kind == 'G') {
+        int32_t status;
+        if (mode == 2) { status = rm_activity_unifac_dn_work_len(c.g.groups.r_len, &c.wn, NULL); }
+        else if (mode >= 3) { status = rm_activity_unifac_dt_work_len(c.g.groups.r_len, &c.wn, NULL); }
+        else { status = rm_activity_unifac_work_len(c.g.groups.n, c.g.groups.r_len, &c.wn, NULL); }
+        ok = status == 0;
+    }
     ok = ok && c.on <= INT32_MAX && c.wn <= INT32_MAX;
     if (ok) { c.work = calloc(c.wn + 1, sizeof(double)); c.out = calloc(c.on + 1, sizeof(double)); ok = c.work != NULL && c.out != NULL; }
     int32_t code = ok ? call(&c) : RM_ACTIVITY_INVALID_INPUT;
@@ -145,6 +151,9 @@ XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double t, XLOPER12 *x) { X
 #define SHAPE_RD(name) PAIR(name, 'R', 2, RN)
 #define SHAPE_RG(name) PAIR(name, 'R', 0, RG)
 #define SHAPE_GN(name) PAIR(name, 'G', 1, GN)
+#define SHAPE_GD(name) PAIR(name, 'G', 2, GN)
+#define SHAPE_GT(name) PAIR(name, 'G', 3, GN)
+#define SHAPE_GH(name) PAIR(name, 'G', 4, GG)
 #define SHAPE_GG(name) PAIR(name, 'G', 0, GG)
 #define SHAPE_QN(name) VECTOR(name, 'Q', 1, 3, QN, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
 #define SHAPE_QD(name) VECTOR(name, 'Q', 2, 3, QN, XLOPER12 *a, XLOPER12 *b, XLOPER12 *d, double t, XLOPER12 *x)
@@ -220,6 +229,15 @@ XLOPER12 *WINAPI xll_##name(double a_phi, double b0, double b1, double c_phi, do
 double s_a, double s_b0, double s_b1, double s_c, double s_alpha, double s_m) { rm_measured_out o[1] = {{0}}; \
 int32_t code = rm_activity_##name((rm_measured){a_phi, s_a}, (rm_measured){b0, s_b0}, (rm_measured){b1, s_b1}, (rm_measured){c_phi, s_c}, (rm_measured){alpha, s_alpha}, \
 z_m, z_x, nu_m, nu_x, (rm_measured){m, s_m}, o, NULL); return uncertain_result(code, o, 1); }
+#define SHAPE_GLEN(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(double g); \
+XLOPER12 *WINAPI xll_##name(double g) { size_t gg = 0; size_t v = 0; \
+int32_t code = integer(g,&gg) ? rm_activity_##name(gg,&v,NULL) : RM_ACTIVITY_INVALID_INPUT; \
+double value = (double)v; return binary_result(code,&value,0); }
+#define SHAPE_VERSION(name) \
+__declspec(dllexport) XLOPER12 *WINAPI xll_##name(void); \
+XLOPER12 *WINAPI xll_##name(void) { static _Thread_local XCHAR text[256]; \
+text_operand(&result, text, rm_activity_##name()); return &result; }
 #define UDF(name, id, shape, help) SHAPE_##shape(name)
 #include "udf_list.h"
 #undef UDF
@@ -243,6 +261,16 @@ z_m, z_x, nu_m, nu_x, (rm_measured){m, s_m}, o, NULL); return uncertain_result(c
 #define PARAM_UEH "a,ba,z_plus,z_minus,ionic_strength,a_sd,ba_sd,ionic_strength_sd"
 #define TYPE_UPZ "QBBBBBBBBBBBBBBBB$"
 #define PARAM_UPZ "a_phi,beta0,beta1,c_phi,alpha,z_m,z_x,nu_m,nu_x,molality,a_phi_sd,beta0_sd,beta1_sd,c_phi_sd,alpha_sd,molality_sd"
+#define TYPE_GLEN "QB$"
+#define PARAM_GLEN "g"
+#define TYPE_VERSION "Q$"
+#define PARAM_VERSION ""
+#define TYPE_GD "QQQBQ$"
+#define PARAM_GD "groups,psi,t,x"
+#define TYPE_GT "QQQBQ$"
+#define PARAM_GT "groups,psi,t,x"
+#define TYPE_GH "QQQBQ$"
+#define PARAM_GH "groups,psi,t,x"
 #define TYPE_LEN "QBB$"
 #define PARAM_LEN "n,g"
 #define TYPE_WN "QQBQ$"
@@ -288,7 +316,7 @@ z_m, z_x, nu_m, nu_x, (rm_measured){m, s_m}, o, NULL); return uncertain_result(c
 static int register_udf(XLOPER12 *module, const char *procedure, const char *name, const char *type, const char *parameters, const char *help) {
     const char *const texts[] = {procedure, type, name, parameters, "", "ricemath activity", "", "", help};
     XLOPER12 operands[32] = {0}; XLOPER12 *args[32] = {0}; XLOPER12 registration = {0}; XCHAR buffers[31][256] = {{0}};
-    size_t length = strlen(type); if (length < 4 || length > 24) { return 0; }
+    size_t length = strlen(type); if (length < 2 || length > 24) { return 0; }
     int count = (int)length + 8; args[0] = module;
     for (int i = 0; i < count - 1; ++i) { text_operand(&operands[i + 1], buffers[i], i < 9 ? texts[i] : help); args[i + 1] = &operands[i + 1]; }
     args[5] = &operands[5]; args[5]->xltype = xltypeNum; args[5]->val.num = 1;
