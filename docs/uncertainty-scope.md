@@ -26,19 +26,19 @@ integers, takes arrays or callbacks, is a batch or SIMD function, or is a helper
 | `pitzer_ln_gamma` | in scope | `a_phi > 0`, `alpha > 0`, `beta0`, `beta1`, `c_phi` finite, `molality >= 0`; charges and counts are integers, and the salt must be neutral. |
 | `pitzer_osmotic_coefficient` | in scope | Same limits. |
 | `wilson_ln_gamma` | not in scope | Takes arrays (`x`, the interaction arrays, `work`, `out`). |
-| `wilson_gibbs_excess` | not in scope | Takes arrays (`x` and the interaction arrays). |
+| `wilson_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: normalized composition and interaction lists couple the logarithmic mixture sums. |
 | `nrtl_ln_gamma` | not in scope | Takes arrays (`alpha`, `x`, `work`, `out`). |
-| `nrtl_gibbs_excess` | not in scope | Takes arrays. |
+| `nrtl_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: normalized composition, alpha and interaction lists couple the activity terms. |
 | `uniquac_ln_gamma` | not in scope | Takes arrays (`r`, `q`, `x`, `work`, `out`). |
-| `uniquac_gibbs_excess` | not in scope | Takes arrays. |
+| `uniquac_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: normalized composition, r, q and interaction lists couple the activity terms. |
 | `regular_ln_gamma` | not in scope | Takes arrays (`v`, `delta`, `x`, `out`). |
-| `regular_gibbs_excess` | not in scope | Takes arrays. |
+| `regular_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: composition, volume and solubility lists share composition-dependent means. |
 | `regular_flory_huggins_ln_gamma` | not in scope | Takes arrays. |
-| `regular_flory_huggins_gibbs_excess` | not in scope | Takes arrays. |
+| `regular_flory_huggins_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: composition, volume and solubility lists share composition-dependent means. |
 | `unifac_ln_gamma` | not in scope | Takes arrays and group tables. |
-| `unifac_gibbs_excess` | not in scope | Takes arrays and group tables. |
+| `unifac_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: normalized composition, group tables and interaction lists couple the activity terms. |
 | `unifac_dortmund_ln_gamma` | not in scope | Takes arrays and group tables. |
-| `unifac_dortmund_gibbs_excess` | not in scope | Takes arrays and group tables. |
+| `unifac_dortmund_gibbs_excess` | not in scope | List input; use Monte Carlo of the caller: normalized composition, group tables and interaction lists couple the activity terms. |
 | `wilson_ln_gamma_dn` | not in scope | Takes arrays. |
 | `nrtl_ln_gamma_dn` | not in scope | Takes arrays. |
 | `uniquac_ln_gamma_dn` | not in scope | Takes arrays. |
@@ -47,15 +47,15 @@ integers, takes arrays or callbacks, is a batch or SIMD function, or is a helper
 | `unifac_ln_gamma_dn` | not in scope | Takes arrays and group tables. |
 | `unifac_dortmund_ln_gamma_dn` | not in scope | Takes arrays and group tables. |
 | `wilson_ln_gamma_dt` | not in scope | Takes arrays. |
-| `wilson_excess_enthalpy` | not in scope | Takes arrays. |
+| `wilson_excess_enthalpy` | not in scope | List input; use Monte Carlo of the caller: normalized composition and interaction lists couple the temperature derivatives. |
 | `nrtl_ln_gamma_dt` | not in scope | Takes arrays. |
-| `nrtl_excess_enthalpy` | not in scope | Takes arrays. |
+| `nrtl_excess_enthalpy` | not in scope | List input; use Monte Carlo of the caller: normalized composition and interaction lists couple the temperature derivatives. |
 | `uniquac_ln_gamma_dt` | not in scope | Takes arrays. |
-| `uniquac_excess_enthalpy` | not in scope | Takes arrays. |
+| `uniquac_excess_enthalpy` | not in scope | List input; use Monte Carlo of the caller: normalized composition and interaction lists couple the temperature derivatives. |
 | `unifac_ln_gamma_dt` | not in scope | Takes arrays and group tables. |
-| `unifac_excess_enthalpy` | not in scope | Takes arrays and group tables. |
+| `unifac_excess_enthalpy` | not in scope | List input; use Monte Carlo of the caller: normalized composition, group tables and interaction lists couple the temperature derivatives. |
 | `unifac_dortmund_ln_gamma_dt` | not in scope | Takes arrays and group tables. |
-| `unifac_dortmund_excess_enthalpy` | not in scope | Takes arrays and group tables. |
+| `unifac_dortmund_excess_enthalpy` | not in scope | List input; use Monte Carlo of the caller: normalized composition, group tables and interaction lists couple the temperature derivatives. |
 | `bubble_pressure` | not in scope | Takes arrays and a callback. |
 | `dew_pressure` | not in scope | Takes arrays and a callback. |
 | `margules_ln_gamma_batch` | not in scope | Batch function (slices). |

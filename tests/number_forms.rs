@@ -158,12 +158,15 @@ fn given_mixture_lists_when_indexed_then_uncertainty_has_a_caller_route() {
         ("wilson", "wilson_gibbs_excess"),
     ];
     for (module, name) in functions {
-        let list = fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv")))
-            .unwrap();
-        let mut rows = list.lines().skip(1).filter(|line| {
-            line.split('\t').next() == Some(name)
-        });
-        let row = rows.next().unwrap_or_else(|| panic!("{module}::{name}: missing row"));
+        let list =
+            fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+        let mut rows = list
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').next() == Some(name));
+        let row = rows
+            .next()
+            .unwrap_or_else(|| panic!("{module}::{name}: missing row"));
         assert!(rows.next().is_none(), "{module}::{name}: repeated row");
         let cells: Vec<_> = row.split('\t').collect();
         assert_eq!(cells.len(), 9, "{module}::{name}: malformed row");
