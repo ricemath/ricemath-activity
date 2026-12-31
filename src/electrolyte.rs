@@ -245,3 +245,8 @@ pub fn pitzer_ln_gamma<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T,
 pub fn pitzer_osmotic_coefficient<T: Float>(salt: &PitzerSalt<T>, molality: T) -> Result<T, Error> {
     value(pitzer(salt, molality)?.1)
 }
+
+#[rustfmt::skip]
+#[path = "generated/electrolyte.rs"]
+mod forms;
+pub use forms::*;

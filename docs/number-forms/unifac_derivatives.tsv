@@ -1,0 +1,9 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+unifac_dt_work_len	-	-	-	-	-			no real number
+unifac_dn_work_len	-	-	-	-	-			no real number
+unifac_ln_gamma_dt	yes	native	-	rounded	yes		?	?
+unifac_excess_enthalpy	yes	native	-	rounded	yes		?	?
+unifac_dortmund_ln_gamma_dt	yes	native	-	rounded	yes		?	?
+unifac_dortmund_excess_enthalpy	yes	native	-	rounded	yes		?	?
+unifac_ln_gamma_dn	yes	native	-	rounded	yes		?	?
+unifac_dortmund_ln_gamma_dn	yes	native	-	rounded	yes		?	?

@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+wilson_ln_gamma_dt	yes	native	-	rounded	yes		?	?
+wilson_excess_enthalpy	yes	native	-	rounded	yes		?	?
+nrtl_ln_gamma_dt	yes	native	-	rounded	yes		?	?
+nrtl_excess_enthalpy	yes	native	-	rounded	yes		?	?
+uniquac_ln_gamma_dt	yes	native	-	rounded	yes		?	?
+uniquac_excess_enthalpy	yes	native	-	rounded	yes		?	?

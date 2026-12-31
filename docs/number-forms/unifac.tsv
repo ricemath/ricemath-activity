@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+unifac_work_len	-	-	-	-	-			no real number
+unifac_ln_gamma	yes	native	-	rounded	yes		?	?
+unifac_gibbs_excess	yes	native	-	rounded	yes		?	?

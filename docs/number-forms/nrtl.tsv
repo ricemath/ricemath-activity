@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nrtl_ln_gamma_dn	yes	native	-	rounded	yes		?	?
+nrtl_ln_gamma	yes	native	-	rounded	yes		?	?
+nrtl_gibbs_excess	yes	native	-	rounded	yes		?	?

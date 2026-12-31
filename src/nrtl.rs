@@ -341,3 +341,8 @@ pub fn nrtl_gibbs_excess<T: Float>(
     }
     value(acc)
 }
+
+#[rustfmt::skip]
+#[path = "generated/nrtl.rs"]
+mod forms;
+pub use forms::*;
