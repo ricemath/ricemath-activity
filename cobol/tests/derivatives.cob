@@ -34,9 +34,6 @@
        01 C-CASE                   PIC X(12).
        01 C-T                      PIC X(40).
        01 C-X                      PIC X(8192).
-       01 C-I                      PIC X(12).
-       01 C-ERROR                  PIC X(48).
-       01 C-O                      PIC X(40).
        01 C-SCALE                  PIC X(40).
        01 C-K                      PIC X(12).
        01 PARSED.
@@ -61,29 +58,12 @@
        01 TBL-B                    COMP-2 OCCURS 160.
        01 TBL-E                    COMP-2 OCCURS 160.
        01 TBL-F                    COMP-2 OCCURS 160.
-       01 TBL-ALPHA                COMP-2 OCCURS 160.
        01 TBL-R                    COMP-2 OCCURS 160.
        01 TBL-Q                    COMP-2 OCCURS 160.
-       01 TBL-V                    COMP-2 OCCURS 160.
-       01 TBL-DELTA                COMP-2 OCCURS 160.
-       01 TBL-X                    COMP-2 OCCURS 160.
-       01 TBL-WORK                 COMP-2 OCCURS 160.
-       01 TBL-OUT                  COMP-2 OCCURS 160.
-       01 X-N                      BINARY-LONG.
-       01 CASE-N                   BINARY-DOUBLE UNSIGNED.
        01 WORK-LEN                 BINARY-DOUBLE UNSIGNED.
        01 OUT-LEN                  BINARY-DOUBLE UNSIGNED.
        01 X-LEN                    BINARY-DOUBLE UNSIGNED.
-       01 A12                      COMP-2.
-       01 A21                      COMP-2.
-       01 T-K                      COMP-2.
-       01 X1                       COMP-2.
        01 RC                       BINARY-LONG.
-       01 KIND                     BINARY-LONG.
-       01 WANT-KIND                BINARY-LONG.
-       01 ROW-I                    BINARY-LONG.
-       01 EXPECT                   COMP-2.
-       01 EXPECT-BITS REDEFINES EXPECT PIC X(8).
        01 SCALE-V                  COMP-2.
        01 K-V                      COMP-2.
        01 EPS                      COMP-2 VALUE 2.220446049250313E-16.
@@ -96,9 +76,7 @@
        01 FOUND-AT                 BINARY-LONG.
        01 J                        BINARY-LONG.
        01 N-ROWS                   BINARY-LONG VALUE 0.
-       01 N-OK                     BINARY-LONG VALUE 0.
        01 N-BAD                    BINARY-LONG VALUE 0.
-       01 N-OTHER                  BINARY-LONG VALUE 0.
        01 ROW-OK                   PIC X.
        01 T                        COMP-2.
        01 X                        COMP-2 OCCURS 160.

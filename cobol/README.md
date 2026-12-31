@@ -428,7 +428,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 ## Composition and UNIFAC derivatives
 
-The callable paragraphs in `cobol/copy/RMDCALL.cpy` can be copied into the PROCEDURE DIVISION. The paragraphs use the variable names in the calls below and the structures of RMSTRUCT.cpy. `cobol/tests/derivatives.cob` replays the six UNIFAC results from `tests/data/unifac_derivatives.tsv`, including zero amounts and non-unit sums, and checks both sizing helpers. The other composition derivatives and version are called by `cobol/tests/functions.cob`.
+The callable paragraphs in `cobol/copy/RMDCALL.cpy` can be copied into the PROCEDURE DIVISION. The paragraphs use the variable names in the calls below and the structures of RMSTRUCT.cpy. `cobol/tests/derivatives.cob` replays the six UNIFAC results from `tests/data/unifac_derivatives.tsv`, including zero amounts and non-unit sums, and checks both sizing helpers. The other composition derivatives and version are called by `cobol/tests/functions.cob`; run `target/cobol/functions derivatives` with the C library on LD_LIBRARY_PATH to select those checks.
 
 ### nrtl_ln_gamma_dn
 
