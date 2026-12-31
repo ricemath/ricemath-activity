@@ -106,6 +106,28 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
 }
 
 #[test]
+fn given_excluded_c_forms_when_kotlin_page_checked_then_names_and_reasons_are_present() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let exclusions =
+        std::fs::read_to_string(root.join("kotlin/not-in-this-package.tsv")).unwrap();
+    let page = std::fs::read_to_string(root.join("kotlin/README.md")).unwrap();
+    for row in exclusions.lines().filter(|line| !line.is_empty()) {
+        let (name, reason) = row.split_once('\t').unwrap();
+        let name = name.strip_prefix("rm_activity_").unwrap();
+        assert!(page.contains(&format!("`{name}`")), "missing name: {name}");
+        assert!(page.contains(reason), "missing reason for {name}: {reason}");
+    }
+    let output = Command::new("python3")
+        .args(["-I", "tools/gen_kotlin.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
+
+#[test]
 fn given_ratio_header_when_python_loads_abi_then_signed_integer_types_are_preserved() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
