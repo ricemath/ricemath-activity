@@ -76,7 +76,7 @@ def wrapper(name: str, args: list[list[str]], body: str, row: dict[str, str], fo
         "detail: *mut RmActivityErrorDetail",
     ]
     nulls = ["None"] * len(names) + ['out.is_null().then_some("out")']
-    mapping = ", ".join(f'&["{n}"]' for n in [*names, "out"])
+    mapping = ", ".join(f'&["{n}"]' for n in (*names, "out"))
     lines = [
         f"/// `{name}`: {form} inputs; see the plain function for units.",
         "/// # Safety",
