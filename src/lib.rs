@@ -7,6 +7,8 @@
 //! logarithms of the activity coefficients and the excess Gibbs energy `gE / (R t)`. Every
 //! function is generic over the sealed trait [`Float`] and returns a value or an [`Error`].
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! Every model function of release 0.1 is re-exported at the crate root (for example
 //! `ricemath_activity::nrtl_ln_gamma`) and is also reachable by its module path. The
 //! derivative functions (for example `nrtl::nrtl_ln_gamma_dn`) are reachable only by their
@@ -75,6 +77,7 @@ mod error;
 mod float;
 mod groups;
 mod interaction;
+mod number;
 #[cfg(feature = "simd")]
 #[cfg_attr(
     target_arch = "aarch64",
@@ -107,6 +110,7 @@ pub use error::Error;
 pub use float::Float;
 pub use groups::Groups;
 pub use interaction::Interaction;
+pub use number::{ExactNumber, Fraction};
 
 // Root-level re-exports of the functions and the work constants.
 pub use batch::*;
