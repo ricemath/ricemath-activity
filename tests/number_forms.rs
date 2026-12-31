@@ -65,6 +65,7 @@ fn given_a_new_function_or_open_cell_when_checked_then_the_tool_names_it() {
     )
     .unwrap();
     assert!(tool(&root, &["--write", "a"]).0);
+    assert!(tool(&root, &["--join"]).0);
     assert!(tool(&root, &["--check", "--complete"]).0);
 
     let text = fs::read_to_string(&source).unwrap();
