@@ -104,3 +104,42 @@ fn given_exact_or_rounded_inputs_when_converted_then_preserve_values_and_error_d
     assert_eq!(detail.code, 0);
     assert_eq!(detail.set, 0);
 }
+
+#[test]
+fn given_ratio_header_when_python_loads_abi_then_signed_integer_types_are_preserved() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    // Exercise the real header parser without depending on a compiled shared library.
+    let output = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            r#"
+import ctypes
+import runpy
+from unittest.mock import Mock, patch
+
+with patch('ctypes.CDLL', return_value=Mock()):
+    abi = runpy.run_path('python/pyrmathactivity/_native.py')
+ratio = abi['TYPES']['rm_ratio']
+assert ratio._fields_ == [('num', ctypes.c_int64), ('den', ctypes.c_int64)]
+value = ratio(2**53 + 1, -7)
+assert (value.num, value.den) == (2**53 + 1, -7)
+prototypes = {name: args for name, args, _ in abi['PROTOTYPES']}
+assert prototypes['rm_activity_margules_gibbs_excess_ratio'][:3] == [ratio] * 3
+assert prototypes['rm_activity_margules_gibbs_excess_i64'][:3] == [ctypes.c_int64] * 3
+try:
+    abi['declaration']('unknown_number value')
+except KeyError:
+    pass
+else:
+    raise AssertionError('unknown C types must still fail')
+"#,
+        ])
+        .env("RICEMATH_ACTIVITY_LIB", "unused-for-header-parser-test")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+}
