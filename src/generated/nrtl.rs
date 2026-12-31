@@ -63,4 +63,22 @@ pub fn nrtl_gibbs_excess_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn nrtl_ln_gamma_dn_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(nrtl_ln_gamma_dn_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::nrtl_ln_gamma_dn(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
+    }
+
+    #[test]
+    fn nrtl_ln_gamma_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(nrtl_ln_gamma_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::nrtl_ln_gamma(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
+    }
+
+    #[test]
+    fn nrtl_gibbs_excess_forms() {
+        assert_eq!(nrtl_gibbs_excess_ratio(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[(0, 1), (3, 10), (3, 10), (0, 1)], 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::nrtl_gibbs_excess(&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), &[0.0, 0.3, 0.3, 0.0], 300.0, &[0.4, 0.6]));
+    }
 }

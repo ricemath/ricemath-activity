@@ -120,8 +120,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn regular_ln_gamma_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(regular_ln_gamma_ratio(&[(1, 10_000), (1, 5_000)], &[20_000_i64, 18_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut out_f64, &mut [0.0; 64]), super::super::regular_ln_gamma(&[0.000_1, 0.000_2], &[20_000.0, 18_000.0], 300.0, &[0.4, 0.6], &mut out_f64));
+    }
+
+    #[test]
     fn regular_gibbs_excess_forms() {
         assert_eq!(regular_gibbs_excess_ratio(&[(1, 10_000), (1, 10_000)], &[20_000_i64, 20_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::regular_gibbs_excess(&[0.000_1, 0.000_1], &[20_000.0, 20_000.0], 300.0, &[0.4, 0.6]));
+    }
+
+    #[test]
+    fn regular_flory_huggins_ln_gamma_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(regular_flory_huggins_ln_gamma_ratio(&[(1, 10_000), (1, 5_000)], &[20_000_i64, 18_000_i64], 300_i64, &[(2, 5), (3, 5)], &mut out_f64, &mut [0.0; 64]), super::super::regular_flory_huggins_ln_gamma(&[0.000_1, 0.000_2], &[20_000.0, 18_000.0], 300.0, &[0.4, 0.6], &mut out_f64));
     }
 
     #[test]

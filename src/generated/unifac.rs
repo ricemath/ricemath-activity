@@ -43,4 +43,20 @@ pub fn unifac_gibbs_excess_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn unifac_ln_gamma_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(unifac_ln_gamma_ratio(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::unifac_ln_gamma(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
+        let big = unifac_ln_gamma_ratio(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 9_007_199_254_740_993_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
+
+    #[test]
+    fn unifac_gibbs_excess_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        assert_eq!(unifac_gibbs_excess_ratio(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut [0.0; 64]), super::super::unifac_gibbs_excess(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64));
+        let big = unifac_gibbs_excess_ratio(&crate::Groups::new(2, 2, &[0.9_f64, 0.7], &[0.8, 0.6], &[0, 1], &[2.0, 1.0, 1.0, 3.0]).unwrap(), &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 9_007_199_254_740_993_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("t")));
+    }
 }

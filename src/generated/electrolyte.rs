@@ -90,4 +90,18 @@ mod tests {
         let big = davies_ln_gamma_ratio(9_007_199_254_740_993_i64, 1, 1, 0_i64);
         assert_eq!(big.err(), Some(number::refused("a")));
     }
+
+    #[test]
+    fn pitzer_ln_gamma_forms() {
+        assert_eq!(pitzer_ln_gamma_ratio(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, (1, 4)), super::super::pitzer_ln_gamma(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, 0.25));
+        let big = pitzer_ln_gamma_ratio(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("molality")));
+    }
+
+    #[test]
+    fn pitzer_osmotic_coefficient_forms() {
+        assert_eq!(pitzer_osmotic_coefficient_ratio(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, (1, 4)), super::super::pitzer_osmotic_coefficient(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, 0.25));
+        let big = pitzer_osmotic_coefficient_ratio(&crate::electrolyte::PitzerSalt { a_phi: 0.39_f64, beta0: 0.1, beta1: 0.2, c_phi: 0.0, alpha: 2.0, z_m: 1, z_x: 1, nu_m: 1, nu_x: 1 }, 9_007_199_254_740_993_i64);
+        assert_eq!(big.err(), Some(number::refused("molality")));
+    }
 }

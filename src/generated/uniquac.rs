@@ -69,4 +69,22 @@ pub fn uniquac_gibbs_excess_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn uniquac_ln_gamma_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(uniquac_ln_gamma_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::uniquac_ln_gamma(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
+    }
+
+    #[test]
+    fn uniquac_ln_gamma_dn_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 32], [0.0; 32]);
+        let (mut out_f64, mut out_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(uniquac_ln_gamma_dn_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut work_f64, &mut out_f64, &mut [0.0; 64]), super::super::uniquac_ln_gamma_dn(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut work_f64, &mut out_f64));
+    }
+
+    #[test]
+    fn uniquac_gibbs_excess_forms() {
+        assert_eq!(uniquac_gibbs_excess_ratio(&[(6, 5), (9, 10)], &[(11, 10), (4, 5)], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300_i64, &[(2, 5), (3, 5)], &mut [0.0; 64]), super::super::uniquac_gibbs_excess(&[1.2, 0.9], &[1.1, 0.8], &crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6]));
+    }
 }

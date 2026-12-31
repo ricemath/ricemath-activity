@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-wilson_ln_gamma_dn	yes	native	-	rounded	yes		?	?
+wilson_ln_gamma_dn	yes	native	-	rounded	yes		&crate::Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut [0.0; 32], &mut [0.0; 4]	uncertain: to do
