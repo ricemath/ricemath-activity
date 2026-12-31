@@ -1,0 +1,1 @@
+- Check all gate prerequisites before checks run, report every missing tool, target or module, and fail instead of skipping checks.

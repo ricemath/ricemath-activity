@@ -9,8 +9,15 @@ fn tree(name: &str, files: &[(&str, &str)]) -> Option<PathBuf> {
     let tool = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/parts.py");
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join(".git").exists();
     assert!(tool.is_file() || !repository, "tools/parts.py is missing");
-    let python = Command::new("python3").arg("--version").output();
-    if !tool.is_file() || python.is_err() {
+    let python = Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_ok_and(|out| out.status.success());
+    if std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1") {
+        assert!(tool.is_file(), "tools/parts.py is missing");
+        assert!(python, "MISSING TOOL: python3");
+    }
+    if !tool.is_file() || !python {
         return None;
     }
     let root = std::env::temp_dir().join(format!("rm_parts_{name}_{}", std::process::id()));

@@ -7,6 +7,10 @@ use std::process::{Command, Output, Stdio};
 /// True when `python3` runs; otherwise prints the reason a repository-tool test is skipped.
 fn python_available() -> bool {
     let found = Command::new("python3").arg("--version").output().is_ok();
+    assert!(
+        found || std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
+        "MISSING TOOL: python3"
+    );
     if !found {
         eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
     }
