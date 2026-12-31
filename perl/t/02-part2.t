@@ -96,7 +96,7 @@ for my $line (@rows) {
 open my $pod, '<', $INC{'Math/RiceMath/Activity.pm'} or croak "POD: $!";
 my $text = do { local $/ = undef; <$pod> };
 close $pod or croak "close: $!";
-is( scalar @Math::RiceMath::Activity::EXPORT_OK, 82, '41 functions in both precisions' );
+is( scalar @Math::RiceMath::Activity::EXPORT_OK, 90, '41 functions in both precisions and eight UNIFAC derivatives' );
 for my $name (@Math::RiceMath::Activity::EXPORT_OK) {
     like( $text, qr/\b\Q$name\E\(/xms, "$name has POD" );
     next if $name =~ /(?:_dt|_excess_enthalpy)(?:_f32)?\z/xms;    # see t/05-derivatives.t
