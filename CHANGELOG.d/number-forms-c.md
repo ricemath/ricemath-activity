@@ -1,0 +1,2 @@
+- Added generated C ratio and integer inputs for scalar bindings, with exact result range checks and rejection of integers that double cannot represent.
+- Added C number examples, conversion edge tests, indexed form coverage and named omissions for language bindings.
