@@ -16,7 +16,7 @@ await test("Given Ada Dortmund functions, when coverage is read, then all five n
     for (const name of functions) {
       const ada = `Ricemath_Activity.${module === "unifac" ? "Unifac" : "Unifac_Derivatives"}.Dortmund_${name
         .split("_")
-        .map((word) => word[0]?.toUpperCase() + word.slice(1))
+        .map((word) => (word[0] ?? "").toUpperCase() + word.slice(1))
         .join("_")}`;
       assert.ok(coverage.includes(`| ada | unifac_dortmund_${name} | the name is ${ada} |`), ada);
       assert.match(source.toLowerCase(), new RegExp(`function dortmund_${name}\\b`));
