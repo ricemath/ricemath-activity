@@ -10,6 +10,17 @@ our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
 use Math::RiceMath::Activity::Uncertain;
 my @functions = (
+    [qw(unifac_dt_work_len rm_activity_unifac_dt_work_len g)],
+    [qw(unifac_dn_work_len rm_activity_unifac_dn_work_len g)],
+    [qw(unifac_ln_gamma_dt rm_activity_unifac_ln_gamma_dt groups psi t x work out)],
+    [qw(unifac_excess_enthalpy rm_activity_unifac_excess_enthalpy groups psi t x work)],
+    [qw(unifac_ln_gamma_dn rm_activity_unifac_ln_gamma_dn groups psi t x work out)],
+    [   qw(unifac_dortmund_ln_gamma_dt rm_activity_unifac_dortmund_ln_gamma_dt groups psi t x work out)
+    ],
+    [   qw(unifac_dortmund_excess_enthalpy rm_activity_unifac_dortmund_excess_enthalpy groups psi t x work)
+    ],
+    [   qw(unifac_dortmund_ln_gamma_dn rm_activity_unifac_dortmund_ln_gamma_dn groups psi t x work out)
+    ],
     [qw(unifac_work_len rm_activity_unifac_work_len n g)],
     [qw(unifac_ln_gamma rm_activity_unifac_ln_gamma groups psi t x work out)],
     [qw(unifac_gibbs_excess rm_activity_unifac_gibbs_excess groups psi t x work)],
@@ -60,7 +71,9 @@ my @electrolyte = (
 
 for my $row (@electrolyte) {
     my ( $base, @arguments ) = @{$row};
-    for my $f32 ( 0, 1 ) {
+    my $unifac_derivative = $base
+        =~ /\Aunifac_(?:(?:dt|dn)_work_len|(?:dortmund_)?(?:ln_gamma_d[tn]|excess_enthalpy))\z/xms;
+    for my $f32 ( $unifac_derivative ? (0) : ( 0, 1 ) ) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.

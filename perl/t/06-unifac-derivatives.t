@@ -7,6 +7,10 @@ use Scalar::Util qw(refaddr);
 use Test2::V0;
 use Math::RiceMath::Activity;
 
+my $root = "$Bin/../..";
+plan( skip_all => "repository reference data required" )
+    if !-f "$root/tests/data/unifac_derivatives.tsv";
+
 my @names = qw(unifac_ln_gamma_dt unifac_excess_enthalpy unifac_ln_gamma_dn
     unifac_dortmund_ln_gamma_dt unifac_dortmund_excess_enthalpy unifac_dortmund_ln_gamma_dn
     unifac_dt_work_len unifac_dn_work_len);
@@ -14,17 +18,13 @@ my @names = qw(unifac_ln_gamma_dt unifac_excess_enthalpy unifac_ln_gamma_dn
 # Given the eight UNIFAC derivative functions, when loaded, then each is exportable.
 for my $name (@names) {
     ok( Math::RiceMath::Activity->can($name), "$name exists" );
-    ok( scalar grep { $_ eq $name } @Math::RiceMath::Activity::EXPORT_OK,
+    ok( scalar( grep { $_ eq $name } @Math::RiceMath::Activity::EXPORT_OK ),
         "$name is exportable" );
 }
 if ( grep { !Math::RiceMath::Activity->can($_) } @names ) {
     done_testing;
     exit 1;
 }
-
-my $root = "$Bin/../..";
-plan( skip_all => "repository reference data required" )
-    if !-f "$root/tests/data/unifac_derivatives.tsv";
 
 sub read_lines {
     my ($path) = @_;
@@ -54,12 +54,12 @@ sub arguments {
     $groups->{m} = $case->{m}[0];
     $groups->{r} = $case->{R};
     $groups->{q} = $case->{Q};
-    my $psi = { n => $groups->{m}, map { $_ => $case->{$_} // [] } qw(a b e f) };
+    my $psi    = { n => $groups->{m}, map { $_ => $case->{$_} // [] } qw(a b e f) };
     my $length = Math::RiceMath::Activity->can(
         $name =~ /_dn\z/xms ? "unifac_dn_work_len" : "unifac_dt_work_len" );
     my $work = [ (0) x $length->( scalar @{ $groups->{r} } ) ];
-    my $n = $groups->{n};
-    my $out = [ (0) x ( $name =~ /_dn\z/xms ? $n * $n : $n ) ];
+    my $n    = $groups->{n};
+    my $out  = [ (0) x ( $name =~ /_dn\z/xms ? $n * $n : $n ) ];
     return ( $groups, $psi, $t, $x, $work, $out );
 }
 
@@ -67,7 +67,7 @@ sub evaluate {
     my ( $name, $args ) = @_;
     my $code = Math::RiceMath::Activity->can($name);
     return [ $code->( @{$args}[ 0 .. 4 ] ) ] if $name =~ /enthalpy\z/xms;
-    my $out = $code->(@{$args});
+    my $out = $code->( @{$args} );
     is( refaddr($out), refaddr( $args->[-1] ), "$name returns caller output" );
     return $out;
 }
@@ -78,7 +78,7 @@ for my $line ( read_lines("tests/data/unifac_derivatives.tsv") ) {
     next if $line =~ /\A(?:\#|function\t)/xms;
     my ( $name, $id, $t, $x, $expected, $scale, $k ) = split /\t/xms, $line;
     my @args = arguments( $name, $cases{$id}, $t, numbers($x) );
-    my $got = evaluate( $name, \@args );
+    my $got  = evaluate( $name, \@args );
     my $want = numbers($expected);
     is( scalar @{$got}, scalar @{$want}, "$name case $id output length" );
     my $worst = 0;
@@ -87,11 +87,13 @@ for my $line ( read_lines("tests/data/unifac_derivatives.tsv") ) {
         $worst = $error if $error > $worst;
     }
     ok( $worst <= $scale * $k * 2.220446049250313e-16,
-        "$name case $id x=$x within reference tolerance" );
+        "$name case $id x=$x within reference tolerance"
+    );
     $seen{$name}++;
 }
 for my $name ( @names[ 0 .. 5 ] ) {
     ok( $seen{$name}, "$name has reference rows" );
+
     # Given invalid temperature, scratch or output, when called, then the error names the field.
     for my $field (qw(t work out)) {
         next if $field eq "out" && $name =~ /enthalpy\z/xms;
