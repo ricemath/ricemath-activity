@@ -37,12 +37,15 @@ struct Setup {
 
 fn setup(name: &str) -> Option<Setup> {
     let script = root().join("tools/lint.sh");
+    let required = std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1");
+    assert!(script.is_file() || !required, "tools/lint.sh is missing");
     if !root().join("tools").is_dir() {
         println!("lint_script: no tools/ folder (crate package), test skipped");
         return None;
     }
     let text = fs::read_to_string(&script).expect("tools/lint.sh is missing");
     if Command::new("git").arg("--version").output().is_err() {
+        assert!(!required, "MISSING TOOL: git");
         println!("lint_script: no git, test skipped");
         return None;
     }

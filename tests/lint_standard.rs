@@ -66,6 +66,7 @@ fn given_invalid_javascript_when_node_checks_it_then_gate_fails() {
 #[test]
 fn given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rejected() {
     if Command::new("python3").arg("--version").output().is_err() {
+        assert!(std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"), "MISSING TOOL: python3");
         eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
         return;
     }

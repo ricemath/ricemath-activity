@@ -6,7 +6,9 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
-cd "$(dirname "$0")/.."
+gate_dir=${BASH_SOURCE[0]%/*}
+[ "$gate_dir" != "${BASH_SOURCE[0]}" ] || gate_dir=.
+cd "$gate_dir/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
 
@@ -340,7 +342,7 @@ for d in "$PKG_TMP"/unpacked/ricemath-activity-*; do PKG_DIR="$d"; done
 CARGO_BIN="$(command -v cargo)"
 PKG_LOG="$PKG_TMP/test.log"
 PKG_STATUS=0
-(cd "$PKG_DIR" && env PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" "$CARGO_BIN" test --offline --config "$PKG_PATCH") >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
+(cd "$PKG_DIR" && env -u RICEMATH_REPO_TESTS PATH="$PKG_TMP/bin" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" "$CARGO_BIN" test --offline --config "$PKG_PATCH") >"$PKG_LOG" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then
   cat "$PKG_LOG"
   python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
@@ -486,7 +488,7 @@ step "Repository basics: self-test and check (tools/check_basics.py)"
 python3 -I tools/check_basics.py --self-test
 python3 -I tools/check_basics.py
 step "COBOL: copybook, example program and reference replay (needs cobc)"
-  RICEMATH_COBOL_TESTS=uncertain timeout 120 bash cobol/run-tests.sh
+RICEMATH_COBOL_TESTS=uncertain timeout 120 bash cobol/run-tests.sh
 step "Java: required JDK tools"
 : # JDK tools were checked at startup.
 step "Java: release 22 strict compile, header coverage, replay and behavior"
@@ -659,32 +661,24 @@ ADA_TREE_BEFORE=$(find ada -type f -print | sort)
 export ACTIVITY_ADA_BUILD="$PWD/target/ada"
 mkdir -p "$ACTIVITY_ADA_BUILD"
 tmp_ada="$ACTIVITY_ADA_BUILD"
-for gpr_dir in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
-  GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}$gpr_dir"
-done
-export GPR_PROJECT_PATH
 step "Ada: build with warnings as errors"
-  nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
+nice -n 10 gprbuild -p -j2 -P ada/ricemath_activity.gpr
 step "Ada: gnatformat --check"
-  gnatformat --check ada/src/*.ad? ada/tests/*.ad?
+gnatformat --check ada/src/*.ad? ada/tests/*.ad?
 step "Ada: gnatcheck"
-if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
-  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
-  export PATH
-fi
-  gc_status=0
-  gc_screen=$(gnatcheck -P ada/ricemath_activity.gpr -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || gc_status=$?
-  printf '%s\n' "$gc_screen"
-  if [ "$gc_status" -ne 0 ]; then
-    echo "gnatcheck failed with exit code $gc_status" >&2
-    if [ -f "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out" ]; then
-      cat "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out"
-    fi
-    exit 1
+gc_status=0
+gc_screen=$(gnatcheck -P ada/ricemath_activity.gpr -rules -from="$PWD/ada/gnatcheck.rules" 2>&1) || gc_status=$?
+printf '%s\n' "$gc_screen"
+if [ "$gc_status" -ne 0 ]; then
+  echo "gnatcheck failed with exit code $gc_status" >&2
+  if [ -f "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out" ]; then
+    cat "$ACTIVITY_ADA_BUILD/obj/gnatcheck.out"
   fi
+  exit 1
+fi
 step "Ada: SPARK silver proof, level 2"
-  nice -n 10 gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
-    --checks-as-errors=on --warnings=error
+nice -n 10 gnatprove -P ada/ricemath_activity.gpr -j2 --level=2 --mode=silver \
+  --checks-as-errors=on --warnings=error
 step "Ada: AUnit tests for Float and Long_Float"
 command -v gprbuild >/dev/null 2>&1 || { echo "MISSING TOOL: gprbuild" >&2; exit 1; }
 command -v gprls >/dev/null 2>&1 || { echo "MISSING TOOL: gprls" >&2; exit 1; }
@@ -699,8 +693,8 @@ cat "$ada_test_log"
 [ "$ada_test_status" -eq 0 ] || fail "Ada AUnit tests failed with exit status $ada_test_status"
 grep -E "^Total Tests Run: +[1-9]" "$ada_test_log" || fail "Ada AUnit output has no count of tests that ran"
 step "Ada: uncertain overloads replay tests/data/uncertain_reference.tsv (C library linked)"
-  nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm
-  LD_LIBRARY_PATH="$PWD/target/release" timeout 60 "$ACTIVITY_ADA_BUILD/bin/uncertain_check"
+nice -n 10 gprbuild -p -j2 -P ada/uncertain_check.gpr -largs -L"$PWD/target/release" -lricemath_activity_capi -lm
+LD_LIBRARY_PATH="$PWD/target/release" timeout 60 "$ACTIVITY_ADA_BUILD/bin/uncertain_check"
 [ "$ADA_TREE_BEFORE" = "$(find ada -type f -print | sort)" ] || fail "Ada build changed the source tree"
 
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build"
