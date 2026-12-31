@@ -1307,7 +1307,9 @@ Scratch memory (the `work` slices; the crate allocates nothing):
 
 ## Number types
 
-The sealed `Float` trait supports `f32` and `f64`. Both types calculate in `f64` and round the outputs to the selected type. `f32` is not a separate single-precision algorithm. For `f32`, a result that is too big for the type gives `Error::NoValue`.
+Each plain function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once at the end. The `name_u` form takes measured numbers, and `name_ratio` takes integers and exact ratios. A ratio result is exact when the listed formula uses only exact arithmetic. An integer that `f64` cannot hold exactly is an error instead of being rounded. The complete list is in `docs/number-forms.tsv`.
+
+For example, `margules_gibbs_excess(1.0, 1.0, 0.5)` returns `0.25`; `margules_gibbs_excess_f32(1.0, 1.0, 0.5)` returns `0.25_f32`; `margules_gibbs_excess_u(1±0, 1±0, 0.5±0)` returns `0.25 ± 0`; and `margules_gibbs_excess_ratio(1, 2, (1, 3))` returns exactly `8/27`.
 
 ## Accuracy
 

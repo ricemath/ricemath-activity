@@ -69,6 +69,12 @@ assert!((p - 65.0).abs() < 1e-12);
 - Most model functions need a <abbr title="A block of spare memory that you give to a function, because this library allocates none.">work slice</abbr>. Each section says how long it must be.
 - The functions accept both [single and double precision](https://en.wikipedia.org/wiki/Floating-point_arithmetic) numbers (`f32` and `f64`). They compute in `f64`.
 
+## Number types
+
+Each plain function `name` takes `f64`. Its `name_f32` form takes `f32` and rounds once at the end. The `name_u` form takes measured numbers, and `name_ratio` takes integers and exact ratios. A ratio result is exact when the listed formula uses only exact arithmetic. An integer that `f64` cannot hold exactly is an error instead of being rounded. See `docs/number-forms.tsv` for the complete list.
+
+For example, `margules_gibbs_excess(1.0, 1.0, 0.5)` returns `0.25`; `margules_gibbs_excess_f32(1.0, 1.0, 0.5)` returns `0.25_f32`; `margules_gibbs_excess_u(1±0, 1±0, 0.5±0)` returns `0.25 ± 0`; and `margules_gibbs_excess_ratio(1, 2, (1, 3))` returns exactly `8/27`.
+
 ## Words to know
 
 - **Mixture:** a liquid made of two or more components.
