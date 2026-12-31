@@ -484,7 +484,7 @@ The callable paragraphs in `cobol/copy/RMDCALL.cpy` can be copied into the PROCE
 
 **Result:** The required count of COMP-2 scratch entries (6 * G). The same length serves original and Dortmund UNIFAC.
 
-**It fails when:** The size calculation overflows size_t; the output is unchanged on failure.
+**It fails when:** The output pointer is null. The count saturates at the largest size_t value if the product overflows; this is not an allocation size that can be satisfied.
 
 ### unifac_dortmund_excess_enthalpy
 
@@ -540,7 +540,7 @@ The callable paragraphs in `cobol/copy/RMDCALL.cpy` can be copied into the PROCE
 
 **Result:** The required count of COMP-2 scratch entries (7 * G). The same length serves original and Dortmund UNIFAC.
 
-**It fails when:** The size calculation overflows size_t; the output is unchanged on failure.
+**It fails when:** The output pointer is null. The count saturates at the largest size_t value if the product overflows; this is not an allocation size that can be satisfied.
 
 ### unifac_excess_enthalpy
 

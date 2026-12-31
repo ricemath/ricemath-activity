@@ -300,7 +300,11 @@
            COMPUTE BOUND = K-V * EPS * SCALE-V
            IF RC = 0
               PERFORM VARYING K FROM 1 BY 1 UNTIL K > EXPECT-N
-                 COMPUTE DIFF = FUNCTION ABS(OUT(K) - EXPECTED(K))
+                 MOVE OUT(K) TO GOT
+                 IF GOT-BITS = X"0000000000000080"
+                    MOVE X"0000000000000000" TO GOT-BITS
+                 END-IF
+                 COMPUTE DIFF = FUNCTION ABS(GOT - EXPECTED(K))
                  IF DIFF > BOUND
                     MOVE "N" TO ROW-OK
                     DISPLAY "entry " K " got " OUT(K)
