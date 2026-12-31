@@ -185,10 +185,21 @@ fn readme_has_a_section_for_every_root_function() {
         let Some((declaration, _)) = export.split_once(';') else {
             continue;
         };
-        let Some((_, names)) = declaration.split_once("::{") else {
+        let Some((module, names)) = declaration.split_once("::{") else {
             continue;
         };
+        let generated = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("src/generated/{module}.rs")),
+        )
+        .unwrap_or_default();
         for name in names.split([',', '}']).map(str::trim) {
+            // Generated wrappers inherit the documentation of their plain function.
+            if (name.ends_with("_f32") || name.ends_with("_ratio"))
+                && generated.contains(&format!("pub fn {name}("))
+            {
+                continue;
+            }
             if !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
                 let heading = format!("\n### `{name}`\n");
                 let (_, section) = readme

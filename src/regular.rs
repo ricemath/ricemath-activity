@@ -425,3 +425,8 @@ fn write_ln_gamma_dn<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/regular.rs"]
+mod forms;
+pub use forms::*;

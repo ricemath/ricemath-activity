@@ -434,3 +434,8 @@ pub fn van_laar_stability<T: Float>(a12: T, a21: T, x1: T) -> Result<T, Error> {
     let derivative = van_laar_ln_gamma_dx(a12.to_f64(), a21.to_f64(), x1.to_f64())?;
     value(1.0 + x1.to_f64() * derivative[0])
 }
+
+#[rustfmt::skip]
+#[path = "generated/binary.rs"]
+mod forms;
+pub use forms::*;

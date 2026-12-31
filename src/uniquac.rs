@@ -487,3 +487,8 @@ pub fn uniquac_gibbs_excess<T: Float>(
     }
     value(size_sum - residual_sum)
 }
+
+#[rustfmt::skip]
+#[path = "generated/uniquac.rs"]
+mod forms;
+pub use forms::*;

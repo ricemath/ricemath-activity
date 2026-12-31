@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+wilson_ln_gamma	yes	native	-	-	-		&Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6], &mut [0.0; 32], &mut [0.0; 2]	uncertain: to do; ratio and integer: generator emits unused mutable f32 buffers for native generic functions with work or output slices
+wilson_gibbs_excess	yes	native	-	rounded	yes		&Interaction::new(2, &[0.0_f64, 0.2, -0.1, 0.0], &[0.0, -30.0, 20.0, 0.0], &[], &[]).unwrap(), 300.0, &[0.4, 0.6]	uncertain: to do

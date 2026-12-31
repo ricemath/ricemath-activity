@@ -171,3 +171,8 @@ pub fn wilson_gibbs_excess<T: Float>(
     }
     value(-acc)
 }
+
+#[rustfmt::skip]
+#[path = "generated/wilson.rs"]
+mod forms;
+pub use forms::*;

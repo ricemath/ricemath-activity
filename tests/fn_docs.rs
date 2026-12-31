@@ -14,10 +14,15 @@ fn python_available() -> bool {
 }
 
 fn check(source: &str) -> Output {
+    check_at(source, "src/nested/sample.rs")
+}
+
+fn check_at(source: &str, name: &str) -> Output {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/lint/check_fn_docs.py");
     let mut child = Command::new("python3")
-        .args(["-I", "-c", "import pathlib, runpy, sys; m = runpy.run_path(sys.argv[1]); faults = m['check_source'](sys.stdin.read(), 'src/nested/sample.rs'); print('\\n'.join(faults)); sys.exit(bool(faults))"])
+        .args(["-I", "-c", "import pathlib, runpy, sys; m = runpy.run_path(sys.argv[1]); faults = m['check_source'](sys.stdin.read(), sys.argv[2]); print('\\n'.join(faults)); sys.exit(bool(faults))"])
         .arg(script)
+        .arg(name)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -160,4 +165,100 @@ fn given_crate_when_checker_runs_then_docs_pass_and_gate_enforces_both_checks() 
     assert!(gate.contains(
         "RUSTDOCFLAGS=\"-D warnings\" cargo doc --offline --locked $J --workspace --no-deps"
     ));
+}
+
+#[test]
+fn given_generated_forms_when_checked_then_only_generated_wrappers_are_exempt() {
+    if !python_available() {
+        return;
+    }
+    for name in ["plain", "plain_f32", "plain_ratio"] {
+        let source = format!("pub fn {name}() {{}}\n");
+        let handwritten = check_at(&source, "src/sample.rs");
+        assert_eq!(handwritten.status.code(), Some(1));
+        let generated = check_at(&source, "src/generated/sample.rs");
+        assert_eq!(generated.status.success(), name != "plain");
+    }
+}
+
+#[test]
+fn given_assigned_number_forms_when_checked_then_lists_are_complete_and_current() {
+    if !python_available() {
+        return;
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let result = Command::new("python3")
+        .args(["-I", "tools/gen_number_forms.py", "--check"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+    for module in [
+        "binary",
+        "derivatives_n",
+        "derivatives_t",
+        "electrolyte",
+        "nrtl",
+        "regular",
+        "unifac",
+        "unifac_derivatives",
+        "unifac_dortmund",
+        "uniquac",
+        "wilson",
+    ] {
+        let text =
+            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
+        for row in text.lines().skip(1).filter(|line| !line.starts_with('#')) {
+            let cells: Vec<_> = row.split('\t').collect();
+            assert_eq!(cells.len(), 9, "{module}: malformed row");
+            assert!(!cells.contains(&"?"), "{module}: incomplete row");
+            assert!(
+                !cells[7].is_empty() || cells[1] == "-",
+                "{module}: missing example"
+            );
+            if cells[1..6].contains(&"-") {
+                assert!(!cells[8].is_empty(), "{module}: missing reason");
+            }
+        }
+    }
+}
+
+#[test]
+fn given_generated_exports_when_pages_checked_then_handwritten_forms_still_require_docs() {
+    if !python_available() {
+        return;
+    }
+    let result = Command::new("python3")
+        .args([
+            "-I",
+            "-c",
+            r"import runpy
+m = runpy.run_path('tools/check_pages.py')
+lib = 'pub use model::{plain_value, plain_value_f32, plain_value_ratio, manual_ratio, manual_f32};'
+expected = {'plain_value', 'manual_ratio', 'manual_f32'}
+assert m['root_functions'](lib, {'plain_value_f32', 'plain_value_ratio', 'plain_value'}) == expected
+assert m['root_functions'](lib) == expected | {'plain_value_f32', 'plain_value_ratio'}
+faults = m['check_functions']('', expected)
+assert len(faults) == 3
+assert 'no ### header for manual_ratio' in faults
+assert 'no ### header for manual_f32' in faults
+",
+        ])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+}
+
+#[test]
+fn given_number_forms_when_user_pages_checked_then_existing_pages_pass() {
+    if !python_available() {
+        return;
+    }
+    let result = Command::new("python3")
+        .args(["-I", "tools/check_pages.py"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
 }

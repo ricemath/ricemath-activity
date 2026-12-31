@@ -115,18 +115,22 @@ pub use number::{ExactNumber, Fraction};
 // Root-level re-exports of the functions and the work constants.
 pub use batch::*;
 pub use binary::{
-    margules_gibbs_excess, margules_ln_gamma, van_laar_gibbs_excess, van_laar_ln_gamma,
+    margules_gibbs_excess, margules_gibbs_excess_ratio, margules_ln_gamma, margules_ln_gamma_ratio,
+    van_laar_gibbs_excess, van_laar_gibbs_excess_ratio, van_laar_ln_gamma, van_laar_ln_gamma_ratio,
 };
-pub use nrtl::{NRTL_WORK, nrtl_gibbs_excess, nrtl_ln_gamma};
+pub use nrtl::{NRTL_WORK, nrtl_gibbs_excess, nrtl_gibbs_excess_ratio, nrtl_ln_gamma};
 pub use regular::{
-    regular_flory_huggins_gibbs_excess, regular_flory_huggins_ln_gamma, regular_gibbs_excess,
+    regular_flory_huggins_gibbs_excess, regular_flory_huggins_gibbs_excess_ratio,
+    regular_flory_huggins_ln_gamma, regular_gibbs_excess, regular_gibbs_excess_ratio,
     regular_ln_gamma,
 };
 pub use unifac::{unifac_gibbs_excess, unifac_ln_gamma, unifac_work_len};
 pub use unifac_dortmund::{unifac_dortmund_gibbs_excess, unifac_dortmund_ln_gamma};
-pub use uniquac::{UNIQUAC_WORK, uniquac_gibbs_excess, uniquac_ln_gamma};
+pub use uniquac::{
+    UNIQUAC_WORK, uniquac_gibbs_excess, uniquac_gibbs_excess_ratio, uniquac_ln_gamma,
+};
 pub use vle::{DEW_STEPS, bubble_pressure, dew_pressure};
-pub use wilson::{WILSON_WORK, wilson_gibbs_excess, wilson_ln_gamma};
+pub use wilson::{WILSON_WORK, wilson_gibbs_excess, wilson_gibbs_excess_ratio, wilson_ln_gamma};
 
 /// The molar gas constant `R` in J/(mol K): the product of the exact SI values of the
 /// Avogadro and Boltzmann constants.
