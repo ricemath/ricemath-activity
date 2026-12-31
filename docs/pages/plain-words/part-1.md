@@ -13,7 +13,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### van_laar_ln_gamma_dx
 
-**In plain words:** Gives how each liquid's mixing behaviour responds when you change the blend, using an alternative fitted description. Use it to examine a liquid recipe; unlike the simpler description, this fit restricts which inputs can be used together.
+**In plain words:** Gives how each liquid's mixing behaviour responds when you change the blend. Use this alternative fitted description to examine a liquid recipe. It restricts which inputs can be used together.
 
 ### van_laar_stability
 
@@ -25,7 +25,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### regular_ln_gamma_dn
 
-**In plain words:** Gives how each liquid's mixing behaviour responds to small additions, based on differences in how strongly the liquids hold themselves together. Use it when adjusting a blend whose description includes these energy effects alone.
+**In plain words:** Gives a table showing how each liquid's mixing behaviour responds to small additions. Use it when adjusting a liquid recipe whose description includes energy effects alone, without the extra effect of molecular size differences.
 
 ### regular_flory_huggins_ln_gamma_dn
 
@@ -33,7 +33,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### unifac_ln_gamma_dt
 
-**In plain words:** Gives how each ingredient's mixing behaviour changes with temperature, using the chemical pieces that make up its molecules. Use this original description when checking how warming a fixed liquid recipe affects it.
+**In plain words:** Gives how each ingredient's mixing behaviour changes with temperature. Use this original description when checking how warming a fixed liquid recipe affects it. It works from the chemical pieces that make up the molecules.
 
 ### unifac_excess_enthalpy
 
@@ -41,11 +41,11 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### unifac_dortmund_ln_gamma_dt
 
-**In plain words:** Gives the temperature response of each ingredient's mixing behaviour for the modified description built from chemical pieces. Use it when warming a liquid recipe described by the modified approach; its size correction does not change with temperature.
+**In plain words:** Gives each ingredient's temperature response using the modified description built from chemical pieces. Use it when warming a liquid recipe described by this approach. Its treatment of molecular size does not change with temperature.
 
 ### unifac_dortmund_excess_enthalpy
 
-**In plain words:** Gives the heat of mixing for the modified description built from the chemical pieces within molecules. Use it when estimating heat taken in or given out as you blend liquids with this description and its supplied inputs.
+**In plain words:** Gives the heat of mixing for the modified description built from the chemical pieces within molecules. Use it when estimating heat taken in or given out as you blend liquids. Supply inputs for this modified description.
 
 ### unifac_ln_gamma_dn
 
@@ -53,7 +53,7 @@ The website shows each text on the page of its function. The formulas, units and
 
 ### unifac_dortmund_ln_gamma_dn
 
-**In plain words:** Gives how each ingredient's mixing behaviour responds to additions under the modified description built from chemical pieces. Use it when changing a liquid recipe that needs the modified treatment of molecular size as well as interactions between pieces.
+**In plain words:** Gives how each ingredient's mixing behaviour responds to additions under the modified description built from chemical pieces. Use it when changing a liquid recipe. It includes the modified treatment of molecular size and interactions between pieces.
 
 ### uniquac_ln_gamma_dn
 

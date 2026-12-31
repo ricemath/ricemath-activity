@@ -300,7 +300,7 @@ fn given_plain_words_part_one_when_read_then_all_fourteen_texts_follow_the_contr
             (1..=45).contains(&text.split_whitespace().count()),
             "{name}"
         );
-        assert!((1..=3).contains(&text.matches('.').count()), "{name}");
+        assert!((2..=3).contains(&text.matches('.').count()), "{name}");
         assert!(text.ends_with('.'), "{name}");
         assert!(
             ["Tells ", "Gives ", "Finds ", "Counts ", "Answers "]
