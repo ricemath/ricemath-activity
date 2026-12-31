@@ -148,7 +148,7 @@ ${prerequisites}`,
     },
   );
   assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /gate: ERROR: required JavaScript package @types\/node is missing/);
+  assert.match(result.stderr, /MISSING TOOL: JavaScript package @types\/node/);
   assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED|GATE GREEN/);
   for (const comment of ["", "// eslint-" + "disable-next-line rule -- documented reason"]) {
     const output = lintCheck(section, comment);
