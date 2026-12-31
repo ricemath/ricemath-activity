@@ -50,5 +50,8 @@ module-name = "pyrmathactivity._native_pyo3"
 manifest-path = "pyo3/Cargo.toml"
 python-source = "."
 python-packages = ["pyrmathactivity"]
-include = [{ path = "pyrmathactivity/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathactivity/_lib/*", format = "wheel" },
+    { path = "pyrmathactivity/assistant.json", format = "wheel" },
+]
 exclude = ["pyrmathactivity/**/__pycache__/**"]

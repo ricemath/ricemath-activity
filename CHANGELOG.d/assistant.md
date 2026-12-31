@@ -1,0 +1,1 @@
+- Add assistant descriptions for every Python function, replayable examples, plain-language search questions, and the installed package catalogue resource.
