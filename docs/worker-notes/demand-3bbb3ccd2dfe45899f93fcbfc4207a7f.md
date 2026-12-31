@@ -1,0 +1,3 @@
+Implement the assistant catalogue, question search, and package resource checks.
+Use documented Python signatures, units, and bibliography sources only.
+Run focused checks and gate additions; full gate is reserved for the factory.
