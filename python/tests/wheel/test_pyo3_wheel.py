@@ -7,6 +7,7 @@ next to python/tests/test_replay.py, which then replays the fixtures through the
 
 import importlib
 import importlib.machinery
+import importlib.resources
 import os
 import zipfile
 from pathlib import Path
@@ -92,3 +93,11 @@ def test_ctypes_layer_loads_the_bundled_library() -> None:
     assert "/wheel-venv/" in Path(_native.__file__).as_posix()
     assert (_native.PACKAGE / "_lib").is_dir()
     assert activity.__version__
+
+
+def test_installed_wheel_has_assistant_catalogue() -> None:
+    """Given the installed wheel, when opened as a resource, then the catalogue matches docs."""
+    root = Path(__file__).resolve().parents[3]
+    resource = importlib.resources.files("pyrmathactivity").joinpath("assistant.json")
+    assert resource.read_bytes() == (root / "docs/assistant/functions.json").read_bytes()
+    assert "pyrmathactivity/assistant.json" in wheel_names()

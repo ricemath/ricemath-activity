@@ -952,3 +952,55 @@ fn shared_items_and_release_scope_are_documented() {
     let readme = include_str!("../README.md");
     assert!(readme.contains("module-qualified derivative functions"));
 }
+
+// Given the worked examples page, when its displayed values are checked, then each matches a run.
+#[test]
+fn worked_examples_results_match_rust_runs() {
+    let page = include_str!("../docs/pages/examples.md");
+    let examples: [(&str, &str, Run); 3] = [
+        (
+            "Estimate component activity",
+            "wilson_ln_gamma",
+            ex_wilson_ln_gamma::run,
+        ),
+        (
+            "Compare mixing energy with an ideal liquid",
+            "regular_gibbs_excess",
+            ex_regular_gibbs_excess::run,
+        ),
+        (
+            "Find the pressure where liquid starts to boil",
+            "bubble_pressure",
+            ex_bubble_pressure::run,
+        ),
+    ];
+    assert_eq!(page.matches("```rust\n").count(), 3);
+    assert_eq!(page.matches("```python\n").count(), 3);
+    for (heading, id, run) in examples {
+        let section = page
+            .split_once(&format!("## {heading}\n"))
+            .unwrap_or_else(|| panic!("missing worked example: {heading}"))
+            .1
+            .split("\n## ")
+            .next()
+            .unwrap_or("");
+        let rust_block = section
+            .split_once("```rust\n")
+            .and_then(|(_, rest)| rest.split_once("\n```").map(|(code, _)| code))
+            .unwrap_or("");
+        assert_eq!(
+            layout_free(rust_block),
+            layout_free(&tested_source(id)),
+            "{heading}: Rust block is not the tested source"
+        );
+        let expected = printed_by(run);
+        assert!(
+            section.contains(&format!("```text\n{expected}```")),
+            "{heading}: displayed result differs from the Rust run; expected {expected:?}"
+        );
+        assert!(
+            section.contains("```rust\n") && section.contains("```python\n"),
+            "{heading}: missing language example"
+        );
+    }
+}

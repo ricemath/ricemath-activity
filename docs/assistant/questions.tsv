@@ -1,0 +1,43 @@
+At what pressure does a liquid mixture start to boil?	bubble_pressure
+What pressure makes the first liquid drop from a vapour?	dew_pressure
+How large a scratch list do original group activity calculations need?	unifac_work_len
+How much spare memory do group temperature derivatives need?	unifac_dt_work_len
+How large is the work buffer for group amount derivatives?	unifac_dn_work_len
+What is the mean salt activity in a very dilute solution?	dhll_ln_gamma
+What is the dilute salt activity when ion size matters?	edh_ln_gamma
+How does the Davies model use ionic strength for salt activity?	davies_ln_gamma
+What is the mean activity of one salt in water with Pitzer parameters?	pitzer_ln_gamma
+What is the osmotic coefficient of one salt solution?	pitzer_osmotic_coefficient
+What are the activity logarithms for two liquids with Margules parameters?	margules_ln_gamma
+What extra mixing energy does the Margules model predict?	margules_gibbs_excess
+How steeply does activity change with binary concentration in Margules?	margules_ln_gamma_dx
+Will two liquids separate according to the Margules stability factor?	margules_stability
+What are the activity logarithms with Van Laar parameters?	van_laar_ln_gamma
+What is the dimensionless free energy with the Van Laar model?	van_laar_gibbs_excess
+What is the concentration derivative for Van Laar activity?	van_laar_ln_gamma_dx
+What is the spinodal stability factor for Van Laar?	van_laar_stability
+How nonideal are liquid components in the Wilson model?	wilson_ln_gamma
+What is the excess Gibbs energy divided by RT for Wilson?	wilson_gibbs_excess
+How much heat does mixing release with Wilson parameters?	wilson_excess_enthalpy
+How fast does Wilson activity change when the liquid warms?	wilson_ln_gamma_dt
+What is the scaled mole amount Jacobian for Wilson?	wilson_ln_gamma_dn
+What are liquid activity coefficients with nonrandom NRTL interactions?	nrtl_ln_gamma
+How much extra mixing energy does NRTL give?	nrtl_gibbs_excess
+What is the mixer heat balance contribution from NRTL?	nrtl_excess_enthalpy
+What is the composition derivative matrix for NRTL?	nrtl_ln_gamma_dn
+How sensitive is NRTL activity to temperature?	nrtl_ln_gamma_dt
+What are activity logarithms when molecular size and surface matter?	uniquac_ln_gamma
+What is the excess Gibbs energy for the UNIQUAC model?	uniquac_gibbs_excess
+How much heat of mixing does UNIQUAC predict?	uniquac_excess_enthalpy
+What are liquid activity logarithms from original molecular groups?	unifac_ln_gamma
+How does the Dortmund modification predict group activity?	unifac_dortmund_ln_gamma
+What is the extra mixing energy from original molecular groups?	unifac_gibbs_excess
+What is the excess Gibbs energy from Dortmund groups?	unifac_dortmund_gibbs_excess
+What is the temperature sensitivity of original group activity?	unifac_ln_gamma_dt
+What is the scaled composition Jacobian for Dortmund groups?	unifac_dortmund_ln_gamma_dn
+How much mixing heat comes from original molecular groups?	unifac_excess_enthalpy
+What are activity logarithms from molar volumes and solubility parameters?	regular_ln_gamma
+What is the regular solution excess Gibbs energy?	regular_gibbs_excess
+What is the activity composition matrix for regular solution?	regular_ln_gamma_dn
+How does the Flory Huggins size term change liquid activity?	regular_flory_huggins_ln_gamma
+What is the dimensionless free energy with Flory Huggins sizes?	regular_flory_huggins_gibbs_excess

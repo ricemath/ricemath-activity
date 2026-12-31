@@ -179,3 +179,71 @@ fn spec_cannot_say_more_than_the_register() {
     );
     fails_with(&root, "says read direct, the register says none");
 }
+
+/// Run assistant checks without requiring a compiled Python or C binding.
+fn assistant_check(code: &str) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let output = Command::new("python3")
+        .args(["-c", code])
+        .current_dir(root)
+        .env("PYTHONDONTWRITEBYTECODE", "1")
+        .output()
+        .expect("python3 runs assistant checks");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn assistant_missing_public_function_is_named() {
+    assistant_check(
+        r"
+import types
+from tools.check_assistant import check, public
+package = types.ModuleType('sample')
+package.missing_quantity = lambda: 1.0
+functions = public(package)
+errors = check({'functions': [], 'groups': []}, [], functions)
+assert 'missing_quantity: no entry' in errors, errors
+",
+    );
+}
+
+#[test]
+fn assistant_questions_find_functions_in_first_three() {
+    assistant_check(
+        r"
+import json
+from pathlib import Path
+from tools.check_assistant import search
+entries = json.loads(Path('docs/assistant/functions.json').read_text())['functions']
+questions = Path('docs/assistant/questions.tsv').read_text().splitlines()
+assert 20 <= len(questions) <= 50
+for line in questions:
+    question, function = line.split('\t')
+    assert function not in question
+    assert function in search(entries, question)[:3], question
+",
+    );
+}
+
+#[test]
+fn assistant_example_errors_are_detected() {
+    assistant_check(
+        r"
+from tools.check_assistant import check_entry
+entry = dict(function='quantity', summary='Quantity of mixture',
+    other_names=['mixture amount', 'total quantity'], group='sample', whole_task=True,
+    inputs=[dict(name='x', unit='1', meaning='Amount')],
+    outputs=[dict(name='result', unit='1', meaning='Double amount')], forms=[],
+    example=dict(arguments=dict(x=2.0), result=4.0), source='definition')
+functions = dict(quantity=lambda x: x * 2)
+assert check_entry(entry, functions, {'sample'}) == []
+entry['example']['result'] = 5.0
+assert any('quantity: the example gives 4.0' in e
+           for e in check_entry(entry, functions, {'sample'}))
+",
+    );
+}
