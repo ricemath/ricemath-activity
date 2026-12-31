@@ -186,7 +186,7 @@ fn finite_or_named<T: Float>(result: Result<Vec<T>,Error>, field: &str) {
     match result {
         Ok(values) => assert!(values.iter().all(|v|v.to_f64().is_finite()), "{field}: {values:?}"),
         Err(Error::InvalidInput{name,..}) => assert_eq!(name,field),
-        Err(Error::NoValue) => (),
+        Err(Error::NoValue{..}) => (),
         other => panic!("unexpected outcome for {field}: {other:?}"),
     }
 }
@@ -260,5 +260,24 @@ fn fresh_derivatives_round_once() {
         let wide = evaluate::<f64>(f[0],c,t,&x);
         let narrow = evaluate::<f32>(f[0],c,f32::from_f64(t),&conv::<f32>(&x));
         for (a,b) in narrow.iter().zip(wide) { assert_eq!(a.to_bits(),f32::from_f64(b).to_bits(),"{}",f[0]); }
+    }
+}
+
+#[test]
+// Given present binding declarations, when the generated inventory is checked, then absent and present items remain reproducible without claiming runtime coverage.
+fn binding_inventory_is_current() {
+    let output = std::process::Command::new("python3").args(["-I","tools/sverif/binding_inventory.py","--check"]).current_dir(env!("CARGO_MANIFEST_DIR")).output().unwrap();
+    assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stdout));
+}
+
+#[test]
+// Given the shared physical/version/work constants, when their item docs are inspected, then each has an associated compiling example.
+fn shared_constant_examples_are_present() {
+    for (path,name) in [("src/lib.rs","GAS_CONSTANT"),("src/lib.rs","VERSION"),("src/nrtl.rs","NRTL_WORK")] {
+        let source = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+        let before = source.split(&format!("pub const {name}:")).next().unwrap();
+        let docs: Vec<_> = before.lines().rev().take_while(|line|line.starts_with("///")).collect();
+        assert!(docs.iter().any(|line|line.contains("# Examples")),"{name}");
+        assert!(docs.iter().any(|line|line.contains("Source:")),"{name}");
     }
 }

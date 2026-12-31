@@ -18,9 +18,15 @@ fm = importlib.import_module("formulas")
 gd = importlib.import_module("gen_derivatives")
 
 mp = fm.mpmath
-MODELS = {"wilson": 1, "nrtl": 101, "uniquac": 201,
-          "regular": 401, "regular_flory_huggins": 401,
-          "unifac": 301, "unifac_dortmund": 301}
+MODELS = {
+    "wilson": 1,
+    "nrtl": 101,
+    "uniquac": 201,
+    "regular": 401,
+    "regular_flory_huggins": 401,
+    "unifac": 301,
+    "unifac_dortmund": 301,
+}
 
 
 def reference(model: str, case: dict, x: list, kind: str, *, second: bool) -> list:
@@ -34,8 +40,7 @@ def reference(model: str, case: dict, x: list, kind: str, *, second: bool) -> li
         if second:
             up, down = lng(fm.Mp(), case, t + h, xs), lng(fm.Mp(), case, t - h, xs)
             return [(u - d) / (2 * h) for u, d in zip(up, down, strict=True)]
-        return [mp.diff(lambda v, i=i: lng(fm.Mp(), case, v, xs)[i], t)
-                for i in range(len(xs))]
+        return [mp.diff(lambda v, i=i: lng(fm.Mp(), case, v, xs)[i], t) for i in range(len(xs))]
     if kind == "enthalpy":
         if second:
             derivative = mp.diff(lambda v: gibbs(fm.Mp(), case, v, xs)[0], t)
@@ -46,12 +51,13 @@ def reference(model: str, case: dict, x: list, kind: str, *, second: bool) -> li
     values = []
     for i in range(len(xs)):
         for j in range(len(xs)):
+
             def activity(v: object, i: int = i, j: int = j) -> object:
                 amounts = xs.copy()
                 amounts[j] += v
                 return lng(fm.Mp(), case, t, amounts)[i]
-            value = ((activity(h) - activity(-h)) / (2 * h) if second
-                     else mp.diff(activity, 0))
+
+            value = (activity(h) - activity(-h)) / (2 * h) if second else mp.diff(activity, 0)
             values.append(sum(xs) * value)
     return values
 
@@ -74,19 +80,35 @@ def rows(key: str, cid: int, x: list, oracle: list, check: list) -> list[str]:
             scale = max(1, abs(o))
             if abs(o - s) > mp.mpf("1e-40") * scale:
                 raise ArithmeticError(key, cid, x, i)
-            out.append("\t".join([key, str(cid), "337.25", ",".join(map(str, x)),
-                                  str(i), mp.nstr(o, 17), mp.nstr(s, 17),
-                                  repr(float(scale)), "512"]))
+            out.append(
+                "\t".join(
+                    [
+                        key,
+                        str(cid),
+                        "337.25",
+                        ",".join(map(str, x)),
+                        str(i),
+                        mp.nstr(o, 17),
+                        mp.nstr(s, 17),
+                        repr(float(scale)),
+                        "512",
+                    ]
+                )
+            )
     return out
 
 
 def generate(date: str) -> None:
     """Write reproducible fresh points without modifying release fixtures."""
     cases = gd.cases()
-    out = [f"# generator: tools/sverif/repair_points.py 1.0; {date}; mpmath {mp.__version__}",
-           ("# O: differentiation at 60 dps; S: central difference h=1e-100 at 250 dps; "
-            "O/S <=1e-40 scale"),
-           "function\tcase\tt\tx\ti\to\ts\tscale\tk"]
+    out = [
+        f"# generator: tools/sverif/repair_points.py 1.0; {date}; mpmath {mp.__version__}",
+        (
+            "# O: differentiation at 60 dps; S: central difference h=1e-100 at 250 dps; "
+            "O/S <=1e-40 scale"
+        ),
+        "function\tcase\tt\tx\ti\to\ts\tscale\tk",
+    ]
     for model, cid in MODELS.items():
         kinds = ("dn",) if model.startswith("regular") else ("dt", "enthalpy", "dn")
         for x in ([0.375, 0.625], [0.0, 1.0]):
