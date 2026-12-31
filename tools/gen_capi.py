@@ -158,6 +158,7 @@ def handwritten(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
             fail(f"unreadable no_mangle function {item[:120]}")
         assert match is not None
         name, params, result = match.groups()
+        params = re.sub(r"\s+", " ", params).strip().rstrip(",")
         if name not in FIXED and not params.rstrip().endswith("detail: *mut RmActivityErrorDetail"):
             fail(f"{name}: missing last parameter detail")
         arguments = [field(p, "double", structs) for p in params.split(",") if p.strip()]
