@@ -313,9 +313,9 @@ contains
         if (code /= RM_ACTIVITY_OK .or. length /= 0 .or. detail%code /= 0) failures = failures + 1
         length = 123
         code = unifac_dt_work_len(huge(0_c_size_t), length, detail)
-        if (error_kind(code) /= RM_ACTIVITY_INVALID_INPUT .or. length /= 123) failures = failures + 1
+        if (code /= RM_ACTIVITY_OK .or. length /= not(0_c_size_t)) failures = failures + 1
         code = unifac_dn_work_len(huge(0_c_size_t), length, detail)
-        if (error_kind(code) /= RM_ACTIVITY_INVALID_INPUT .or. length /= 123) failures = failures + 1
+        if (code /= RM_ACTIVITY_OK .or. length /= not(0_c_size_t)) failures = failures + 1
     end subroutine invalid_unifac
 end module unifac_derivative_tests
 

@@ -3,3 +3,4 @@ I will add missing bindings using the existing C ABI and fixture replay patterns
 I will update Fortran documentation and regenerate only its language gap list.
 I will run focused Fortran and coverage checks; the factory runs the full gate.
 The new replay test fails to compile against the base because all eight bindings are absent; I added matching C ABI declarations and am building the C library for the focused Fortran run.
+The coverage generator now removes exactly the eight requested names. The C library built offline; focused Fortran replay and input-error tests are next, followed by the page checker.
