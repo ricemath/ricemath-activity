@@ -23,7 +23,11 @@ fn run(dir: &Path, path: &str, program: &str, args: &[&str]) -> Output {
 
 fn git(dir: &Path, args: &[&str]) {
     let out = run(dir, "/usr/bin:/bin", "git", args);
-    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 struct Setup {
@@ -57,23 +61,59 @@ fn setup(name: &str) -> Option<Setup> {
     let tool = "#!/bin/sh\n[ -e \"$FAIL_FILE\" ] && exit 1\nexit 0\n";
     for program in ["cc", "c++", "go", "golangci-lint"] {
         let file = fake.join(program);
-        fs::write(&file, tool.replace("$FAIL_FILE", &repo.join("FAIL_NOW").display().to_string())).unwrap();
-        run(&base, "/usr/bin:/bin", "chmod", &["+x", file.to_str().unwrap()]);
+        fs::write(
+            &file,
+            tool.replace("$FAIL_FILE", &repo.join("FAIL_NOW").display().to_string()),
+        )
+        .unwrap();
+        run(
+            &base,
+            "/usr/bin:/bin",
+            "chmod",
+            &["+x", file.to_str().unwrap()],
+        );
     }
     fs::write(fake.join("gofmt"), "#!/bin/sh\nexit 0\n").unwrap();
-    run(&base, "/usr/bin:/bin", "chmod", &["+x", fake.join("gofmt").to_str().unwrap()]);
+    run(
+        &base,
+        "/usr/bin:/bin",
+        "chmod",
+        &["+x", fake.join("gofmt").to_str().unwrap()],
+    );
     git(&repo, &["init", "-q"]);
-    git(&repo, &["-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"]);
-    git(&repo, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "start"]);
+    git(
+        &repo,
+        &["-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"],
+    );
+    git(
+        &repo,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "start",
+        ],
+    );
     git(&repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-    Some(Setup { repo, path: format!("{}:/usr/bin:/bin", fake.display()) })
+    Some(Setup {
+        repo,
+        path: format!("{}:/usr/bin:/bin", fake.display()),
+    })
 }
 
 fn lint(s: &Setup, args: &[&str]) -> (bool, String) {
     let mut all = vec!["tools/lint.sh"];
     all.extend_from_slice(args);
     let out = run(&s.repo, &s.path, "sh", &all);
-    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
     (out.status.success(), text)
 }
 
@@ -108,7 +148,14 @@ fn finding_exits_1_and_names_language() {
 #[test]
 fn missing_tool_fails() {
     let Some(s) = setup("missing") else { return };
-    fs::remove_file(s.path.split(':').next().map(|p| Path::new(p).join("golangci-lint")).unwrap()).unwrap();
+    fs::remove_file(
+        s.path
+            .split(':')
+            .next()
+            .map(|p| Path::new(p).join("golangci-lint"))
+            .unwrap(),
+    )
+    .unwrap();
     let (ok, text) = lint(&s, &["go"]);
     assert!(!ok, "{text}");
     assert!(text.contains("lint: go has findings"), "{text}");
