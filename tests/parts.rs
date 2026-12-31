@@ -12,7 +12,10 @@ fn tree(name: &str, files: &[(&str, &str)]) -> Option<PathBuf> {
     let python = Command::new("python3").arg("--version").output();
     if std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1") {
         assert!(tool.is_file(), "tools/parts.py is missing");
-        assert!(python.is_ok_and(|out| out.status.success()), "MISSING TOOL: python3");
+        assert!(
+            python.is_ok_and(|out| out.status.success()),
+            "MISSING TOOL: python3"
+        );
     }
     if !tool.is_file() || Command::new("python3").arg("--version").output().is_err() {
         return None;
