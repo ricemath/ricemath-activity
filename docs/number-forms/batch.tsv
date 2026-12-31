@@ -1,0 +1,8 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+batch_kernel	-	-	-	-	-			no real number
+batch_kernel	-	-	-	-	-			no real number
+force_scalar_kernel	-	-	-	-	-			no real number
+margules_ln_gamma_batch	yes	native	-	rounded	yes		&[1.0_f64], &[1.0], &[0.5], &mut out	?
+margules_gibbs_excess_batch	yes	native	-	rounded	yes		&[1.0_f64], &[1.0], &[0.5], &mut out	?
+van_laar_ln_gamma_batch	yes	native	-	rounded	yes		&[1.0_f64], &[1.0], &[0.5], &mut out	?
+van_laar_gibbs_excess_batch	yes	native	-	rounded	yes		&[1.0_f64], &[1.0], &[0.5], &mut out	?

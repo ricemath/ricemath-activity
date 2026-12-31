@@ -308,3 +308,8 @@ pub fn van_laar_gibbs_excess_batch<T: Float>(
         |[p, _]| value(p),
     )
 }
+
+#[rustfmt::skip]
+#[path = "generated/batch.rs"]
+mod forms;
+pub use forms::*;
