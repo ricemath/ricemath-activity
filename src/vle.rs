@@ -235,4 +235,3 @@ pub fn dew_pressure<T: Float, F: FnMut(&[T], &mut [T]) -> Result<(), Error>>(
     }
     Err(Error::NotConverged { steps: DEW_STEPS })
 }
-
