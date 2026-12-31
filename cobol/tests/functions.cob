@@ -86,12 +86,12 @@
               PERFORM TEST-DERIVATIVES
               PERFORM TEST-ERRORS
            ELSE
-           PERFORM TEST-BINARY
-           PERFORM TEST-MODELS
-           PERFORM TEST-IONIC
-           PERFORM TEST-DERIVATIVES
-           PERFORM TEST-DERIVATIVES-T
-           PERFORM TEST-ERRORS
+              PERFORM TEST-BINARY
+              PERFORM TEST-MODELS
+              PERFORM TEST-IONIC
+              PERFORM TEST-DERIVATIVES
+              PERFORM TEST-DERIVATIVES-T
+              PERFORM TEST-ERRORS
            END-IF
            DISPLAY "function checks: " N-RUN " bad: " N-BAD
            IF N-BAD > 0
