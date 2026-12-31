@@ -5,3 +5,4 @@ Confirmed ctypes and compiled bindings need shared discovery; added installed-wh
 Built the C library offline; the new resource test fails as expected because assistant.json is absent. Checker now handles native functions, records and ideal VLE callbacks.
 All 48 documented examples replayed; 43 search questions cover all groups. Two searches missed; improving aliases for molecular size and solubility parameters without changing questions.
 Catalogue and all 43 searches pass with 49 functions; added Rust checks to the existing package-excluded bibliography tests. Preparing compiled-wheel verification.
+Verified all 49 original documentation examples match their printed page results. Both assistant gate modes pass; three new Rust tests pass in 0.21 seconds. Wheel build is underway.
