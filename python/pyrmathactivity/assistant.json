@@ -77,7 +77,7 @@
  {
   "function": "margules_ln_gamma",
   "summary": "Activity logarithms of liquid components (Margules)",
-  "other_names": ["nonideal liquid activity Margules", "natural log activity coefficients Margules", "ACTIVITY.MARGULES_LN_GAMMA"],
+  "other_names": ["nonideal liquid activity Margules", "natural log activity coefficients Margules", "ACTIVITY.MARGULES_LN_GAMMA", "activity logarithms two liquids Margules parameters"],
   "group": "liquid",
   "whole_task": true,
   "inputs": [{"name": "a12", "unit": "1", "meaning": "First parameter of the model."}, {"name": "a21", "unit": "1", "meaning": "Second parameter of the model."}, {"name": "x1", "unit": "1", "meaning": "Mole fraction of component 1."}],
@@ -245,7 +245,7 @@
  {
   "function": "regular_ln_gamma",
   "summary": "Activity logarithms of liquid components (regular solution)",
-  "other_names": ["nonideal liquid activity regular solution", "natural log activity coefficients regular solution", "ACTIVITY.REGULAR_LN_GAMMA"],
+  "other_names": ["nonideal liquid activity regular solution", "natural log activity coefficients regular solution", "ACTIVITY.REGULAR_LN_GAMMA", "molar volumes and solubility parameters", "Hildebrand activity coefficients"],
   "group": "liquid",
   "whole_task": true,
   "inputs": [{"name": "v", "unit": "m^3/mol", "meaning": "Molar volume of each component."}, {"name": "delta", "unit": "Pa^(1/2)", "meaning": "Solubility parameter of each component."}, {"name": "t", "unit": "K", "meaning": "Temperature."}, {"name": "x", "unit": "one amount unit, for example mol", "meaning": "Amount of each component. The function turns the amounts into fractions."}, {"name": "out", "unit": "1", "meaning": "List that gets the answers. The function writes into it."}],
@@ -305,7 +305,7 @@
  {
   "function": "unifac_dortmund_ln_gamma",
   "summary": "Activity logarithms of liquid components (Dortmund UNIFAC)",
-  "other_names": ["nonideal liquid activity Dortmund UNIFAC", "natural log activity coefficients Dortmund UNIFAC", "ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA"],
+  "other_names": ["nonideal liquid activity Dortmund UNIFAC", "natural log activity coefficients Dortmund UNIFAC", "ACTIVITY.UNIFAC_DORTMUND_LN_GAMMA", "modified molecular groups activity", "Dortmund group contribution"],
   "group": "liquid",
   "whole_task": true,
   "inputs": [{"name": "groups", "unit": "1", "meaning": "The groups of the mixture."}, {"name": "psi", "unit": "1", "meaning": "Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number."}, {"name": "t", "unit": "K", "meaning": "Temperature."}, {"name": "x", "unit": "one amount unit, for example mol", "meaning": "Amount of each component. The function turns the amounts into fractions."}, {"name": "work", "unit": "1", "meaning": "Spare list for the calculation. The function changes it."}, {"name": "out", "unit": "1", "meaning": "List that gets the answers. The function writes into it."}],
@@ -377,7 +377,7 @@
  {
   "function": "unifac_ln_gamma",
   "summary": "Activity logarithms of liquid components (original UNIFAC)",
-  "other_names": ["nonideal liquid activity original UNIFAC", "natural log activity coefficients original UNIFAC", "ACTIVITY.UNIFAC_LN_GAMMA"],
+  "other_names": ["nonideal liquid activity original UNIFAC", "natural log activity coefficients original UNIFAC", "ACTIVITY.UNIFAC_LN_GAMMA", "original molecular groups activity", "functional group contribution"],
   "group": "liquid",
   "whole_task": true,
   "inputs": [{"name": "groups", "unit": "1", "meaning": "The groups of the mixture."}, {"name": "psi", "unit": "1", "meaning": "Interaction table over the main groups. Each entry is the natural logarithm of the UNIFAC number."}, {"name": "t", "unit": "K", "meaning": "Temperature."}, {"name": "x", "unit": "one amount unit, for example mol", "meaning": "Amount of each component. The function turns the amounts into fractions."}, {"name": "work", "unit": "1", "meaning": "Spare list for the calculation. The function changes it."}, {"name": "out", "unit": "1", "meaning": "List that gets the answers. The function writes into it."}],
@@ -449,7 +449,7 @@
  {
   "function": "uniquac_ln_gamma",
   "summary": "Activity logarithms of liquid components (UNIQUAC)",
-  "other_names": ["nonideal liquid activity UNIQUAC", "natural log activity coefficients UNIQUAC", "ACTIVITY.UNIQUAC_LN_GAMMA"],
+  "other_names": ["nonideal liquid activity UNIQUAC", "natural log activity coefficients UNIQUAC", "ACTIVITY.UNIQUAC_LN_GAMMA", "molecular size and surface matter", "molecular shape liquid activity"],
   "group": "liquid",
   "whole_task": true,
   "inputs": [{"name": "r", "unit": "1", "meaning": "Size number of each component."}, {"name": "q", "unit": "1", "meaning": "Surface number of each component."}, {"name": "tau", "unit": "1", "meaning": "Interaction table. Each entry is the natural logarithm of the UNIQUAC number."}, {"name": "t", "unit": "K", "meaning": "Temperature."}, {"name": "x", "unit": "one amount unit, for example mol", "meaning": "Amount of each component. The function turns the amounts into fractions."}, {"name": "work", "unit": "1", "meaning": "Spare list for the calculation. The function changes it."}, {"name": "out", "unit": "1", "meaning": "List that gets the answers. The function writes into it."}],
