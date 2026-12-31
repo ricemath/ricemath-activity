@@ -188,13 +188,14 @@ fn given_assigned_number_forms_when_checked_then_lists_are_complete_and_current(
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let result = Command::new("python3")
-        .args(["-I", "tools/gen_number_forms.py", "--check"])
+        .args(["-I", "tools/gen_number_forms.py", "--check", "--complete"])
         .current_dir(root)
         .output()
         .unwrap();
     assert!(result.status.success(), "{result:?}");
     for module in [
         "binary",
+        "batch",
         "derivatives_n",
         "derivatives_t",
         "electrolyte",
