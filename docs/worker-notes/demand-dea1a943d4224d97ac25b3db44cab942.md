@@ -1,0 +1,4 @@
+I will inspect the Fortran bindings and their replay tests for the eight UNIFAC derivative functions.
+I will add missing bindings using the existing C ABI and fixture replay patterns, without changing core results.
+I will update Fortran documentation and regenerate only its language gap list.
+I will run focused Fortran and coverage checks; the factory runs the full gate.
