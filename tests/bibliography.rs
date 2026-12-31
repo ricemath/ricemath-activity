@@ -199,7 +199,7 @@ fn assistant_check(code: &str) {
 #[test]
 fn assistant_missing_public_function_is_named() {
     assistant_check(
-        r#"
+        r"
 import types
 from tools.check_assistant import check, public
 package = types.ModuleType('sample')
@@ -207,14 +207,14 @@ package.missing_quantity = lambda: 1.0
 functions = public(package)
 errors = check({'functions': [], 'groups': []}, [], functions)
 assert 'missing_quantity: no entry' in errors, errors
-"#,
+",
     );
 }
 
 #[test]
 fn assistant_questions_find_functions_in_first_three() {
     assistant_check(
-        r#"
+        r"
 import json
 from pathlib import Path
 from tools.check_assistant import search
@@ -225,14 +225,14 @@ for line in questions:
     question, function = line.split('\t')
     assert function not in question
     assert function in search(entries, question)[:3], question
-"#,
+",
     );
 }
 
 #[test]
 fn assistant_example_errors_are_detected() {
     assistant_check(
-        r#"
+        r"
 from tools.check_assistant import check_entry
 entry = dict(function='quantity', summary='Quantity of mixture',
     other_names=['mixture amount', 'total quantity'], group='sample', whole_task=True,
@@ -244,6 +244,6 @@ assert check_entry(entry, functions, {'sample'}) == []
 entry['example']['result'] = 5.0
 assert any('quantity: the example gives 4.0' in e
            for e in check_entry(entry, functions, {'sample'}))
-"#,
+",
     );
 }
