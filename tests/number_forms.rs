@@ -1,7 +1,7 @@
 //! Given exact inputs, the retained number forms preserve the plain models and errors.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use ricemath_activity::binary::{margules_stability, margules_stability_ratio};
@@ -48,8 +48,7 @@ fn given_a_new_function_or_open_cell_when_checked_then_the_tool_names_it() {
         eprintln!("skipped: repository tool files or python3 are unavailable");
         return;
     }
-    let root =
-        PathBuf::from(std::env::temp_dir()).join(format!("rm_number_forms_{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("rm_number_forms_{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("tools")).unwrap();
     fs::create_dir_all(root.join("src")).unwrap();
