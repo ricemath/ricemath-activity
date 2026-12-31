@@ -102,7 +102,7 @@ print(f"bubble pressure = {p}; vapor fractions = {out}")
 Printed result:
 
 ```text
-bubble pressure = 56.16340190931336; vapor fractions = [0.08839229537329894, 0.9116077046267011]
+bubble pressure = 65.52786754109472; vapor fractions = [0.0792445741441843, 0.9207554258558156]
 ```
 
 This pressure marks the start of boiling, and the fractions describe the first vapour.

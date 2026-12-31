@@ -952,3 +952,28 @@ fn shared_items_and_release_scope_are_documented() {
     let readme = include_str!("../README.md");
     assert!(readme.contains("module-qualified derivative functions"));
 }
+
+// Given the worked examples page, when its displayed values are checked, then each matches a run.
+#[test]
+fn worked_examples_results_match_rust_runs() {
+    let page = include_str!("../docs/pages/examples.md");
+    let examples = [
+        ("Estimate component activity", ex_wilson_ln_gamma::run as Run),
+        ("Compare mixing energy with an ideal liquid", ex_regular_gibbs_excess::run as Run),
+        ("Find the pressure where liquid starts to boil", ex_bubble_pressure::run as Run),
+    ];
+    assert_eq!(page.matches("```rust\n").count(), 3);
+    assert_eq!(page.matches("```python\n").count(), 3);
+    for (heading, run) in examples {
+        let section = page
+            .split_once(&format!("## {heading}\n"))
+            .unwrap_or_else(|| panic!("missing worked example: {heading}"))
+            .1
+            .split("\n## ")
+            .next()
+            .unwrap_or("");
+        let expected = printed_by(run);
+        assert!(section.contains(&format!("```text\n{expected}```")), "{heading}: displayed result differs from the Rust run");
+        assert!(section.contains("```rust\n") && section.contains("```python\n"), "{heading}: missing language example");
+    }
+}
