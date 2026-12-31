@@ -957,10 +957,10 @@ fn shared_items_and_release_scope_are_documented() {
 #[test]
 fn worked_examples_results_match_rust_runs() {
     let page = include_str!("../docs/pages/examples.md");
-    let examples = [
-        ("Estimate component activity", ex_wilson_ln_gamma::run as Run),
-        ("Compare mixing energy with an ideal liquid", ex_regular_gibbs_excess::run as Run),
-        ("Find the pressure where liquid starts to boil", ex_bubble_pressure::run as Run),
+    let examples: [(&str, Run); 3] = [
+        ("Estimate component activity", ex_wilson_ln_gamma::run),
+        ("Compare mixing energy with an ideal liquid", ex_regular_gibbs_excess::run),
+        ("Find the pressure where liquid starts to boil", ex_bubble_pressure::run),
     ];
     assert_eq!(page.matches("```rust\n").count(), 3);
     assert_eq!(page.matches("```python\n").count(), 3);
@@ -973,7 +973,7 @@ fn worked_examples_results_match_rust_runs() {
             .next()
             .unwrap_or("");
         let expected = printed_by(run);
-        assert!(section.contains(&format!("```text\n{expected}```")), "{heading}: displayed result differs from the Rust run");
+        assert!(section.contains(&format!("```text\n{expected}```")), "{heading}: displayed result differs from the Rust run; expected {expected:?}");
         assert!(section.contains("```rust\n") && section.contains("```python\n"), "{heading}: missing language example");
     }
 }
