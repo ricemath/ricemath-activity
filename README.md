@@ -36,6 +36,8 @@ use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
 
 ## Quick start
 
+See [worked examples](docs/pages/examples.md) for activity coefficients, excess Gibbs energy and bubble pressure.
+
 This program calculates Wilson activity logarithms at 350 K. The parameters are example values. Replace them with parameters that you fitted for your mixture.
 
 ```rust
