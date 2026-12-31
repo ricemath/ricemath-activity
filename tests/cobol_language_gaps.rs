@@ -28,10 +28,15 @@ fn given_cobol_when_read_then_each_function_has_a_public_call() -> std::io::Resu
     let page = fs::read_to_string(root.join("cobol/README.md"))?;
     for name in FUNCTIONS {
         let heading = format!("### {name}\n");
-        let section = page.split_once(&heading).map(|(_, rest)| rest)
+        let section = page
+            .split_once(&heading)
+            .map(|(_, rest)| rest)
             .and_then(|rest| rest.split("\n### ").next());
         let section = section.unwrap_or("");
-        assert!(section.contains(&format!("CALL \"rm_activity_{name}\"")), "{name}");
+        assert!(
+            section.contains(&format!("CALL \"rm_activity_{name}\"")),
+            "{name}"
+        );
         assert!(section.contains("**Inputs:**"), "{name}");
         assert!(section.contains("**Result:**"), "{name}");
     }
