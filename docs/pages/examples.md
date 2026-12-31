@@ -9,12 +9,12 @@ At 350 K, a two component liquid has mole amounts 0.4 and 0.6. The Wilson intera
 ```rust
 use ricemath_activity::{Interaction, WILSON_WORK, wilson_ln_gamma};
 
-let a = [0.0_f64, -0.3, 0.2, 0.0];
+let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
 let lambda = Interaction::new(2, &a, &[], &[], &[])?;
-let x = [0.4, 0.6];
+let (t, x) = (350.0, [0.4, 0.6]); // K, mole amounts
 let mut work = [0.0; WILSON_WORK * 2];
 let mut out = [0.0; 2];
-wilson_ln_gamma(&lambda, 350.0, &x, &mut work, &mut out)?;
+wilson_ln_gamma(&lambda, t, &x, &mut work, &mut out)?;
 println!("ln gamma = {out:?}");
 ```
 
@@ -43,10 +43,10 @@ At 300 K, the liquid has mole amounts 0.4 and 0.6, molar volumes 1e-4 and 2e-4 m
 ```rust
 use ricemath_activity::regular_gibbs_excess;
 
-let v = [1.0e-4_f64, 2.0e-4];
-let delta = [20_000.0, 15_000.0];
-let x = [0.4, 0.6];
-let g = regular_gibbs_excess(&v, &delta, 300.0, &x)?;
+let v = [1.0e-4_f64, 2.0e-4]; // m^3/mol
+let delta = [20_000.0, 15_000.0]; // Pa^(1/2)
+let (t, x) = (300.0, [0.4, 0.6]); // K, mole amounts
+let g = regular_gibbs_excess(&v, &delta, t, &x)?;
 println!("gE/(R T) = {g}");
 ```
 
@@ -75,15 +75,16 @@ At 350 K, the liquid mole amounts are 0.25 and 0.75. The saturation pressures ar
 ```rust
 use ricemath_activity::{Interaction, WILSON_WORK, bubble_pressure, wilson_ln_gamma};
 
-let a = [0.0_f64, -0.3, 0.2, 0.0];
+let a = [0.0_f64, -0.3, 0.2, 0.0]; // dimensionless
 let lambda = Interaction::new(2, &a, &[], &[], &[])?;
-let t = 350.0;
-let psat = [20.0, 80.0];
+let t = 350.0; // K
+let psat = [20.0, 80.0]; // one common pressure unit
 let mut model_work = [0.0; WILSON_WORK * 2];
-let mut activity = |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
-let liquid = [0.25, 0.75];
+let activity =
+    |x: &[f64], out: &mut [f64]| wilson_ln_gamma(&lambda, t, x, &mut model_work, out);
+let liquid = [0.25, 0.75]; // mole amounts
 let mut vapor = [0.0; 2];
-let p = bubble_pressure(&psat, &liquid, &mut activity, &mut vapor)?;
+let p = bubble_pressure(&psat, &liquid, activity, &mut vapor)?;
 println!("bubble pressure = {p}; vapor fractions = {vapor:?}");
 ```
 
