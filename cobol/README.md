@@ -425,3 +425,189 @@ This page now names each function of the library that COBOL can call.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Composition and UNIFAC derivatives
+
+The callable paragraphs in `cobol/copy/RMDCALL.cpy` can be copied into the PROCEDURE DIVISION. The paragraphs use the variable names in the calls below and the structures of RMSTRUCT.cpy. `cobol/tests/derivatives.cob` replays the six UNIFAC results from `tests/data/unifac_derivatives.tsv`, including zero amounts and non-unit sums, and checks both sizing helpers. The other composition derivatives and version are called by `cobol/tests/functions.cob`.
+
+### nrtl_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_nrtl_ln_gamma_dn" USING BY REFERENCE RM-NRTL BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_nrtl_ln_gamma_dn(const rm_activity_nrtl *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-NRTL from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. WORK has at least 2 * n scratch entries. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### regular_flory_huggins_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_regular_flory_huggins_ln_gamma_dn" USING BY REFERENCE RM-REGULAR BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_regular_flory_huggins_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-REGULAR from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### regular_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_regular_ln_gamma_dn" USING BY REFERENCE RM-REGULAR BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_regular_ln_gamma_dn(const rm_activity_regular *model, double t, const double *x, size_t x_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-REGULAR from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_dn_work_len
+
+**In plain words:** Find the scratch length before calling the UNIFAC derivatives.
+
+**Call:** `CALL "rm_activity_unifac_dn_work_len" USING BY VALUE G BY REFERENCE WORK-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_dn_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);`
+
+**Inputs:** G is the subgroup count, BINARY-DOUBLE UNSIGNED. WORK-LEN is a BINARY-DOUBLE UNSIGNED result, not a COMP-2 value.
+
+**Result:** The required count of COMP-2 scratch entries (6 * G). The same length serves original and Dortmund UNIFAC.
+
+**It fails when:** The size calculation overflows size_t; the output is unchanged on failure.
+
+### unifac_dortmund_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy from the temperature dependence.
+
+**Call:** `CALL "rm_activity_unifac_dortmund_excess_enthalpy" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_dortmund_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dt_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count.
+
+**Result:** One molar excess enthalpy in J/mol in OUT(1). No output-length argument is passed.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_dortmund_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_unifac_dortmund_ln_gamma_dn" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_dortmund_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dn_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_dortmund_ln_gamma_dt
+
+**In plain words:** Find how activity logarithms change with temperature.
+
+**Call:** `CALL "rm_activity_unifac_dortmund_ln_gamma_dt" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_dortmund_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dt_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count. OUT-LEN equals n.
+
+**Result:** One temperature derivative of ln gamma per component, in 1/K, at fixed mole amounts.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_dt_work_len
+
+**In plain words:** Find the scratch length before calling the UNIFAC derivatives.
+
+**Call:** `CALL "rm_activity_unifac_dt_work_len" USING BY VALUE G BY REFERENCE WORK-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_dt_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);`
+
+**Inputs:** G is the subgroup count, BINARY-DOUBLE UNSIGNED. WORK-LEN is a BINARY-DOUBLE UNSIGNED result, not a COMP-2 value.
+
+**Result:** The required count of COMP-2 scratch entries (7 * G). The same length serves original and Dortmund UNIFAC.
+
+**It fails when:** The size calculation overflows size_t; the output is unchanged on failure.
+
+### unifac_excess_enthalpy
+
+**In plain words:** Compute molar excess enthalpy from the temperature dependence.
+
+**Call:** `CALL "rm_activity_unifac_excess_enthalpy" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_excess_enthalpy(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dt_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count.
+
+**Result:** One molar excess enthalpy in J/mol in OUT(1). No output-length argument is passed.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_unifac_ln_gamma_dn" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_ln_gamma_dn(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dn_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### unifac_ln_gamma_dt
+
+**In plain words:** Find how activity logarithms change with temperature.
+
+**Call:** `CALL "rm_activity_unifac_ln_gamma_dt" USING BY REFERENCE RM-UNIFAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_unifac_ln_gamma_dt(const rm_activity_unifac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIFAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. Obtain WORK-LEN from unifac_dt_work_len with the subgroup count G, and provide at least that many scratch entries. The interaction dimension equals the main-group count. OUT-LEN equals n.
+
+**Result:** One temperature derivative of ln gamma per component, in 1/K, at fixed mole amounts.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### uniquac_ln_gamma_dn
+
+**In plain words:** Find how activity logarithms change with mole amounts.
+
+**Call:** `CALL "rm_activity_uniquac_ln_gamma_dn" USING BY REFERENCE RM-UNIQUAC BY VALUE T BY REFERENCE X(1) BY VALUE X-LEN BY REFERENCE WORK(1) BY VALUE WORK-LEN BY REFERENCE OUT(1) BY VALUE OUT-LEN BY REFERENCE RM-DETAIL RETURNING RC`
+
+**C declaration:** `int32_t rm_activity_uniquac_ln_gamma_dn(const rm_activity_uniquac *model, double t, const double *x, size_t x_len, double *work, size_t work_len, double *out, size_t out_len, rm_activity_error_detail *detail);`
+
+**Inputs:** Fill RM-UNIQUAC from RMSTRUCT.cpy with caller-owned parameters. T is positive temperature in K; X holds nonnegative mole amounts with a positive finite sum, and X-LEN equals the component count n. Real tables and T use COMP-2; all lengths use BINARY-DOUBLE UNSIGNED. WORK has at least 2 * n scratch entries. OUT-LEN equals n * n.
+
+**Result:** The row-major matrix sum(X) * d(ln gamma_i)/dN_j, with no unit; element (i,j) is OUT(1 + i*n + j) for indices starting at zero.
+
+**It fails when:** A parameter or buffer length is invalid, or a calculation has no finite result. RC is zero on success; RM-DETAIL gives the error details.
+
+### version
+
+**In plain words:** Read the version of the linked C library.
+
+**Call:** `CALL "rm_activity_version" RETURNING NAME-PTR`
+
+**C declaration:** `const char *rm_activity_version(void);`
+
+**Inputs:** None. NAME-PTR is a POINTER, not a numeric status.
+
+**Result:** A pointer to a library-owned, null-terminated version string. Do not modify or free it; this call has no error-detail argument.
+
+**It fails when:** It does not return a status.

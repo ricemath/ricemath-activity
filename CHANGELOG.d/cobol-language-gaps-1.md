@@ -1,0 +1,1 @@
+- Document thirteen COBOL calls for composition and UNIFAC derivatives, derivative scratch lengths, and the linked library version. Add a reusable call copybook and replay all generated UNIFAC derivative references through COBOL.
