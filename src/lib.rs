@@ -143,12 +143,15 @@ mod tests {
     }
 }
 
-pub use binary::{margules_gibbs_excess_ratio, margules_ln_gamma_ratio, van_laar_gibbs_excess_ratio, van_laar_ln_gamma_ratio};
+pub use binary::{
+    margules_gibbs_excess_ratio, margules_ln_gamma_ratio, van_laar_gibbs_excess_ratio,
+    van_laar_ln_gamma_ratio,
+};
 
-pub use nrtl::{nrtl_gibbs_excess_ratio};
+pub use nrtl::nrtl_gibbs_excess_ratio;
 
 pub use regular::{regular_flory_huggins_gibbs_excess_ratio, regular_gibbs_excess_ratio};
 
-pub use uniquac::{uniquac_gibbs_excess_ratio};
+pub use uniquac::uniquac_gibbs_excess_ratio;
 
-pub use wilson::{wilson_gibbs_excess_ratio};
+pub use wilson::wilson_gibbs_excess_ratio;
