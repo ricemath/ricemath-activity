@@ -1,0 +1,1 @@
+- Store outstanding language functions in one file per language so independent language updates merge without conflicts; preserve strict checks and document conflict recovery.
