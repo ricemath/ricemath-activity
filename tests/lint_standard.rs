@@ -117,3 +117,17 @@ fn given_no_aunit_when_gate_runs_ada_tests_then_it_fails_and_names_the_tool() {
             .contains("SKIPPED")
     );
 }
+
+#[test]
+fn given_missing_repository_tool_when_optional_then_it_is_skipped() {
+    assert!(!repository_tool_available(
+        "ricemath-missing-lint-tool",
+        false
+    ));
+}
+
+#[test]
+#[should_panic(expected = "MISSING TOOL: ricemath-missing-lint-tool")]
+fn given_missing_repository_tool_when_required_then_it_fails_and_names_the_tool() {
+    repository_tool_available("ricemath-missing-lint-tool", true);
+}
