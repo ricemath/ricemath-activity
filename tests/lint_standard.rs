@@ -63,15 +63,27 @@ fn given_invalid_javascript_when_node_checks_it_then_gate_fails() {
     );
 }
 
+fn repository_tool_available(tool: &str, required: bool) -> bool {
+    if Command::new(tool)
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success())
+    {
+        return true;
+    }
+    assert!(!required, "MISSING TOOL: {tool}");
+    eprintln!("skipped: {tool} is unavailable, and this test checks a repository tool");
+    false
+}
+
 #[test]
 fn given_valid_lint_standard_when_mutations_are_checked_then_regressions_are_rejected() {
-    if Command::new("python3").arg("--version").output().is_err() {
-        assert!(
-            std::env::var("RICEMATH_REPO_TESTS").as_deref() != Ok("1"),
-            "MISSING TOOL: python3"
-        );
-        eprintln!("skipped: python3 is not installed, and this test checks a repository tool");
-        return;
+    let required = std::env::var("RICEMATH_REPO_TESTS").as_deref() == Ok("1");
+    // Cross-target crate tests may lack host lint tools; the repository gate requires both.
+    for tool in ["python3", "ruff"] {
+        if !repository_tool_available(tool, required) {
+            return;
+        }
     }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_lints.py", "--self-test"])
