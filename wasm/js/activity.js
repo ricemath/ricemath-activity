@@ -1,5 +1,6 @@
 // JavaScript wrapper of the activity WebAssembly module (see docs/wasm.md).
-// It computes nothing: every number comes from the module.
+// Every model result comes from the module.
+import { FORMS } from './number-forms.js';
 
 /** Error kinds of the C library, plus the wire error of the module. */
 export const STATUS = Object.freeze({
@@ -367,14 +368,64 @@ export async function load(source, callbacks = []) {
     /** @type {Precision} */
     const api = { call: run };
     for (const entry of TABLE) api[entry.member] = (/** @type {CallArgs} */ args) => run(entry.name, args);
-    return Object.freeze(api);
+    return api;
   };
 
+  /** Forward signed integer pairs without passing through a JavaScript number.
+   * @param {number} index @param {boolean} exact @param {string[]} keys
+   * @param {any} args @param {boolean} integerOnly
+   * @returns {any}
+   */
+  const ratioCall = (index, exact, keys, args, integerOnly) => {
+    const pairs = keys.map((key) => {
+      let value = args?.[key];
+      if (isCount(key) && typeof value === 'number' && Number.isSafeInteger(value)) value = BigInt(value);
+      if (typeof value === 'bigint') value = { num: value, den: 1n };
+      else if (integerOnly) throw new ActivityError(STATUS.INVALID_INPUT, 'invalid_input', key, 'bigint required');
+      for (const part of ['num', 'den']) {
+        const v = value?.[part];
+        if (typeof v !== 'bigint' || v < -(1n << 63n) || v >= (1n << 63n)) {
+          throw new ActivityError(STATUS.INVALID_INPUT, 'invalid_input', key, 'signed 64-bit bigint required');
+        }
+      }
+      return value;
+    });
+    const at = e('ratio_args')();
+    const view = new DataView(memory.buffer);
+    pairs.forEach((value, i) => {
+      view.setBigInt64(at + i * 16, value.num, true);
+      view.setBigInt64(at + i * 16 + 8, value.den, true);
+    });
+    const status = e('ratio_call')(index);
+    if (status !== 0) throw fail(status);
+    const ptr = e('ratio_result')(exact ? 1 : 0);
+    const result = new DataView(memory.buffer);
+    const entry = TABLE.find((t) => t.member === FORMS.find((f) => f[3] === index)?.[1]);
+    if (!entry) throw fail(STATUS.BAD_CALL);
+    const key = entry.results[0].replace(/\[\]$/, '');
+    const value = exact
+      ? Object.freeze({ num: result.getBigInt64(ptr, true), den: result.getBigInt64(ptr + 8, true) })
+      : entry.results[0].endsWith('[]')
+        ? Object.freeze([result.getFloat64(ptr, true), result.getFloat64(ptr + 8, true)])
+        : result.getFloat64(ptr, true);
+    return Object.freeze({ [key]: value });
+  };
+
+  const f64 = precision('call');
+  const f32 = precision('call_f32');
+  for (const api of [f64, f32]) {
+    for (const [member, base, form, index, exact, keys] of FORMS) {
+      api[member] = form === 'f32'
+        ? (args) => f32[base](args)
+        : (args) => ratioCall(index, exact, keys, args, form === 'i64');
+    }
+    Object.freeze(api);
+  }
   return Object.freeze({
     version: text(e('version')()),
     exports: x,
     functionNames,
-    f64: precision('call'),
-    f32: precision('call_f32'),
+    f64,
+    f32,
   });
 }

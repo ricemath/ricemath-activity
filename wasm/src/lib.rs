@@ -323,3 +323,6 @@ mod tests {
         assert_eq!(out.len(),0);
     }
 }
+
+/// Integer and ratio wire exports.
+pub mod number_forms;

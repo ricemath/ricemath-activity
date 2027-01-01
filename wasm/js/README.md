@@ -2081,3 +2081,19 @@ This part is for maintainers. The wire format of the module, its exports and its
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+<!-- wasm-number-omissions:begin -->
+Additional forms that the current binding cannot carry:
+
+| Function | Forms | Reason |
+| --- | --- | --- |
+| `margules_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `margules_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `nrtl_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `regular_flory_huggins_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `regular_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `uniquac_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `van_laar_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `van_laar_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `wilson_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+<!-- wasm-number-omissions:end -->

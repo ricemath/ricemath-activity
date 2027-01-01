@@ -1,6 +1,8 @@
 """Generate JavaScript number forms from the register and existing binding signatures."""
 
+import asyncio
 import csv
+import shutil
 import json
 import re
 import sys
@@ -56,7 +58,7 @@ def rust_bridge(ratios: list, rows: dict) -> str:
 def declarations(rows: dict, members: list, ratios: list) -> str:
     """Reuse the current plain method types and replace only real scalar inputs."""
     plain = (ROOT / "wasm/js/activity.d.ts").read_text()
-    methods = dict(re.findall(r"^  (\w+)\(args: (\w+)\): (\w+);", plain, re.MULTILINE)) if False else {}
+    methods = {}
     for member, args, result in re.findall(r"^  (\w+)\(args: (\w+)\): (\w+);", plain, re.MULTILINE):
         methods.setdefault(member, (args, result))
     ratio_names = {n for n, _ in ratios}
@@ -92,7 +94,7 @@ def render() -> dict[str, str]:
             for ending in ("Ratio", "I64"):
                 descriptors.append([member + ending, member, ending.lower(), index,
                                     row["ratio"] == "exact", args])
-    js = f"// {NOTICE}\nexport const FORMS = " + json.dumps(descriptors, indent=2) + ";\n"
+    js = f"// {NOTICE}\n/** @type {{[string, string, string, number, boolean, string[]][]}} */\nexport const FORMS = " + json.dumps(descriptors, indent=2) + ";\n"
     page = ["<!-- wasm-number-omissions:begin -->",
             "Additional forms that the current binding cannot carry:", "",
             "| Function | Forms | Reason |", "| --- | --- | --- |"]
@@ -111,8 +113,23 @@ def render() -> dict[str, str]:
     text = re.sub(r"<!-- wasm-number-omissions:begin -->.*?<!-- wasm-number-omissions:end -->", block, text, flags=re.DOTALL) if "<!-- wasm-number-omissions:begin -->" in text else text + "\n" + block + "\n"
     return {"wasm/js/number-forms.js": js,
             "wasm/js/number-forms.d.ts": declarations(rows, members, ratios),
-            "wasm/src/number_forms.rs": rust_bridge(ratios, rows),
+            "wasm/src/number_forms.rs": asyncio.run(format_rust(rust_bridge(ratios, rows))),
             "wasm/js/README.md": text}
+
+
+async def format_rust(text: str) -> str:
+    """Use the installed formatter for deterministic Rust output."""
+    formatter = shutil.which("rustfmt")
+    if formatter is None:
+        raise FileNotFoundError("rustfmt")
+    process = await asyncio.create_subprocess_exec(
+        formatter, "--edition", "2024", stdout=asyncio.subprocess.PIPE,
+        stdin=asyncio.subprocess.PIPE,
+    )
+    output, _ = await process.communicate(text.encode())
+    if process.returncode:
+        raise RuntimeError("rustfmt failed")
+    return output.decode()
 
 
 def main() -> int:
