@@ -80,11 +80,8 @@ def stem_owner(base: str) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
-def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file, DOC for a page that no
-    language step reads, TEST for a file of tests/ and None for each other file."""
-    if name.startswith(NEUTRAL):
-        return ""
+def own_language(name: str) -> str | None:
+    """Return the language whose folder or own files hold the changed file, or None."""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -92,20 +89,38 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    parts = name.split("/")
-    if parts[0] == "tools" and len(parts) > 2 and parts[1] in ("gate.d", "language_gaps", "lint"):
-        # A gate part with no language name belongs to no language: the whole gate runs.
-        return stem_owner(re.sub(r"^\d+-", "", parts[-1].rsplit(".", 1)[0]))
-    if name in DOC_FILES or (name.startswith("docs/") and name.endswith((".md", ".txt"))):
-        return DOC
-    if name.startswith("tests/"):
-        return TEST
     return None
 
 
+def owner(name: str) -> str | None:
+    """Return the language of a changed file.
+
+    "" is a neutral file, DOC a page that no language step reads, TEST a file of tests/
+    and None each other file.
+    """
+    parts = name.split("/")
+    part = parts[0] == "tools" and len(parts) > 2
+    part = part and parts[1] in ("gate.d", "language_gaps", "lint")
+    result: str | None = None
+    if name.startswith(NEUTRAL):
+        result = ""
+    elif own_language(name):
+        result = own_language(name)
+    elif part:
+        # A gate part with no language name belongs to no language: the whole gate runs.
+        result = stem_owner(re.sub(r"^\d+-", "", parts[-1].rsplit(".", 1)[0]))
+    elif name in DOC_FILES or (name.startswith("docs/") and name.endswith((".md", ".txt"))):
+        result = DOC
+    elif name.startswith("tests/"):
+        result = TEST
+    return result
+
+
 def kept(changed: list[str]) -> tuple[set[str], bool] | None:
-    """Return the languages whose steps run and whether the Rust steps run, or None for the
-    whole gate."""
+    """Return the languages whose steps run and whether the Rust steps run.
+
+    None means the whole gate.
+    """
     owners = [owner(name) for name in changed]
     if not owners or None in owners or not any(owners):
         return None
@@ -184,14 +199,18 @@ def folders(body: str) -> set[str]:
     return named | set(re.findall(r"--target[ =]([\w.-]+)", body))
 
 
-def shorten(text: str, langs: set[str], core: bool = False) -> tuple[str, list[str]]:
+def shorten(text: str, langs: set[str], *, core: bool = False) -> tuple[str, list[str]]:
     """Return the gate without the steps that are not needed, and the titles of these steps."""
     parts = sections(text)
     out = {
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or (CORE.match(title) and not core) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and not core)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -258,7 +277,7 @@ def self_test() -> int:
         if kept(files) != want
     ]
     _, plain_out = shorten(text, set())
-    if any(CORE.match(t) for t in shorten(text, set(), True)[1]):
+    if any(CORE.match(t) for t in shorten(text, set(), core=True)[1]):
         errors.append("tests only: a Rust step is left out")
     if not any(CORE.match(t) for t in plain_out):
         errors.append("docs only: the Rust steps are not left out")
@@ -281,7 +300,7 @@ def main() -> int:
     scope = kept(changed_files(os.environ.get("SKYBUILD_REVIEW_BASE", "")))
     if scope is None or len(sys.argv) != 2:
         return WHOLE
-    short, left_out = shorten(GATE.read_text(), *scope)
+    short, left_out = shorten(GATE.read_text(), scope[0], core=scope[1])
     if not left_out or not valid(short):
         return WHOLE
     Path(sys.argv[1]).write_text(short)
