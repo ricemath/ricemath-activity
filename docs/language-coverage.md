@@ -4,6 +4,8 @@ Each language package has the same functions as the C header. A function that a 
 
 | language | function | reason |
 | --- | --- | --- |
+| excel-xll | bubble_pressure | The C API requires an activity-logarithm callback function pointer and context; worksheet cells cannot supply a native callback. |
+| excel-xll | dew_pressure | The C API requires an activity-logarithm callback function pointer and context during iteration; worksheet cells cannot supply a native callback. |
 | wasm | *_ratio | the forms of this language come with its own task |
 | wasm | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
