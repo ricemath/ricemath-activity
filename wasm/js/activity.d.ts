@@ -1,3 +1,6 @@
+import type { NumberForms } from './number-forms.js';
+export type { Ratio, RatioInput } from './number-forms.js';
+
 // Declarations of wasm/js/activity.js (see docs/wasm.md).
 
 export const STATUS: Readonly<{
@@ -81,7 +84,7 @@ export interface UStabilityResult extends UncertainExtras { readonly stability: 
 export interface UIonLnGammaResult extends UncertainExtras { readonly ln_gamma: MeasuredOut }
 export interface UOsmoticResult extends UncertainExtras { readonly osmotic_coefficient: MeasuredOut }
 
-export interface Functions {
+export interface Functions extends NumberForms {
   margulesLnGamma(args: BinaryArgs): LnGammaResult;
   margulesLnGamma(args: UBinaryArgs): ULnGammaResult;
   margulesGibbsExcess(args: BinaryArgs): GibbsExcessResult;

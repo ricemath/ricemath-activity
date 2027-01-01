@@ -5,6 +5,7 @@ import csv
 import re
 import shutil
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
@@ -249,12 +250,12 @@ def render() -> dict[str, str]:
     }
 
 
-def main() -> int:
+def main(renderer: Callable[[], dict[str, str]] = render) -> int:
     """Write generated files or reject stale outputs with --check."""
     if sys.argv[1:] not in ([], ["--check"]):
         return 2
     failed = False
-    for path, text in render().items():
+    for path, text in renderer().items():
         target = ROOT / path
         if sys.argv[1:]:
             if not target.exists() or target.read_text() != text:

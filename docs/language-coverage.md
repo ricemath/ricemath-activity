@@ -15,8 +15,6 @@ Each language package has the same functions as the C header. A function that a 
 | excel | unifac_dt_work_len | The WebAssembly wrapper allocates derivative scratch internally; worksheet functions accept no caller-owned work buffer. |
 | excel-xll | bubble_pressure | The C API requires an activity-logarithm callback function pointer and context; worksheet cells cannot supply a native callback. |
 | excel-xll | dew_pressure | The C API requires an activity-logarithm callback function pointer and context during iteration; worksheet cells cannot supply a native callback. |
-| wasm | *_ratio | the forms of this language come with its own task |
-| wasm | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |

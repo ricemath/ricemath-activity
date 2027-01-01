@@ -51,7 +51,7 @@ test('every js example runs on the built package and prints the text block after
   try {
     const pkgDir = join(dir, 'node_modules', '@ricemath', 'activity');
     mkdirSync(pkgDir, { recursive: true });
-    for (const f of ['package.json', 'activity.js', 'activity.d.ts']) copyFileSync(join(js, f), join(pkgDir, f));
+    for (const f of ['package.json', 'activity.js', 'activity.d.ts', 'number-forms.js', 'number-forms.d.ts']) copyFileSync(join(js, f), join(pkgDir, f));
     copyFileSync(wasm, join(pkgDir, 'activity.wasm'));
     writeFileSync(join(dir, 'package.json'), '{"name":"app","private":true,"type":"module"}\n');
     for (const [code, expected] of pairs) {
