@@ -571,6 +571,7 @@ and `-j 2`; all are offline/locked. No whole-gate command was run.
 | `node wasm/tests/named-generic.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm` | 50 input pairs agree in results and errors. |
 | `cargo run --offline --locked -j 2 --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte derivatives > target/capi/sverif-wasm-fixtures.tsv` then `node wasm/tests/replay.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/capi/sverif-wasm-fixtures.tsv` | 6027 fixture rows equal in bits; 94 native rows explicitly not stated on the wire are outside this comparison. |
 | `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings` | Passes without a new exception. |
+| `RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked -j 2 --workspace --no-deps` | Passes; the prior strict-rustdoc locator finding stays closed. |
 | `python3 -I tools/lint/check_lints.py` | lint standard v1: ok, 3 existing baseline exceptions. |
 | `python3 -I tools/lint/check_fn_docs.py` | Public function rustdoc sections OK. |
 | `python3 -I tools/check_sverif_bindings.py --check` | binding declaration inventory OK. |
