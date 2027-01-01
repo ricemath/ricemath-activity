@@ -24,7 +24,7 @@ def test_exact_and_mixed() -> None:
 def test_boolean_and_signature() -> None:
     """Given boolean real arguments, reject them and preserve public signatures."""
     with pytest.raises(TypeError):
-        activity.margules_ln_gamma(True, 1.0, 0.5)
+        activity.margules_ln_gamma(a12=True, a21=1.0, x1=0.5)
     assert list(inspect.signature(activity.margules_ln_gamma).parameters) == ["a12", "a21", "x1"]
 
 

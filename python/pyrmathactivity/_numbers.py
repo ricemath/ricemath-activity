@@ -7,19 +7,18 @@ from collections.abc import Callable, Sequence
 from fractions import Fraction
 from functools import wraps
 from inspect import Parameter, Signature
-from typing import Any
 
 from ._errors import check
 from ._native import LIB, TYPES, Detail
 from ._number_forms import FORMS
 
 
-def leaves(value: Any) -> list:
+def leaves(value: object) -> list:
     """Read real inputs, including the fields of existing model structures."""
     if hasattr(value, "__dataclass_fields__"):
         return [
             v
-            for p in value.__dataclass_fields__
+            for p in getattr(value, "__dataclass_fields__")
             if p not in {"n", "m", "main"}
             for v in leaves(getattr(value, p))
         ]
@@ -28,7 +27,7 @@ def leaves(value: Any) -> list:
     return [value]
 
 
-def checked(value: Any, single: bool) -> Any:
+def checked(value: object, *, single: bool) -> None:
     """Reject booleans, inexact integers and finite values outside the f32 range."""
     if isinstance(value, bool):
         message = "bool is not a real-number input"
@@ -41,7 +40,6 @@ def checked(value: Any, single: bool) -> Any:
     if single and isinstance(value, int | float | Fraction) and abs(value) > 3.4028234663852886e38:
         message = "input exceeds the finite f32 range"
         raise OverflowError(message)
-    return float(value) if isinstance(value, Fraction) else value
 
 
 def ratio_call(name: str, values: list, mode: str) -> object:
@@ -88,9 +86,11 @@ def wrap(name: str, plain: Callable, single: Callable, parameters: str, suffix: 
         if not suffix and mode != "-" and real and all(isinstance(v, int | Fraction) for v in real):
             return ratio_call(name, list(bound.values()), mode)
         for value in real:
-            checked(value, use_single)
+            checked(value, single=use_single)
         values = {p: float(v) if isinstance(v, Fraction) else v for p, v in bound.items()}
         return (single if use_single and available else plain)(**values)
 
-    invoke.__dict__.update(__signature__=signature)
+    invoke.__dict__.update(
+        __signature__=signature, __wrapped__=getattr(plain, "__wrapped__", plain),
+    )
     return invoke
