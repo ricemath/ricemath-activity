@@ -522,6 +522,102 @@ code = wilson_ln_gamma_dt(lambda, 350.0_c_double, x, 2_c_size_t, work, 2_c_size_
 code = wilson_excess_enthalpy(lambda, 350.0_c_double, x, 2_c_size_t, work, 2_c_size_t, ge, detail)
 ```
 
+### unifac_dt_work_len
+
+**In plain words:** Tells you how long the work array must be for UNIFAC temperature derivatives, including Dortmund.
+
+`code = unifac_dt_work_len(g, out, detail)`
+
+**Inputs:** `g`, the number of subgroups, as `integer(c_size_t)`.
+
+**Result:** Writes `7 * g` into the `integer(c_size_t)` output. The length counts `real(c_double)` entries. The length saturates at the largest C size when the product overflows.
+
+**It fails when:** The C output pointer is null. The Fortran binding requires a writable output variable.
+
+### unifac_dn_work_len
+
+**In plain words:** Tells you how long the work array must be for UNIFAC composition derivatives, including Dortmund.
+
+`code = unifac_dn_work_len(g, out, detail)`
+
+**Inputs:** `g`, the number of subgroups, as `integer(c_size_t)`.
+
+**Result:** Writes `6 * g` into the `integer(c_size_t)` output. The length counts `real(c_double)` entries. The length saturates at the largest C size when the product overflows.
+
+**It fails when:** The C output pointer is null. The Fortran binding requires a writable output variable.
+
+### unifac_ln_gamma_dt
+
+**In plain words:** Gives the change in each activity logarithm with temperature, with original UNIFAC.
+
+`code = unifac_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dt_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** One temperature derivative per component in 1/K, at fixed mole amounts. `out_len` must equal the number of components.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
+### unifac_excess_enthalpy
+
+**In plain words:** Gives the molar excess enthalpy, with original UNIFAC.
+
+`code = unifac_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dt_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** Molar excess enthalpy in J/mol, written to the scalar `out`.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
+### unifac_ln_gamma_dn
+
+**In plain words:** Gives the change in each activity logarithm with composition, with original UNIFAC.
+
+`code = unifac_ln_gamma_dn(model, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dn_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** An `n * n` dimensionless matrix, row by row: `sum(x)` times the derivative of each activity logarithm with respect to each mole amount. `out_len` must equal `n * n`.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
+### unifac_dortmund_ln_gamma_dt
+
+**In plain words:** Gives the change in each activity logarithm with temperature, with Dortmund UNIFAC.
+
+`code = unifac_dortmund_ln_gamma_dt(model, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dt_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** One temperature derivative per component in 1/K, at fixed mole amounts. `out_len` must equal the number of components.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
+### unifac_dortmund_excess_enthalpy
+
+**In plain words:** Gives the molar excess enthalpy, with Dortmund UNIFAC.
+
+`code = unifac_dortmund_excess_enthalpy(model, t, x, x_len, work, work_len, out, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dt_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** Molar excess enthalpy in J/mol, written to the scalar `out`.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
+### unifac_dortmund_ln_gamma_dn
+
+**In plain words:** Gives the change in each activity logarithm with composition, with Dortmund UNIFAC.
+
+`code = unifac_dortmund_ln_gamma_dn(model, t, x, x_len, work, work_len, out, out_len, detail)`
+
+**Inputs:** `model` from `unifac_model`, positive temperature `t` in K, and nonnegative mole amounts `x` with a positive finite sum. The interaction table uses `a + b/t + e ln(t) + f t`. Use `unifac_dn_work_len` to size the `real(c_double)` work array for the number of subgroups.
+
+**Result:** An `n * n` dimensionless matrix, row by row: `sum(x)` times the derivative of each activity logarithm with respect to each mole amount. `out_len` must equal `n * n`.
+
+**It fails when:** The model, temperature, mole amounts or buffer lengths are invalid, or the result is not finite. A failed call preserves `out`. The optional `detail` argument gives the error field and reason.
+
 ## Slopes and stability
 
 - `code = margules_ln_gamma_dx(a12, a21, x1, out, detail)` and `code = van_laar_ln_gamma_dx(a12, a21, x1, out, detail)`: how fast each of the two logarithms changes with `x1`, no unit.
