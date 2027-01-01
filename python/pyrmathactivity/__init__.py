@@ -4,7 +4,7 @@
 import importlib as _importlib
 from types import ModuleType as _ModuleType
 
-from . import _errors, _functions, _native, _uncertain
+from . import _errors, _functions, _native, _number_forms, _uncertain
 from ._functions import Groups as Groups
 from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
@@ -35,6 +35,7 @@ def _select() -> _ModuleType | None:
                     parameters,
                     suffix,
                 )
+    _number_forms.bind(globals())
     return pyo3
 
 
