@@ -94,6 +94,41 @@ A parameter record has the same name as in the Java package: `Interaction`, `Nrt
 
 The C function `note_text` is not in this package. The text of a note is in `warnings()` and `unavailableReason`.
 
+The following C functions are excluded from this package for the stated reasons.
+The forms of this language come with its own task.
+
+<!-- kotlin-exclusions:begin -->
+| C function | Reason |
+| --- | --- |
+| `note_text` | The Java package reads the note text inside the uncertain calls and shows it in warnings and unavailableReason; it has no public function. |
+| `margules_ln_gamma_ratio` | the forms of this language come with its own task |
+| `margules_ln_gamma_i64` | the forms of this language come with its own task |
+| `margules_gibbs_excess_ratio` | the forms of this language come with its own task |
+| `margules_gibbs_excess_i64` | the forms of this language come with its own task |
+| `van_laar_ln_gamma_ratio` | the forms of this language come with its own task |
+| `van_laar_ln_gamma_i64` | the forms of this language come with its own task |
+| `van_laar_gibbs_excess_ratio` | the forms of this language come with its own task |
+| `van_laar_gibbs_excess_i64` | the forms of this language come with its own task |
+| `margules_ln_gamma_dx_ratio` | the forms of this language come with its own task |
+| `margules_ln_gamma_dx_i64` | the forms of this language come with its own task |
+| `margules_stability_ratio` | the forms of this language come with its own task |
+| `margules_stability_i64` | the forms of this language come with its own task |
+| `van_laar_ln_gamma_dx_ratio` | the forms of this language come with its own task |
+| `van_laar_ln_gamma_dx_i64` | the forms of this language come with its own task |
+| `van_laar_stability_ratio` | the forms of this language come with its own task |
+| `van_laar_stability_i64` | the forms of this language come with its own task |
+| `dhll_ln_gamma_ratio` | the forms of this language come with its own task |
+| `dhll_ln_gamma_i64` | the forms of this language come with its own task |
+| `edh_ln_gamma_ratio` | the forms of this language come with its own task |
+| `edh_ln_gamma_i64` | the forms of this language come with its own task |
+| `davies_ln_gamma_ratio` | the forms of this language come with its own task |
+| `davies_ln_gamma_i64` | the forms of this language come with its own task |
+| `pitzer_ln_gamma_ratio` | the forms of this language come with its own task |
+| `pitzer_ln_gamma_i64` | the forms of this language come with its own task |
+| `pitzer_osmotic_coefficient_ratio` | the forms of this language come with its own task |
+| `pitzer_osmotic_coefficient_i64` | the forms of this language come with its own task |
+<!-- kotlin-exclusions:end -->
+
 <!-- kotlin-table:begin -->
 | Function | Inputs, with units | Result, with unit | Forms |
 | --- | --- | --- | --- |

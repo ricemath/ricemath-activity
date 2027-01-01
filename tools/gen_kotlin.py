@@ -275,6 +275,12 @@ def build() -> dict[str, str]:
     page = (ROOT / PAGE).read_text(encoding="utf-8")
     page = splice(page, "kotlin-table", render_table(methods))
     page = splice(page, "kotlin-sections", render_sections(methods, words))
+    exclusions = ["| C function | Reason |", "| --- | --- |"]
+    for row in (ROOT / "kotlin/not-in-this-package.tsv").read_text(encoding="utf-8").splitlines():
+        if row.strip():
+            name, reason = row.split("\t", 1)
+            exclusions.append(f"| `{name.removeprefix('rm_activity_')}` | {reason} |")
+    page = splice(page, "kotlin-exclusions", "\n".join(exclusions))
     return {OUT_FILE: render_wrapper(methods), PAGE: page}
 
 

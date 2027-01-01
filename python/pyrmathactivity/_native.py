@@ -72,8 +72,8 @@ HEADER = header()
 TYPES: dict = {
     name: getattr(c, "c_" + kind)
     for name, kind in zip(
-        ["int32_t", "uint32_t", "uint64_t", "size_t", "double", "float", "char"],
-        ["int32", "uint32", "uint64", "size_t", "double", "float", "char"],
+        ["int32_t", "int64_t", "uint32_t", "uint64_t", "size_t", "double", "float", "char"],
+        ["int32", "int64", "uint32", "uint64", "size_t", "double", "float", "char"],
         strict=True,
     )
 }

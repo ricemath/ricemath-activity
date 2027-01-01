@@ -10,6 +10,17 @@ our @EXPORT_OK;
 use Math::RiceMath::Activity::FFI;
 use Math::RiceMath::Activity::Uncertain;
 my @functions = (
+    [qw(unifac_dt_work_len rm_activity_unifac_dt_work_len g)],
+    [qw(unifac_dn_work_len rm_activity_unifac_dn_work_len g)],
+    [qw(unifac_ln_gamma_dt rm_activity_unifac_ln_gamma_dt groups psi t x work out)],
+    [qw(unifac_excess_enthalpy rm_activity_unifac_excess_enthalpy groups psi t x work)],
+    [qw(unifac_ln_gamma_dn rm_activity_unifac_ln_gamma_dn groups psi t x work out)],
+    [   qw(unifac_dortmund_ln_gamma_dt rm_activity_unifac_dortmund_ln_gamma_dt groups psi t x work out)
+    ],
+    [   qw(unifac_dortmund_excess_enthalpy rm_activity_unifac_dortmund_excess_enthalpy groups psi t x work)
+    ],
+    [   qw(unifac_dortmund_ln_gamma_dn rm_activity_unifac_dortmund_ln_gamma_dn groups psi t x work out)
+    ],
     [qw(unifac_work_len rm_activity_unifac_work_len n g)],
     [qw(unifac_ln_gamma rm_activity_unifac_ln_gamma groups psi t x work out)],
     [qw(unifac_gibbs_excess rm_activity_unifac_gibbs_excess groups psi t x work)],
@@ -75,7 +86,11 @@ for my $row (@functions) {
     my ( $base, $c_name, @arguments ) = @{$row};
     my $family = $base =~ /\A(nrtl|regular)_/xms ? $1 : 'binary';
     my $scalar = $base =~ /(?:gibbs_excess|stability|excess_enthalpy)\z/xms;
-    for my $f32 ( 0, 1 ) {
+
+    # Keep other precision forms outside this binding addition.
+    my $unifac_derivative = $base =~ /\Aunifac_/xms
+        && $base =~ /(?:_d[tn]|_enthalpy|[tn]_work_len)\z/xms;
+    for my $f32 ( $unifac_derivative ? (0) : ( 0, 1 ) ) {
         my $name = $base . ( $f32 ? '_f32' : q{} );
         push @EXPORT_OK, $name;
         no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Install the public binding table.
@@ -1464,6 +1479,136 @@ Call: C<< uniquac_excess_enthalpy_f32($r, $q, $tau, $t, $x, $work) >>. See L</NU
     my $work = [ (0) x 8 ];
     my $result = uniquac_excess_enthalpy_f32( $r, $q, $tau, 330, $x, $work );
     print sprintf( q{%.6f}, $result ), "\n";
+
+=head2 unifac_dt_work_len
+
+Returns the required number of double scratch entries for temperature derivatives and excess enthalpy in either UNIFAC model.
+Call: C<< unifac_dt_work_len($g) >>, where C<g> is the number of subgroups (the length of C<< $groups->{r} >>).
+The result is a nonnegative integer; overflow saturates at the native C<size_t> maximum.
+
+    use Math::RiceMath::Activity qw(unifac_dt_work_len);
+    my $length = unifac_dt_work_len(3);
+
+=head2 unifac_dn_work_len
+
+Returns the required number of double scratch entries for composition derivatives in either UNIFAC model.
+Call: C<< unifac_dn_work_len($g) >>, where C<g> is the number of subgroups (the length of C<< $groups->{r} >>).
+The result is a nonnegative integer; overflow saturates at the native C<size_t> maximum.
+
+    use Math::RiceMath::Activity qw(unifac_dn_work_len);
+    my $length = unifac_dn_work_len(3);
+
+=head2 unifac_ln_gamma_dt
+
+Calculates original UNIFAC temperature derivatives.
+Call: C<< unifac_ln_gamma_dt($groups, $psi, $t, $x, $work, $out) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dt_work_len(g) >> double entries in C<work>.
+Returns C<out> with one temperature derivative of the activity logarithm per component, in inverse kelvin.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_ln_gamma_dt unifac_dt_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dt_work_len(2) ];
+    my $out = [ (0) x 2 ];
+    unifac_ln_gamma_dt( $groups, $psi, 320, [ 1, 2 ], $work, $out );
+
+=head2 unifac_excess_enthalpy
+
+Calculates original UNIFAC excess enthalpy.
+Call: C<< unifac_excess_enthalpy($groups, $psi, $t, $x, $work) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dt_work_len(g) >> double entries in C<work>.
+Returns excess molar enthalpy as a number in J/mol.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_excess_enthalpy unifac_dt_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dt_work_len(2) ];
+    my $enthalpy = unifac_excess_enthalpy( $groups, $psi, 320, [ 1, 2 ], $work );
+
+=head2 unifac_ln_gamma_dn
+
+Calculates original UNIFAC composition derivatives.
+Call: C<< unifac_ln_gamma_dn($groups, $psi, $t, $x, $work, $out) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dn_work_len(g) >> double entries in C<work>.
+Returns C<out> with C<n * n> entries in row-major order: C<sum(x) * d(ln gamma_i)/d(x_j)>. These derivatives are dimensionless.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_ln_gamma_dn unifac_dn_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dn_work_len(2) ];
+    my $out = [ (0) x 4 ];
+    unifac_ln_gamma_dn( $groups, $psi, 320, [ 1, 2 ], $work, $out );
+
+=head2 unifac_dortmund_ln_gamma_dt
+
+Calculates Dortmund UNIFAC temperature derivatives.
+Call: C<< unifac_dortmund_ln_gamma_dt($groups, $psi, $t, $x, $work, $out) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dt_work_len(g) >> double entries in C<work>.
+Returns C<out> with one temperature derivative of the activity logarithm per component, in inverse kelvin.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma_dt unifac_dt_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dt_work_len(2) ];
+    my $out = [ (0) x 2 ];
+    unifac_dortmund_ln_gamma_dt( $groups, $psi, 320, [ 1, 2 ], $work, $out );
+
+=head2 unifac_dortmund_excess_enthalpy
+
+Calculates Dortmund UNIFAC excess enthalpy.
+Call: C<< unifac_dortmund_excess_enthalpy($groups, $psi, $t, $x, $work) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dt_work_len(g) >> double entries in C<work>.
+Returns excess molar enthalpy as a number in J/mol.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_dortmund_excess_enthalpy unifac_dt_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dt_work_len(2) ];
+    my $enthalpy = unifac_dortmund_excess_enthalpy( $groups, $psi, 320, [ 1, 2 ], $work );
+
+=head2 unifac_dortmund_ln_gamma_dn
+
+Calculates Dortmund UNIFAC composition derivatives.
+Call: C<< unifac_dortmund_ln_gamma_dn($groups, $psi, $t, $x, $work, $out) >>.
+
+The C<groups> and C<psi> hashes follow L</unifac_ln_gamma>. Temperature C<t> must be finite and positive (K).
+C<x> contains finite, nonnegative component amounts with a positive finite sum; zero amounts are allowed.
+Supply at least C<< unifac_dn_work_len(g) >> double entries in C<work>.
+Returns C<out> with C<n * n> entries in row-major order: C<sum(x) * d(ln gamma_i)/d(x_j)>. These derivatives are dimensionless.
+Errors use the same exception classes as L</unifac_ln_gamma>, including C<InvalidInput> for wrong scratch or output lengths and C<NoValue> for non-finite results.
+
+    use Math::RiceMath::Activity qw(unifac_dortmund_ln_gamma_dn unifac_dn_work_len);
+    my $groups = { n => 2, m => 2, r => [ 1, 1 ], q => [ 1, 1 ],
+        main => [ 0, 1 ], nu => [ 1, 0, 0, 1 ] };
+    my $psi = { n => 2, b => [ 0, -100, -200, 0 ] };
+    my $work = [ (0) x unifac_dn_work_len(2) ];
+    my $out = [ (0) x 4 ];
+    unifac_dortmund_ln_gamma_dn( $groups, $psi, 320, [ 1, 2 ], $work, $out );
 
 =head1 ERRORS
 

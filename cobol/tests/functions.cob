@@ -77,15 +77,22 @@
        01 NAME-PTR                 POINTER.
        01 NULL-DETAIL              POINTER.
        01 NULL-OUT                 POINTER.
+       01 TEST-SCOPE               PIC X(32).
        PROCEDURE DIVISION.
        MAIN-PARA.
            PERFORM SETUP-DATA
-           PERFORM TEST-BINARY
-           PERFORM TEST-MODELS
-           PERFORM TEST-IONIC
-           PERFORM TEST-DERIVATIVES
-           PERFORM TEST-DERIVATIVES-T
-           PERFORM TEST-ERRORS
+           ACCEPT TEST-SCOPE FROM COMMAND-LINE
+           IF TEST-SCOPE = "derivatives"
+              PERFORM TEST-DERIVATIVES
+              PERFORM TEST-ERRORS
+           ELSE
+              PERFORM TEST-BINARY
+              PERFORM TEST-MODELS
+              PERFORM TEST-IONIC
+              PERFORM TEST-DERIVATIVES
+              PERFORM TEST-DERIVATIVES-T
+              PERFORM TEST-ERRORS
+           END-IF
            DISPLAY "function checks: " N-RUN " bad: " N-BAD
            IF N-BAD > 0
               DISPLAY "FUNCTIONS FAILED"
@@ -553,6 +560,11 @@
            PERFORM CHECK-STATUS
            MOVE "version and kind name" TO LABEL-TXT
            CALL "rm_activity_version" RETURNING NAME-PTR
+           ADD 1 TO N-RUN
+           IF NAME-PTR = NULL
+              ADD 1 TO N-BAD
+              DISPLAY "no version string"
+           END-IF
            CALL "rm_activity_error_kind_name" USING
               BY VALUE RM-NO-VALUE RETURNING NAME-PTR
            ADD 1 TO N-RUN

@@ -31,20 +31,44 @@ HEADER = (
     "import CRiceMathActivity\n"
 )
 MODELS = {
-    "interaction": "Interaction", "nrtl": "Nrtl", "uniquac": "Uniquac",
-    "regular": "Regular", "unifac": "Unifac",
+    "interaction": "Interaction",
+    "nrtl": "Nrtl",
+    "uniquac": "Uniquac",
+    "regular": "Regular",
+    "unifac": "Unifac",
 }
 UNITS = {
-    "a12": "no unit", "a21": "no unit", "x1": "mole fraction, no unit", "t": "K",
-    "x": "mol (amounts)", "y": "mol (amounts)", "lambda": "table, see below",
-    "model": "model value", "psat": "one pressure unit, for example Pa",
-    "lnGamma": "closure, no unit", "a": "(kg/mol)^1/2", "ba": "(kg/mol)^1/2",
-    "zPlus": "no unit", "zMinus": "no unit", "ionicStrength": "mol/kg",
-    "aPhi": "(kg/mol)^1/2", "alpha": "(kg/mol)^1/2", "beta0": "kg/mol",
-    "beta1": "kg/mol", "cPhi": "(kg/mol)^2", "zM": "no unit", "zX": "no unit",
-    "nuM": "no unit", "nuX": "no unit", "molality": "mol/kg", "n": "count",
-    "g": "count", "alphaDt": "1/K", "value": "units of the plain inputs",
-    "stdDev": "units of the plain inputs", "correlation": "no unit, optional",
+    "a12": "no unit",
+    "a21": "no unit",
+    "x1": "mole fraction, no unit",
+    "t": "K",
+    "x": "mol (amounts)",
+    "y": "mol (amounts)",
+    "lambda": "table, see below",
+    "model": "model value",
+    "psat": "one pressure unit, for example Pa",
+    "lnGamma": "closure, no unit",
+    "a": "(kg/mol)^1/2",
+    "ba": "(kg/mol)^1/2",
+    "zPlus": "no unit",
+    "zMinus": "no unit",
+    "ionicStrength": "mol/kg",
+    "aPhi": "(kg/mol)^1/2",
+    "alpha": "(kg/mol)^1/2",
+    "beta0": "kg/mol",
+    "beta1": "kg/mol",
+    "cPhi": "(kg/mol)^2",
+    "zM": "no unit",
+    "zX": "no unit",
+    "nuM": "no unit",
+    "nuX": "no unit",
+    "molality": "mol/kg",
+    "n": "count",
+    "g": "count",
+    "alphaDt": "1/K",
+    "value": "units of the plain inputs",
+    "stdDev": "units of the plain inputs",
+    "correlation": "no unit, optional",
 }
 BINARY = ("margules", "van_laar")
 PARAM = re.compile(r"^(.*?)(\w+)$")
@@ -104,7 +128,11 @@ def parse_header(text: str) -> list[Function]:
             pending = True
             continue
         found = PROTOTYPE.match(line)
-        if not found or found.group(1) in HAND_WRITTEN:
+        if (
+            not found
+            or found.group(1) in HAND_WRITTEN
+            or found.group(1).endswith(("_ratio", "_i64"))
+        ):
             continue
         params = []
         for item in re.split(r",\s*", found.group(2)):
@@ -179,10 +207,12 @@ def len_param(func: Function, plan: Plan, p: Param, outputs: list[str]) -> None:
     """Add a pointer parameter that is followed by its length."""
     name = camel(p.name)
     if p.name == "work":
-        plan.pre.extend((
-            f"let workLength = {work_length(func)}",
-            f"let work = arena.output(workLength, 0 as {element(p.ctype)})",
-        ))
+        plan.pre.extend(
+            (
+                f"let workLength = {work_length(func)}",
+                f"let work = arena.output(workLength, 0 as {element(p.ctype)})",
+            )
+        )
         plan.args.extend(["work", "workLength"])
     elif p.ctype.startswith("const"):
         plan.params.append(f"_ {name}: [{element(p.ctype)}]")
@@ -190,10 +220,12 @@ def len_param(func: Function, plan: Plan, p: Param, outputs: list[str]) -> None:
     else:
         zero = f"0 as {element(p.ctype)}"
         length = out_length(func) if p.name == "out" else "psat.count"
-        plan.pre.extend((
-            f"let {name}Length = {length}",
-            f"let {name} = arena.output({name}Length, {zero})",
-        ))
+        plan.pre.extend(
+            (
+                f"let {name}Length = {length}",
+                f"let {name} = arena.output({name}Length, {zero})",
+            )
+        )
         plan.args.extend([name, f"{name}Length"])
         if p.name != "out":
             outputs.append(name)
@@ -301,18 +333,20 @@ def propagate_plan(func: Function) -> Plan:
     scalar = "Float" if func.single else "Double"
     outs = 2 if is_binary_array(func) else 1
     plan = Plan([], [], [])
-    plan.pre.extend([
-        "let n = value.count",
-        "guard stdDev.count == n else {",
-        '    throw ActivityError(kind: .invalidInput, field: "std_dev",',
-        '                        reason: "std_dev needs one entry for each real input")',
-        "}",
-        "let flat = try flatten(correlation, n)",
-        f"let outValue = arena.output({outs}, 0 as {scalar})",
-        f"let outStdDev = arena.output({outs}, 0 as {scalar})",
-        f"let outNote = arena.output({outs}, 0 as Int32)",
-        f"let outGrad = arena.output({outs} * n, 0 as {scalar})",
-    ])
+    plan.pre.extend(
+        [
+            "let n = value.count",
+            "guard stdDev.count == n else {",
+            '    throw ActivityError(kind: .invalidInput, field: "std_dev",',
+            '                        reason: "std_dev needs one entry for each real input")',
+            "}",
+            "let flat = try flatten(correlation, n)",
+            f"let outValue = arena.output({outs}, 0 as {scalar})",
+            f"let outStdDev = arena.output({outs}, 0 as {scalar})",
+            f"let outNote = arena.output({outs}, 0 as Int32)",
+            f"let outGrad = arena.output({outs} * n, 0 as {scalar})",
+        ]
+    )
     for p in func.params:
         name = camel(p.name)
         if p.ctype.startswith("rm_activity_error_detail"):
@@ -354,18 +388,22 @@ def render_function(func: Function) -> str:
         call = f"withCallback({plan.callback}) {{ callback in {call} }}"
     lines = [f"/// {func.comment or func.name.replace('_', ' ')} Calls `rm_activity_{func.name}`."]
     params = ", ".join(plan.params)
-    lines.extend((
-        f"public func {func.swift_name}({params}) throws -> {plan.result_type} {{",
-        "    let arena = Arena()",
-        "    var detail = rm_activity_error_detail()",
-    ))
+    lines.extend(
+        (
+            f"public func {func.swift_name}({params}) throws -> {plan.result_type} {{",
+            "    let arena = Arena()",
+            "    var detail = rm_activity_error_detail()",
+        )
+    )
     lines.extend(f"    {text}" for text in plan.pre)
-    lines.extend((
-        f"    let status = {call}",
-        "    try check(status, detail)",
-        f"    return {plan.result}",
-        "}",
-    ))
+    lines.extend(
+        (
+            f"    let status = {call}",
+            "    try check(status, detail)",
+            f"    return {plan.result}",
+            "}",
+        )
+    )
     return "\n".join(lines)
 
 

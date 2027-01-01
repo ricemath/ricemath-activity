@@ -56,22 +56,34 @@ extern "C" {
  */
 """
 
+
 def fail(item: str) -> None:
     """Reject an unsupported item with its identity in the diagnostic."""
     raise ValueError(item)
 
+
 def snake(name: str) -> str:
     """Convert the boundary's Rust struct names to C typedef names."""
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
 
 def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
     """Translate only the documented Rust ABI types."""
     rust = rust.strip()
     for prefix, qualifier in (("*const ", "const "), ("*mut ", "")):
         if rust.startswith(prefix):
-            return qualifier + ctype(rust[len(prefix):], scalar, structs) + " *"
-    primitives = {"f64": "double", "T": scalar, "$t": scalar, "usize": "size_t",
-                  "u32": "uint32_t", "u64": "uint64_t", "i32": "int32_t", "c_char": "char"}
+            return qualifier + ctype(rust[len(prefix) :], scalar, structs) + " *"
+    primitives = {
+        "f64": "double",
+        "T": scalar,
+        "$t": scalar,
+        "usize": "size_t",
+        "u32": "uint32_t",
+        "u64": "uint64_t",
+        "i32": "int32_t",
+        "i64": "int64_t",
+        "c_char": "char",
+    }
     if rust in primitives:
         return primitives[rust]
     if rust in {"RmActivityCallback<$t>", "RmActivityCallback<T>"}:
@@ -83,6 +95,7 @@ def ctype(rust: str, scalar: str, structs: dict[str, bool]) -> str:
         return snake(base)
     fail(f"type {rust}")
     return ""
+
 
 def field(text: str, scalar: str, structs: dict[str, bool]) -> str:
     """Translate a named field or parameter, including fixed character arrays."""
@@ -97,12 +110,17 @@ def field(text: str, scalar: str, structs: dict[str, bool]) -> str:
     translated = ctype(rust, scalar, structs)
     return translated + ("" if translated.endswith("*") else " ") + name
 
+
 def number(name: str, value: str) -> str:
     """Resolve the four core constant aliases, then require a numeric literal."""
     if value.startswith("ricemath_activity::"):
         core = value.removeprefix("ricemath_activity::")
-        module = {"WILSON_WORK": "wilson", "NRTL_WORK": "nrtl",
-                  "UNIQUAC_WORK": "uniquac", "GAS_CONSTANT": "lib"}.get(core)
+        module = {
+            "WILSON_WORK": "wilson",
+            "NRTL_WORK": "nrtl",
+            "UNIQUAC_WORK": "uniquac",
+            "GAS_CONSTANT": "lib",
+        }.get(core)
         if module is None:
             fail(f"constant {name}: {value}")
         source = (ROOT / f"src/{module}.rs").read_text(encoding="utf-8")
@@ -114,6 +132,7 @@ def number(name: str, value: str) -> str:
     if not re.fullmatch(r"[+-]?\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d[\d_]*)?", value):
         fail(f"constant {name}: {value}")
     return value.replace("_", "")
+
 
 def exports(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
     """Read the ABI macro and require declarations for every export invocation."""
@@ -146,33 +165,48 @@ def exports(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
             declarations.append((name, comment + f"int32_t {name}({', '.join(arguments)});"))
     return declarations
 
+
 def handwritten(source: str, structs: dict[str, bool]) -> list[tuple[str, str]]:
     """Require a declaration for every non-macro no_mangle function."""
     declarations: list[tuple[str, str]] = []
     template = source.split("macro_rules! export {", 1)[1].split("\n}", 1)[0]
     outside = source.replace("macro_rules! export {" + template + "\n}", "")
     for item in outside.split("#[unsafe(no_mangle)]")[1:]:
-        match = re.match(r'\s*(?:#\[[^\n]+\]\s*)*pub (?:unsafe )?extern "C" fn '
-                         r"(\w+)\(([^)]*)\) -> ([^{]+)\{", item)
+        match = re.match(
+            r'\s*(?:#\[[^\n]+\]\s*)*pub (?:unsafe )?extern "C" fn '
+            r"(\w+)\(([^)]*)\) -> ([^{]+)\{",
+            item,
+        )
         if not match:
             fail(f"unreadable no_mangle function {item[:120]}")
         assert match is not None
         name, params, result = match.groups()
+        params = re.sub(r"\s+", " ", params).strip().rstrip(",")
         if name not in FIXED and not params.rstrip().endswith("detail: *mut RmActivityErrorDetail"):
             fail(f"{name}: missing last parameter detail")
         arguments = [field(p, "double", structs) for p in params.split(",") if p.strip()]
         result = ctype(result, "double", structs)
-        declarations.append((name, result + ("" if result.endswith("*") else " ") + name
-             + f"({', '.join(arguments) if arguments else 'void'});"))
+        declarations.append(
+            (
+                name,
+                result
+                + ("" if result.endswith("*") else " ")
+                + name
+                + f"({', '.join(arguments) if arguments else 'void'});",
+            )
+        )
     return declarations
+
 
 def generate(source: str) -> str:
     """Parse every counted boundary item before producing any output."""
     source = re.split(r"#\[cfg\(test\)\]\s*(?:#\[[^\n]+\]\s*)?mod tests", source)[0]
     lines = [PREAMBLE.rstrip()]
     for scalar, suffix in (("double", ""), ("float", "_f32")):
-        lines.append(f"typedef {scalar} (*rm_activity_callback{suffix})"
-                     f"(const {scalar} *, size_t, {scalar} *);")
+        lines.append(
+            f"typedef {scalar} (*rm_activity_callback{suffix})"
+            f"(const {scalar} *, size_t, {scalar} *);"
+        )
     names: set[str] = set()
 
     def emit(name: str, declaration: str) -> None:
@@ -197,15 +231,18 @@ def generate(source: str) -> str:
         name, generic, body = match.groups()
         structs[name] = bool(generic)
         body = re.sub(r"///[^\n]*", "", body).strip()
-        for scalar in (("double", "float") if generic else ("double",)):
+        for scalar in ("double", "float") if generic else ("double",):
             alias = snake(name) + ("_f32" if scalar == "float" else "")
-            fields = [field(f.removeprefix("pub "), scalar, structs)
-                      for f in (f.strip() for f in body.rstrip(",").split(","))]
+            fields = [
+                field(f.removeprefix("pub "), scalar, structs)
+                for f in (f.strip() for f in body.rstrip(",").split(","))
+            ]
             emit(alias, f"typedef struct {{ {'; '.join(fields)}; }} {alias};")
     declarations = exports(source, structs) + handwritten(source, structs)
     for name, declaration in sorted(declarations, key=lambda item: source.index(item[0])):
         emit(name, declaration)
     return "\n".join([*lines, "#ifdef __cplusplus", "}", "#endif", "#endif", ""])
+
 
 def main() -> int:
     """Write the generated header, or check it without writing anything."""
@@ -213,7 +250,11 @@ def main() -> int:
         print("usage: python3 -I tools/gen_capi.py [--check]", file=sys.stderr)
         return 2
     try:
-        header = generate((ROOT / "capi/src/lib.rs").read_text(encoding="utf-8"))
+        source = (ROOT / "capi/src/lib.rs").read_text(encoding="utf-8")
+        source = source.split("#[cfg(test)]")[0] + (ROOT / "capi/src/number_forms.rs").read_text(
+            encoding="utf-8"
+        )
+        header = generate(source)
         if sys.argv[1:]:
             if not HEADER.is_file() or HEADER.read_text(encoding="utf-8") != header:
                 print("not current: capi/include/ricemath_activity.h")

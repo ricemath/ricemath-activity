@@ -139,7 +139,9 @@ def scan_header(text: str, scan: Scan) -> None:
                 scan.typedefs.setdefault(name.group(1), line)
             comment = ""
         else:
-            scan.funcs.append(parse_proto(line, comment))
+            func = parse_proto(line, comment)
+            if not func.cname.endswith(("_ratio", "_i64")):
+                scan.funcs.append(func)
             comment = ""
 
 
