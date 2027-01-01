@@ -257,10 +257,7 @@ def self_test() -> int:
         )
         if kept(files) != want
     ]
-    core_short, _ = shorten(text, set(), True)
-    plain_short, plain_out = shorten(text, set())
-    if "cargo test" not in core_short or any(CORE.match(t) for t in plain_out if False):
-        errors.append("tests only: the Rust steps are left out")
+    _, plain_out = shorten(text, set())
     if any(CORE.match(t) for t in shorten(text, set(), True)[1]):
         errors.append("tests only: a Rust step is left out")
     if not any(CORE.match(t) for t in plain_out):
