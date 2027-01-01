@@ -1,108 +1,97 @@
-KEY_TAIL: SVERIF-FIX-R5-1-FRESH-DERIVATIVE-REFERENCES
-TITLE: SVERIF R5-1: add fresh O/S rows for the derivative and enthalpy families
-SIZE: m
-DEPENDS_ON: none
-TEXT: F1 is open, grade B, for D2.10 to D2.13 (SKIPPED) and for the NRTL, UNIQUAC, UNIFAC and Dortmund temperature forms, excess enthalpies and Wilson, UNIFAC and Dortmund amount matrices (D2.19 to D2.21 have route P evidence only). No ignored test exists to turn on. Extend tools/sverif/fresh_points.py with binary derivative and stability keys, and fresh mpmath rows for these families; replay them in tests/sverif.rs.
-Files it may change: tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, tests/sverif.rs, docs/sverif/report.md
-Limits: tests and generator only; at most 400 rows in the TSV.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given the binary, NRTL, UNIQUAC, regular, UNIFAC and Dortmund derivative keys, When the generator runs, Then the TSV holds fresh mpmath rows for each key with inputs outside tests/fixtures/.
-2. Given the new rows, When `cargo test --offline --test sverif` runs, Then each row passes in f64 and f32 within its bound.
-3. Given the report, When D2.10 to D2.13 are read, Then each is yes with a test name or SKIPPED with a precise reason.
+# Open work after independent Recheck 5
 
-KEY_TAIL: SVERIF-FIX-R5-2-EDGE-REMAINDERS
-TITLE: SVERIF R5-2: finish edge checks of core and derivative forms
-SIZE: m
-DEPENDS_ON: none
-TEXT: F1 is open, grade B, for D3.3, D3.5, D3.20 and for the partial D3.24 to D3.26 and D4.21, D4.24, D4.25 of the new functions. No ignored test exists to turn on. Add the signed-zero, subnormal and MAX matrix, length matrices for NRTL, UNIQUAC and Dortmund temperature forms, n=1 and permutation tests, the exact UncertainError variants, the Pitzer `_u` zero deviation, and `force_scalar_kernel` under feature simd.
-Files it may change: tests/sverif.rs, docs/sverif/report.md
-Limits: tests only.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given -0.0, the smallest subnormal and MAX in each scalar field, When tests/sverif.rs calls each function, Then the result is the named error or a finite value in both types.
-2. Given NRTL, UNIQUAC and Dortmund temperature forms at n=1, n=2 and n=3, When work or out is one entry short, Then InvalidInput names it and the exact length succeeds.
-3. Given the new tests, When the gate runs, Then each runs under five seconds and the rows D3.24 to D3.26, D4.21, D4.24, D4.25 are yes.
+Grade B, 2026-12-31; base 4a474c94821a9ecadfa7c5786b857c996364cef7.
+These are follow-up proposals, not changes to any planned task or its work packet.
+Only remaining scope is listed; repaired derivative, uncertainty, constant-example,
+C smoke, binding-inventory and scalar-override checks need no repeat repair row.
 
-KEY_TAIL: SVERIF-FIX-R5-3-ITEM-DOCS-AND-BINDINGS
-TITLE: SVERIF R5-3: item sources, examples and binding coverage of new names
+KEY_TAIL: SVERIF-FIX-R6-1-NUMERICAL-REMAINDERS
+TITLE: SVERIF R6-1: Finish isolated-term, endpoint and temperature permutation proof
 SIZE: m
 DEPENDS_ON: none
-TEXT: F3 is open, grade B, for D6.1, D6.3, D6.5 and D6.7; F1 is open for D1.15, D5.3, D5.8, D5.9 and D5.19 (SKIPPED). No ignored test exists to turn on. Give each public item an item-level Source line (read: none, locator: missing where no text was read) and a compiling example; search the C, wasm, Go and Python sources for the 30 new names and record present or absent with the base surface.
-Files it may change: src/lib.rs, src/interaction.rs, src/groups.rs, tests/fn_docs.rs, capi/tests/, wasm/tests/, python/tests/, docs/sverif/report.md
+TEXT: F1: D2.10, D3.3, D3.5, D3.20 and D4.24 remain open. Add missing independent references and positional/property comparisons without changing production formulas or tolerances.
+Files it may change: tests/sverif.rs, tests/sverif/, tools/sverif/
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the public item inventory, When tests/fn_docs.rs runs, Then each item has units, domain, errors, a Source line and a precision class.
-2. Given each public constant, When the doctests run, Then each has a passing example.
-3. Given the binding sources, When searched for the 30 new names, Then D5.19 lists each as present or absent and the report cites the command output.
+1. Given isolated a/b/e/f terms and activity endpoints, When independently generated O/S rows are replayed in tests/sverif.rs, Then both widths satisfy existing bounds (tests/sverif.rs::fresh_points_f64 and fresh_points_f32).
+2. Given signed zero, smallest subnormal and MAX in each float position, When the positional matrix runs in tests/sverif.rs, Then each call yields its named error or an independently checked finite result without panic (new extreme_positions test).
+3. Given exactly promoted f32 VLE inputs and permuted temperature-form components, When tests/sverif.rs compares the calls, Then VLE rounds once and temperature outputs/enthalpy obey permutation (new vle_round_once and temperature_permutation tests).
+
+KEY_TAIL: SVERIF-FIX-R6-2-ITEM-DOCUMENTATION
+TITLE: SVERIF R6-2: Complete public item metadata and example associations
+SIZE: m
+DEPENDS_ON: none
+TEXT: F3: D6.1, D6.3, D6.5 and D6.7 remain partial. Include types, constructors, constants and generated forms. Keep honest missing/read:none metadata where sources were not read.
+Files it may change: src/, tests/fn_docs.rs, docs/bibliography/, docs/methods/
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given every public item including Interaction and PitzerSaltU, When tests/fn_docs.rs audits item metadata, Then units/domain/errors/precision and honest citation explanations are present (new public_item_metadata test).
+2. Given every public item, When its associated example is compiled by core doctests and the mapping is checked in tests/fn_docs.rs, Then each item has a passing named association (new public_item_examples test).
+
+KEY_TAIL: SVERIF-FIX-R6-3-BINDING-VERSIONS
+TITLE: SVERIF R6-3: Verify remaining installed binding versions and reachable error states
+SIZE: m
+DEPENDS_ON: none
+TEXT: F1: D1.15 and D5.9 remain partial. Verify independent package versions; preserve explicit no-public-trigger limits for boundary-only or forward-compatible errors.
+Files it may change: capi/tests/, wasm/tests/, python/tests/, perl/, excel/, matlab/, tests/sverif.rs
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given built binding packages, When their version entry points run, Then each reports the package/core version (capi/tests/binding_contracts.rs::version_equals_core_and_package_version plus new runtime comparisons).
+2. Given malformed wasm dispatch and every publicly reachable numerical/boundary error, When wasm/tests/named-generic.mjs and wasm/tests/replay.mjs run, Then status/code/input/reason agree; untriggerable variants retain source-based explanations.
+
+KEY_TAIL: SVERIF-FIX-R6-4-DERIVATIVE-REPLAY-GUARDS
+TITLE: SVERIF R6-4: Prove private derivative replayers reject beyond-bound mutations
+SIZE: m
+DEPENDS_ON: none
+TEXT: F1: D7.5 remains partial for the private derivative replay loops. Do not weaken assertion bounds.
+Files it may change: tests/binary_dx.rs, tests/nrtl_dn.rs, tests/uniquac_dn.rs, tests/regular_dn.rs, tests/sverif/
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given each private derivative replay family in both widths, When its result is perturbed beyond the existing declared bound, Then a Rust regression in its test file rejects it (new rejects_beyond_bound tests).
+2. Given private derivative replay expected outputs, When outputs or error variants are swapped, Then the same Rust regressions reject the mutation while original rows still pass.
 
 ## Repair evidence
 
-Retained review finding (strict rustdoc): repaired. VERSION's `Cargo.toml [package]`
-locator is inline code, so rustdoc does not interpret the TOML section as an item link.
-The gate's documentation step,
-`RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked -j 2 --workspace --no-deps`,
-reproduced exit 101 before the repair and passes after it. The existing warnings-as-errors
-check is the regression proof; no lint exception was added.
-
-This ledger supersedes the work proposals above. Historical report tables remain an audit trail;
-`report.md` ends with the earlier check's stamp, not a newly assigned grade.
-A repaired documentation claim does not assert unexecuted numerical or binding coverage.
+This ledger records executed evidence from independent Recheck 5. Each open row states
+what remains; the report contains commands, counts and the current grade.
 
 | Finding or statement | Disposition and proof or repository limit |
 |---|---|
-| F1 | open: repaired in the areas below: fresh derivative references, temperature contracts, rounding, uncertainty variants, binding inventory. The remaining finite-test and unavailable-source limits are stated individually. |
+| F1 | open: grade B; remaining numerical, version and replay gaps are listed in Recheck 5. |
 | F2 | repaired previously; `vle_nonfinite_inputs_and_callback_outcomes` pins the finite zero-contribution limits and rejected callback values. No ignored test remains to enable. |
 | F3 | open: repaired for shared-constant examples and explicit metadata; `repairs::shared_constant_examples_are_present` and core doctests. Source verification cannot close in this repository: authorized papers have not been read and no paper text is available offline; generated References and the function register retain their explicit missing-citation classifications. |
 | F4 | repaired previously; `interaction_new_rejects_a_dimension_whose_square_overflows` and `added::interaction_dimension_overflow_two_more_inputs` execute without ignore. The historical D3.7 “no” is superseded. |
-| D1.15 | open: `shared_api_constants_and_version` and `capi/tests/binding_contracts.rs` verify Rust/C versions. Complete runtime equality cannot close using core tests: independently installed Perl, Excel, MATLAB and Python packages are separate artifacts; source forwarding is not execution evidence. |
-| D2.10 | open: `interaction_terms_separately_and_together` tests a/b/e/f separately and together in both widths. Fresh derivative rows use the existing all-term caller tables; they do not supply an independent reference per isolated term. The missing per-term generated comparison remains unverified, rather than inferred from the combined case. |
-| D2.11 | repaired: `repairs::fresh_derivatives_f64` and `_f32` replay fresh binary derivative/stability rows; `repairs::fresh_derivatives_round_once` checks promotion and final rounding. |
-| D2.12 | repaired: the same fresh replay tests compare every NRTL/UNIQUAC matrix entry against independent high-precision references. |
-| D2.13 | repaired: the same fresh replay tests compare both regular matrices at interior and zero-amount inputs. |
-| D3.3 | open: `repairs::signed_zero_subnormal_max_both_widths` probes signed zero, smallest subnormal and MAX in representative scalar/table positions. This is not an exhaustive cross-model positional matrix or a guarantee over every finite input. The general all-position requirement remains unverified. |
-| D3.5 | repaired: fresh derivative replay includes zero-amount references for all seven matrix models; original `fresh_points_f64`/`_f32` retain near-endpoint activity evidence. Exact activity endpoint O rows outside the derivative families remain unverified. |
-| D3.7 | repaired: `interaction_new_rejects_a_dimension_whose_square_overflows`, `added::interaction_dimension_overflow_two_more_inputs`, and constructor boundary tests; the old “no” predates checked multiplication. |
-| D3.20 | repaired for derivative families: `repairs::fresh_derivatives_round_once` compares 21 derivative/stability/enthalpy keys. The existing binary rounding and VLE overflow tests remain; bitwise VLE promotion equivalence is not inferred from tolerance replay. |
-| D5.3 | open: C compile-time layout probes and `binding_contracts` remain the evidence. Executing the C smoke program is a separate gate step; a Rust replay cannot close the C compiler/ABI claim. The factory must run that declared step. |
-| D5.8 | repaired evidence pointer: `wasm/tests/named-generic.mjs` checks named/generic agreement; the earlier “not run in this row” is historical. Runtime proof requires a freshly built WebAssembly artifact and Node, independent of the Rust core replay. |
-| D5.9 | repaired reachability explanation: null pointer, panic and unknown error are C boundary states, not three extra core numerical errors. `capi/tests/binding_contracts.rs` verifies reachable null handling. No public core trigger for panic/unknown exists; fabricating one would not prove the exported behavior. |
-| D6.1 | open: constants now state domain, units, precision and errors; shared constructors already state units/input/error rules. An exhaustive item-level audit, including every generated number form, is not established by a section-heading checker. |
-| D6.3 | open: generated References and `docs/bibliography/functions.toml` are the authoritative per-function register. `read: none` and missing locators remain explicit; this repository cannot close verification of unavailable source texts without approved documents. No locator or source-reading claim is invented. |
-| D6.5 | repaired: GAS_CONSTANT, VERSION and NRTL_WORK have associated doctests, checked by `repairs::shared_constant_examples_are_present` and `cargo test --offline --locked --doc -j 2`. This repairs the three concrete missing examples identified by the independent check. |
-| D7.5 | open: `tests/replay_guard.rs` proves the common replayer rejects wrong errors, swaps and beyond-bound perturbations. Private derivative replay loops are separate implementations and remain outside that mutation proof; passing fresh references does not establish mutation sensitivity of every private loop. |
-| D1.25 | open: default-build batch equality does not execute feature-gated scalar override; `cargo test --offline --locked --features simd --test sverif` is the required separate configuration. |
-| D3.24 | repaired: `repairs::uncertain_error_variants` distinguishes Unavailable, BadStdDev and BadCorrelation, instead of accepting any error. |
-| D3.25 | repaired: `repairs::temperature_lengths_and_domains_both_widths` checks n=1,2,3 and exact/one-short work/output for Wilson, NRTL, UNIQUAC and Dortmund, both precisions; existing UNIFAC length tests remain. |
-| D3.26 | repaired: the same temperature-domain matrix checks zero amounts, all-zero/negative compositions and n=1 in both widths. |
-| D4.21 | repaired: `repairs::pitzer_exact_uncertainty` checks exact nominal equality and zero standard deviations for both Pitzer uncertain outputs, both precisions, including zero molality. |
-| D4.24 | open: `added::dt_forms_pure_and_permutation` proves pure limits, despite its name. Temperature-form component permutation remains unverified; the core activity permutation tests cannot substitute for that distinct property. |
-| D4.25 | open: default batch tests prove lane reversal, not execution of feature-gated scalar override. Feature-enabled verification is a separate gate configuration; no default-build result is presented as SIMD evidence. |
-| D5.19 | repaired: `python3 -I tools/check_sverif_bindings.py --check` and `repairs::binding_inventory_is_current` check `docs/sverif/bindings.md`, listing every added item as present or absent for C, wasm, Python and Go. Identifier presence is not runtime coverage. |
-| D6.7 | open: published-model accuracy uses f64 computation with one final rounding; source read status remains in generated References. The new numerical tests verify behavior, not the unavailable literature. |
+| D1.15 | open: `shared_api_constants_and_version` and C `version_equals_core_and_package_version` pass. Runtime equality for all independently installed bindings remains unverified; Rust/C equality does not prove Perl, Excel, MATLAB or ctypes package equality. |
+| D2.10 | open: Reason: `interaction_terms_separately_and_together` passes in both widths against independent closed-form Wilson arithmetic; source order in src/interaction.rs matches G5. Fresh high-precision O/S rows for each isolated a/b/e/f term remain absent; repair rows use combined terms. |
+| D2.11 | repaired Recheck 5: byte-identical O/S regeneration of 98 repair values; `repairs::fresh_derivatives_f64`, `repairs::fresh_derivatives_f32`, `repairs::fresh_derivatives_round_once` pass for binary derivatives/stability, including zero fractions. |
+| D2.12 | repaired Recheck 5: the same regenerated repair rows and three replay/rounding tests check every NRTL/UNIQUAC matrix entry in both widths at interior and zero-amount inputs. |
+| D2.13 | repaired Recheck 5: the same regenerated repair rows and three replay/rounding tests check both regular matrices in both widths at interior and zero-amount inputs. |
+| D3.3 | open: `repairs::signed_zero_subnormal_max_both_widths` and constructor/domain tests pass. Representative fields are covered; an exhaustive cross-model positional signed-zero/subnormal/MAX matrix with independent finite reference comparisons is still absent. |
+| D3.5 | open: Fresh derivative repair rows include exact zero-amount references, checked by `repairs::fresh_derivatives_f64`/`_f32`; activity fresh rows cover near endpoints. `fresh_model_scale_and_pure_limits` and binary endpoint tests pass. Exact independent activity endpoint rows across M remain absent. |
+| D3.7 | repaired Recheck 5: `interaction_new_rejects_a_dimension_whose_square_overflows`, `added::interaction_dimension_overflow_two_more_inputs`, constructor dimension/nonfinite tests pass without ignore. src/interaction.rs uses checked_mul and names n on overflow. F4 is closed. |
+| D3.20 | open: `f32_outputs_round_once_from_promoted_f64` passes for binary activity/Gibbs; `repairs::fresh_derivatives_round_once` passes for 21 derivative/stability/enthalpy keys. Narrowing overflow tests pass. VLE bitwise promoted-f32 equivalence remains untested. |
+| D5.3 | repaired Recheck 5: freshly built C static library, strict C99 compile and execution of capi/tests/smoke.c pass; C binding_contracts passes all seven tests. Compile-time struct/layout probes and runtime callbacks cover both precisions. |
+| D5.8 | repaired Recheck 5: freshly built wasm; check-types.mjs reports 3 exports, 47 members; named-generic.mjs reports 50 input pairs agree in results and errors; replay.mjs checks named derivative/VLE fixture dispatch and callbacks. Commands and counts below. |
+| D5.9 | open: Fresh wasm type/named-generic/replay checks pass; malformed calls and numerical errors retain their fields. C binding_contracts verifies reachable null outputs. No public wasm trigger is known for boundary codes 4/5/6 or numerical NotConverged; source mapping is audited, runtime coverage is not claimed. |
+| D6.1 | open: Public function section checker and fn_docs tests pass; repaired constants now state units/domain/errors/precision. Direct audit: Interaction type has only a summary, and PitzerSaltU type lacks complete item-level units/domain/error metadata. Exhaustive item/generated-form coverage remains unproved. |
+| D6.3 | open: `python3 -I tools/bibliography.py --check` passes: 68 functions, 27 complete, 41 in the gap list. Shared constants have honest read:none / locator:missing lines. Interaction type and PitzerSaltU type still lack complete item-level citation explanations. No unavailable text is presented as read. |
+| D6.5 | open: Core doctests pass, including GAS_CONSTANT, VERSION and NRTL_WORK; `repairs::shared_constant_examples_are_present` passes. The three concrete missing examples are repaired; no exhaustive association of every public item/generated form with an executed example has been established. |
+| D7.5 | open: Recheck 5: replay_guard passes all 10 tests, including beyond-bound/zero-fraction/wrong-error/swapped-output rejection in both widths. SVERIF property rejection probes pass. Private derivative replay loops still lack equivalent mutation sweeps; no bound was relaxed. |
+| D1.25 | repaired Recheck 5: `cargo test --offline --locked -j 2 --features simd --test batch -- --test-threads=1` executes `simd::both_kernels_equal_bits`, f64/f32 fixture comparisons and scalar override true/false. This target reports scalar; no unexecuted architecture kernel is claimed. |
+| D3.24 | repaired Recheck 5: `repairs::uncertain_error_variants` passes, explicitly matching Unavailable, BadStdDev and BadCorrelation; existing EDH error tests also pass. |
+| D3.25 | repaired Recheck 5: `repairs::temperature_lengths_and_domains_both_widths` passes exact and one-short work/out at n=1,2,3 for Wilson, NRTL, UNIQUAC and Dortmund; `added::unifac_work_lengths_and_minimum` passes for group forms. |
+| D3.26 | repaired Recheck 5: the same temperature boundary test passes zero-amount endpoints, all-zero/negative composition rejection and n=1 in both widths; existing group-form checks pass. |
+| D4.21 | repaired Recheck 5: `repairs::pitzer_exact_uncertainty` verifies both Pitzer uncertain outputs equal the plain nominal bits and have zero deviations in both widths, including zero molality; EDH exact uncertainty tests pass. |
+| D4.24 | open: `added::dt_forms_pure_and_permutation` passes the pure enthalpy limits; its body does not permute components. Temperature-form component permutation remains unverified; ordinary activity permutation tests do not close this statement. |
+| D4.25 | repaired Recheck 5: `added::batch_forms_equal_scalar_lanes` passes lane reversal; `tests/batch.rs::simd::both_kernels_equal_bits` executes all four batch forms in both widths with scalar override true and false. Only kernels available on this target are covered. |
+| D5.19 | repaired Recheck 5: `python3 -I tools/check_sverif_bindings.py --check` prints binding declaration inventory OK; `repairs::binding_inventory_is_current` passes. docs/sverif/bindings.md lists present/absent declarations for every added item in C/wasm/Python/Go; this is source inventory, not runtime coverage. |
+| D6.7 | open: Function section checks and doctests pass for the new functions; direct audit of PitzerSaltU type finds incomplete item-level metadata. Bibliography check explicitly retains 41 citation gaps; source availability and exhaustive example association remain limits. |
 
-Fresh references: `tools/sverif/repair_points.py --date 2026-12-31` writes
-`tests/sverif/generated/repairs.tsv`. O differentiates the local model formulas at 60 digits;
-S uses independent central differences at 250 digits (h=1e-100), or the closed Gibbs
-energy derivative for enthalpy. O/S disagreement above 1e-40 times scale stops generation.
-The replay bound is the existing derivative bound, 512 eps max(1,abs(reference)); it is
-a test tolerance at these invented inputs, not a published accuracy bound over the domain.
-No production equation or tolerance was changed. No external activity-library code was used.
 
-Optional checks: route X cannot close because no authorized upstream implementation text
-is provided and AGENTS.md forbids reading other activity-library code. `cargo public-api`
-is optional inventory tooling, not numerical evidence; source declarations supply the inventory.
-Coverage tooling is optional and a coverage percentage cannot establish mathematical correctness.
-No ignored runtime test exists to enable; the ignored-test auditor includes a synthetic ignored
-source string solely to verify that its parser rejects ignored tests.
+## Repository and source limits
 
-### Work still required
-
-The following are implementation/test gaps, not limitations imposed by the repository:
-isolated-term fresh references (D2.10), exhaustive extreme-input positions (D3.3),
-activity endpoint references (D3.5), VLE promotion comparisons (D3.20), exhaustive item
-metadata (D6.1/D6.3/D6.7), mutation checks for private derivative replay loops (D7.5),
-temperature-form permutation (D4.24), and explicit scalar-override tests (D1.25/D4.25).
-They remain open and are not closed merely by this ledger. F1 and F3 remain open.
-Authorized source text is additionally needed to close literature verification.
-The full gate has not been run in this session, by instruction.
+Route X requires another activity-library implementation, forbidden by AGENTS.md;
+that conditional route stays unavailable. Literature verification needs approved source
+texts and honest locators; prohibited paid standards and unlicensed tables cannot close it.
+These limits do not close missing item metadata or substitute for numerical tests.
+No new external source was read. The full gate awaits the factory run.

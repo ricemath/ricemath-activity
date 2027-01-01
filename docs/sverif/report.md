@@ -2,7 +2,7 @@
 
 Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07. Grade: C (F4).
 
-Current disposition: the repair disposition near the end and its follow-up ledger give current evidence and remaining work. Recheck 4 retains the previous independent assessment; earlier run counts and gate outcomes are historical.
+Current disposition: Recheck 5 and the statement tables give the current independent assessment, grade B. Earlier narrative, run counts, dispositions and gate outcomes are historical. Current open work is in docs/sverif/followups.md.
 
 ## Summary
 
@@ -75,7 +75,7 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D1.12 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: NRTL matrix has exactly four entries for n=2; three/five fail as out, minimum work succeeds and one less fails as work, both widths and zero/interior amounts. |
 | D1.13 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: both regular matrices accept n*n=4 and reject three/five output entries, both widths, zero/interior amounts; equal geometry/delta gives the ideal matrix within rounding error. |
 | D1.14 | yes | `tests/sverif.rs::derivative_api_and_slice_contracts`: UNIQUAC matrix has exactly n*n entries, short/long out rejected, minimum work succeeds and one less fails, both widths and zero/interior amounts. |
-| D1.15 | SKIPPED | Reason: complete runtime comparison across binding version calls has not been established. Partial evidence: `tests/sverif.rs::shared_api_constants_and_version` compares public VERSION with CARGO_PKG_VERSION. C unit test `metadata` compares rm_activity_version with core VERSION; Go TestVersionAndModule compares its version with Cargo.toml. Wasm forwards the C call and Python decodes it. Runtime verification of every binding version is not established by the new Rust probe. |
+| D1.15 | partial | `shared_api_constants_and_version` and C `version_equals_core_and_package_version` pass. Runtime equality for all independently installed bindings remains unverified; Rust/C equality does not prove Perl, Excel, MATLAB or ctypes package equality. |
 | D1.16 | yes | yes: `grep -rnE "todo!|unimplemented!|panic!" src/` prints nothing |
 | D1.17 | audited | Distribution source/data inventory and `PROVENANCE.md` reviewed: core parameters enter through Interaction::new, Groups::new and numeric slices; fixtures/data are generated invented cases. No published parameter database identified; this is a source audit, not independent authentication of invented parameters. |
 | D1.18 | audited | Upstream coverage remains unavailable: PROVENANCE.md authorizes no upstream activity-library code. Exclusions remain excess enthalpy/temperature derivatives, liquid-liquid flash, electrolytes, Lyngby UNIFAC, PSRK, gamma-phi, and t^2/1/t^2 interaction terms. Composition derivatives are later implemented additions (D1.11-D1.14), rather than a continuing API exclusion. |
@@ -89,19 +89,19 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D2.7 | yes | yes: Margules and van Laar: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.8 | yes | yes: bubble pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
 | D2.9 | yes | yes: dew pressure: fresh_points_f64 and fresh_points_f32 pass within the fixture factors of the key (6 fresh inputs per function, mpmath 1.4.1 at 60 digits) |
-| D2.10 | SKIPPED | Reason: interaction_terms_separately_and_together enables a, b, e, f alone and together (both widths) against closed-form Wilson arithmetic; a fresh generated O/S reference row for each term is not yet in fresh_points.tsv. |
-| D2.11 | SKIPPED | Reason: fresh_points.py selects the 20 activity/Gibbs/VLE keys in gen_fixtures.FUNCS, which excludes binary derivative/stability keys. Existing tests/binary_dx.rs replays generated base derivative data; the new API/ideal-limit probes do not supply fresh 60/250-digit derivative comparisons or prove pre-conversion stability rounding. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
-| D2.12 | SKIPPED | Reason: fresh_points.py has no NRTL/UNIQUAC derivative matrix keys or fresh matrix O/S rows. Existing tests/nrtl_dn.rs and tests/uniquac_dn.rs replay base derivative data; the new work/output boundary probes establish contracts, not the fresh numerical chain-rule comparison. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
-| D2.13 | SKIPPED | Reason: fresh_points.py has no regular derivative matrix keys or fresh matrix O/S rows. Existing tests/regular_dn.rs replays base derivative data; the new ideal-limit and dimension probes do not establish fresh energetic/Flory-Huggins matrix accuracy. Update R3-3: identity and finite-difference tests added (fresh_dn_matrices_satisfy_identities, fresh_binary_derivative_identities); fresh O/S generator rows for derivative keys remain open. |
+| D2.10 | SKIPPED | Reason: `interaction_terms_separately_and_together` passes in both widths against independent closed-form Wilson arithmetic; source order in src/interaction.rs matches G5. Fresh high-precision O/S rows for each isolated a/b/e/f term remain absent; repair rows use combined terms. |
+| D2.11 | yes | Recheck 5: byte-identical O/S regeneration of 98 repair values; `repairs::fresh_derivatives_f64`, `repairs::fresh_derivatives_f32`, `repairs::fresh_derivatives_round_once` pass for binary derivatives/stability, including zero fractions. |
+| D2.12 | yes | Recheck 5: the same regenerated repair rows and three replay/rounding tests check every NRTL/UNIQUAC matrix entry in both widths at interior and zero-amount inputs. |
+| D2.13 | yes | Recheck 5: the same regenerated repair rows and three replay/rounding tests check both regular matrices in both widths at interior and zero-amount inputs. |
 | D2.14 | yes | `tools/sverif/fresh_points.py::checked_route_s` recomputes independent S at 250 digits for all 120 fresh inputs and rejects O/S discrepancies before rounding: 1e-40*scale for M, 1e-30*scale for V inverse round trips. `tests/sverif.rs::fresh_route_s_f64` and `fresh_route_s_f32` replay all 230 S values; see follow-up below. |
 | D2.15 | yes | yes: every fresh row carries its k; route X reported SKIPPED (no upstream source in the repository) |
 | D3.1 | yes | Both-width positional caller tests and vle_nonfinite_inputs_and_callback_outcomes pass. D3.1 covers caller nonfinites; D3.19 covers callback nonfinite outputs. Accepted infinite callback limits in F2 return finite outputs and do not violate D3.19. |
 | D3.2 | yes | R3-1 binary_sign_rules_and_pure_endpoints_both_widths: van Laar zero, opposite-sign and -0.0 parameters give InvalidInput a21 before the x1 check; Margules accepts every sign; both widths. Multicomponent domains: zero_negative_geometry_and_nonnegative_domains. |
-| D3.3 | SKIPPED | Reason: R3-1 constructor_dimensions_indices_and_counts_both_widths accepts -0.0, 1e30 and the f32 subnormal in constructor fields and composition_domains_and_strong_interaction_edges checks overflowing sums; a full signed-zero/subnormal/MAX matrix over every scalar and constructor field is still not implemented. |
+| D3.3 | partial | `repairs::signed_zero_subnormal_max_both_widths` and constructor/domain tests pass. Representative fields are covered; an exhaustive cross-model positional signed-zero/subnormal/MAX matrix with independent finite reference comparisons is still absent. |
 | D3.4 | yes | composition_domains_and_strong_interaction_edges: empty/zero/negative/overflowing sums and n=1 Wilson; fresh_model_scale_and_pure_limits: unnormalized amounts in seven multicomponent models, both widths. |
-| D3.5 | partial | Binary endpoints: fresh_binary_endpoints_exchange_and_zero_parameter_identities and binary_sign_rules_and_pure_endpoints_both_widths; derivative endpoints: fresh_binary_derivative_identities; multicomponent pure limits: fresh_model_scale_and_pure_limits; both widths. Independent O endpoint rows are not in fresh_points.tsv. |
+| D3.5 | partial | Fresh derivative repair rows include exact zero-amount references, checked by `repairs::fresh_derivatives_f64`/`_f32`; activity fresh rows cover near endpoints. `fresh_model_scale_and_pure_limits` and binary endpoint tests pass. Exact independent activity endpoint rows across M remain absent. |
 | D3.6 | yes | yes (partial): short composition gives InvalidInput; work and out lengths covered by the base fixture error rows replayed in base_fixtures_through_the_dispatcher |
-| D3.7 | no | constructors_reject_each_nonfinite_field_position and R3-1 constructor_dimensions_indices_and_counts_both_widths: n=0, wrong a/b/e/f lengths, nonzero diagonal and nonfinite entries are named; n=1, -0.0 and 1e30 accepted; both widths. Fails for n whose square overflows: panic, see F4 (ignored test interaction_new_rejects_a_dimension_whose_square_overflows). |
+| D3.7 | yes | Recheck 5: `interaction_new_rejects_a_dimension_whose_square_overflows`, `added::interaction_dimension_overflow_two_more_inputs`, constructor dimension/nonfinite tests pass without ignore. src/interaction.rs uses checked_mul and names n on overflow. F4 is closed. |
 | D3.8 | yes | constructors_reject_each_nonfinite_field_position and R3-1 constructor_dimensions_indices_and_counts_both_widths: Groups n=0, m=0, empty/zero/-0.0 r and q, main index out of range or missing, missing/zero/negative/non-whole nu counts are named; subnormal r, absent subgroup and whole counts accepted; both widths. |
 | D3.9 | yes | composition_domains_and_strong_interaction_edges: tau=4,6, alpha=0 and positive asymmetric alpha; activity and Gibbs succeed. base_fixtures_through_the_dispatcher supplies route O evidence. |
 | D3.10 | yes | composition_domains_and_strong_interaction_edges: ln Lambda=-6,-4 succeeds; 1000 overflows with interior and zero amount; activity and Gibbs return NoValue. |
@@ -114,7 +114,7 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D3.17 | yes | composition_domains_and_strong_interaction_edges reaches named InvalidInput and NoValue; dew_requires_composition_convergence_and_propagates_errors reaches NotConverged with actual callback count equal to DEW_STEPS. |
 | D3.18 | yes | paired_invalid_arguments_preserve_signature_order (activity/Gibbs, VLE, constructors, x/work/out) and R3-1 paired_invalid_derivative_and_unifac_precedence (derivative and UNIFAC signatures) name the first invalid argument in signature order. |
 | D3.19 | yes | dew_requires_composition_convergence_and_propagates_errors propagates all three callback Error variants unchanged through bubble/dew; vle_nonfinite_inputs_and_callback_outcomes checks both widths and all nonfinite callback positions, including finite-output exceptions F2. |
-| D3.20 | partial | R3-1 f32_outputs_round_once_from_promoted_f64: f32 Margules and van Laar activity and Gibbs bits equal the once-rounded f64 result for 36 parameter pairs at 6 fractions; regular narrowing overflow gives NoValue; dew f32 overflow checked. Multicomponent A and V calls are not bit-compared. |
+| D3.20 | partial | `f32_outputs_round_once_from_promoted_f64` passes for binary activity/Gibbs; `repairs::fresh_derivatives_round_once` passes for 21 derivative/stability/enthalpy keys. Narrowing overflow tests pass. VLE bitwise promoted-f32 equivalence remains untested. |
 | D4.1 | yes | every_model_gibbs_excess_is_the_weighted_activity_sum: all nine model pairs, six fresh interior inputs each, both widths, Gibbs key k*eps*max(abs(g),1) |
 | D4.2 | yes | fresh_gibbs_duhem_with_step_refinement: fresh asymmetric binary compositions dispatched with existing generated parameter cases; central differences at h=1e-3 and h/2, O(h^2) estimate and Richardson residual <2e-7. Only f64 activity differences are taken. |
 | D4.3 | yes | fresh_doubling_and_component_permutation_all_models, fresh_unifac_doubling_and_group_permutation, fresh_vle_doubling_and_permutation: doubling of every amount-based Wilson/NRTL/UNIQUAC/regular/Flory-Huggins/UNIFAC/Dortmund activity, gE and derivative-matrix call and of bubble/dew calls, both widths, 32 eps (1024 eps for VLE). Binary models take a fraction, not amounts. |
@@ -135,13 +135,13 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D4.18 | yes | fresh_binary_derivative_identities: Margules finite difference, Gibbs-Duhem for both binary models, zero-parameter stability 1, endpoints, both widths. |
 | D5.1 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.2 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
-| D5.3 | partial | capi/tests/smoke.c holds 11 offsetof/sizeof/_Static_assert layout probes; cargo test -p ricemath-activity-capi: 19, 7 and 2 passed, 0 failed. Running smoke.c as a program was not done in this row; the gate step C library C99 smoke test does it |
+| D5.3 | yes | Recheck 5: freshly built C static library, strict C99 compile and execution of capi/tests/smoke.c pass; C binding_contracts passes all seven tests. Compile-time struct/layout probes and runtime callbacks cover both precisions. |
 | D5.4 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.5 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.6 | yes | node wasm/tests/check-types.mjs target/wasm/activity.wasm: types check: 3 exports, 29 members; node wasm/tests/replay.mjs: wasm replay: 5700 fixture rows with equal bits (f64 and f32) |
 | D5.7 | yes | same two commands as D5.6: 29 members checked against activity.d.ts, 5700 fixture rows equal in bits |
-| D5.8 | partial | same two commands as D5.6: 29 members and 5700 rows equal; host callbacks run inside the bubble and dew replay rows; a separate named-versus-generic dispatch compare was not run |
-| D5.9 | partial | STATUS in wasm/js/activity.js has BAD_CALL 100; wasm/examples/fixture_results.rs maps NotConverged to 3; the 5700-row replay includes error rows with equal status. Boundary codes 4, 5 and 6 are not triggered by any replay |
+| D5.8 | yes | Recheck 5: freshly built wasm; check-types.mjs reports 3 exports, 47 members; named-generic.mjs reports 50 input pairs agree in results and errors; replay.mjs checks named derivative/VLE fixture dispatch and callbacks. Commands and counts below. |
+| D5.9 | partial | Fresh wasm type/named-generic/replay checks pass; malformed calls and numerical errors retain their fields. C binding_contracts verifies reachable null outputs. No public wasm trigger is known for boundary codes 4/5/6 or numerical NotConverged; source mapping is audited, runtime coverage is not claimed. |
 | D5.10 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.11 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.12 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
@@ -151,17 +151,17 @@ One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_over
 | D5.16 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.17 | audited | Binding replay audit below lists the present function calls, error coverage and explicit gaps; this is not a claim of complete runtime coverage |
 | D5.18 | absent | grep -i pyo3 over the repository finds only docs/sverif files: no pyo3 surface is present; recorded without a defect grade |
-| D6.1 | partial | Read all public numerical function/type/constant docs and shared methods; explicit shared-item gaps listed in Documentation audit |
+| D6.1 | partial | Public function section checker and fn_docs tests pass; repaired constants now state units/domain/errors/precision. Direct audit: Interaction type has only a summary, and PitzerSaltU type lacks complete item-level units/domain/error metadata. Exhaustive item/generated-form coverage remains unproved. |
 | D6.2 | yes | Documentation audit: K, m^3/mol, Pa^(1/2), dimensionless Gibbs/logarithms and caller psat unit; derivative conventions explicit or linked |
-| D6.3 | partial | R3-5: src/lib.rs states that the model specs cite with read: none / locator: missing and that shared items cite none; Error and Float docs carry their own Source line. Other public items (constants, Interaction, Groups methods, model functions) carry no item-level Source line. F3 stays open. |
+| D6.3 | partial | `python3 -I tools/bibliography.py --check` passes: 68 functions, 27 complete, 41 in the gap list. Shared constants have honest read:none / locator:missing lines. Interaction type and PitzerSaltU type still lack complete item-level citation explanations. No unavailable text is presented as read. |
 | D6.4 | yes | R3-5: src/lib.rs states f64 computation and one final rounding for the formulas and not-applicable for shared types and constants; Error and Float docs state Precision: not applicable. |
-| D6.5 | partial | R3-5 adds compiling examples for Error and Float (doctests pass in the gate). GAS_CONSTANT and VERSION (src/lib.rs:107-112) and NRTL_WORK (src/nrtl.rs:24-29) have no associated example. F3 stays open. |
+| D6.5 | partial | Core doctests pass, including GAS_CONSTANT, VERSION and NRTL_WORK; `repairs::shared_constant_examples_are_present` passes. The three concrete missing examples are repaired; no exhaustive association of every public item/generated form with an executed example has been established. |
 | D6.6 | yes | R3-5: src/lib.rs names root re-exports, module-only derivative functions, the unpublished bindings and the exclusions; README C summary states no bubble/dew and no derivative functions in C. |
 | D7.1 | yes | tests/fixtures/cases.tsv header names tools/oracle/gen_fixtures.py 1.0, date 2026-12-01, the rules and float32-exact values |
 | D7.2 | yes | python3 tools/check_fixtures.py: check_fixtures: 5 files match tests/fixtures/MANIFEST |
 | D7.3 | yes | R3-6: tests/sverif.rs reference_routes_never_call_the_crate reads all 7 Python files of tools/oracle and tools/sverif: imports only the standard library, mpmath, numpy, formulas and gen_fixtures; no crate, ctypes, cffi, subprocess, cargo or target path (0.01 s). Mutants route_audit_rejects_a_crate_call and route_audit_rejects_a_foreign_import fail as required |
 | D7.4 | yes | R3-6: tests/sverif.rs every_spec_has_an_executed_o_s_p_map_for_both_widths maps all 12 specs (ROUTE_MAP) to named, non-ignored #[test] functions for O and P, checks each spec's O/S/P lines name that file, that O runs f64 and f32, and that 28 functions have O rows in both widths plus fresh S rows (fixture keys) or an O/S generator header and replay of both data files (derivative specs) (0.46 s) |
-| D7.5 | partial | R3-6: tests/replay_guard.rs sweeps all 20 fixture keys in both widths: +0.5 bound accepted, +2 bounds rejected, exact-zero fraction rows (448 per width, all 20 keys) rejected at 2 bounds and kept exact (scale 0) inside; wrong error variant and value-for-error rejected for all 20 keys; reversed outputs rejected for all 11 multi-output keys. No bound or k factor changed. The agree/close property assertions reject swaps, NaN and 2-bound values. Reason: the private replay loops of the four derivative test files are not mutation-swept |
+| D7.5 | partial | Recheck 5: replay_guard passes all 10 tests, including beyond-bound/zero-fraction/wrong-error/swapped-output rejection in both widths. SVERIF property rejection probes pass. Private derivative replay loops still lack equivalent mutation sweeps; no bound was relaxed. |
 | D7.6 | yes | grep for #[ignore] in tests, src, capi, wasm/src: 0 matches; cargo test --test sverif and capi: 0 ignored. Route X and cargo public-api stay reported SKIPPED above |
 | D7.7 | yes | R3-6: each new test timed alone (see Follow-up R3-6 below): all under 5 s, largest 2.30 s; each has a matching wrong-behavior mutant that fails |
 | D7.8 | yes | Recheck 3: `bash tools/gate.sh` exits 0 with last line GATE GREEN (TMPDIR outside the checkout; see Recheck 3 for the in-checkout TMPDIR Octave limit). |
@@ -463,30 +463,30 @@ Base commit: 156a48ac32981bc367e0f59c41bdada38f4e6505. Date: 2026-12-26. The Rec
 | D1.22 | yes | `new_fresh_points_f32` (Wilson, f32), `dt_forms_match_finite_differences_and_the_enthalpy_identity` (all six, f64); tests/derivatives_t.rs replays both types |
 | D1.23 | yes | `dn_forms_match_finite_differences_and_symmetry` (f64); tests/derivatives_n.rs replays both types |
 | D1.24 | yes | `unifac_work_lengths_and_minimum`: 7*g and 6*g; tests/unifac_derivatives.rs replays both types |
-| D1.25 | partial | `batch_forms_equal_scalar_lanes` (both types, `batch_kernel` in avx2, neon, scalar); `force_scalar_kernel` exists only with feature `simd` and is not called in the default build |
+| D1.25 | yes | Recheck 5: `cargo test --offline --locked -j 2 --features simd --test batch -- --test-threads=1` executes `simd::both_kernels_equal_bits`, f64/f32 fixture comparisons and scalar override true/false. This target reports scalar; no unexecuted architecture kernel is claimed. |
 | D2.16 | yes | fresh rows `dhll_ln_gamma`, `edh_ln_gamma`, `davies_ln_gamma` (6 each), `new_fresh_points_f64` |
 | D2.17 | yes | fresh rows `pitzer_ln_gamma`, `pitzer_osmotic_coefficient` (6 each), `new_fresh_points_f64` |
 | D2.18 | yes | fresh gradient rows `edh_ln_gamma_propagate` (12), `edh_uncertain_forms` (value, deviation, central difference) |
-| D2.19 | yes | fresh rows `wilson_ln_gamma_dt` and `wilson_excess_enthalpy` (6 inputs); NRTL and UNIQUAC by central difference in `dt_forms_match_finite_differences_and_the_enthalpy_identity` |
-| D2.20 | yes | same test, models 301 (UNIFAC) and 302 (Dortmund), difference 1e-6 relative |
-| D2.21 | yes | `dn_forms_match_finite_differences_and_symmetry` for Wilson, UNIFAC, Dortmund |
+| D2.19 | yes | Recheck 5: regenerated fresh repair O/S rows check Wilson, NRTL and UNIQUAC temperature derivatives/enthalpies; `repairs::fresh_derivatives_f64`/`_f32` and `_round_once` pass; finite-difference/enthalpy identities also pass. |
+| D2.20 | yes | Recheck 5: regenerated fresh repair O/S rows check UNIFAC and Dortmund temperature derivatives/enthalpies in both widths, with final-rounding and identity checks. |
+| D2.21 | yes | Recheck 5: regenerated fresh repair O/S rows check Wilson, UNIFAC and Dortmund amount matrices in both widths, including exact zero amounts; symmetry/null-sum tests pass. |
 | D2.22 | yes | `batch_forms_equal_scalar_lanes`: equal bits for the four batch forms, both types |
 | D3.21 | yes | `electrolyte_rejects_bad_inputs_and_has_zero_limits`: NaN, both infinities, negative values, zero charge; I=0 gives 0 |
 | D3.22 | yes | `electrolyte_range_ends_do_not_panic`: subnormal, MIN_POSITIVE, MAX, f32 narrowing gives NoValue |
 | D3.23 | yes | `pitzer_edges`: unbalanced charge, zero count, alpha and a_phi not positive, negative molality; molality 0 gives 0 and 1 |
-| D3.24 | partial | `edh_uncertain_forms`: errors are returned for I=0 with deviation, negative deviation, bad correlation; the variant is not matched |
-| D3.25 | partial | `dt_forms_input_checks` (Wilson: NaN t, negative, zero sum, short work, short out) and `unifac_work_lengths_and_minimum` (UNIFAC and Dortmund lengths); NRTL and UNIQUAC length matrices not checked in this row |
-| D3.26 | partial | zero amount allowed and finite, all-zero and negative rejected for Wilson only; n=1 not checked in this row |
+| D3.24 | yes | Recheck 5: `repairs::uncertain_error_variants` passes, explicitly matching Unavailable, BadStdDev and BadCorrelation; existing EDH error tests also pass. |
+| D3.25 | yes | Recheck 5: `repairs::temperature_lengths_and_domains_both_widths` passes exact and one-short work/out at n=1,2,3 for Wilson, NRTL, UNIQUAC and Dortmund; `added::unifac_work_lengths_and_minimum` passes for group forms. |
+| D3.26 | yes | Recheck 5: the same temperature boundary test passes zero-amount endpoints, all-zero/negative composition rejection and n=1 in both widths; existing group-form checks pass. |
 | D3.27 | yes | `batch_forms_equal_scalar_lanes`: unequal lengths give BatchError with name and counts, empty batch, endpoints |
 | D4.19 | yes | `electrolyte_identities`: ba=0 equal bits, Davies/dhll near 0, doubling a |
 | D4.20 | yes | `pitzer_gibbs_duhem`: phi-1 = ln g - (1/m) int ln g dm to 1e-7 for two salts at three molalities |
-| D4.21 | partial | `edh_uncertain_forms`: zero deviation gives zero uncertainty for `edh_ln_gamma_propagate`; the Pitzer `_u` forms not checked in this row |
+| D4.21 | yes | Recheck 5: `repairs::pitzer_exact_uncertainty` verifies both Pitzer uncertain outputs equal the plain nominal bits and have zero deviations in both widths, including zero molality; EDH exact uncertainty tests pass. |
 | D4.22 | yes | `dt_forms_match_finite_differences_and_the_enthalpy_identity`: hE = -R t^2 sum x dlnγ/dT for 8 cases, bit-equal under scaling by 2 |
 | D4.23 | yes | `dn_forms_match_finite_differences_and_symmetry`: symmetry and null sums at 1e-10 |
-| D4.24 | partial | `dt_forms_pure_and_permutation`: pure hE is zero for 8 cases; permutation not checked in this row |
-| D4.25 | partial | `batch_forms_equal_scalar_lanes`: reversed lane order gives reversed results; `force_scalar_kernel` not called (feature `simd`) |
-| D5.19 | SKIPPED | Reason: not checked in this row: the binding sources were not searched for the 30 new names |
-| D6.7 | partial | `python3 -I tools/lint/check_fn_docs.py` prints `Public function rustdoc sections OK`; item-level sources are `read: none` (F3) |
+| D4.24 | partial | `added::dt_forms_pure_and_permutation` passes the pure enthalpy limits; its body does not permute components. Temperature-form component permutation remains unverified; ordinary activity permutation tests do not close this statement. |
+| D4.25 | yes | Recheck 5: `added::batch_forms_equal_scalar_lanes` passes lane reversal; `tests/batch.rs::simd::both_kernels_equal_bits` executes all four batch forms in both widths with scalar override true and false. Only kernels available on this target are covered. |
+| D5.19 | yes | Recheck 5: `python3 -I tools/check_sverif_bindings.py --check` prints binding declaration inventory OK; `repairs::binding_inventory_is_current` passes. docs/sverif/bindings.md lists present/absent declarations for every added item in C/wasm/Python/Go; this is source inventory, not runtime coverage. |
+| D6.7 | partial | Function section checks and doctests pass for the new functions; direct audit of PitzerSaltU type finds incomplete item-level metadata. Bibliography check explicitly retains 41 citation gaps; source availability and exhaustive example association remain limits. |
 | D7.9 | yes | `new_fresh_points_cover_families_and_miss_fixtures`: 8 keys, at least 4 inputs each, no input in tests/data/electrolyte.tsv; the generator takes only inputs outside the fixture cases |
 
 ## Repair disposition (ACTIVITY-SVERIF-FIX-OPEN-FINDINGS)
@@ -514,3 +514,44 @@ requirements remain explicit limits; this repair does not assign a grade.
   recorded in the worker notes. Historical gate results above do not certify this head.
 
 SVERIF: B 2026-12-26 156a48ac32981bc367e0f59c41bdada38f4e6505
+
+## Recheck 5 (independent verification)
+
+Date: 2026-12-31. Reviewed task base: 4a474c94821a9ecadfa7c5786b857c996364cef7.
+This section supersedes the earlier finding dispositions and stamps. No production code,
+fixture tolerance, model equation or source-read status was changed by this recheck.
+
+| Finding | Status | Grade | Rechecked evidence and remaining scope |
+|---|---|---|---|
+| F1 | open | B | Fresh derivative references, uncertainty variants, temperature contracts, binding inventory and scalar override have executed proof. D1.15, D2.10, D3.3, D3.5, D3.20, D5.9, D7.5 and D4.24 remain partial or SKIPPED for the precise reasons in the statement tables. |
+| F2 | closed | A | `cargo test --offline --locked -j 2 --test sverif vle_nonfinite_inputs_and_callback_outcomes -- --exact` passes. Bubble -inf and dew +inf callback limits yield finite pressure and a zero contribution; opposite infinities/NaN are rejected. This closes the observed behavior check, without inferring a blanket nonfinite rejection policy. |
+| F3 | open | B | fn_docs, core doctests, function section and bibliography checks pass; the three named constant examples are repaired. D6.1, D6.3, D6.5 and D6.7 remain partial: item-level metadata and exhaustive example association are incomplete. Missing approved source texts are a literature-verification limit, not proof of an incorrect formula. |
+| F4 | closed | A | `cargo test --offline --locked -j 2 --test sverif interaction_new_rejects_a_dimension_whose_square_overflows -- --exact` and `cargo test --offline --locked -j 2 --test sverif added::interaction_dimension_overflow_two_more_inputs -- --exact` pass. The two tests run without ignore and exercise checked dimension overflow. |
+
+### Reproduction and limits
+
+- System `python3 -I -c 'import mpmath'` succeeds; no fallback interpreter is needed.
+  Actual oracle environment: Python 3.14.4, mpmath 1.3.0, numpy 2.3.5. Earlier claims
+  of unavailable system mpmath or versions 1.4.1/2.5.5 are historical, not this run.
+- `python3 -I tools/sverif/fresh_points.py --date 2026-12-26` writes 290 rows;
+  `python3 -I tools/sverif/repair_points.py --date 2026-12-31` writes 98 rows.
+  Both were independently rerun and compared byte-for-byte to the checked inputs.
+  SHA256: fresh_points.tsv `aa8e548bbca927fbeb04de95b72c09e3020a49b7c1226dd7d79c994e16e99a80`;
+  repairs.tsv `cbf0e5d9d327bcbdf9f9f2852ca71d9c51ea8e9c2fc0afba305bf601a3cb6b92`.
+  O/S disagreements are rejected before rounding by the generators. Repair rows cover
+  21 keys at an interior and a zero-amount point, not all possible inputs or isolated terms.
+- Focused commands and final counts are recorded below. Every formerly no/SKIPPED/partial
+  statement has a current table disposition backed by these runs or a direct source/test audit.
+  No ignored runtime test remains; the ignored-test auditor's synthetic input is not an ignored test.
+- `cargo --list` confirms public-api absent and llvm-cov present. The declaration inventory
+  is checked directly; optional coverage was not run under the session instruction and is
+  not mathematical evidence. Route X remains a repository limit: AGENTS.md forbids reading
+  or running another activity library, and no authorized upstream implementation is present.
+  It is a conditional route, not a failed numerical result. Missing source text cannot be
+  replaced by invented locators or by prohibited parameter tables/paid standards.
+- The full `tools/gate.sh` is reserved for the factory by the session rules. Historical
+  GATE GREEN lines do not certify this head; acceptance criterion 3 awaits that run.
+
+Grade B is the lowest grade of the open findings F1 and F3; F2 and F4 remain closed.
+
+SVERIF: B 2026-12-31 4a474c94821a9ecadfa7c5786b857c996364cef7

@@ -1216,7 +1216,10 @@ fn recheck_report_has_current_dispositions() {
             assert!(cells[3].contains("Reason:"), "{line}");
         }
     }
-    let current = report.split("## Recheck 5 (independent verification)").nth(1).unwrap();
+    let current = report
+        .split("## Recheck 5 (independent verification)")
+        .nth(1)
+        .unwrap();
     let mut lowest = "A";
     let mut findings = 0;
     for row in current.lines().filter(|line| line.starts_with("| F")) {
@@ -1230,7 +1233,15 @@ fn recheck_report_has_current_dispositions() {
     }
     assert_eq!(findings, 4);
     let stamp: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
-    assert_eq!(stamp, ["SVERIF:", lowest, "2026-12-31", "4a474c94821a9ecadfa7c5786b857c996364cef7"]);
+    assert_eq!(
+        stamp,
+        [
+            "SVERIF:",
+            lowest,
+            "2026-12-31",
+            "4a474c94821a9ecadfa7c5786b857c996364cef7"
+        ]
+    );
 }
 
 #[test]
