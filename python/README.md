@@ -2026,44 +2026,6 @@ Plain functions use f64 inputs and results.
 `_f32` functions narrow the inputs to f32, calculate in f64 and round the outputs to f32.
 Python shows both as `float`. Pass mutable lists for the `out` and `work` arguments.
 
-## Accuracy
-
-The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) lists each numerical function that has reference rows, for the two float types.
-For each function it gives the value rows, the error rows and the largest error.
-The tests compare the results with a 60-digit mpmath oracle and check thermodynamic identities.
-The `worst` values are the largest measured errors, in units of `eps * scale`. `eps` is the rounding step of the float type.
-The largest value is 182.4 for `dew_pressure` with f32. The largest f64 value is 168.1 for `dew_pressure`.
-These values are measured errors, not bounds for all inputs. No test compares with an independent library.
-
-## Release notes
-
-Newest first. The full list is in the [changelog](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
-
-### 0.1.2 (2026-12-14)
-
-- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
-- No change to the functions or their results.
-
-### 0.1.1 (2026-12-10)
-
-- First release on PyPI.
-- Functions for the Wilson, NRTL, UNIQUAC, original UNIFAC, Dortmund UNIFAC, regular solution (with and without the Flory-Huggins term), Margules and Van Laar models.
-- Mole number derivatives (`nrtl_ln_gamma_dn`, `uniquac_ln_gamma_dn`, `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`).
-- Composition derivatives and stability numbers for the binary models.
-- Bubble and dew pressure by the modified Raoult law.
-- An `_f32` form of each numerical function. Type hints. No runtime dependency.
-
-## Help
-
-If you find a fault or have a question, open an issue on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 <!-- python-number-omissions:begin -->
 | Function | Unavailable form and reason |
 | --- | --- |
@@ -2105,3 +2067,41 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 | `wilson_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
 | `wilson_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
 <!-- python-number-omissions:end -->
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-activity/blob/main/docs/validation-report.json) lists each numerical function that has reference rows, for the two float types.
+For each function it gives the value rows, the error rows and the largest error.
+The tests compare the results with a 60-digit mpmath oracle and check thermodynamic identities.
+The `worst` values are the largest measured errors, in units of `eps * scale`. `eps` is the rounding step of the float type.
+The largest value is 182.4 for `dew_pressure` with f32. The largest f64 value is 168.1 for `dew_pressure`.
+These values are measured errors, not bounds for all inputs. No test compares with an independent library.
+
+## Release notes
+
+Newest first. The full list is in the [changelog](https://github.com/ricemath/ricemath-activity/blob/main/CHANGELOG.d/_frame.md).
+
+### 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+### 0.1.1 (2026-12-10)
+
+- First release on PyPI.
+- Functions for the Wilson, NRTL, UNIQUAC, original UNIFAC, Dortmund UNIFAC, regular solution (with and without the Flory-Huggins term), Margules and Van Laar models.
+- Mole number derivatives (`nrtl_ln_gamma_dn`, `uniquac_ln_gamma_dn`, `regular_ln_gamma_dn`, `regular_flory_huggins_ln_gamma_dn`).
+- Composition derivatives and stability numbers for the binary models.
+- Bubble and dew pressure by the modified Raoult law.
+- An `_f32` form of each numerical function. Type hints. No runtime dependency.
+
+## Help
+
+If you find a fault or have a question, open an issue on the [issues page](https://github.com/ricemath/ricemath-activity/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

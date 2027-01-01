@@ -18,7 +18,7 @@ def leaves(value: object) -> list:
     if hasattr(value, "__dataclass_fields__"):
         return [
             v
-            for p in getattr(value, "__dataclass_fields__")
+            for p in value.__dataclass_fields__
             if p not in {"n", "m", "main"}
             for v in leaves(getattr(value, p))
         ]
@@ -27,8 +27,8 @@ def leaves(value: object) -> list:
     return [value]
 
 
-def checked(value: object, *, single: bool) -> None:
-    """Reject booleans, inexact integers and finite values outside the f32 range."""
+def checked(value: object) -> None:
+    """Reject booleans and integers that cannot be represented exactly as float."""
     if isinstance(value, bool):
         message = "bool is not a real-number input"
         raise TypeError(message)
@@ -37,9 +37,6 @@ def checked(value: object, *, single: bool) -> None:
         if result != value:
             message = "integer cannot be represented exactly as float"
             raise ValueError(message)
-    if single and isinstance(value, int | float | Fraction) and abs(value) > 3.4028234663852886e38:
-        message = "input exceeds the finite f32 range"
-        raise OverflowError(message)
 
 
 def ratio_call(name: str, values: list, mode: str) -> object:
@@ -86,11 +83,12 @@ def wrap(name: str, plain: Callable, single: Callable, parameters: str, suffix: 
         if not suffix and mode != "-" and real and all(isinstance(v, int | Fraction) for v in real):
             return ratio_call(name, list(bound.values()), mode)
         for value in real:
-            checked(value, single=use_single)
+            checked(value)
         values = {p: float(v) if isinstance(v, Fraction) else v for p, v in bound.items()}
         return (single if use_single and available else plain)(**values)
 
     invoke.__dict__.update(
-        __signature__=signature, __wrapped__=getattr(plain, "__wrapped__", plain),
+        __signature__=signature,
+        __wrapped__=getattr(plain, "__wrapped__", plain),
     )
     return invoke
