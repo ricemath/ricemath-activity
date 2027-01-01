@@ -1,0 +1,1 @@
+- Format the VERSION source locator as inline code so strict workspace rustdoc resolves no spurious `package` link.
