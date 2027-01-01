@@ -79,15 +79,16 @@ def wrap(
             if p not in {"work", "out", "ln_gamma"} and not p.startswith(("z_", "nu_"))
             for v in leaves(value)
         ]
+        numpy = sys.modules.get("numpy")
+        booleans = (bool, getattr(numpy, "bool_", bool))
         if any(
-            isinstance(v, bool)
+            isinstance(v, booleans)
             for p, value in bound.items()
             if p not in {"work", "out", "ln_gamma"}
             for v in leaves(value)
         ):
             message = "bool is not a numeric input"
             raise TypeError(message)
-        numpy = sys.modules.get("numpy")
         f32 = getattr(numpy, "float32", ())
         use_single = bool(suffix) or bool(real and all(isinstance(v, f32) for v in real))
         if not suffix and mode != "-" and real and all(isinstance(v, int | Fraction) for v in real):

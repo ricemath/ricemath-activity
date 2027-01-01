@@ -169,6 +169,20 @@ def test_single_result_overflow() -> None:
         activity.dhll_ln_gamma(np.finfo(np.float32).max, 2, 2, np.float32(1))
 
 
+def test_ratio_keywords_and_bounds() -> None:
+    """Given keyword arguments or oversized fractions, keep parameter order and enforce the ABI."""
+    a12, a21, x1 = Fraction(1, 3), Fraction(2, 5), Fraction(1, 4)
+    assert activity.margules_gibbs_excess(x1=x1, a21=a21, a12=a12) == (
+        activity.margules_gibbs_excess(a12, a21, x1)
+    )
+    for value in (Fraction(2**63), Fraction(1, 2**63)):
+        with pytest.raises(OverflowError):
+            activity.margules_gibbs_excess(value, 1, x1)
+    np = pytest.importorskip("numpy")
+    with pytest.raises(TypeError):
+        activity.margules_gibbs_excess(np.bool_(0), 1.0, 0.5)
+
+
 async def fresh_import() -> int:
     """Check the optional-import contract in an independent interpreter."""
     process = await asyncio.create_subprocess_exec(
