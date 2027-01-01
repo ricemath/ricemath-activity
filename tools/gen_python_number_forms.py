@@ -29,7 +29,11 @@ def example(name: str, text: str) -> str:
     text = re.sub(r"\[([^\[\];]+); (\d+)\]", r"[\1] * \2", text)
     if name in {"nrtl_ln_gamma_dt", "nrtl_excess_enthalpy"}:
         # The existing Python API puts alpha_dt after the composition, unlike Rust.
-        arguments = ast.parse(f"({text},)", mode="eval").body.elts
+        expression = ast.parse(f"({text},)", mode="eval").body
+        if not isinstance(expression, ast.Tuple):
+            message = "registry example must be a tuple of arguments"
+            raise TypeError(message)
+        arguments = expression.elts
         arguments[2:5] = [arguments[3], arguments[4], arguments[2]]
         text = ", ".join(ast.unparse(argument) for argument in arguments)
     return text

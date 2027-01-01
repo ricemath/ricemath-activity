@@ -7,9 +7,8 @@ from typing import Any, Protocol, TypeAlias, overload
 from ._errors import ActivityError as ActivityError
 from ._errors import ErrorKind as ErrorKind
 from ._functions import Groups as Groups
+from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
-
-Interaction: TypeAlias = Any
 
 class InvalidInputError(ActivityError): ...
 class NotConvergedError(ActivityError): ...

@@ -7,7 +7,7 @@ import inspect
 import operator
 import sys
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import fields, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def formula(node: ast.AST, values: dict) -> Fraction:
     """Evaluate only rational arithmetic from an indexed exact formula, independently of C."""
     if isinstance(node, ast.Name):
         return values[node.id]
-    if isinstance(node, ast.Constant):
+    if isinstance(node, ast.Constant) and isinstance(node.value, int | float):
         return Fraction(node.value)
     if isinstance(node, ast.BinOp):
         operation = {
@@ -51,9 +51,9 @@ def convert(value: object, form: Callable) -> object:
         return replace(
             value,
             **{
-                p: convert(getattr(value, p), form)
-                for p in value.__dataclass_fields__
-                if p not in {"n", "m", "main"}
+                field.name: convert(getattr(value, field.name), form)
+                for field in fields(value)
+                if field.name not in {"n", "m", "main"}
             },
         )
     if isinstance(value, list):
@@ -150,7 +150,7 @@ def test_no_numpy_import() -> None:
 @pytest.mark.parametrize("name", [n for n in cases() if _number_forms.FORMS[n][0] == "rounded"])
 def test_rounded_integer_overflow(name: str) -> None:
     """Given 2^53 + 1, every rounded ratio binding rejects silent integer rounding."""
-    args = [Fraction(str(v)) for v in cases()[name]]
+    args: list[int | Fraction] = [Fraction(str(v)) for v in cases()[name]]
     args[0] = 2**53 + 1
     with pytest.raises((ValueError, OverflowError, activity.ActivityError)):
         getattr(activity, name)(*args)

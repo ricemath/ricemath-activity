@@ -4,6 +4,7 @@
 import ctypes as c
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import fields, is_dataclass
 from fractions import Fraction
 from functools import wraps
 from inspect import Parameter, Signature
@@ -14,12 +15,12 @@ from ._native import LIB, TYPES, Detail
 
 def leaves(value: object) -> list:
     """Read real inputs, including the fields of existing model structures."""
-    if hasattr(value, "__dataclass_fields__"):
+    if is_dataclass(value):
         return [
             v
-            for p in value.__dataclass_fields__
-            if p not in {"n", "m", "main"}
-            for v in leaves(getattr(value, p))
+            for field in fields(value)
+            if field.name not in {"n", "m", "main"}
+            for v in leaves(getattr(value, field.name))
         ]
     if isinstance(value, Sequence) and not isinstance(value, str | bytes):
         return [v for item in value for v in leaves(item)]
