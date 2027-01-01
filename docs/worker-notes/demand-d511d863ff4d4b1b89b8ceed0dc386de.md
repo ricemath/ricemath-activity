@@ -4,3 +4,4 @@ Add generated wrappers, declarations, coverage and edge-case tests, and the Numb
 Run focused tests and applicable lint steps; the factory runs the full gate.
 Confirmed the number-form register and C ratio ABI exist; added a failing JavaScript test before implementation. Ratio calls will use a generated fixed-buffer wasm bridge to the C functions.
 Implemented the generator, signed-ratio wasm bridge, shared JavaScript dispatch, and declaration extension. Next checks compile the bridge and validate the generated types and examples.
+The wasm bridge builds and TypeScript checks pass. Updating package copies, Excel's explicit form exclusions, generated scalar examples and register-driven coverage before the complete focused replay.

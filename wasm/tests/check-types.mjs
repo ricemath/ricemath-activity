@@ -22,8 +22,9 @@ const declared = names(dts, /^export\s+(?:declare\s+)?(?:const|function|class)\s
 for (const n of actual) if (!declared.includes(n)) problems.push(`${n} has no declaration`);
 for (const n of declared) if (!actual.includes(n)) problems.push(`${n} is declared but not exported`);
 
-const body = dts.match(/export interface Functions \{([\s\S]*?)\n\}/);
-const members = body ? names(body[1], /^\s+(\w+)\(/gm) : [];
+const body = dts.match(/export interface Functions(?: extends NumberForms)? \{([\s\S]*?)\n\}/);
+const generated = read('number-forms.d.ts');
+const members = body ? names(body[1] + generated,  /^\s+(\w+)\(/gm) : [];
 if (process.argv[2]) {
   const m = await mod.load(readFileSync(process.argv[2]));
   const real = Object.keys(m.f64).filter((k) => k !== 'call').sort();

@@ -411,12 +411,22 @@ export async function load(source, callbacks = []) {
     return Object.freeze({ [key]: value });
   };
 
+  /** @param {any} args @returns {any} */
+  const roundInputs = (args) => {
+    if (Array.isArray(args) || ArrayBuffer.isView(args)) return Array.from(/** @type {NumberList} */ (args), Math.fround);
+    return Object.fromEntries(Object.entries(args ?? {}).map(([key, value]) => [key,
+      /^(n|m|psiN|slot|main)$/.test(key) || isCount(key) ? value
+        : typeof value === 'number' ? Math.fround(value)
+          : Array.from(/** @type {NumberList} */ (value), Math.fround),
+    ]));
+  };
+
   const f64 = precision('call');
   const f32 = precision('call_f32');
   for (const api of [f64, f32]) {
     for (const [member, base, form, index, exact, keys] of FORMS) {
       api[member] = form === 'f32'
-        ? (args) => f32[base](args)
+        ? (args) => f32[base](roundInputs(args))
         : (args) => ratioCall(index, exact, keys, args, form === 'i64');
     }
     Object.freeze(api);

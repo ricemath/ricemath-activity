@@ -4,8 +4,6 @@ Each language package has the same functions as the C header. A function that a 
 
 | language | function | reason |
 | --- | --- | --- |
-| wasm | *_ratio | the forms of this language come with its own task |
-| wasm | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |

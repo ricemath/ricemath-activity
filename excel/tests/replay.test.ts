@@ -15,7 +15,8 @@ type Binding = (...args: (number | number[][])[]) => number | string | number[][
 const bindings = functions as unknown as Record<string, Binding>;
 const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
 const members = Object.keys(activity.f64).filter(
-  (key) => key !== "call" && !/^(bubble|dew)Pressure$/.test(key),
+  // Excel cells cannot carry bigint pairs; single precision uses the existing plain custom function.
+  (key) => key !== "call" && !/^(bubble|dew)Pressure$|(?:F32|Ratio|I64)$/.test(key),
 );
 const names = members.map((member) => member.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
 function checkBindings(available: Record<string, Binding | undefined>): void {
