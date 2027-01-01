@@ -1,0 +1,1 @@
+- Add Excel XLL UNIFAC and Dortmund temperature/composition derivatives, excess enthalpy, derivative scratch lengths and version text; replay generated derivative cases and document native callback exclusions.

@@ -26,6 +26,19 @@ use crate::interaction::Interaction;
 ///
 /// [`nrtl_ln_gamma`] stores `S_j` at index `j` and `C_j` at index `n + j`. `S` and `C` have
 /// no unit. The slice must hold at least [`NRTL_WORK`] `* n` entries.
+/// Domain: an exact positive entry count; errors: not applicable.
+/// Precision: exact integer, independent of the result precision.
+/// Source: implementation scratch layout; read: direct; locator: src/nrtl.rs.
+///
+/// # Examples
+/// ```
+/// use ricemath_activity::{Interaction, NRTL_WORK, nrtl_ln_gamma};
+/// let p = Interaction::<f64>::new(1, &[], &[], &[], &[]).unwrap();
+/// let mut work = [0.0; NRTL_WORK];
+/// let mut out = [0.0];
+/// nrtl_ln_gamma(&p, &[0.0], 300.0, &[1.0], &mut work, &mut out).unwrap();
+/// assert_eq!(out, [0.0]);
+/// ```
 pub const NRTL_WORK: usize = 2;
 
 /// Scratch entries per component for [`nrtl_ln_gamma_dn`]: `S_j`, then `C_j`.

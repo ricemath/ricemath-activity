@@ -1066,6 +1066,8 @@ temperature, negative/nonfinite amounts or invalid sums, wrong slice lengths, an
 calculations or results. Each public function has a complete Rust documentation example.
 Derivations and signatures, with the UNIFAC functions (g subgroups), are in
 [the expansion note](../expansion/x65-excess-enthalpy-t-derivative.md).
+The [COBOL call guide](../../cobol/README.md#composition-and-unifac-derivatives) gives
+the composition and UNIFAC derivative calls, both scratch-length helpers, and the version call.
 
 ## Numbers with an uncertainty
 

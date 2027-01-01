@@ -63,6 +63,7 @@ typedef float (*rm_activity_callback_f32)(const float *, size_t, float *);
 #define RM_ACTIVITY_DETAIL_INDEX 4
 #define RM_ACTIVITY_DETAIL_EXPECTED_VALUE 8
 #define RM_ACTIVITY_DETAIL_FOUND_VALUE 16
+typedef struct { int64_t num; int64_t den; } rm_ratio;
 typedef struct { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_activity_error_detail;
 typedef struct { size_t n; const double *a; size_t a_len; const double *b; size_t b_len; const double *e; size_t e_len; const double *f; size_t f_len; } rm_activity_interaction;
 typedef struct { size_t n; const float *a; size_t a_len; const float *b; size_t b_len; const float *e; size_t e_len; const float *f; size_t f_len; } rm_activity_interaction_f32;
@@ -220,6 +221,32 @@ int32_t rm_activity_unifac_dortmund_ln_gamma_dn(const rm_activity_unifac *model,
 int32_t rm_activity_unifac_dortmund_ln_gamma_dn_f32(const rm_activity_unifac_f32 *model, float t, const float *x, size_t x_len, double *work, size_t work_len, float *out, size_t out_len, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_dt_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
 int32_t rm_activity_unifac_dn_work_len(size_t g, size_t *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_ln_gamma_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_ln_gamma_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_gibbs_excess_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, rm_ratio *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_gibbs_excess_i64(int64_t a12, int64_t a21, int64_t x1, rm_ratio *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_ln_gamma_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_ln_gamma_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_gibbs_excess_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_gibbs_excess_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_ln_gamma_dx_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_ln_gamma_dx_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_stability_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, rm_ratio *out, rm_activity_error_detail *detail);
+int32_t rm_activity_margules_stability_i64(int64_t a12, int64_t a21, int64_t x1, rm_ratio *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_ln_gamma_dx_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_ln_gamma_dx_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_stability_ratio(rm_ratio a12, rm_ratio a21, rm_ratio x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_van_laar_stability_i64(int64_t a12, int64_t a21, int64_t x1, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_dhll_ln_gamma_ratio(rm_ratio a, rm_ratio z_plus, rm_ratio z_minus, rm_ratio ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_dhll_ln_gamma_i64(int64_t a, int64_t z_plus, int64_t z_minus, int64_t ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_edh_ln_gamma_ratio(rm_ratio a, rm_ratio ba, rm_ratio z_plus, rm_ratio z_minus, rm_ratio ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_edh_ln_gamma_i64(int64_t a, int64_t ba, int64_t z_plus, int64_t z_minus, int64_t ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_davies_ln_gamma_ratio(rm_ratio a, rm_ratio z_plus, rm_ratio z_minus, rm_ratio ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_davies_ln_gamma_i64(int64_t a, int64_t z_plus, int64_t z_minus, int64_t ionic_strength, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_ln_gamma_ratio(rm_ratio a_phi, rm_ratio beta0, rm_ratio beta1, rm_ratio c_phi, rm_ratio alpha, rm_ratio z_m, rm_ratio z_x, rm_ratio nu_m, rm_ratio nu_x, rm_ratio molality, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_ln_gamma_i64(int64_t a_phi, int64_t beta0, int64_t beta1, int64_t c_phi, int64_t alpha, int64_t z_m, int64_t z_x, int64_t nu_m, int64_t nu_x, int64_t molality, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_osmotic_coefficient_ratio(rm_ratio a_phi, rm_ratio beta0, rm_ratio beta1, rm_ratio c_phi, rm_ratio alpha, rm_ratio z_m, rm_ratio z_x, rm_ratio nu_m, rm_ratio nu_x, rm_ratio molality, double *out, rm_activity_error_detail *detail);
+int32_t rm_activity_pitzer_osmotic_coefficient_i64(int64_t a_phi, int64_t beta0, int64_t beta1, int64_t c_phi, int64_t alpha, int64_t z_m, int64_t z_x, int64_t nu_m, int64_t nu_x, int64_t molality, double *out, rm_activity_error_detail *detail);
 #ifdef __cplusplus
 }
 #endif

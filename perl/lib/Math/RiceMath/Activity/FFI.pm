@@ -325,7 +325,7 @@ sub phase_closure {
 sub part3_types {
     my ( $length, $phase, $type, $scratch, $scalar ) = @_;
     my @types
-        = $length ? qw(size_t size_t opaque)
+        = $length ? ( ('size_t') x $length, 'opaque' )
         : $phase  ? ( qw(opaque size_t opaque size_t), "(opaque,size_t,opaque)->$type" )
         :           ( 'opaque', $type, qw(opaque size_t) );
     push @types, qw(opaque size_t) if $scratch;
@@ -346,7 +346,10 @@ sub model_call {
 
 sub part3_options {
     my ( $name, $f32 ) = @_;
-    my $length      = $name =~ /work_len/xms;
+    my $length
+        = $name =~ /unifac_(?:dt|dn)_work_len/xms ? 1
+        : $name =~ /work_len/xms                  ? 2
+        :                                           0;
     my $phase       = $name =~ /(?:bubble|dew)_pressure/xms;
     my $dew         = $name =~ /dew_pressure/xms;
     my $scalar      = $name =~ /(?:gibbs_excess|excess_enthalpy)/xms || $phase || $length;

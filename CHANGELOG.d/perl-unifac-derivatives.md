@@ -1,0 +1,1 @@
+- Added the eight double-precision Perl UNIFAC derivative and scratch-length functions, with generated-reference replay tests and documented calls.
