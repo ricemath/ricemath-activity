@@ -134,7 +134,7 @@ def pressure_arguments(name: str, values: Iterator[float]) -> dict:
         args.update(y=phase, x=[0.0] * len(psat), work=[0.0] * len(psat))
     else:
         args.update(x=phase, y=[0.0] * len(psat))
-    assert list(values) == [], "unused pressure slots"
+    assert not list(values), "unused pressure slots"
     return args
 
 

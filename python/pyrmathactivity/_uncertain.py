@@ -41,7 +41,7 @@ class UncertainResult(Sequence):
         self.values, self.fields, self.unavailable = (
             tuple(values),
             tuple(fields),
-            dict(unavailable),
+            unavailable.copy(),
         )
 
     @overload
