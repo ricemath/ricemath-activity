@@ -39,7 +39,11 @@ def _select() -> _ModuleType | None:
         single = globals()[name + "_f32"]
         for suffix in ("", "_f32"):
             globals()[name + suffix] = _numbers.wrap(
-                name, globals()[name + suffix], single, parameters, suffix,
+                name,
+                globals()[name + suffix],
+                single,
+                parameters,
+                suffix,
             )
     return pyo3
 

@@ -17,8 +17,12 @@ from ._number_forms import FORMS
 def leaves(value: Any) -> list:
     """Read real inputs, including the fields of existing model structures."""
     if hasattr(value, "__dataclass_fields__"):
-        return [v for p in value.__dataclass_fields__ if p not in {"n", "m", "main"}
-                for v in leaves(getattr(value, p))]
+        return [
+            v
+            for p in value.__dataclass_fields__
+            if p not in {"n", "m", "main"}
+            for v in leaves(getattr(value, p))
+        ]
     if isinstance(value, Sequence) and not isinstance(value, str | bytes):
         return [v for item in value for v in leaves(item)]
     return [value]
@@ -29,7 +33,7 @@ def checked(value: Any, single: bool) -> Any:
     if isinstance(value, bool):
         message = "bool is not a real-number input"
         raise TypeError(message)
-    if isinstance(value, int) or isinstance(value, Fraction) and value.denominator == 1:
+    if isinstance(value, int) or (isinstance(value, Fraction) and value.denominator == 1):
         result = float(value)
         if result != value:
             message = "integer cannot be represented exactly as float"
@@ -61,15 +65,20 @@ def ratio_call(name: str, values: list, mode: str) -> object:
 
 def wrap(name: str, plain: Callable, single: Callable, parameters: str, suffix: str) -> Callable:
     """Keep the public signature while dispatching real arguments by their types."""
-    signature = Signature([Parameter(p, Parameter.POSITIONAL_OR_KEYWORD)
-                           for p in parameters.split()])
+    signature = Signature(
+        [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
+    )
     mode, available = FORMS.get(name, ("-", False))
 
     @wraps(plain)
     def invoke(*args: object, **kwargs: object) -> object:
         bound = signature.bind(*args, **kwargs).arguments
-        real = [v for p, value in bound.items() if p not in {"work", "out", "ln_gamma"}
-                and not p.startswith(("z_", "nu_")) for v in leaves(value)]
+        real = [
+            v
+            for p, value in bound.items()
+            if p not in {"work", "out", "ln_gamma"} and not p.startswith(("z_", "nu_"))
+            for v in leaves(value)
+        ]
         if any(isinstance(v, bool) for value in bound.values() for v in leaves(value)):
             message = "bool is not a numeric input"
             raise TypeError(message)

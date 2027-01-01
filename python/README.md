@@ -2063,3 +2063,45 @@ If you find a fault or have a question, open an issue on the [issues page](https
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-activity/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+<!-- python-number-omissions:begin -->
+| Function | Unavailable form and reason |
+| --- | --- |
+| `bubble_pressure` | automatic f32: registry excludes this callback form; ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `dew_pressure` | automatic f32: registry excludes this callback form; ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `margules_gibbs_excess_batch` | all forms: existing Python binding has no batch-array interface |
+| `margules_ln_gamma_batch` | all forms: existing Python binding has no batch-array interface |
+| `nrtl_excess_enthalpy` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `nrtl_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `nrtl_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `nrtl_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `nrtl_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_flory_huggins_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_flory_huggins_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_flory_huggins_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `regular_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_dortmund_excess_enthalpy` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_dortmund_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_dortmund_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_dortmund_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_dortmund_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_excess_enthalpy` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `unifac_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `uniquac_excess_enthalpy` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `uniquac_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `uniquac_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `uniquac_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `uniquac_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `van_laar_gibbs_excess_batch` | all forms: existing Python binding has no batch-array interface |
+| `van_laar_ln_gamma_batch` | all forms: existing Python binding has no batch-array interface |
+| `wilson_excess_enthalpy` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `wilson_gibbs_excess` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `wilson_ln_gamma` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `wilson_ln_gamma_dn` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+| `wilson_ln_gamma_dt` | ratio/integer: C ABI cannot carry ratio arrays, model structures or callbacks |
+<!-- python-number-omissions:end -->
