@@ -280,6 +280,13 @@ internal static class Program
         Check(functions.Count > 60, "header functions not found");
         foreach (var f in functions)
         {
+            if (f.EndsWith("_ratio", StringComparison.Ordinal) || f.EndsWith("_i64", StringComparison.Ordinal))
+            {
+                var ending = f.EndsWith("_ratio", StringComparison.Ordinal) ? "ratio" : "i64";
+                Check(File.ReadAllText("docs/language-coverage.md").Contains("| csharp | *_" + ending + " |", StringComparison.Ordinal), "no number form omission reason for " + f);
+                continue;
+            }
+
             var bare = f.EndsWith("_f32", StringComparison.Ordinal) ? f[..^4] : f;
             var pascal = string.Concat(bare.Split('_').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
             if (methods.Contains(pascal))

@@ -72,6 +72,9 @@ def parse(text: str) -> tuple[list[Fn], list[Fn]]:
         doc = ""
     bound, skipped = [], []
     for name, fn in found.items():
+        if name.endswith(("_ratio", "_i64")):
+            skipped.append(fn)
+            continue
         if name.endswith("_f32") or name == "error_kind":
             continue
         fn.f32 = f"{name}_f32" in found
