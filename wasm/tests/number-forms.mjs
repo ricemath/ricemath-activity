@@ -17,7 +17,7 @@ const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
 const decode = (hex) => hex === '-' ? [] : hex.split(',').map((v) => { u64[0] = BigInt(`0x${v}`); return f64[0]; });
 const records = readFileSync(process.argv[3], 'utf8').split('\n').map((line) => line.split('\t'));
-const successful = new Map(records.filter((r) => r[0] === 'R' && r[1] === 'f32' && r[6] === '0')
+const successful = new Map(records.filter((r) => r[0] === 'R' && r[6] === '0')
   .map((r) => [m.functionNames[Number(r[2])], decode(r[4])]));
 const counts = (key) => /^(z_|nu_)/.test(key);
 const close = (got, expected) => {
@@ -48,7 +48,7 @@ for (const [, name, , single, , ratio, integer] of index.slice(1)) {
       assert.ok(example, `${name}: missing registered example`);
       const plain = Object.fromEntries(Object.entries(example).map(([key, [n, d]]) => [key, Number(n) / Number(d)]));
       const input = Object.fromEntries(Object.entries(example).map(([key, [n, d]], i) => [key,
-        counts(key) ? Number(n) / Number(d) : ending === 'I64' ? BigInt(n) / BigInt(d)
+        counts(key) ? Number(n) / Number(d) : ending === 'I64' ? (BigInt(n) + BigInt(d) - 1n) / BigInt(d)
           : BigInt(d) === 1n && i % 2 === 0 ? BigInt(n) : { num: BigInt(n), den: BigInt(d) },
       ]));
       const reference = ending === 'I64' ? Object.fromEntries(Object.entries(input).map(([k, v]) => [k, Number(v)])) : plain;

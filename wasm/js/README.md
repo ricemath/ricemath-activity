@@ -2028,11 +2028,51 @@ An unknown function name throws status 100 and makes no module call. A panic in 
 
 ## Number types
 
-- Arguments are JavaScript numbers. A list is a number array or a `Float64Array`. A list has at most 16777216 slots.
-- A `work_len` result is a `number`, or a `bigint` above 2^53.
-- `m.f64` computes in double precision. `m.f32` rounds each input to single precision first. The core always computes in double precision.
-- Use one module instance for each thread. Two calls on one instance must not overlap.
-- The TypeScript names are `List`, `BinaryArgs`, `InteractionArgs`, `NrtlArgs`, `UniquacArgs`, `RegularArgs`, `UnifacArgs`, `WorkLenArgs`, `BubbleArgs`, `DewArgs`, `Functions`, `Precision`, `Activity` and `HostCallback`.
+Plain calls accept JavaScript `number` values and return double precision results.
+The `F32` ending rounds each real input with `Math.fround` and returns single precision results.
+The existing `m.f32` namespace has the same rounding rules. Counts and charges stay integers.
+
+The `Ratio` ending accepts `bigint` integers or `{ num, den }` pairs with `bigint` parts.
+You can mix the two forms in one call. Each part must fit a signed 64-bit integer, and the denominator
+must be nonzero. Charges and counts remain ordinary integer numbers.
+An exact result is a reduced `{ num, den }` pair; other results are numbers (or lists of numbers).
+Rounded forms reject an integer that double precision cannot represent exactly, including `2^53 + 1`.
+Exact forms can accept it. `I64` is the same operation with only `bigint` real inputs.
+These endings are available on both namespaces; `Ratio` and `I64` use double precision for rounded results.
+
+```js
+import { load } from '@ricemath/activity';
+const m = await load();
+console.log(m.f64.margulesGibbsExcess({ a12: 1, a21: 1, x1: 0.5 }).gibbs_excess);
+console.log(m.f64.margulesGibbsExcessF32({ a12: 1, a21: 1, x1: 0.5 }).gibbs_excess);
+const exact = m.f64.margulesGibbsExcessRatio({ a12: 1n, a21: 1n, x1: { num: 1n, den: 2n } });
+console.log(String(exact.gibbs_excess.num), String(exact.gibbs_excess.den));
+const integer = m.f64.margulesGibbsExcessI64({ a12: 1n, a21: 1n, x1: 0n });
+console.log(String(integer.gibbs_excess.num), String(integer.gibbs_excess.den));
+```
+
+```text
+0.25
+0.25
+1 4
+0 1
+```
+
+<!-- wasm-number-omissions:begin -->
+Additional forms that the current binding cannot carry:
+
+| Function | Forms | Reason |
+| --- | --- | --- |
+| `margules_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `margules_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `nrtl_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `regular_flory_huggins_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `regular_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `uniquac_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+| `van_laar_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `van_laar_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
+| `wilson_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
+<!-- wasm-number-omissions:end -->
 
 ## Accuracy
 
@@ -2082,18 +2122,4 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-<!-- wasm-number-omissions:begin -->
-Additional forms that the current binding cannot carry:
 
-| Function | Forms | Reason |
-| --- | --- | --- |
-| `margules_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
-| `margules_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
-| `nrtl_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
-| `regular_flory_huggins_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
-| `regular_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
-| `uniquac_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
-| `van_laar_gibbs_excess_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
-| `van_laar_ln_gamma_batch` | F32, Ratio, I64 | No plain JavaScript binding. |
-| `wilson_gibbs_excess` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |
-<!-- wasm-number-omissions:end -->

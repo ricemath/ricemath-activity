@@ -114,7 +114,7 @@ def examples(rows: dict, ratios: list) -> str:
         result[name] = {
             k: [str(Fraction(v).numerator), str(Fraction(v).denominator)] for k, v in values.items()
         }
-    return json.dumps({"@generated": NOTICE, "examples": result}, indent=2) + "\n"
+    return '{"@generated": ' + json.dumps(NOTICE) + ',\n"examples": ' + json.dumps(result, indent=2) + "}\n"
 
 
 def render() -> dict[str, str]:
