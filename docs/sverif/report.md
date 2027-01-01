@@ -1,6 +1,6 @@
 # SVERIF report: check of release 0.1 against docs/sverif/dod.md
 
-Base commit: 4810cf4511854d6f910bc6c23a1bc17eb369760e. Date: 2026-12-07. Grade: C (F4).
+Historical initial assessment: base 4810cf4511854d6f910bc6c23a1bc17eb369760e, 2026-12-07, grade C (F4). Current grade: B (Recheck 5).
 
 Current disposition: Recheck 5 and the statement tables give the current independent assessment, grade B. Earlier narrative, run counts, dispositions and gate outcomes are historical. Current open work is in docs/sverif/followups.md.
 
@@ -39,23 +39,23 @@ Current disposition: Recheck 5 and the statement tables give the current indepen
 - F3 (open, grade B): the public item audit below identifies missing item-level citation metadata and
   units/range qualifications in shared items. A passing rustdoc section checker does not establish D6.1/D6.3.
   Recheck 3: R3-5 closes D6.4 and D6.6; D6.1, D6.3 and D6.5 stay partial (see table).
-- F4 (open, grade C): `Interaction::new` computes `n * n` with no overflow check (src/interaction.rs:38). For
-  n = usize::MAX and a one-entry table the call panics (debug: multiply overflow at line 38; release: the
-  product wraps to 1, the length check passes, and `idx % (n + 1)` panics at line 41) instead of returning
-  InvalidInput. Found by R3-1 (its test comment), confirmed by the ignored failing test
-  `interaction_new_rejects_a_dimension_whose_square_overflows`. Code not fixed in this row.
-  2026-12-25: F4 closed. `Interaction::new` uses `checked_mul` and returns InvalidInput named `n` (Rust, Go, Ada). Test: `interaction_new_rejects_a_dimension_whose_square_overflows` in tests/sverif.rs, Go `TestInteractionRejectsOverflowingDimension`. Grade line unchanged.
+- F4 (closed, grade A): `Interaction::new` now checks `n * n` with `checked_mul` and returns
+  `InvalidInput` named `n`. Recheck 5 reran `interaction_new_rejects_a_dimension_whose_square_overflows`
+  and `added::interaction_dimension_overflow_two_more_inputs`: both pass without ignore.
+  The original panic and its grade C are historical observations retained in Recheck 3.
+
 
 ## Tools
 
-- System `python3 -I` cannot import mpmath. The prescribed isolated oracle interpreter imports mpmath 1.4.1 and numpy 2.5.5; independent O/S recomputation succeeds without downloads.
-- `cargo public-api`: missing, SKIPPED (the `pub use` lines of src/lib.rs were used for the inventory).
-- `cargo llvm-cov`: installed, not run: SKIPPED (coverage is not correctness evidence).
-- Route X (upstream source, `--upstream-src`): SKIPPED, no upstream source text in the repository; column `upstream` is `-`.
+Current Recheck 5: system isolated Python imports mpmath; actual versions and byte-identical
+regeneration checks are recorded below. `cargo --list` confirms public-api is unavailable;
+llvm-cov is present but coverage is deferred by the session rules. Route X is SKIPPED
+because another activity-library implementation is prohibited by AGENTS.md. No upstream
+code or unapproved source was read.
 
 ## Ignored tests
 
-One, for open finding F4: `interaction_new_rejects_a_dimension_whose_square_overflows` in tests/sverif.rs. `cargo test --offline --test sverif -- --ignored` runs 1 test and it fails.
+Current: zero ignored runtime tests. `every_ignored_test_names_an_open_finding` passes; the F4 overflow test runs and passes normally. The synthetic ignored source string belongs to the parser regression. Earlier ignored-test failures below are historical.
 
 ## Statements
 
@@ -491,9 +491,9 @@ Base commit: 156a48ac32981bc367e0f59c41bdada38f4e6505. Date: 2026-12-26. The Rec
 
 ## Repair disposition (ACTIVITY-SVERIF-FIX-OPEN-FINDINGS)
 
-The repair ledger in `docs/sverif/followups.md`, under “Repair evidence”, supersedes
-historical open/no/SKIPPED statements where it provides new proof. Unverified broader
-requirements remain explicit limits; this repair does not assign a grade.
+The repair introduced the evidence below without assigning a grade. Recheck 5 independently
+reruns that evidence; the current statement tables and rewritten follow-up ledger supersede
+the repair proposals and earlier open/no/SKIPPED dispositions.
 
 - 98 new independent derivative/enthalpy values cover 21 keys, with interior and
   zero-amount points. Tests: `repairs::fresh_derivatives_f64`, `_f32`, and

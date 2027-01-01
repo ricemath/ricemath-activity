@@ -1222,7 +1222,10 @@ fn recheck_report_has_current_dispositions() {
         .unwrap();
     let mut lowest = "A";
     let mut findings = 0;
-    for row in current.lines().filter(|line| line.starts_with("| F")) {
+    for row in current
+        .lines()
+        .filter(|line| line.starts_with("| F") && !line.starts_with("| Finding"))
+    {
         let cells: Vec<_> = row.split('|').map(str::trim).collect();
         assert!(["open", "closed", "limit"].contains(&cells[2]));
         assert!(!cells[4].is_empty(), "evidence required: {row}");
