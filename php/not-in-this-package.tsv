@@ -1,2 +1,28 @@
 # function<TAB>reason. A C function that this package does not call is named here with the reason.
 # Every function of the C headers has a wrapper now, so this list has no entry.
+rm_activity_margules_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_margules_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_margules_gibbs_excess_ratio	the forms of this language come with its own task
+rm_activity_margules_gibbs_excess_i64	the forms of this language come with its own task
+rm_activity_van_laar_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_van_laar_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_van_laar_gibbs_excess_ratio	the forms of this language come with its own task
+rm_activity_van_laar_gibbs_excess_i64	the forms of this language come with its own task
+rm_activity_margules_ln_gamma_dx_ratio	the forms of this language come with its own task
+rm_activity_margules_ln_gamma_dx_i64	the forms of this language come with its own task
+rm_activity_margules_stability_ratio	the forms of this language come with its own task
+rm_activity_margules_stability_i64	the forms of this language come with its own task
+rm_activity_van_laar_ln_gamma_dx_ratio	the forms of this language come with its own task
+rm_activity_van_laar_ln_gamma_dx_i64	the forms of this language come with its own task
+rm_activity_van_laar_stability_ratio	the forms of this language come with its own task
+rm_activity_van_laar_stability_i64	the forms of this language come with its own task
+rm_activity_dhll_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_dhll_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_edh_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_edh_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_davies_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_davies_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_pitzer_ln_gamma_ratio	the forms of this language come with its own task
+rm_activity_pitzer_ln_gamma_i64	the forms of this language come with its own task
+rm_activity_pitzer_osmotic_coefficient_ratio	the forms of this language come with its own task
+rm_activity_pitzer_osmotic_coefficient_i64	the forms of this language come with its own task
