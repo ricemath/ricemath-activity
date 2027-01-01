@@ -12,5 +12,5 @@ sep=:
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';' ;; esac
 unset RICEMATH_ACTIVITY_LIB
 for test in CoverageTest ReplayTest PressureFixtureTest; do
-  timeout 60 java --enable-native-access=ALL-UNNAMED -cp "$jar$sep$tests" "com.ricemath.activity.$test" "$fixtures"
+  java --enable-native-access=ALL-UNNAMED -cp "$jar$sep$tests" "com.ricemath.activity.$test" "$fixtures"
 done

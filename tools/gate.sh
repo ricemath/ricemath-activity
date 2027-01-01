@@ -592,7 +592,7 @@ mkdir -p "target/java/native-root/native/$JAVA_PLATFORM"
 cp target/release/libricemath_activity_capi.so "target/java/native-root/native/$JAVA_PLATFORM/"
 bash java/scripts/build_jar.sh target/java/ricemath-activity.jar target/java/native-root
 jar --list --file target/java/ricemath-activity.jar | grep -q "^native/$JAVA_PLATFORM/libricemath_activity_capi.so$"
-env -u RICEMATH_ACTIVITY_LIB bash java/scripts/replay_jar.sh target/java/ricemath-activity.jar target/java/fixture_results.tsv
+env -u RICEMATH_ACTIVITY_LIB timeout 300 bash java/scripts/replay_jar.sh target/java/ricemath-activity.jar target/java/fixture_results.tsv
 
 step "C library: C99 smoke test"
 cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke

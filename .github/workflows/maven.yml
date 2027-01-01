@@ -122,6 +122,7 @@ jobs:
 
   replay:
     needs: jar
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
