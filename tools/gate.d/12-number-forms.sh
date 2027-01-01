@@ -12,3 +12,4 @@ cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p
 mkdir -p target/wasm
 cargo run --offline --locked -j 2 --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte derivatives > target/wasm/number-forms-results.tsv
 node wasm/tests/number-forms.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/wasm/number-forms-results.tsv
+tsc --noEmit --strict --target es2022 --module nodenext wasm/tests/number-forms-types.ts

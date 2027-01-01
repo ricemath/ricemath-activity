@@ -34,7 +34,9 @@ for (const [, name, , single, , ratio, integer] of index.slice(1)) {
       continue;
     }
     if (!member || !(member + ending in m.f64)) {
-      assert.ok(page.includes(`| \`${name}\` |`), `${name}${ending}: missing form or named reason`);
+      const reason = page.split('\n').find((line) => line.startsWith(`| \`${name}\` |`));
+      assert.ok(reason && reason.split('|')[2].trim().split(', ').includes(ending),
+        `${name}${ending}: missing form or reason for this suffix`);
       continue;
     }
     for (const api of [m.f64, m.f32]) {
