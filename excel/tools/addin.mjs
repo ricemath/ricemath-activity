@@ -155,7 +155,7 @@ function build(out) {
   for (const path of Object.keys(assets).filter((p) => !p.endsWith(".js"))) copy(path);
   copy("excel/manifest.xml");
   copy("excel/package.json");
-  copy("wasm/js/activity.js");
+  for (const path of ["wasm/js/activity.js", "wasm/js/number-forms.js"]) copy(path);
   if (existsSync(join(root, "target/wasm/activity.wasm")))
     copy("target/wasm/activity.wasm", "excel/src/activity.wasm");
   else console.log("activity.wasm is not built; Excel wasm copy awaits the build");

@@ -63,8 +63,10 @@ def rust_bridge(ratios: list, rows: dict) -> str:
         lines.extend(
             [
                 "// SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.",
-                f"{index} => unsafe {{ capi::rm_activity_{name}_ratio("
-                f"{params}, {out}, core::ptr::from_mut(&mut detail)) }},",
+                (
+                    f"{index} => unsafe {{ capi::rm_activity_{name}_ratio("
+                    f"{params}, {out}, core::ptr::from_mut(&mut detail)) }},"
+                ),
             ]
         )
     lines += [
@@ -105,7 +107,61 @@ def declarations(rows: dict, members: list, ratios: list) -> str:
     return "\n".join([*lines, "}", ""])
 
 
-def examples(rows: dict, ratios: list) -> str:
+def split_args(text: str) -> list[str]:
+    """Split Rust example arguments at commas outside brackets and parentheses."""
+    depth, start, parts = 0, 0, []
+    for index, char in enumerate(text):
+        depth += char in "([{"
+        depth -= char in ")] }".replace(" ", "")
+        if char == "," and depth == 0:
+            parts.append(text[start:index].strip())
+            start = index + 1
+    return [*parts, text[start:].strip()] if text.strip() else []
+
+
+def example_value(text: str) -> list:
+    """Translate only the numeric arrays and constructors used by registered examples."""
+    text = text.removeprefix("&").strip()
+    if text.startswith(("Interaction::new(", "Groups::new(")):
+        return [
+            v
+            for arg in split_args(text.split("(", 1)[1].rsplit(").unwrap()", 1)[0])
+            for v in example_value(arg)
+        ]
+    if text.startswith("["):
+        body = text[1:-1]
+        if ";" in body:
+            value, count = body.split(";")
+            return [[example_value(value)[0]] * int(count)]
+        return [[example_value(v)[0] for v in split_args(body)]]
+    return [float(text.replace("_f64", "").replace("_", ""))]
+
+
+def plain_examples(rows: dict, members: list) -> dict:
+    """Translate each bound F32 example into the current named argument structure."""
+    js = (ROOT / "wasm/js/activity.js").read_text()
+    constants = dict(re.findall(r"const (I|G|B|SALT) = '([^']+)';", js))
+    signatures = dict(re.findall(r"\['\w+', '(\w+)', (.*?), '[^']+'\]", js))
+    result = {}
+    for _, name in members:
+        if rows.get(name, {}).get("f32", "-") == "-":
+            continue
+        signature = signatures[name].strip("'`")
+        for key, value in constants.items():
+            signature = signature.replace("${" + key + "}", value)
+        signature = constants.get(signature, signature)
+        args = split_args(rows[name]["example"].replace("_f64", ""))
+        if "PitzerSalt" in args[0]:
+            fields = re.findall(r"\w+: ([^,} ]+)", args[0])
+            values = [*map(float, fields), float(args[1])]
+        else:
+            values = [v for arg in args if not arg.startswith("&mut ") for v in example_value(arg)]
+        keys = [re.sub(r"\[\]|\.\.\.", "", token) for token in signature.split()]
+        result[name] = dict(zip(keys, values, strict=True))
+    return result
+
+
+def examples(rows: dict, ratios: list, members: list) -> str:
     """Translate the registered scalar examples, preserving exact decimal ratios."""
     result = {}
     for name, keys in ratios:
@@ -124,6 +180,8 @@ def examples(rows: dict, ratios: list) -> str:
         + json.dumps(NOTICE)
         + ',\n"examples": '
         + json.dumps(result, indent=2)
+        + ',\n"plain": '
+        + json.dumps(plain_examples(rows, members), indent=2)
         + "}\n"
     )
 
@@ -182,7 +240,7 @@ def render() -> dict[str, str]:
         else text + "\n" + block + "\n"
     )
     return {
-        "wasm/tests/number-form-examples.json": examples(rows, ratios),
+        "wasm/tests/number-form-examples.json": examples(rows, ratios, members),
         "wasm/js/number-forms.js": js,
         "wasm/js/number-forms.d.ts": declarations(rows, members, ratios),
         "wasm/src/number_forms.rs": asyncio.run(format_rust(rust_bridge(ratios, rows))),
