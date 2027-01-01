@@ -85,6 +85,11 @@ assert.deepEqual(m.f64.margulesGibbsExcessRatio({ a12: 1n, a21: 1n, x1: { num: 1
   { gibbs_excess: { num: 1n, den: 4n } });
 assert.deepEqual(m.f64.margulesGibbsExcessRatio({ a12: 2n ** 53n + 1n, a21: 0n, x1: 0n }),
   { gibbs_excess: { num: 0n, den: 1n } });
+assert.deepEqual(m.f64.margulesStabilityRatio({ a12: 1n, a21: 1n, x1: { num: 1n, den: 2n } }),
+  { stability: { num: 1n, den: 2n } });
+assert.deepEqual(m.f64.margulesGibbsExcessRatio({ a12: -(1n << 63n), a21: 0n, x1: 0n }),
+  { gibbs_excess: { num: 0n, den: 1n } });
+assert.throws(() => m.f64.margulesGibbsExcessRatio({ a12: -(1n << 63n) - 1n, a21: 0n, x1: 0n }), ActivityError);
 assert.throws(() => m.f64.margulesLnGammaF32({ a12: 1e40, a21: 1, x1: 0.5 }), ActivityError);
 assert.throws(() => m.f64.dhllLnGammaF32({ a: 3e38, z_plus: 2, z_minus: 2, ionic_strength: 1 }), ActivityError);
 assert.equal(m.f64.margulesGibbsExcessF32({ a12: 0.7, a21: 1.3, x1: 0.3 }).gibbs_excess,
