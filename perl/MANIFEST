@@ -22,3 +22,4 @@ LICENSE
 README.md
 t/01-smoke.t
 t/22-pod.t
+t/06-unifac-derivatives.t

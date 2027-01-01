@@ -104,7 +104,7 @@ kind: invalid_input
 
 ## Functions
 
-Import the names that you need. Each function also has a form with the ending `_f32`. The index lists each function. Each name links to its section.
+Import the names that you need. Except for the eight double-precision UNIFAC derivative and scratch-length additions below, each function also has a form with the ending `_f32`. The index lists each function. Each name links to its section.
 
 Arrays are array references. Some inputs are hashes:
 
@@ -123,6 +123,14 @@ Arrays are array references. Some inputs are hashes:
 | [`uniquac_ln_gamma`](#uniquac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, when the molecules differ in size and shape |
 | [`uniquac_ln_gamma_dn`](#uniquac_ln_gamma_dn) | Tells you how the activity numbers change when you add more of one component, with the UNIQUAC model |
 | [`uniquac_gibbs_excess`](#uniquac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with UNIQUAC |
+| [`unifac_dt_work_len`](#unifac_dt_work_len) | Scratch length in double entries |
+| [`unifac_dn_work_len`](#unifac_dn_work_len) | Scratch length in double entries |
+| [`unifac_ln_gamma_dt`](#unifac_ln_gamma_dt) | Activity logarithm temperature derivatives in inverse kelvin |
+| [`unifac_excess_enthalpy`](#unifac_excess_enthalpy) | Excess molar enthalpy in J/mol |
+| [`unifac_ln_gamma_dn`](#unifac_ln_gamma_dn) | Activity logarithm derivative matrix |
+| [`unifac_dortmund_ln_gamma_dt`](#unifac_dortmund_ln_gamma_dt) | Activity logarithm temperature derivatives in inverse kelvin |
+| [`unifac_dortmund_excess_enthalpy`](#unifac_dortmund_excess_enthalpy) | Excess molar enthalpy in J/mol |
+| [`unifac_dortmund_ln_gamma_dn`](#unifac_dortmund_ln_gamma_dn) | Activity logarithm derivative matrix |
 | [`unifac_work_len`](#unifac_work_len) | Tells you how long the work slice must be for the original UNIFAC functions |
 | [`unifac_ln_gamma`](#unifac_ln_gamma) | Tells you how far each liquid in a mixture is from ideal behaviour, with the original UNIFAC model |
 | [`unifac_gibbs_excess`](#unifac_gibbs_excess) | Tells you the extra energy of a whole mixture compared with an ideal one, with the original UNIFAC model |
@@ -474,6 +482,62 @@ printf "%.6f\n", uniquac_gibbs_excess( $r, $q, $tau, 330, $x );
 - **Method:** It sums these parts, weighted by the mole fractions.
 
 - **Single precision:** `uniquac_gibbs_excess_f32` takes and gives native float values. Scratch arrays stay double.
+
+### UNIFAC derivatives
+
+These functions use double precision and the same `groups` and `psi` hashes as
+`unifac_ln_gamma`. Temperature must be finite and positive (K). Component amounts
+must be finite and nonnegative, with a positive finite sum. Zero amounts are allowed.
+Scratch entries remain double precision. Invalid lengths throw `InvalidInput`;
+non-finite results throw `NoValue`. Vector calls fill and return the caller's output.
+
+### `unifac_dt_work_len`
+
+Call `unifac_dt_work_len($g)` with the subgroup count, the length of `$groups->{r}`.
+Returns a scratch length in double entries for either UNIFAC model.
+The result saturates at the native `size_t` maximum on overflow.
+
+### `unifac_dn_work_len`
+
+Call `unifac_dn_work_len($g)` with the subgroup count, the length of `$groups->{r}`.
+Returns a scratch length in double entries for either UNIFAC model.
+The result saturates at the native `size_t` maximum on overflow.
+
+### `unifac_ln_gamma_dt`
+
+Call `unifac_ln_gamma_dt($groups, $psi, $t, $x, $work, $out)`.
+Allocate at least `unifac_dt_work_len($g)` scratch entries. Returns `n` temperature derivatives in inverse kelvin.
+Original UNIFAC uses this function; the module POD includes a complete example.
+
+### `unifac_excess_enthalpy`
+
+Call `unifac_excess_enthalpy($groups, $psi, $t, $x, $work)`.
+Allocate at least `unifac_dt_work_len($g)` scratch entries. Returns a scalar in J/mol.
+Original UNIFAC uses this function; the module POD includes a complete example.
+
+### `unifac_ln_gamma_dn`
+
+Call `unifac_ln_gamma_dn($groups, $psi, $t, $x, $work, $out)`.
+Allocate at least `unifac_dn_work_len($g)` scratch entries. Returns a row-major `n * n` matrix of `sum(x) * d(ln gamma_i)/d(x_j)`.
+Original UNIFAC uses this function; the module POD includes a complete example.
+
+### `unifac_dortmund_ln_gamma_dt`
+
+Call `unifac_dortmund_ln_gamma_dt($groups, $psi, $t, $x, $work, $out)`.
+Allocate at least `unifac_dt_work_len($g)` scratch entries. Returns `n` temperature derivatives in inverse kelvin.
+Dortmund UNIFAC uses this function; the module POD includes a complete example.
+
+### `unifac_dortmund_excess_enthalpy`
+
+Call `unifac_dortmund_excess_enthalpy($groups, $psi, $t, $x, $work)`.
+Allocate at least `unifac_dt_work_len($g)` scratch entries. Returns a scalar in J/mol.
+Dortmund UNIFAC uses this function; the module POD includes a complete example.
+
+### `unifac_dortmund_ln_gamma_dn`
+
+Call `unifac_dortmund_ln_gamma_dn($groups, $psi, $t, $x, $work, $out)`.
+Allocate at least `unifac_dn_work_len($g)` scratch entries. Returns a row-major `n * n` matrix of `sum(x) * d(ln gamma_i)/d(x_j)`.
+Dortmund UNIFAC uses this function; the module POD includes a complete example.
 
 ### `unifac_work_len`
 
