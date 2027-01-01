@@ -108,8 +108,12 @@ def render() -> dict[Path, str]:
             examples.append(f'        "{name}": ({example(name, row["example"])},),')
             metadata.append(f'    "{name}": ("{ratio}", {single}),')
             if ratio != "-":
-                metadata.append(f'    "{name}_ratio": ("{ratio}", False),')
-                metadata.append(f'    "{name}_i64": ("{ratio}", False),')
+                metadata.extend(
+                    (
+                        f'    "{name}_ratio": ("{ratio}", False),',
+                        f'    "{name}_i64": ("{ratio}", False),',
+                    )
+                )
         missing = []
         if name not in names:
             missing.append("all forms: existing Python binding has no batch-array interface")
