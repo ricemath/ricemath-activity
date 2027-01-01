@@ -31,91 +31,124 @@ export!(
         let mut detail = ZERO;
         s.real = [0.0; 2];
         s.exact = RmRatio { num: 0, den: 1 };
-        // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
-        let status = unsafe {
-            match function {
-                0 => capi::rm_activity_margules_ln_gamma_ratio(
+        let status = match function {
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            0 => unsafe {
+                capi::rm_activity_margules_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                1 => capi::rm_activity_margules_gibbs_excess_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            1 => unsafe {
+                capi::rm_activity_margules_gibbs_excess_ratio(
                     args[0],
                     args[1],
                     args[2],
                     core::ptr::from_mut(&mut s.exact),
-                    &mut detail,
-                ),
-                2 => capi::rm_activity_van_laar_ln_gamma_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            2 => unsafe {
+                capi::rm_activity_van_laar_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                3 => capi::rm_activity_van_laar_gibbs_excess_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            3 => unsafe {
+                capi::rm_activity_van_laar_gibbs_excess_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                4 => capi::rm_activity_margules_ln_gamma_dx_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            4 => unsafe {
+                capi::rm_activity_margules_ln_gamma_dx_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                5 => capi::rm_activity_margules_stability_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            5 => unsafe {
+                capi::rm_activity_margules_stability_ratio(
                     args[0],
                     args[1],
                     args[2],
                     core::ptr::from_mut(&mut s.exact),
-                    &mut detail,
-                ),
-                6 => capi::rm_activity_van_laar_ln_gamma_dx_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            6 => unsafe {
+                capi::rm_activity_van_laar_ln_gamma_dx_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                7 => capi::rm_activity_van_laar_stability_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            7 => unsafe {
+                capi::rm_activity_van_laar_stability_ratio(
                     args[0],
                     args[1],
                     args[2],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                8 => capi::rm_activity_dhll_ln_gamma_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            8 => unsafe {
+                capi::rm_activity_dhll_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
                     args[3],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                9 => capi::rm_activity_edh_ln_gamma_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            9 => unsafe {
+                capi::rm_activity_edh_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
                     args[3],
                     args[4],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                10 => capi::rm_activity_davies_ln_gamma_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            10 => unsafe {
+                capi::rm_activity_davies_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
                     args[3],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                11 => capi::rm_activity_pitzer_ln_gamma_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            11 => unsafe {
+                capi::rm_activity_pitzer_ln_gamma_ratio(
                     args[0],
                     args[1],
                     args[2],
@@ -127,9 +160,12 @@ export!(
                     args[8],
                     args[9],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                12 => capi::rm_activity_pitzer_osmotic_coefficient_ratio(
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
+            12 => unsafe {
+                capi::rm_activity_pitzer_osmotic_coefficient_ratio(
                     args[0],
                     args[1],
                     args[2],
@@ -141,10 +177,10 @@ export!(
                     args[8],
                     args[9],
                     s.real.as_mut_ptr(),
-                    &mut detail,
-                ),
-                _ => super::RM_ACTIVITY_WASM_BAD_CALL,
-            }
+                    core::ptr::from_mut(&mut detail),
+                )
+            },
+            _ => super::RM_ACTIVITY_WASM_BAD_CALL,
         };
         super::STATE.with(|s| s.borrow_mut().detail = detail);
         status

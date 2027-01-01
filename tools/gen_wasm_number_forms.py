@@ -51,8 +51,7 @@ def rust_bridge(ratios: list, rows: dict) -> str:
         "export!(rm_activity_wasm_ratio_call(function: u32) -> i32, STATE.with(|s| {",
         "let mut s = s.borrow_mut(); let args = s.args; let mut detail = ZERO;",
         "s.real = [0.0; 2]; s.exact = RmRatio { num: 0, den: 1 };",
-        "// SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.",
-        "let status = unsafe { match function {",
+        "let status = match function {",
     ]
     for index, (name, args) in enumerate(ratios):
         out = (
@@ -61,9 +60,15 @@ def rust_bridge(ratios: list, rows: dict) -> str:
             else "s.real.as_mut_ptr()"
         )
         params = ", ".join(f"args[{i}]" for i in range(len(args)))
-        lines.append(f"{index} => capi::rm_activity_{name}_ratio({params}, {out}, &mut detail),")
+        lines.extend(
+            [
+                "// SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.",
+                f"{index} => unsafe {{ capi::rm_activity_{name}_ratio("
+                f"{params}, {out}, core::ptr::from_mut(&mut detail)) }},",
+            ]
+        )
     lines += [
-        "_ => super::RM_ACTIVITY_WASM_BAD_CALL, } };",
+        "_ => super::RM_ACTIVITY_WASM_BAD_CALL, };",
         "super::STATE.with(|s| s.borrow_mut().detail = detail); status }));",
     ]
     return "\n".join(lines) + "\n"
@@ -114,7 +119,13 @@ def examples(rows: dict, ratios: list) -> str:
         result[name] = {
             k: [str(Fraction(v).numerator), str(Fraction(v).denominator)] for k, v in values.items()
         }
-    return '{"@generated": ' + json.dumps(NOTICE) + ',\n"examples": ' + json.dumps(result, indent=2) + "}\n"
+    return (
+        '{"@generated": '
+        + json.dumps(NOTICE)
+        + ',\n"examples": '
+        + json.dumps(result, indent=2)
+        + "}\n"
+    )
 
 
 def render() -> dict[str, str]:

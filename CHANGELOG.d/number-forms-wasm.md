@@ -1,0 +1,1 @@
+- Add generated JavaScript F32, Ratio and I64 methods and TypeScript types from the number-form register; signed integer pairs use the C ratio functions through fixed wasm buffers, with example coverage and conversion-edge tests.
