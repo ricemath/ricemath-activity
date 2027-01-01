@@ -4,6 +4,15 @@ Each language package has the same functions as the C header. A function that a 
 
 | language | function | reason |
 | --- | --- | --- |
+| ada | unifac_dortmund_excess_enthalpy | the name is Ricemath_Activity.Unifac_Derivatives.Dortmund_Excess_Enthalpy |
+| ada | unifac_dortmund_gibbs_excess | the name is Ricemath_Activity.Unifac.Dortmund_Gibbs_Excess |
+| ada | unifac_dortmund_ln_gamma | the name is Ricemath_Activity.Unifac.Dortmund_Ln_Gamma |
+| ada | unifac_dortmund_ln_gamma_dn | the name is Ricemath_Activity.Unifac_Derivatives.Dortmund_Ln_Gamma_Dn |
+| ada | unifac_dortmund_ln_gamma_dt | the name is Ricemath_Activity.Unifac_Derivatives.Dortmund_Ln_Gamma_Dt |
+| excel | bubble_pressure | The function needs a model callback; an Office.js worksheet cell cannot supply a callback. |
+| excel | dew_pressure | The function needs a model callback; an Office.js worksheet cell cannot supply a callback. |
+| excel | unifac_dn_work_len | The WebAssembly wrapper allocates derivative scratch internally; worksheet functions accept no caller-owned work buffer. |
+| excel | unifac_dt_work_len | The WebAssembly wrapper allocates derivative scratch internally; worksheet functions accept no caller-owned work buffer. |
 | excel-xll | bubble_pressure | The C API requires an activity-logarithm callback function pointer and context; worksheet cells cannot supply a native callback. |
 | excel-xll | dew_pressure | The C API requires an activity-logarithm callback function pointer and context during iteration; worksheet cells cannot supply a native callback. |
 | wasm | *_ratio | the forms of this language come with its own task |
