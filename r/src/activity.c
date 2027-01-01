@@ -359,12 +359,32 @@ static SEXP C_model(SEXP kind_, SEXP op_, SEXP f32_, SEXP model, SEXP t_, SEXP x
     s.groups.nu_len = m.groups.nu_len;
     s.psi = table_f32(&m.psi);
     size_t work_len = 0;
-    if (rm_activity_unifac_work_len(m.groups.n, m.groups.r_len, &work_len, &d) != RM_ACTIVITY_OK) {
-      work_len = 0;
+    int32_t work_code;
+    if (op == DN) {
+      work_code = rm_activity_unifac_dn_work_len(m.groups.r_len, &work_len, &d);
+    } else if (op == DT || op == ENTHALPY) {
+      work_code = rm_activity_unifac_dt_work_len(m.groups.r_len, &work_len, &d);
+    } else {
+      work_code = rm_activity_unifac_work_len(m.groups.n, m.groups.r_len, &work_len, &d);
+    }
+    if (work_code != RM_ACTIVITY_OK) {
+      return result(work_code, &d, NULL, NULL, 0);
     }
     double *work = output(work_len);
     PREPARE(m.groups.n);
-    if (kind == 5 && op == LN_GAMMA) {
+    if (kind == 5 && op == DN) {
+      BOTH(WITH_WORK, rm_activity_unifac_ln_gamma_dn, m, s);
+    } else if (kind == 5 && op == DT) {
+      BOTH(WITH_WORK, rm_activity_unifac_ln_gamma_dt, m, s);
+    } else if (kind == 5 && op == ENTHALPY) {
+      BOTH(WORK_ONE, rm_activity_unifac_excess_enthalpy, m, s);
+    } else if (kind == 6 && op == DN) {
+      BOTH(WITH_WORK, rm_activity_unifac_dortmund_ln_gamma_dn, m, s);
+    } else if (kind == 6 && op == DT) {
+      BOTH(WITH_WORK, rm_activity_unifac_dortmund_ln_gamma_dt, m, s);
+    } else if (kind == 6 && op == ENTHALPY) {
+      BOTH(WORK_ONE, rm_activity_unifac_dortmund_excess_enthalpy, m, s);
+    } else if (kind == 5 && op == LN_GAMMA) {
       BOTH(WITH_WORK, rm_activity_unifac_ln_gamma, m, s);
     } else if (kind == 5) {
       code = f32 ? rm_activity_unifac_gibbs_excess_f32(&s, (float)t, xs, x_len, work, work_len, small, &d)
@@ -385,6 +405,17 @@ static SEXP C_work_len(SEXP n, SEXP g) {
   rm_activity_error_detail d;
   size_t len = 0;
   int32_t code = rm_activity_unifac_work_len(whole(one(n, "n"), "n"), whole(one(g, "g"), "g"), &len, &d);
+  double value = (double)len;
+  return result(code, &d, &value, NULL, 1);
+}
+
+static SEXP C_derivative_work_len(SEXP op_, SEXP g) {
+  rm_activity_error_detail d;
+  size_t len = 0;
+  size_t count = whole(one(g, "g"), "g");
+  int32_t code = Rf_asInteger(op_) == DN
+      ? rm_activity_unifac_dn_work_len(count, &len, &d)
+      : rm_activity_unifac_dt_work_len(count, &len, &d);
   double value = (double)len;
   return result(code, &d, &value, NULL, 1);
 }
@@ -561,6 +592,7 @@ static const R_CallMethodDef calls[] = {
     {"C_scalar", (DL_FUNC)&C_scalar, 3},
     {"C_model", (DL_FUNC)&C_model, 6},
     {"C_work_len", (DL_FUNC)&C_work_len, 2},
+    {"C_derivative_work_len", (DL_FUNC)&C_derivative_work_len, 2},
     {"C_pressure", (DL_FUNC)&C_pressure, 5},
     {"C_propagate", (DL_FUNC)&C_propagate, 6},
     {"C_note_text", (DL_FUNC)&C_note_text, 1},
