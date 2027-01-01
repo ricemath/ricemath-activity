@@ -1,0 +1,1 @@
+- Python functions dispatch scalar integers and fractions through the checked C ratio forms, preserve exact results as Fraction, and select f32 for numpy.float32 inputs without importing numpy. Generated coverage, type hints and documentation describe unavailable array and callback forms.

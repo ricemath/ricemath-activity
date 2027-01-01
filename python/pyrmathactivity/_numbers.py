@@ -79,7 +79,12 @@ def wrap(
             if p not in {"work", "out", "ln_gamma"} and not p.startswith(("z_", "nu_"))
             for v in leaves(value)
         ]
-        if any(isinstance(v, bool) for value in bound.values() for v in leaves(value)):
+        if any(
+            isinstance(v, bool)
+            for p, value in bound.items()
+            if p not in {"work", "out", "ln_gamma"}
+            for v in leaves(value)
+        ):
             message = "bool is not a numeric input"
             raise TypeError(message)
         numpy = sys.modules.get("numpy")
