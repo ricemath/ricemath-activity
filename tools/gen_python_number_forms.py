@@ -1,8 +1,10 @@
 """Generate Python number-form availability, hints and omission documentation."""
 
 import ast
+import asyncio
 import csv
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -62,6 +64,8 @@ def render() -> dict[Path, str]:
         NOTICE.rstrip(),
         '"""Available forms of the existing Python names."""',
         "",
+        "from ._numbers import wrap as _wrap",
+        "",
         "FORMS = {",
     ]
     examples = [
@@ -108,7 +112,28 @@ def render() -> dict[Path, str]:
                 )
         if missing:
             omissions.append(f"| `{name}` | {'; '.join(missing)} |")
-    metadata += ["}", ""]
+    metadata += ["}", "", "BINDINGS = {"]
+    signatures = {
+        n.name: " ".join(p.arg for p in n.args.args)
+        for n in ast.parse(template).body
+        if isinstance(n, ast.FunctionDef) and not n.name.endswith("_f32")
+    }
+    metadata += [f'    "{name}": "{params}",' for name, params in signatures.items()]
+    metadata += [
+        "}",
+        "",
+        "",
+        "def bind(namespace: dict) -> None:",
+        '    """Generate the public dispatch functions over the selected backend."""',
+        "    for name, parameters in BINDINGS.items():",
+        '        single = namespace[name + "_f32"]',
+        '        for suffix in ("", "_f32"):',
+        "            namespace[name + suffix] = _wrap(",
+        "                name, namespace[name + suffix], single, parameters, suffix,",
+        '                form=FORMS.get(name, ("-", False)),',
+        "            )",
+        "",
+    ]
     examples += ["    }", ""]
     omissions += ["<!-- python-number-omissions:end -->"]
     page = (ROOT / "python/README.md").read_text()
@@ -125,12 +150,35 @@ def render() -> dict[Path, str]:
     }
 
 
+async def formatted(path: Path, text: str) -> str:
+    """Format generated Python with the same formatter as the Python gate."""
+    if path.suffix not in {".py", ".pyi"}:
+        return text
+    process = await asyncio.create_subprocess_exec(
+        shutil.which("ruff") or "/usr/bin/ruff",
+        "format",
+        "--config",
+        str(ROOT / "tools/lint/ruff.toml"),
+        "--stdin-filename",
+        str(path),
+        "-",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+    )
+    stdout, _ = await process.communicate(text.encode())
+    if process.returncode:
+        message = f"formatter rejected {path}"
+        raise ValueError(message)
+    return stdout.decode()
+
+
 def main() -> int:
     """Write generated files or reject stale output with --check."""
     if sys.argv[1:] not in ([], ["--check"]):
         return 2
     failed = False
     for path, text in render().items():
+        text = asyncio.run(formatted(path, text))
         if sys.argv[1:]:
             if not path.exists() or path.read_text() != text:
                 print(f"not current: {path.relative_to(ROOT)}")

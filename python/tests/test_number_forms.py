@@ -1,11 +1,88 @@
 """Check number dispatch, exact results and rejected lossy inputs."""
 
+import csv
 import inspect
 import sys
+from collections.abc import Callable
+from dataclasses import replace
 from fractions import Fraction
+from pathlib import Path
 
 import pyrmathactivity as activity
 import pytest
+from pyrmathactivity import _functions, _number_forms
+
+from .number_examples import cases
+
+ROOT = Path(__file__).resolve().parents[2]
+ROWS = {
+    r["function"]: r
+    for r in csv.DictReader(
+        (ROOT / "docs/number-forms.tsv").read_text().splitlines(), delimiter="\t"
+    )
+}
+
+
+def convert(value: object, form: Callable) -> object:
+    """Change real values while preserving counts, callbacks and model structure shapes."""
+    if isinstance(value, activity.Interaction | activity.Groups):
+        return replace(
+            value,
+            **{
+                p: convert(getattr(value, p), form)
+                for p in value.__dataclass_fields__
+                if p not in {"n", "m", "main"}
+            },
+        )
+    if isinstance(value, list):
+        return [convert(v, form) for v in value]
+    return form(value) if isinstance(value, int | float) else value
+
+
+@pytest.mark.parametrize("name", list(cases()))
+def test_registry_plain_and_f32(name: str) -> None:
+    """Given each registry example, Python plain and f32 calls keep the original bits."""
+    row = ROWS[name]
+    for suffix in ("", "_f32") if row["f32"] != "-" else ("",):
+        actual = getattr(activity, name + suffix)(*cases()[name])
+        expected = getattr(_functions, name + suffix)(*cases()[name])
+        assert actual == expected
+    if row["f32"] != "-":
+        np = pytest.importorskip("numpy")
+        args = tuple(convert(v, np.float32) for v in cases()[name])
+        assert getattr(activity, name)(*args) == getattr(_functions, name + "_f32")(*args)
+
+
+@pytest.mark.parametrize("name", [n for n in cases() if _number_forms.FORMS[n][0] != "-"])
+def test_registry_ratios_and_integers(name: str) -> None:
+    """Given scalar registry forms, rational and integer calls match plain or exact results."""
+    args = cases()[name]
+    rational = tuple(Fraction(str(v)) for v in args)
+    result = getattr(activity, name)(*rational)
+    expected = getattr(_functions, name)(*args)
+    assert result == expected or float(result) == pytest.approx(expected)
+    if ROWS[name]["ratio"] == "exact":
+        assert isinstance(result, Fraction)
+    whole = tuple(int(v) for v in args)
+    assert getattr(activity, name)(*whole) == getattr(_functions, name)(*whole)
+
+
+def test_registry_coverage() -> None:
+    """Given the registry, every form has a binding or a technical reason on the page."""
+    page = (ROOT / "python/README.md").read_text()
+    for name, row in ROWS.items():
+        if row["f64"] == "-":
+            continue
+        if name not in _number_forms.FORMS:
+            assert f"| `{name}` |" in page
+            continue
+        assert name in cases()
+        mode, single = _number_forms.FORMS[name]
+        if row["ratio"] != "-" and mode == "-":
+            assert f"| `{name}` | ratio/integer:" in page
+        elif row["ratio"] != "-":
+            assert mode == row["ratio"]
+        assert single == (row["f32"] != "-")
 
 
 def test_exact_and_mixed() -> None:

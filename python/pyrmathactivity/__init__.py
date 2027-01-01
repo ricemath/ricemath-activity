@@ -4,7 +4,7 @@
 import importlib as _importlib
 from types import ModuleType as _ModuleType
 
-from . import _errors, _functions, _native, _numbers, _uncertain
+from . import _errors, _functions, _native, _number_forms, _uncertain
 from ._functions import Groups as Groups
 from ._functions import Interaction as Interaction
 from ._native import LibraryNotFoundError as LibraryNotFoundError
@@ -35,16 +35,7 @@ def _select() -> _ModuleType | None:
                     parameters,
                     suffix,
                 )
-    for name, parameters in _functions.ALL_FUNCTIONS:
-        single = globals()[name + "_f32"]
-        for suffix in ("", "_f32"):
-            globals()[name + suffix] = _numbers.wrap(
-                name,
-                globals()[name + suffix],
-                single,
-                parameters,
-                suffix,
-            )
+    _number_forms.bind(globals())
     return pyo3
 
 

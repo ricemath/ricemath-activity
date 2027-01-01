@@ -10,7 +10,6 @@ from inspect import Parameter, Signature
 
 from ._errors import check
 from ._native import LIB, TYPES, Detail
-from ._number_forms import FORMS
 
 
 def leaves(value: object) -> list:
@@ -58,12 +57,20 @@ def ratio_call(name: str, values: list, mode: str) -> object:
     return tuple(output) if pair else output[0]
 
 
-def wrap(name: str, plain: Callable, single: Callable, parameters: str, suffix: str) -> Callable:
+def wrap(
+    name: str,
+    plain: Callable,
+    single: Callable,
+    parameters: str,
+    suffix: str,
+    *,
+    form: tuple[str, bool],
+) -> Callable:
     """Keep the public signature while dispatching real arguments by their types."""
     signature = Signature(
         [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
     )
-    mode, available = FORMS.get(name, ("-", False))
+    mode, available = form
 
     @wraps(plain)
     def invoke(*args: object, **kwargs: object) -> object:
