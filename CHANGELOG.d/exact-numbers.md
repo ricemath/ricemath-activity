@@ -1,0 +1,1 @@
+- Gate: `tools/check_exact_numbers.py` stops the gate on a rounded decimal literal in the 22 hand-written source files of `tools/exact_scope.txt` (a fraction is two integers; a measured number carries the mark `cited`). No number of the library changes.

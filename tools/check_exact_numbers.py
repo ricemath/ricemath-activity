@@ -1,12 +1,14 @@
-# Rule: in the Rust files of tools/exact_scope.txt an exact number is a fraction of two integers (`1.0 / 3.0`), never rounded
-# decimal text (`0.3333333333333333`). A decimal literal passes when its value is an integer or has a power of two as
-# denominator, or when it has a mark in a `//` comment that starts with the mark word:
-#   `cited: <source>`            a measured, fitted or chosen number, as the source prints it (also `cited-begin: <source>`
-#                                 ... `cited-end` for a block of lines);
-#   `exact-ok: <reason>`         a tolerance or a limit of an algorithm (also `exact-ok-begin: <reason>` ... `exact-ok-end`
-#                                 for a table of constants; the reason gives the formula or the generator).
-# Only the code before a line `#[cfg(test)]` is read; comments, strings and character literals are not.
-# Run: python3 -I tools/check_exact_numbers.py [--self-test]   (paths are relative to the top folder)
+# Rule: in the Rust files of tools/exact_scope.txt an exact number is a fraction of two integers
+# (`1.0 / 3.0`), never rounded decimal text (`0.3333333333333333`). A decimal literal passes when
+# its value is an integer or has a power of two as denominator, or when it has a mark in a `//`
+# comment that starts with the mark word:
+#   `cited: <source>`       a measured, fitted or chosen number, as the source prints it
+#                           (also `cited-begin: <source>` ... `cited-end` for a block of lines);
+#   `exact-ok: <reason>`    a tolerance or a limit of an algorithm (also `exact-ok-begin: <reason>`
+#                           ... `exact-ok-end` for a table of constants; the reason gives the
+#                           formula or the generator).
+# Only the code before a line `#[cfg(test)]` is read; not comments, strings or character literals.
+# Run: python3 -I tools/check_exact_numbers.py [--self-test]  (paths: top folder)
 """Check that the numbers of the files in tools/exact_scope.txt are exact or marked."""
 
 from __future__ import annotations
@@ -202,7 +204,10 @@ def is_exact(literal: str) -> bool:
     return den & (den - 1) == 0
 
 
-def covered_lines(comments: list[tuple[int, str]], last: int) -> tuple[set[int], list[tuple[int, str]]]:
+Comment = tuple[int, str]
+
+
+def covered_lines(comments: list[Comment], last: int) -> tuple[set[int], list[Comment]]:
     """Return the lines that a mark covers and the list of faults of the marks."""
     lines: set[int] = set()
     faults: list[tuple[int, str]] = []
@@ -287,7 +292,10 @@ PASS_CASES = [
     "let a = '0'; let b = '\\''; let c = 0.5;",
 ]
 FAIL_CASES = [
-    ("let a = 0.3333333333333333;", "t.rs:1: literal 0.3333333333333333 is not exact; use a fraction or mark"),
+    (
+        "let a = 0.3333333333333333;",
+        "t.rs:1: literal 0.3333333333333333 is not exact; use a fraction or mark",
+    ),
     ("let a = 0.1_f64;", "literal 0.1_f64 is not exact"),
     ("let a = 0.1f32;", "literal 0.1f32 is not exact"),
     ("let a = 1e-7;", "literal 1e-7 is not exact"),
@@ -306,7 +314,11 @@ FAIL_CASES = [
 
 def self_test() -> int:
     """Run the cases in memory and return the exit code."""
-    bad = [f"pass case fails: {c!r}: {check_text('t.rs', c)}" for c in PASS_CASES if check_text("t.rs", c)]
+    bad = []
+    for case in PASS_CASES:
+        got = check_text("t.rs", case)
+        if got:
+            bad.append(f"pass case fails: {case!r}: {got}")
     for text, expected in FAIL_CASES:
         got = "\n".join(check_text("t.rs", text))
         if expected not in got:
