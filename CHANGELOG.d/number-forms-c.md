@@ -1,0 +1,3 @@
+- Added generated C ratio and integer inputs for scalar bindings, with exact result range checks and rejection of integers that double cannot represent.
+- Added C number examples, conversion edge tests, indexed form coverage and named omissions for language bindings.
+- Kept Python header loading compatible with the C ratio structure by declaring signed 64-bit integers; added a Rust regression for ratio layout and integer argument types.

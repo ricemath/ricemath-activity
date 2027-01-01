@@ -20,6 +20,14 @@ public final class CoverageTest {
         var exports = Pattern.compile("(?:int32_t |const char \\*)rm_activity_(\\w+)\\(").matcher(header);
         int count = 0;
         while (exports.find()) {
+            if (exports.group(1).endsWith("_ratio") || exports.group(1).endsWith("_i64")) {
+                if (!Files.readString(Path.of("docs/language-coverage.md")).contains(
+                    "| java | *_" + (exports.group(1).endsWith("_ratio") ? "ratio" : "i64") + " |")) {
+                    throw new AssertionError("No reason for " + exports.group(1));
+                }
+                count++;
+                continue;
+            }
             String name = exports.group(1).replaceFirst("_f32$", "");
             var words = name.split("_");
             var camel = new StringBuilder(words[0]);
