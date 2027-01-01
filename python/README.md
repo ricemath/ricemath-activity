@@ -2021,10 +2021,59 @@ The [Python guide](https://github.com/ricemath/ricemath-activity/blob/main/docs/
 
 ## Number types
 
-Pass numbers as Python `float` or `int` values.
-Plain functions use f64 inputs and results.
-`_f32` functions narrow the inputs to f32, calculate in f64 and round the outputs to f32.
-Python shows both as `float`. Pass mutable lists for the `out` and `work` arguments.
+The function name stays the same. With Python `float` inputs, it keeps the original
+f64 calculation and result bits. With only `int` and `fractions.Fraction` inputs,
+the scalar functions use their ratio form. An exact result is a `Fraction`; a
+rounded result is a `float` or a tuple of floats. Charge and stoichiometric counts
+do not select a real-number form.
+
+```python
+from fractions import Fraction
+import pyrmathactivity as activity
+
+print(activity.margules_gibbs_excess(1.0, 1.0, 0.5))
+print(activity.margules_gibbs_excess(1, 1, 0))
+print(activity.margules_gibbs_excess(1, 1, Fraction(1, 2)))
+```
+
+Output:
+
+```text
+0.25
+0
+1/4
+```
+
+With a `float` beside an integer or a fraction, the call uses f64. Each integer
+must fit that float exactly. For example, `2**53 + 1` raises an error in a rounded
+ratio call or a mixed float call. Ratios use signed 64-bit numerators and positive
+signed 64-bit denominators. A zero denominator raises an error when constructing
+the `Fraction`. Boolean inputs are refused.
+
+If you already use numpy, pass `numpy.float32` for every real input to select
+f32. This includes the real fields of model structures and input lists. Counts
+stay integers. The package does not import numpy. You can also select f32 with
+the existing `_f32` ending; both ways return Python floats.
+
+```python
+import numpy as np
+import pyrmathactivity as activity
+
+print(activity.margules_gibbs_excess(np.float32(1), np.float32(1), np.float32(0.5)))
+```
+
+Output:
+
+```text
+0.25
+```
+
+The f32 calculation narrows inputs, computes in f64 and rounds results to f32.
+Values outside its finite range raise an error. Pass mutable lists for `out`
+and `work`. Those buffers do not select the input form. Functions with arrays,
+model structures or callbacks keep their present floating-point bindings.
+Their integers are checked before conversion; the table gives the unavailable
+forms and their reasons.
 
 <!-- python-number-omissions:begin -->
 | Function | Unavailable form and reason |

@@ -62,15 +62,13 @@ def wrap(
     plain: Callable,
     single: Callable,
     parameters: str,
-    suffix: str,
-    *,
-    form: tuple[str, bool],
+    options: tuple[str, str, bool],
 ) -> Callable:
     """Keep the public signature while dispatching real arguments by their types."""
     signature = Signature(
         [Parameter(p, Parameter.POSITIONAL_OR_KEYWORD) for p in parameters.split()]
     )
-    mode, available = form
+    suffix, mode, available = options
 
     @wraps(plain)
     def invoke(*args: object, **kwargs: object) -> object:

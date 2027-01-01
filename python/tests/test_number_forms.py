@@ -63,7 +63,8 @@ def test_registry_ratios_and_integers(name: str) -> None:
     assert result == expected or float(result) == pytest.approx(expected)
     if ROWS[name]["ratio"] == "exact":
         assert isinstance(result, Fraction)
-    whole = tuple(int(v) for v in args)
+    params = inspect.signature(getattr(activity, name)).parameters
+    whole = tuple(0 if p in {"x1", "molality", "ionic_strength"} else 1 for p in params)
     assert getattr(activity, name)(*whole) == getattr(_functions, name)(*whole)
 
 

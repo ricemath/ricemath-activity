@@ -141,6 +141,5 @@ def bind(namespace: dict) -> None:
                 namespace[name + suffix],
                 single,
                 parameters,
-                suffix,
-                form=FORMS.get(name, ("-", False)),
+                (suffix, *FORMS.get(name, ("-", False))),
             )

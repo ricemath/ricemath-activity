@@ -129,8 +129,8 @@ def render() -> dict[Path, str]:
         '        single = namespace[name + "_f32"]',
         '        for suffix in ("", "_f32"):',
         "            namespace[name + suffix] = _wrap(",
-        "                name, namespace[name + suffix], single, parameters, suffix,",
-        '                form=FORMS.get(name, ("-", False)),',
+        "                name, namespace[name + suffix], single, parameters,",
+        '                (suffix, *FORMS.get(name, ("-", False))),',
         "            )",
         "",
     ]
@@ -177,8 +177,8 @@ def main() -> int:
     if sys.argv[1:] not in ([], ["--check"]):
         return 2
     failed = False
-    for path, text in render().items():
-        text = asyncio.run(formatted(path, text))
+    for path, raw in render().items():
+        text = asyncio.run(formatted(path, raw))
         if sys.argv[1:]:
             if not path.exists() or path.read_text() != text:
                 print(f"not current: {path.relative_to(ROOT)}")
