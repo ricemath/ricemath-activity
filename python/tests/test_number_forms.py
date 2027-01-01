@@ -1,7 +1,10 @@
 """Check number dispatch, exact results and rejected lossy inputs."""
 
+import ast
+import asyncio
 import csv
 import inspect
+import operator
 import sys
 from collections.abc import Callable
 from dataclasses import replace
@@ -21,6 +24,25 @@ ROWS = {
         (ROOT / "docs/number-forms.tsv").read_text().splitlines(), delimiter="\t"
     )
 }
+
+
+def formula(node: ast.AST, values: dict) -> Fraction:
+    """Evaluate only rational arithmetic from an indexed exact formula, independently of C."""
+    if isinstance(node, ast.Name):
+        return values[node.id]
+    if isinstance(node, ast.Constant):
+        return Fraction(node.value)
+    if isinstance(node, ast.BinOp):
+        operation = {
+            ast.Add: operator.add,
+            ast.Sub: operator.sub,
+            ast.Mult: operator.mul,
+            ast.Div: operator.truediv,
+            ast.Pow: operator.pow,
+        }[type(node.op)]
+        return operation(formula(node.left, values), formula(node.right, values))
+    message = "unsupported exact formula syntax"
+    raise TypeError(message)
 
 
 def convert(value: object, form: Callable) -> object:
@@ -63,6 +85,9 @@ def test_registry_ratios_and_integers(name: str) -> None:
     assert result == expected or float(result) == pytest.approx(expected)
     if ROWS[name]["ratio"] == "exact":
         assert isinstance(result, Fraction)
+        params = inspect.signature(getattr(activity, name)).parameters
+        tree = ast.parse(ROWS[name]["formula"], mode="eval")
+        assert result == formula(tree.body, dict(zip(params, rational, strict=True)))
     params = inspect.signature(getattr(activity, name)).parameters
     whole = tuple(0 if p in {"x1", "molality", "ionic_strength"} else 1 for p in params)
     assert getattr(activity, name)(*whole) == getattr(_functions, name)(*whole)
@@ -120,3 +145,41 @@ def test_no_numpy_import() -> None:
     before = "numpy" in sys.modules
     activity.margules_ln_gamma(1.0, 1.0, 0.5)
     assert ("numpy" in sys.modules) == before
+
+
+@pytest.mark.parametrize("name", [n for n in cases() if _number_forms.FORMS[n][0] == "rounded"])
+def test_rounded_integer_overflow(name: str) -> None:
+    """Given 2^53 + 1, every rounded ratio binding rejects silent integer rounding."""
+    args = [Fraction(str(v)) for v in cases()[name]]
+    args[0] = 2**53 + 1
+    with pytest.raises((ValueError, OverflowError, activity.ActivityError)):
+        getattr(activity, name)(*args)
+
+
+def test_exact_large_integer() -> None:
+    """Given an exactly representable C ratio, preserve integers above float precision."""
+    value = 2**53 + 1
+    assert activity.margules_gibbs_excess(value, value, Fraction(1, 2)) == Fraction(value, 4)
+
+
+def test_single_result_overflow() -> None:
+    """Given finite f32 inputs whose result overflows, report the native range error."""
+    np = pytest.importorskip("numpy")
+    with pytest.raises(activity.NoValueError):
+        activity.dhll_ln_gamma(np.finfo(np.float32).max, 2, 2, np.float32(1))
+
+
+async def fresh_import() -> int:
+    """Check the optional-import contract in an independent interpreter."""
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-c",
+        "import sys; import pyrmathactivity as a; "
+        "a.margules_gibbs_excess(1, 1, 0); assert 'numpy' not in sys.modules",
+    )
+    return await asyncio.wait_for(process.wait(), timeout=10)
+
+
+def test_fresh_import() -> None:
+    """Given a fresh interpreter, plain and integer calls never import numpy."""
+    assert asyncio.run(fresh_import()) == 0
