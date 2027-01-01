@@ -1216,25 +1216,26 @@ fn recheck_report_has_current_dispositions() {
             assert!(cells[3].contains("Reason:"), "{line}");
         }
     }
-    for finding in [
-        "F1 (open, grade B)",
-        "F2 (closed",
-        "F3 (open, grade B)",
-        "F4 (open, grade C)",
-    ] {
-        assert!(report.contains(finding), "missing disposition: {finding}");
+    let current = report.split("## Recheck 5 (independent verification)").nth(1).unwrap();
+    let mut lowest = "A";
+    let mut findings = 0;
+    for row in current.lines().filter(|line| line.starts_with("| F")) {
+        let cells: Vec<_> = row.split('|').map(str::trim).collect();
+        assert!(["open", "closed", "limit"].contains(&cells[2]));
+        assert!(!cells[4].is_empty(), "evidence required: {row}");
+        if cells[2] != "closed" && cells[3] > lowest {
+            lowest = cells[3];
+        }
+        findings += 1;
     }
+    assert_eq!(findings, 4);
     let stamp: Vec<_> = report.lines().last().unwrap().split_whitespace().collect();
-    assert_eq!(stamp.len(), 4);
-    assert_eq!(&stamp[..2], ["SVERIF:", "B"]);
-    assert_eq!(stamp[2].len(), 10);
-    assert_eq!(stamp[3].len(), 40);
-    assert!(stamp[3].bytes().all(|byte| byte.is_ascii_hexdigit()));
+    assert_eq!(stamp, ["SVERIF:", lowest, "2026-12-31", "4a474c94821a9ecadfa7c5786b857c996364cef7"]);
 }
 
 #[test]
 // Given outstanding findings, when follow-ups are read, then each row has scope and executable criteria.
-fn recheck_followups_have_r5_scope_and_criteria() {
+fn recheck_followups_have_current_scope_and_criteria() {
     let followups = include_str!("../docs/sverif/followups.md")
         .split("\n## Repair evidence")
         .next()
@@ -1242,7 +1243,7 @@ fn recheck_followups_have_r5_scope_and_criteria() {
     let rows: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
     assert!((1..=6).contains(&rows.len()));
     for (index, row) in rows.iter().enumerate() {
-        assert!(row.starts_with(&format!("SVERIF-FIX-R5-{}-", index + 1)));
+        assert!(row.starts_with(&format!("SVERIF-FIX-R6-{}-", index + 1)));
         for required in [
             "TITLE:",
             "SIZE: m",
