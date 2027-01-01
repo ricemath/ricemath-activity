@@ -267,3 +267,73 @@ fn given_number_forms_when_user_pages_checked_then_existing_pages_pass() {
         .unwrap();
     assert!(result.status.success(), "{result:?}");
 }
+
+#[test]
+fn given_plain_words_part_one_when_read_then_all_fourteen_texts_follow_the_contract() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let page = std::fs::read_to_string(root.join("docs/pages/plain-words/part-1.md")).unwrap();
+    let expected = [
+        "margules_ln_gamma_dx",
+        "margules_stability",
+        "van_laar_ln_gamma_dx",
+        "van_laar_stability",
+        "nrtl_ln_gamma_dn",
+        "regular_ln_gamma_dn",
+        "regular_flory_huggins_ln_gamma_dn",
+        "unifac_ln_gamma_dt",
+        "unifac_excess_enthalpy",
+        "unifac_dortmund_ln_gamma_dt",
+        "unifac_dortmund_excess_enthalpy",
+        "unifac_ln_gamma_dn",
+        "unifac_dortmund_ln_gamma_dn",
+        "uniquac_ln_gamma_dn",
+    ];
+    let sections: Vec<_> = page.split("\n### ").skip(1).collect();
+    assert_eq!(sections.len(), expected.len());
+    let mut seen = std::collections::BTreeSet::new();
+    for (section, name) in sections.iter().zip(expected) {
+        let (heading, body) = section.split_once('\n').unwrap();
+        assert_eq!(heading, name);
+        let text = body.trim().strip_prefix("**In plain words:** ").unwrap();
+        assert!(!text.contains('\n'), "{name}: more than one paragraph");
+        assert!(
+            (1..=45).contains(&text.split_whitespace().count()),
+            "{name}"
+        );
+        assert!((2..=3).contains(&text.matches('.').count()), "{name}");
+        assert!(text.ends_with('.'), "{name}");
+        assert!(
+            ["Tells ", "Gives ", "Finds ", "Counts ", "Answers "]
+                .iter()
+                .any(|verb| text.starts_with(verb)),
+            "{name}: first sentence must start with a verb"
+        );
+        assert!(
+            text.chars()
+                .all(|ch| ch.is_ascii_alphabetic() || " ',.;-".contains(ch)),
+            "{name}: unexpected symbol or number"
+        );
+        assert!(seen.insert(text.to_lowercase()), "{name}: repeated text");
+    }
+}
+
+#[test]
+fn given_plain_words_gate_part_when_run_then_self_tests_and_page_coverage_pass() {
+    if !python_available() {
+        return;
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let gate = std::fs::read_to_string(root.join("tools/gate.sh")).unwrap();
+    assert!(gate.contains("for part in tools/gate.d/[0-9][0-9]-*.sh; do"));
+    let result = Command::new("bash")
+        .args(["-ec", "step() { :; }; . tools/gate.d/96-plain-words.sh"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(result.status.success(), "{result:?}");
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .starts_with("check_plain_words: ok, ")
+    );
+}

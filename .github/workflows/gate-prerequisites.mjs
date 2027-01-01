@@ -146,7 +146,13 @@ import runpy
 from pathlib import Path
 module = runpy.run_path(${JSON.stringify(join(root, "tools/lint/check_lints.py"))})
 module["ruff_pairs"](Path(${JSON.stringify(root)}))
-`], { encoding: "utf8", timeout: 5000, env: { PATH: dir } });
+`], {
+      encoding: "utf8",
+      // Allow cold Python imports on a busy runner; keep the test below one minute.
+      timeout: 15000,
+      env: { PATH: dir },
+    });
+    assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /MISSING TOOL: ruff/);
   });

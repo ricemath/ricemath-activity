@@ -134,9 +134,26 @@ pub use wilson::{WILSON_WORK, wilson_gibbs_excess, wilson_gibbs_excess_ratio, wi
 
 /// The molar gas constant `R` in J/(mol K): the product of the exact SI values of the
 /// Avogadro and Boltzmann constants.
+///
+/// Domain: a finite positive physical constant; errors: not applicable.
+/// Precision: stored as f64; no caller input or rounding policy applies.
+/// Source: SI product stated above; read: none; locator: missing.
+///
+/// # Examples
+/// ```
+/// assert!(ricemath_activity::GAS_CONSTANT.is_finite());
+/// assert!(ricemath_activity::GAS_CONSTANT > 0.0);
+/// ```
 pub const GAS_CONSTANT: f64 = 8.314_462_618_153_24;
 
 /// The crate version, from `Cargo.toml`.
+/// Units, numeric domain, errors and numeric precision: not applicable (a string).
+/// Source: Cargo package metadata; read: direct; locator: `Cargo.toml [package]`.
+///
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_activity::VERSION, env!("CARGO_PKG_VERSION"));
+/// ```
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]

@@ -223,6 +223,71 @@ Here `result` is `"t"`. An input of the wrong type, such as text, gives an ordin
 
 `dew_pressure(psat, y, ln_gamma)`. Inputs: `psat`, vapour mole amounts `y` and your function. Result: a list with `pressure`, in the unit of `psat`, and the liquid fractions `x`.
 
+## UNIFAC derivatives
+
+Each derivative takes `(groups, psi, t, x)`, the same inputs as `unifac_ln_gamma`.
+Use `unifac_groups` for the molecule groups and `interaction_table` for the main-group
+interactions. Temperature `t` is finite and above zero, in K. Mole amounts `x` are
+finite and nonnegative with a positive sum. R allocates the workspace for each call.
+
+### unifac_ln_gamma_dt
+
+**In plain words:** Tells you how each activity number changes with temperature in original UNIFAC.
+
+`unifac_ln_gamma_dt(groups, psi, t, x)` returns one temperature derivative of
+`ln gamma` per component, in 1/K.
+
+### unifac_excess_enthalpy
+
+**In plain words:** Tells you the excess molar enthalpy with original UNIFAC.
+
+`unifac_excess_enthalpy(groups, psi, t, x)` returns one number in J/mol.
+
+### unifac_ln_gamma_dn
+
+**In plain words:** Tells you how each activity number changes with the mole amounts in original UNIFAC.
+
+`unifac_ln_gamma_dn(groups, psi, t, x)` returns an `n` by `n` matrix of
+`sum(x) * d ln gamma_i / d N_j`, without unit. Rows are the activity component
+`i`; columns are the amount component `j` at fixed temperature and other amounts.
+
+### unifac_dortmund_ln_gamma_dt
+
+**In plain words:** Tells you how each activity number changes with temperature in Dortmund UNIFAC.
+
+`unifac_dortmund_ln_gamma_dt(groups, psi, t, x)` returns one derivative per component, in 1/K.
+
+### unifac_dortmund_excess_enthalpy
+
+**In plain words:** Tells you the excess molar enthalpy with Dortmund UNIFAC.
+
+`unifac_dortmund_excess_enthalpy(groups, psi, t, x)` returns one number in J/mol.
+
+### unifac_dortmund_ln_gamma_dn
+
+**In plain words:** Tells you how each activity number changes with the mole amounts in Dortmund UNIFAC.
+
+`unifac_dortmund_ln_gamma_dn(groups, psi, t, x)` returns an `n` by `n` matrix with
+the same scaled derivative and layout as `unifac_ln_gamma_dn`.
+
+### unifac_dt_work_len
+
+**In plain words:** Tells you the workspace length for either UNIFAC model's temperature derivatives and excess enthalpy.
+
+`unifac_dt_work_len(g)` takes the number of subgroups and returns the number of
+`f64` workspace entries. R allocates this workspace automatically.
+
+### unifac_dn_work_len
+
+**In plain words:** Tells you the workspace length for either UNIFAC model's composition derivatives.
+
+`unifac_dn_work_len(g)` takes the number of subgroups and returns the number of
+`f64` workspace entries. R allocates this workspace automatically.
+
+Invalid model inputs stop with a `ricemath_activity_error`, retaining the C error
+kind and input field. Workspace counts must be whole numbers from 0 to 1048576,
+as for `unifac_work_len`; a wrong R type or count gives an ordinary R error.
+
 ## Slopes and stability
 
 - `margules_ln_gamma_dx`, `van_laar_ln_gamma_dx` `(a12, a21, x1)`: how fast a logarithm changes with `x1`, no unit.

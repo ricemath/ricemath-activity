@@ -86,6 +86,14 @@
 \alias{uniquac_ln_gamma_dt_f32}
 \alias{uniquac_excess_enthalpy}
 \alias{uniquac_excess_enthalpy_f32}
+\alias{unifac_dt_work_len}
+\alias{unifac_dn_work_len}
+\alias{unifac_ln_gamma_dt}
+\alias{unifac_ln_gamma_dn}
+\alias{unifac_excess_enthalpy}
+\alias{unifac_dortmund_ln_gamma_dt}
+\alias{unifac_dortmund_ln_gamma_dn}
+\alias{unifac_dortmund_excess_enthalpy}
 \title{Activity coefficients and vapour-liquid equilibrium}
 \description{
 Functions over the C library of ricemath-activity.
@@ -128,6 +136,14 @@ nrtl_excess_enthalpy(tau, alpha, t, x, alpha_dt)
 uniquac_ln_gamma_dt(r, q, tau, t, x)
 uniquac_excess_enthalpy(r, q, tau, t, x)
 unifac_work_len(n, g)
+unifac_dt_work_len(g)
+unifac_dn_work_len(g)
+unifac_ln_gamma_dt(groups, psi, t, x)
+unifac_ln_gamma_dn(groups, psi, t, x)
+unifac_excess_enthalpy(groups, psi, t, x)
+unifac_dortmund_ln_gamma_dt(groups, psi, t, x)
+unifac_dortmund_ln_gamma_dn(groups, psi, t, x)
+unifac_dortmund_excess_enthalpy(groups, psi, t, x)
 unifac_ln_gamma(groups, psi, t, x)
 unifac_gibbs_excess(groups, psi, t, x)
 unifac_dortmund_ln_gamma(groups, psi, t, x)
@@ -173,7 +189,9 @@ pitzer_osmotic_coefficient(a_phi, beta0, beta1, c_phi, alpha, z_m, z_x,
 \item{nu_m, nu_x}{Numbers of ions in one formula of the salt.}
 }
 \value{
-Numbers with no unit, except the pressures, which have the unit of
-\code{psat}. A rejected input is an error of class
+Numbers with no unit, except temperature derivatives in 1/K, excess enthalpy
+in J/mol, and pressures in the unit of \code{psat}. UNIFAC composition
+derivatives are matrices of \code{sum(x) * d ln gamma_i / d N_j}, with
+component \code{i} in rows and component \code{j} in columns. A rejected input is an error of class
 \code{ricemath_activity_error}.
 }

@@ -55,6 +55,33 @@ static XLOPER12 der_view(XLOPER12 *cells, size_t n) {
     XLOPER12 out = {0}; out.xltype = xltypeMulti; out.val.array.lparray = cells;
     out.val.array.rows = 1; out.val.array.columns = (int32_t)n; return out;
 }
+/* Groups and interaction dimensions are distinct: psi uses m main groups. */
+static size_t der_groups(size_t k, XLOPER12 *cells, size_t capacity) {
+    const char *fields[] = {"R", "Q", "main", "nu"};
+    const char *n = der_field(k, "n"); const char *m = der_field(k, "m");
+    if (n == NULL || m == NULL || capacity < 6) { return 0; }
+    cells[0].xltype = xltypeNum; cells[0].val.num = strtod(n, NULL);
+    cells[1].xltype = xltypeNum; cells[1].val.num = strtod(m, NULL);
+    size_t pos = 2;
+    for (size_t i = 0; i < 4; ++i) {
+        if (pos >= capacity) { return 0; }
+        size_t count = der_numbers(der_field(k, fields[i]), cells + pos + 1, capacity - pos - 1);
+        if (count == 0) { return 0; }
+        cells[pos].xltype = xltypeNum; cells[pos].val.num = (double)count; pos += count + 1;
+    }
+    return pos;
+}
+static void der_unifac(HMODULE dll, const char *symbol, size_t k, double t, XLOPER12 *x, const XLOPER12 **res) {
+    typedef XLOPER12 *(WINAPI *group_call)(XLOPER12 *, XLOPER12 *, double, XLOPER12 *);
+    static XLOPER12 packed[DER_LEN]; static XLOPER12 psi[DER_LEN];
+    size_t gn = der_groups(k, packed, DER_LEN); size_t pn = der_pack(k, psi, DER_LEN);
+    const char *m = der_field(k, "m"); FARPROC address = GetProcAddress(dll, symbol);
+    if (gn == 0 || pn == 0 || m == NULL || address == NULL) { return; }
+    psi[0].val.num = strtod(m, NULL);
+    XLOPER12 g = der_view(packed, gn); XLOPER12 p = der_view(psi, pn);
+    group_call call = NULL; memcpy((void *)&call, (const void *)&address, sizeof call);
+    *res = call(&g, &p, t, x);
+}
 static XLOPER12 der_pack_buf[DER_LEN]; static XLOPER12 der_rs[DER_LEN]; static XLOPER12 der_qs[DER_LEN];
 static XLOPER12 der_al[DER_LEN]; static XLOPER12 der_ad[DER_LEN];
 static void der_call(HMODULE dll, const char *name, size_t k, double t, XLOPER12 *x, const XLOPER12 **res) {
@@ -63,6 +90,7 @@ static void der_call(HMODULE dll, const char *name, size_t k, double t, XLOPER12
     XLOPER12 *pack = der_pack_buf; XLOPER12 *rs = der_rs; XLOPER12 *qs = der_qs; XLOPER12 *al = der_al; XLOPER12 *ad = der_ad;
     *res = NULL;
     char symbol[96]; (void)snprintf(symbol, sizeof symbol, "xll_%.80s", name);
+    if (strncmp(name, "unifac", 6) == 0) { der_unifac(dll, symbol, k, t, x, res); return; }
     FARPROC address = GetProcAddress(dll, symbol);
     size_t pn = der_pack(k, pack, DER_LEN);
     if (address == NULL || pn == 0) { return; }
@@ -107,15 +135,17 @@ static unsigned der_file(HMODULE dll, const char *path) {
 }
 static unsigned derivatives_check(HMODULE dll) {
     if (!der_load_cases()) { (void)fprintf(stderr, "Missing cases\n"); return 1; }
-    unsigned bad = der_file(dll, "tests/data/derivatives_t.tsv") + der_file(dll, "tests/data/derivatives_n.tsv");
+    unsigned bad = der_file(dll, "tests/data/derivatives_t.tsv") + der_file(dll, "tests/data/derivatives_n.tsv") + der_file(dll, "tests/data/unifac_derivatives.tsv");
     /* One invalid input per function: a zero temperature gives #NUM!. */
     static XLOPER12 xs[8]; size_t xn = der_numbers("1,2", xs, 8); XLOPER12 x = der_view(xs, xn);
     const char *const der_names[] = {"wilson_ln_gamma_dt", "wilson_ln_gamma_dn", "wilson_excess_enthalpy", "nrtl_ln_gamma_dt",
-        "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy"};
+        "nrtl_excess_enthalpy", "uniquac_ln_gamma_dt", "uniquac_excess_enthalpy", "unifac_ln_gamma_dt", "unifac_ln_gamma_dn", "unifac_excess_enthalpy",
+        "unifac_dortmund_ln_gamma_dt", "unifac_dortmund_ln_gamma_dn", "unifac_dortmund_excess_enthalpy"};
     for (size_t i = 0; i < sizeof der_names / sizeof der_names[0]; ++i) {
         size_t k = 201;
         if (der_names[i][0] == 'w') { k = 1; }
         if (der_names[i][0] == 'n') { k = 101; }
+        if (strncmp(der_names[i], "unifac", 6) == 0) { k = 301; }
         const XLOPER12 *invalid = NULL; der_call(dll, der_names[i], k, 0.0, &x, &invalid);
         if (invalid == NULL || invalid->xltype != xltypeErr || invalid->val.err != xlerrNum) { ++bad; (void)fprintf(stderr, "XLL %s: no #NUM!\n", der_names[i]); }
     }

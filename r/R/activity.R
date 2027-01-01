@@ -174,6 +174,14 @@ unifac_work_len <- function(n, g) {
 }
 unifac_work_len_f32 <- unifac_work_len
 
+unifac_dt_work_len <- function(g) {
+  .value(.Call(C_derivative_work_len, 3L, .one(g, "g")))
+}
+
+unifac_dn_work_len <- function(g) {
+  .value(.Call(C_derivative_work_len, 2L, .one(g, "g")))
+}
+
 # Runs ln_gamma for the library and keeps its error for the caller.
 .pressure <- function(dew, f32, psat, z, ln_gamma) {
   if (!is.function(ln_gamma)) stop("ln_gamma must be a function", call. = FALSE)
@@ -292,6 +300,13 @@ unifac_dortmund_ln_gamma <- .unifac(6L, 0L, FALSE)
 unifac_dortmund_ln_gamma_f32 <- .unifac(6L, 0L, TRUE)
 unifac_dortmund_gibbs_excess <- .unifac(6L, 1L, FALSE)
 unifac_dortmund_gibbs_excess_f32 <- .unifac(6L, 1L, TRUE)
+
+unifac_ln_gamma_dn <- .unifac(5L, 2L, FALSE)
+unifac_ln_gamma_dt <- .unifac(5L, 3L, FALSE)
+unifac_excess_enthalpy <- .unifac(5L, 4L, FALSE)
+unifac_dortmund_ln_gamma_dn <- .unifac(6L, 2L, FALSE)
+unifac_dortmund_ln_gamma_dt <- .unifac(6L, 3L, FALSE)
+unifac_dortmund_excess_enthalpy <- .unifac(6L, 4L, FALSE)
 
 bubble_pressure <- .bubble(FALSE)
 bubble_pressure_f32 <- .bubble(TRUE)
