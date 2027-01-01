@@ -1,0 +1,1 @@
+- Replaced the 19 remaining activity coefficient and derivative uncertainty placeholders with caller Monte Carlo reasons for coupled list inputs; added a regression test for their number-form marks.
