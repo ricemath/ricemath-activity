@@ -8,7 +8,8 @@ assert.throws(() => m.f64.margulesLnGammaRatio({ a12: 2n ** 53n + 1n, a21: 1n, x
 console.log('number forms: conversion edges pass');
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const examples = JSON.parse(read('./number-form-examples.json')).examples;
+const generatedExamples = JSON.parse(read('./number-form-examples.json'));
+const { examples, plain: plainExamples } = generatedExamples;
 const source = read('../js/activity.js');
 const members = new Map([...source.matchAll(/\['(\w+)', '(\w+)',/g)].map((m) => [m[2], m[1]]));
 const index = read('../../docs/number-forms.tsv').trimEnd().split('\n').map((line) => line.split('\t'));
@@ -39,6 +40,9 @@ for (const [, name, , single, , ratio, integer] of index.slice(1)) {
     for (const api of [m.f64, m.f32]) {
       assert.equal(typeof api[member + ending], 'function');
       if (ending === 'F32') {
+        const registered = plainExamples[name];
+        assert.ok(registered, `${name}: missing registered example`);
+        assert.deepEqual(api[member + ending](registered), m.f32[member](registered));
         const slots = successful.get(name);
         assert.ok(slots, `${name}: missing successful f32 fixture example`);
         assert.deepEqual(api[member + ending](slots), m.f32.call(name, slots));
