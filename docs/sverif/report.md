@@ -552,6 +552,36 @@ fixture tolerance, model equation or source-read status was changed by this rech
 - The full `tools/gate.sh` is reserved for the factory by the session rules. Historical
   GATE GREEN lines do not certify this head; acceptance criterion 3 awaits that run.
 
+### Executed focused checks
+
+All commands below exited 0 on the rechecked checkout. Cargo commands used `nice -n 10`
+and `-j 2`; all are offline/locked. No whole-gate command was run.
+
+| Command | Result |
+|---|---|
+| `cargo test --offline --locked -j 2 --test sverif --test replay_guard --test fn_docs` | SVERIF 78, replay_guard 10, fn_docs 11 passed; zero failed/ignored. |
+| `cargo test --offline --locked -j 2 --no-default-features --test sverif` | 78 passed; zero failed/ignored. |
+| `cargo test --offline --locked -j 2 --features simd --test batch -- --test-threads=1` | 3 passed, including scalar override true/false in both widths. |
+| `cargo test --offline --locked -j 2 -p ricemath-activity-capi --test binding_contracts` | 7 passed; zero failed/ignored. |
+| `cargo test --offline --locked -j 2 --doc` | 78 core doctests passed; zero failed/ignored. |
+| `cargo build --offline --locked -j 2 --release -p ricemath-activity-capi` | Fresh static/shared C artifacts built. |
+| `cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_activity_capi.a -ldl -lpthread -lm -o target/capi/smoke` then `target/capi/smoke` | 229 checks, 0 failures. |
+| `cargo build --offline --locked -j 2 --release -p ricemath-activity-wasm --target wasm32-unknown-unknown` | Fresh wasm artifact built. |
+| `node wasm/tests/check-types.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm` | 3 exports, 47 members, package public. |
+| `node wasm/tests/named-generic.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm` | 50 input pairs agree in results and errors. |
+| `cargo run --offline --locked -j 2 --quiet -p ricemath-activity-wasm --example fixture_results -- electrolyte derivatives > target/capi/sverif-wasm-fixtures.tsv` then `node wasm/tests/replay.mjs target/wasm32-unknown-unknown/release/ricemath_activity_wasm.wasm target/capi/sverif-wasm-fixtures.tsv` | 6027 fixture rows equal in bits; 94 native rows explicitly not stated on the wire are outside this comparison. |
+| `cargo clippy --offline --locked -j 2 --test sverif -- -D warnings` | Passes without a new exception. |
+| `python3 -I tools/lint/check_lints.py` | lint standard v1: ok, 3 existing baseline exceptions. |
+| `python3 -I tools/lint/check_fn_docs.py` | Public function rustdoc sections OK. |
+| `python3 -I tools/check_sverif_bindings.py --check` | binding declaration inventory OK. |
+| `python3 -I tools/bibliography.py --check` | 68 functions, 27 complete, 41 in the gap list. |
+
+The updated report-grade regression failed before the Recheck 5 section existed, then
+passed after the report update. A subsequent parser correction excludes the finding-table
+header; it does not relax finding statuses, evidence or the lowest-open-grade assertion.
+Both report/follow-up checks complete in under 0.01 s. The closed-finding commands in
+the finding table were also run separately and each passed one exact test.
+
 Grade B is the lowest grade of the open findings F1 and F3; F2 and F4 remain closed.
 
 SVERIF: B 2026-12-31 4a474c94821a9ecadfa7c5786b857c996364cef7
