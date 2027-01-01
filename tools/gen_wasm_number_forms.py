@@ -51,7 +51,7 @@ def rust_bridge(ratios: list, rows: dict) -> str:
         "export!(rm_activity_wasm_ratio_call(function: u32) -> i32, STATE.with(|s| {",
         "let mut s = s.borrow_mut(); let args = s.args; let mut detail = ZERO;",
         "s.real = [0.0; 2]; s.exact = RmRatio { num: 0, den: 1 };",
-        "// SAFETY: fixed arrays hold all inputs and aligned exclusive outputs; detail is writable.",
+        "// SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.",
         "let status = unsafe { match function {",
     ]
     for index, (name, args) in enumerate(ratios):
@@ -91,10 +91,9 @@ def declarations(rows: dict, members: list, ratios: list) -> str:
         if row.get("f32", "-") != "-":
             lines.append(f"  {member}F32(args: Plain.{args}): Plain.{result};")
         if name in ratio_names:
+            key = "gibbs_excess" if name.endswith("gibbs_excess") else "stability"
             result_type = (
-                f"{{ readonly {'gibbs_excess' if name.endswith('gibbs_excess') else 'stability'}: Ratio }}"
-                if row["ratio"] == "exact"
-                else f"Plain.{result}"
+                f"{{ readonly {key}: Ratio }}" if row["ratio"] == "exact" else f"Plain.{result}"
             )
             lines.append(f"  {member}Ratio(args: Inputs<Plain.{args}, RatioInput>): {result_type};")
             lines.append(f"  {member}I64(args: Inputs<Plain.{args}, bigint>): {result_type};")
@@ -130,14 +129,14 @@ def render() -> dict[str, str]:
         if name in ratio_ids:
             index = ratio_ids[name]
             args = ratios[index][1]
-            for ending in ("Ratio", "I64"):
-                descriptors.append(
-                    [member + ending, member, ending.lower(), index, row["ratio"] == "exact", args]
-                )
+            descriptors.extend(
+                [member + ending, member, ending.lower(), index, row["ratio"] == "exact", args]
+                for ending in ("Ratio", "I64")
+            )
     js = (
-        f"// {NOTICE}\n/** @type {{[string, string, string, number, boolean, string[]][]}} */\nexport const FORMS = "
-        + json.dumps(descriptors, indent=2)
-        + ";\n"
+        f"// {NOTICE}\n"
+        "/** @type {[string, string, string, number, boolean, string[]][]} */\n"
+        "export const FORMS = " + json.dumps(descriptors, indent=2) + ";\n"
     )
     page = [
         "<!-- wasm-number-omissions:begin -->",
@@ -154,7 +153,8 @@ def render() -> dict[str, str]:
             page.append(f"| `{name}` | F32, Ratio, I64 | No plain JavaScript binding. |")
         elif name not in ratio_ids and (row["ratio"] != "-" or row["integer"] != "-"):
             page.append(
-                f"| `{name}` | Ratio, I64 | Array, structure or callback conversion requires additional library storage; the current C ratio ABI has no such form. |"
+                f"| `{name}` | Ratio, I64 | Array, structure or callback conversion requires "
+                "additional library storage; the current C ratio ABI has no such form. |"
             )
     page += ["<!-- wasm-number-omissions:end -->"]
     readme = ROOT / "wasm/js/README.md"
@@ -183,7 +183,8 @@ async def format_rust(text: str) -> str:
     """Use the installed formatter for deterministic Rust output."""
     formatter = shutil.which("rustfmt")
     if formatter is None:
-        raise FileNotFoundError("rustfmt")
+        message = "rustfmt"
+        raise FileNotFoundError(message)
     process = await asyncio.create_subprocess_exec(
         formatter,
         "--edition",
@@ -193,7 +194,8 @@ async def format_rust(text: str) -> str:
     )
     output, _ = await process.communicate(text.encode())
     if process.returncode:
-        raise RuntimeError("rustfmt failed")
+        message = "rustfmt failed"
+        raise RuntimeError(message)
     return output.decode()
 
 

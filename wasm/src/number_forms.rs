@@ -31,7 +31,7 @@ export!(
         let mut detail = ZERO;
         s.real = [0.0; 2];
         s.exact = RmRatio { num: 0, den: 1 };
-        // SAFETY: fixed arrays hold all inputs and aligned exclusive outputs; detail is writable.
+        // SAFETY: fixed inputs and exclusive aligned outputs; detail is writable.
         let status = unsafe {
             match function {
                 0 => capi::rm_activity_margules_ln_gamma_ratio(
